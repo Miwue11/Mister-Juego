@@ -72,7 +72,7 @@ const NIVELES = [
 ];
 let diasLiga = 0;
 
-function sortear(lista, n, porPuesto) {
+function sortear(lista, n, porPuesto, tope) {
   const bolsa = lista.map(p => ({ p, w: Math.sqrt(Math.max(p.v, 2e5)) * (1 + Math.max(0, p.pts) / 40) }));
   const out = [];
   while (out.length < n && bolsa.length) {
@@ -80,23 +80,24 @@ function sortear(lista, n, porPuesto) {
     let r = Math.random() * total, i = 0;
     while ((r -= bolsa[i].w) > 0 && i < bolsa.length - 1) i++;
     const { p } = bolsa.splice(i, 1)[0];
-    if ((porPuesto[p.pos] || 0) >= MAX_POR_PUESTO[p.pos]) continue;
+    if ((porPuesto[p.pos] || 0) >= tope[p.pos]) continue;
     porPuesto[p.pos] = (porPuesto[p.pos] || 0) + 1;
     out.push(p);
   }
   return out;
 }
-const MAX_POR_PUESTO = { 1: 2, 2: 3, 3: 4, 4: 3 };
 
 function tanda(s, ocupados, cuantos) {
   const libres = s.pool.filter(p => !ocupados.has(p.id) && (p.pts > 0 || p.v >= 1e6));
   const porPuesto = {};
+  // Tope por puesto proporcional al tamaño de la tanda (8 → 2 PT, 3 DF, 3 MC, 2 DL).
+  const tope = { 1: Math.ceil(cuantos * 0.15) + 1, 2: Math.ceil(cuantos * 0.3) + 1, 3: Math.ceil(cuantos * 0.35) + 1, 4: Math.ceil(cuantos * 0.25) + 1 };
   const elegidos = [];
   for (const nivel of NIVELES) {
     const quedan = cuantos - elegidos.length;
     if (quedan <= 0) break;
     const n = Math.min(nivel.n(), quedan);
-    elegidos.push(...sortear(libres.filter(p => p.v >= nivel.min && p.v < nivel.max && !elegidos.includes(p)), n, porPuesto));
+    elegidos.push(...sortear(libres.filter(p => p.v >= nivel.min && p.v < nivel.max && !elegidos.includes(p)), n, porPuesto, tope));
   }
   elegidos.forEach(p => ocupados.add(p.id));
   return elegidos;
