@@ -10,7 +10,7 @@ import {
 } from "../shared/reglas.js";
 
 const FV = admin.firestore.FieldValue;
-const MERCADO_V = 2;
+const MERCADO_V = 3;
 const now = Date.now();
 const log = (...a) => console.log(...a);
 
@@ -62,23 +62,56 @@ const valorDe = (s, id) => valorJuego(s.poolById[id]?.v, s.ajuste[id]);
 const plantillaDe = (s, m) => Object.entries(s.fichajes).filter(([, f]) => f.dueno === m).map(([id]) => id);
 const valorPlantilla = (s, m) => plantillaDe(s, m).reduce((a, id) => a + valorDe(s, id), 0);
 
-function rellenar(s, items, c, hasta) {
-  const ocupados = new Set([...Object.keys(s.fichajes), ...items.map(i => i.id)]);
-  // Sorteo con peso: salen más los jugadores que juegan y valen algo, pero de vez en cuando cae una ganga.
-  const libres = s.pool.filter(p => !ocupados.has(p.id) && (p.pts > 0 || p.v >= 1e6));
-  const faltan = Math.max(0, cfg(c).tamMercado - items.filter(i => !i.vendedor).length);
-  const elegidos = [];
-  const bolsa = libres.map(p => ({ p, w: Math.sqrt(Math.max(p.v, 2e5)) * (1 + Math.max(0, p.pts) / 40) }));
-  while (elegidos.length < faltan && bolsa.length) {
+// Mercado equilibrado: cada día entran la mitad de los jugadores, con un reparto fijo por niveles
+// (como mucho una estrella, y ninguna en los primeros días de la liga) y sin amontonar un puesto.
+const NIVELES = [
+  { min: 15e6, max: Infinity, n: () => (diasLiga >= 3 && Math.random() < 0.4 ? 1 : 0) },
+  { min: 8e6, max: 15e6, n: () => 2 },
+  { min: 3e6, max: 8e6, n: () => 3 },
+  { min: 0, max: 3e6, n: () => 99 }
+];
+let diasLiga = 0;
+
+function sortear(lista, n, porPuesto) {
+  const bolsa = lista.map(p => ({ p, w: Math.sqrt(Math.max(p.v, 2e5)) * (1 + Math.max(0, p.pts) / 40) }));
+  const out = [];
+  while (out.length < n && bolsa.length) {
     const total = bolsa.reduce((a, b) => a + b.w, 0);
     let r = Math.random() * total, i = 0;
     while ((r -= bolsa[i].w) > 0 && i < bolsa.length - 1) i++;
-    elegidos.push(bolsa.splice(i, 1)[0].p);
+    const { p } = bolsa.splice(i, 1)[0];
+    if ((porPuesto[p.pos] || 0) >= MAX_POR_PUESTO[p.pos]) continue;
+    porPuesto[p.pos] = (porPuesto[p.pos] || 0) + 1;
+    out.push(p);
   }
-  return elegidos.map((p, i) => ({ id: p.id, desde: now, hasta: typeof hasta === "function" ? hasta(i) : hasta, vendedor: null }));
+  return out;
+}
+const MAX_POR_PUESTO = { 1: 2, 2: 3, 3: 4, 4: 3 };
+
+function tanda(s, ocupados, cuantos) {
+  const libres = s.pool.filter(p => !ocupados.has(p.id) && (p.pts > 0 || p.v >= 1e6));
+  const porPuesto = {};
+  const elegidos = [];
+  for (const nivel of NIVELES) {
+    const quedan = cuantos - elegidos.length;
+    if (quedan <= 0) break;
+    const n = Math.min(nivel.n(), quedan);
+    elegidos.push(...sortear(libres.filter(p => p.v >= nivel.min && p.v < nivel.max && !elegidos.includes(p)), n, porPuesto));
+  }
+  elegidos.forEach(p => ocupados.add(p.id));
+  return elegidos;
+}
+
+function rellenar(s, items, c, hasta, cuantos) {
+  const ocupados = new Set([...Object.keys(s.fichajes), ...items.map(i => i.id)]);
+  const faltan = cuantos ?? Math.max(0, cfg(c).tamMercado - items.filter(i => !i.vendedor).length);
+  return tanda(s, ocupados, faltan).map(p => ({ id: p.id, desde: now, hasta, vendedor: null }));
 }
 
 async function mercado(db, s) {
+  diasLiga = (now - (s.config.creada || now)) / 864e5;
+  // Mercado más pequeño (16, entran 8 al día), como LaLiga Fantasy; solo se cambia una vez.
+  if (!s.config.mercadoV) { s.config.tamMercado = 16; s.config.mercadoV = 3; await db.doc("juego/config").set({ tamMercado: 16, mercadoV: 3 }, { merge: true }); }
   const c = cfg(s.config);
   const cierre1 = proximoCierre(now, c.cierreHora);
   const cierre2 = proximoCierre(cierre1 + 6e4, c.cierreHora);
@@ -88,7 +121,9 @@ async function mercado(db, s) {
   if (s.mercado && s.mercado.version !== MERCADO_V && (await db.collection("juegoPujas").limit(1).get()).empty) s.mercado = null;
   if (!s.mercado) {
     // Primer mercado: la mitad se va en el primer cierre y la otra mitad en el siguiente, así se escalonan.
-    const items = rellenar(s, [], c, i => (i % 2 ? cierre1 : cierre2));
+    const mitad = Math.ceil(c.tamMercado / 2);
+    const primera = rellenar(s, [], c, cierre1, mitad);
+    const items = [...primera, ...rellenar(s, primera, c, cierre2, c.tamMercado - mitad)];
     await db.doc("juego/mercado").set({ items, cierre: cierre1, creado: now, version: MERCADO_V });
     log(`Mercado abierto con ${items.length} jugadores; cierra ${new Date(cierre1).toISOString()}`);
     return;

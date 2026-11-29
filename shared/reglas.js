@@ -12,7 +12,7 @@ export const CONFIG_INICIAL = {
   ventaInmediata: true,      // vender a la máquina al instante
   ventaPct: 80,
   maxPlantilla: 24,
-  tamMercado: 20,
+  tamMercado: 16,          // entran la mitad cada día y cada uno dura 48 h
   blindajeHoras: 24,
   pujaExtraPct: 25,          // puja máxima = saldo + 25 % del valor de la plantilla (como Mister)
   cierreHora: 17,            // cierre del mercado (hora de Madrid)
