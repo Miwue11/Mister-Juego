@@ -28,7 +28,7 @@ export function Liga() {
   );
 }
 
-function Vincular({ j }) {
+export function Vincular({ j }) {
   const run = useAccion();
   return (
     <Card title={j.me ? "Cambiar de jugador" : "¿Quién eres?"}>

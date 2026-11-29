@@ -55,13 +55,41 @@ class Caja {
 }
 
 // ---------- Inicio ----------
+// La liga espera a que alguien pulse «Jugar» en la app (estado "arrancar"). Entonces se borra todo
+// lo anterior y empieza de cero. Las pruebas de antes de existir este paso también se borran.
+const COLECCIONES = ["juegoEquipos", "juegoFichajes", "juegoPujas", "juegoMovs", "juegoJornadas", "juegoEventos", "juegoOfertas", "juegoCesiones", "juegoPropuestas"];
+
+async function vaciar(db) {
+  for (const c of COLECCIONES) {
+    for (;;) {
+      const docs = (await db.collection(c).limit(400).get()).docs;
+      if (!docs.length) break;
+      const b = db.batch(); docs.forEach(d => b.delete(d.ref)); await b.commit();
+    }
+  }
+  await Promise.all(["juego/mercado", "juego/valores"].map(p => db.doc(p).delete().catch(() => {})));
+}
+
 async function iniciar(db, s) {
-  if (s.config) return;
-  const n = s.actual?.numero || 1;
-  const empezada = now >= firstMatch(s.actual);
-  s.config = { ...CONFIG_INICIAL, creada: now, desdeJornada: empezada ? n + 1 : n };
-  await db.doc("juego/config").set(s.config);
-  log(`Liga creada: puntúa desde la jornada ${s.config.desdeJornada}`);
+  const estado = s.config?.estado;
+  if (estado === "activa") return true;
+  if (estado === "arrancar") {
+    await vaciar(db);
+    const n = s.actual?.numero || 1;
+    const empezada = now >= firstMatch(s.actual);
+    s.config = { ...CONFIG_INICIAL, estado: "activa", creada: now, desdeJornada: empezada ? n + 1 : n, mercadoV: 3, arrancadaPor: s.config.arrancadaPor || null };
+    await db.doc("juego/config").set(s.config);
+    s.mercado = null; s.ajuste = {}; s.equipos = {}; s.fichajes = {};
+    await db.collection("juegoEventos").add({ tipo: "inicio", publico: true, avisado: false, ts: now, titulo: "¡Arranca la liga!", texto: `Empieza Mister Juego. Puntúa desde la jornada ${s.config.desdeJornada}`, tab: "mercado" });
+    log(`Liga arrancada: puntúa desde la jornada ${s.config.desdeJornada}`);
+    return true;
+  }
+  if (estado !== "espera") {
+    await vaciar(db);
+    await db.doc("juego/config").set({ estado: "espera", desde: now });
+    log("Liga en espera: se arranca con el botón «Jugar»");
+  }
+  return false;
 }
 
 // ---------- Mercado ----------
@@ -339,7 +367,7 @@ async function votaciones(db, s) {
 async function main() {
   const db = initDb();
   const s = await load(db);
-  await iniciar(db, s);
+  if (!(await iniciar(db, s))) { await db.doc("juego/arbitro").set({ ultimaRevision: now, ok: true, enEspera: true }); return; }
   const pasos = [["mercado", mercado], ["cesiones", cesiones], ["alineaciones", fijarAlineaciones], ["puntos", puntuarJornadas], ["votaciones", votaciones], ["ofertas", ofertas], ["avisos", avisarEventos]];
   let fallos = 0;
   for (const [nombre, fn] of pasos) {

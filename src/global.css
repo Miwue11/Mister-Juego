@@ -297,3 +297,15 @@ html[data-theme="dark"] .tag.p3{color:#6fd68c}html[data-theme="dark"] .tag.p4{co
 .muro:first-of-type{border-top:0}
 .muro-ic{width:44px;height:44px;display:grid;place-items:center;font-size:22px;flex:none}
 .muro-t{display:flex;flex-direction:column;gap:2px}
+.landing{padding-top:6px}
+.hero{text-align:center;padding:34px 10px 10px}
+.hero-ball{font-size:64px;line-height:1;animation:bota 1.6s ease-in-out infinite}
+@keyframes bota{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+@media (prefers-reduced-motion:reduce){.hero-ball{animation:none}}
+.hero h2{font-size:clamp(30px,8vw,42px);margin:14px 0 6px;text-wrap:balance}
+.hero p{color:var(--mut);margin:0 auto;max-width:420px}
+.feat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:22px}
+.feat div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 8px;text-align:center;display:flex;flex-direction:column;gap:2px}
+.feat span{font-size:24px}.feat b{font:700 19px "Barlow Condensed",sans-serif}.feat small{color:var(--mut);font-size:12.5px;line-height:1.2}
+.center{justify-content:center;text-align:center}
+.btn.play{font-size:20px;padding:16px 44px;border-radius:16px;min-width:220px}

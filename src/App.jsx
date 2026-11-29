@@ -5,6 +5,7 @@ import { displayName, formatMillions } from "./lib/format.js";
 import { memberStyle } from "./lib/members.js";
 import { Equipo } from "./sections/Equipo.jsx";
 import { Jornada } from "./sections/Jornada.jsx";
+import { Landing } from "./sections/Landing.jsx";
 import { Liga } from "./sections/Liga.jsx";
 import { Mercado } from "./sections/Mercado.jsx";
 import { Muro } from "./sections/Muro.jsx";
@@ -20,17 +21,18 @@ export function App() {
     return SECTIONS[t] ? t : "mercado";
   });
   const Section = SECTIONS[tab];
+  const activa = j.configRaw?.estado === "activa";
   return (
     <div className="wrap">
       <header className="app-header">
         <h1>Mister Juego</h1>
         {j.me && <span className="chip" style={memberStyle(j.me)}>{displayName(j.me)}{j.miEquipo && <> · <b>{formatMillions(j.miEquipo.saldo)}</b></>}</span>}
       </header>
-      <nav className="tabs">
+      {activa && <nav className="tabs">
         {TABS.map(t => <button key={t.id} className={tab === t.id ? "on" : ""} onClick={() => setTab(t.id)}>{t.label}</button>)}
-      </nav>
+      </nav>}
       <main>
-        {j.authError ? <Empty>No se pudo conectar: {j.authError}</Empty> : !j.ready ? <Empty>Cargando…</Empty> : <Section goTo={setTab} />}
+        {j.authError ? <Empty>No se pudo conectar: {j.authError}</Empty> : !j.ready ? <Empty>Cargando…</Empty> : activa ? <Section goTo={setTab} /> : <Landing />}
       </main>
     </div>
   );
