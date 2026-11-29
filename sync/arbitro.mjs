@@ -10,13 +10,10 @@ import {
 } from "../shared/reglas.js";
 
 const FV = admin.firestore.FieldValue;
+const MERCADO_V = 2;
 const now = Date.now();
 const log = (...a) => console.log(...a);
 
-function shuffle(a) {
-  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-  return a;
-}
 
 async function load(db) {
   const [configS, poolS, mercadoS, valoresS, equiposS, fichajesS, actualS] = await Promise.all([
@@ -67,9 +64,18 @@ const valorPlantilla = (s, m) => plantillaDe(s, m).reduce((a, id) => a + valorDe
 
 function rellenar(s, items, c, hasta) {
   const ocupados = new Set([...Object.keys(s.fichajes), ...items.map(i => i.id)]);
-  const libres = shuffle(s.pool.filter(p => !ocupados.has(p.id) && p.v >= 150000));
+  // Sorteo con peso: salen más los jugadores que juegan y valen algo, pero de vez en cuando cae una ganga.
+  const libres = s.pool.filter(p => !ocupados.has(p.id) && (p.pts > 0 || p.v >= 1e6));
   const faltan = Math.max(0, cfg(c).tamMercado - items.filter(i => !i.vendedor).length);
-  return libres.slice(0, faltan).map((p, i) => ({ id: p.id, desde: now, hasta: typeof hasta === "function" ? hasta(i) : hasta, vendedor: null }));
+  const elegidos = [];
+  const bolsa = libres.map(p => ({ p, w: Math.sqrt(Math.max(p.v, 2e5)) * (1 + Math.max(0, p.pts) / 40) }));
+  while (elegidos.length < faltan && bolsa.length) {
+    const total = bolsa.reduce((a, b) => a + b.w, 0);
+    let r = Math.random() * total, i = 0;
+    while ((r -= bolsa[i].w) > 0 && i < bolsa.length - 1) i++;
+    elegidos.push(bolsa.splice(i, 1)[0].p);
+  }
+  return elegidos.map((p, i) => ({ id: p.id, desde: now, hasta: typeof hasta === "function" ? hasta(i) : hasta, vendedor: null }));
 }
 
 async function mercado(db, s) {
@@ -78,10 +84,12 @@ async function mercado(db, s) {
   const cierre2 = proximoCierre(cierre1 + 6e4, c.cierreHora);
   if (!s.pool.length) { log("Sin pool de jugadores todavía (lo escribe la app de cláusulas)"); return; }
 
+  // Versión nueva del sorteo: si nadie ha pujado aún, se rehace el mercado.
+  if (s.mercado && s.mercado.version !== MERCADO_V && (await db.collection("juegoPujas").limit(1).get()).empty) s.mercado = null;
   if (!s.mercado) {
     // Primer mercado: la mitad se va en el primer cierre y la otra mitad en el siguiente, así se escalonan.
     const items = rellenar(s, [], c, i => (i % 2 ? cierre1 : cierre2));
-    await db.doc("juego/mercado").set({ items, cierre: cierre1, creado: now });
+    await db.doc("juego/mercado").set({ items, cierre: cierre1, creado: now, version: MERCADO_V });
     log(`Mercado abierto con ${items.length} jugadores; cierra ${new Date(cierre1).toISOString()}`);
     return;
   }
@@ -134,7 +142,7 @@ async function mercado(db, s) {
   for (const [id, a] of Object.entries(s.ajuste)) if (Math.abs(a) < 0.005) delete s.ajuste[id];
 
   await caja.op(b => b.set(db.doc("juego/valores"), { ajuste: s.ajuste, fecha: now }));
-  await caja.op(b => b.set(db.doc("juego/mercado"), { items: [...quedan, ...nuevos], cierre: cierre1, ultimoCierre: { ts: cierre, ventas } }));
+  await caja.op(b => b.set(db.doc("juego/mercado"), { items: [...quedan, ...nuevos], cierre: cierre1, ultimoCierre: { ts: cierre, ventas }, version: MERCADO_V }));
   await caja.flush();
   log(`Cierre de mercado: ${ventas.length} ventas, ${quedan.length} siguen, ${nuevos.length} nuevos`);
 }

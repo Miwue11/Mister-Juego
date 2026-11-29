@@ -5,16 +5,20 @@ import { POS } from "../../shared/reglas.js";
 import { displayName, formatMillions } from "../lib/format.js";
 import { memberStyle } from "../lib/members.js";
 
-export function Foto({ id }) {
+const cdn = u => (typeof u === "string" && u.startsWith(MISTER_CDN) ? u : null);
+
+export function Foto({ p }) {
   const [bad, setBad] = useState(false);
-  if (!id || bad) return <div className="ph" aria-hidden="true" />;
-  return <img className="ph" alt="" loading="lazy" src={`${MISTER_CDN}file/cdn-common/players/${encodeURIComponent(id)}.png`} onError={() => setBad(true)} />;
+  const url = cdn(p?.f) || (p?.id ? `${MISTER_CDN}file/cdn-common/players/${encodeURIComponent(p.id)}.png` : null);
+  if (!url || bad) return <div className="ph" aria-hidden="true" />;
+  return <img className="ph" alt="" loading="lazy" src={url} onError={() => setBad(true)} />;
 }
 
-export function Escudo({ eq, size = 18 }) {
+export function Escudo({ eq, esc, size = 18 }) {
   const [bad, setBad] = useState(false);
-  if (!eq || bad) return null;
-  return <img className="crest" alt="" width={size} height={size} src={`${MISTER_CDN}file/cdn-common/teams/${eq}.png`} onError={() => setBad(true)} />;
+  const url = cdn(esc) || (eq ? `${MISTER_CDN}file/cdn-common/teams/${eq}.png` : null);
+  if (!url || bad) return null;
+  return <img className="crest" alt="" width={size} height={size} src={url} onError={() => setBad(true)} />;
 }
 
 export const PosTag = ({ pos }) => <span className={`tag pos p${pos}`}>{POS[pos] || "?"}</span>;
@@ -24,10 +28,10 @@ export const Miembro = ({ m }) => m ? <span className="tag own" style={memberSty
 export function Jugador({ p, sub, right, onClick, className = "" }) {
   return (
     <button type="button" className={`jrow ${className}`} onClick={onClick}>
-      <Foto id={p.id} />
+      <Foto p={p} />
       <span className="jrow-main">
         <span className="pn">{p.n || p.nombre || p.id}</span>
-        <span className="sub"><PosTag pos={p.pos} /> <Escudo eq={p.eq} /> {sub}</span>
+        <span className="sub"><PosTag pos={p.pos} /> <Escudo eq={p.eq} esc={p.esc} /> {sub}</span>
       </span>
       <span className="jrow-r">{right}</span>
     </button>
