@@ -1,5 +1,5 @@
 // Acciones de los jugadores. Cada una es una transacción y deja su movimiento de dinero apuntado.
-import { collection, deleteDoc, doc, runTransaction, setDoc, updateDoc } from "firebase/firestore";
+import { arrayRemove, arrayUnion, collection, deleteDoc, doc, runTransaction, setDoc, updateDoc } from "firebase/firestore";
 import { db } from "../config/firebase.js";
 import { UserError } from "../lib/errors.js";
 import {
@@ -12,13 +12,10 @@ const mov = (t, member, cantidad, concepto, tipo) =>
   t.set(doc(collection(db, "juegoMovs")), { member, cantidad: Math.round(cantidad), concepto, tipo, ts: Date.now() });
 const sinJugador = (al, id) => al ? { ...al, titulares: (al.titulares || []).filter(x => x !== id), banquillo: (al.banquillo || []).filter(x => x !== id), capitan: al.capitan === id ? null : al.capitan } : al;
 
-export async function vincular(name, uid) {
-  await runTransaction(db, async t => {
-    const ref = doc(db, "miembros", name);
-    const s = await t.get(ref);
-    if (s.exists() && s.data().uid) throw new UserError("Ese nombre ya está vinculado en otro móvil");
-    t.set(ref, { uid, desde: Date.now() }, { merge: true });
-  });
+// Cada móvil elige quién es (se puede cambiar). Un mismo nombre puede estar en varios móviles.
+export async function vincular(name, uid, actual) {
+  if (actual && actual !== name) await setDoc(doc(db, "juegoMiembros", actual), { uids: arrayRemove(uid) }, { merge: true });
+  await setDoc(doc(db, "juegoMiembros", name), { uids: arrayUnion(uid), desde: Date.now() }, { merge: true });
 }
 
 // ---------- Empezar ----------

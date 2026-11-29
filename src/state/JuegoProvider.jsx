@@ -30,6 +30,7 @@ export function JuegoProvider({ children }) {
   const laliga = useWatchDoc("jornada/laliga");
   const arbitro = useWatchDoc("juego/arbitro");
   const miembros = useWatchCol(uid ? "miembros" : null);
+  const juegoMiembros = useWatchCol(uid ? "juegoMiembros" : null);
   const equiposRows = useWatchCol(uid ? "juegoEquipos" : null);
   const fichajesRows = useWatchCol(uid ? "juegoFichajes" : null);
   const pujasRows = useWatchCol(uid ? "juegoPujas" : null);
@@ -37,7 +38,9 @@ export function JuegoProvider({ children }) {
   const jornadaJuego = useWatchDoc(n ? "juegoJornadas/" + n : null);
 
   const value = useMemo(() => {
-    const me = (miembros || []).find(m => m.uid && m.uid === uid)?.id || null;
+    // Primero lo elegido en el juego; si no, el vínculo de la app de cláusulas.
+    const me = (juegoMiembros || []).find(m => (m.uids || []).includes(uid))?.id
+      || (miembros || []).find(m => m.uid && m.uid === uid)?.id || null;
     const ajuste = valores?.ajuste || {};
     const jugadores = pool?.jugadores || [];
     const porId = Object.fromEntries(jugadores.map(p => [p.id, p]));
@@ -48,7 +51,7 @@ export function JuegoProvider({ children }) {
     const plantillaDe = m => Object.values(fichajes).filter(f => f.dueno === m || (f.cesion?.a === m)).map(f => ({ ...porId[f.id], ...f, id: f.id, valor: valorDe(f.id), clausula: clausulaDe(f, valorDe(f.id)), cedidoA: f.cesion?.a || null, cedidoPor: f.cesion?.a === m ? f.dueno : null }));
     const valorPlantilla = m => Object.values(fichajes).filter(f => f.dueno === m).reduce((a, f) => a + valorDe(f.id), 0);
     const miEquipo = me ? equipos[me] || null : null;
-    const ready = config !== undefined && pool !== undefined && miembros !== undefined && equiposRows !== undefined && fichajesRows !== undefined;
+    const ready = config !== undefined && pool !== undefined && miembros !== undefined && juegoMiembros !== undefined && equiposRows !== undefined && fichajesRows !== undefined;
     return {
       ready, uid, authError, me, miembros: miembros || [], config: c, configRaw: config, mercado, pool: jugadores, porId, valorDe,
       fichajes, equipos, miEquipo, plantillaDe, valorPlantilla, laliga, actual, jornadaJuego, arbitro,
@@ -56,7 +59,7 @@ export function JuegoProvider({ children }) {
       pujaMax: me && miEquipo ? pujaMaxima(miEquipo.saldo, valorPlantilla(me), c) : 0,
       puntosEnVivo: actual ? mapaPuntos(actual.partidos) : {}
     };
-  }, [uid, authError, config, mercado, valores, pool, actual, laliga, arbitro, miembros, equiposRows, fichajesRows, pujasRows, jornadaJuego]);
+  }, [uid, authError, config, mercado, valores, pool, actual, laliga, arbitro, miembros, juegoMiembros, equiposRows, fichajesRows, pujasRows, jornadaJuego]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

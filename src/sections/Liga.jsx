@@ -14,7 +14,8 @@ export function Liga() {
   const j = useJuego();
   return (
     <>
-      {!j.me ? <Vincular j={j} /> : <Movimientos j={j} />}
+      {j.me && <Movimientos j={j} />}
+      <Vincular j={j} />
       <Reglas j={j} />
       <Card title="Tema">
         <Tema />
@@ -28,13 +29,14 @@ export function Liga() {
 
 function Vincular({ j }) {
   const run = useAccion();
-  const libres = MIEMBROS.filter(m => !j.miembros.find(x => x.id === m)?.uid);
   return (
-    <Card title="¿Quién eres?">
+    <Card title={j.me ? "Cambiar de jugador" : "¿Quién eres?"}>
       <div className="btns">
-        {libres.map(m => <button key={m} className="btn ghost" style={memberStyle(m)} onClick={() => run(() => vincular(m, j.uid), `Hola, ${displayName(m)}`)}>{displayName(m)}</button>)}
+        {MIEMBROS.map(m => (
+          <button key={m} className={`btn ${m === j.me ? "ok" : "ghost"}`} style={memberStyle(m)} disabled={m === j.me}
+            onClick={() => run(() => vincular(m, j.uid, j.me), `Hola, ${displayName(m)}`)}>{displayName(m)}</button>
+        ))}
       </div>
-      {!libres.length && <p className="note">Todos vinculados. Si eres tú, abre el juego en el móvil con el que usas la app de cláusulas.</p>}
     </Card>
   );
 }
