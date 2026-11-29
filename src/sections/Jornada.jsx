@@ -7,7 +7,7 @@ import { displayName, formatMillions, formatWhen } from "../lib/format.js";
 import { memberStyle } from "../lib/members.js";
 import { cambioEnDirecto } from "../services/acciones.js";
 import { useJuego } from "../state/JuegoProvider.jsx";
-import { premiosJornada, puntuar } from "../../shared/reglas.js";
+import { estadoEquipos, premiosJornada, puntuar, yaEmpezado } from "../../shared/reglas.js";
 
 function usePuntos(j) {
   const jj = j.jornadaJuego;
@@ -15,7 +15,7 @@ function usePuntos(j) {
   const idealIds = new Set((j.actual?.ideal?.jugadores || []).map(p => p.id));
   const out = {};
   for (const [m, al] of Object.entries(jj.alineaciones)) {
-    const r = jj.cerrada ? { total: jj.puntos?.[m] ?? 0, detalle: jj.detalle?.[m] || [] } : puntuar(al, j.puntosEnVivo, { capitan: j.config.capitan });
+    const r = jj.cerrada ? { total: jj.puntos?.[m] ?? 0, detalle: jj.detalle?.[m] || [] } : puntuar(al, j.puntosEnVivo, { capitan: j.config.capitan, estados: estadoEquipos(j.actual?.partidos) });
     out[m] = { ...r, total: al.cero ? 0 : r.total, cero: al.cero, al, ideal: r.detalle.filter(x => idealIds.has(x.quien)).length };
   }
   return out;
@@ -85,7 +85,8 @@ function HojaCambio({ j, al, onClose }) {
   const run = useAccion();
   const [sale, setSale] = useState(null);
   const vp = j.puntosEnVivo;
-  const libre = id => !vp[id]?.empezado;
+  const est = estadoEquipos(j.actual?.partidos);
+  const libre = id => !yaEmpezado(id, vp, est, al.equipos?.[id] ?? j.porId[id]?.eq);
   const candidatos = sale ? al.plantilla.filter(id => !al.titulares.includes(id) && al.posiciones[id] === al.posiciones[sale] && libre(id)) : [];
   return (
     <Hoja title={sale ? "¿Quién entra?" : "¿Quién sale?"} onClose={onClose}>

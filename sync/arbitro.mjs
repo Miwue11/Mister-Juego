@@ -5,7 +5,7 @@
 import admin from "firebase-admin";
 import { initDb } from "./lib/firebase.mjs";
 import {
-  MIEMBROS, OPCIONES, cfg, clausulaBaseDe, mapaPuntos, nuevoAjuste, premiosJornada, proximoCierre,
+  MIEMBROS, OPCIONES, cfg, clausulaBaseDe, estadoEquipos, mapaPuntos, nuevoAjuste, premiosJornada, proximoCierre,
   puntuar, pujaMaxima, resultadoVoto, valorJuego, CONFIG_INICIAL
 } from "../shared/reglas.js";
 
@@ -108,6 +108,12 @@ function rellenar(s, items, c, hasta, cuantos) {
   return tanda(s, ocupados, faltan).map(p => ({ id: p.id, desde: now, hasta, vendedor: null }));
 }
 
+function enPretemporada(s) {
+  const desde = s.config.desdeJornada || 0, n = s.actual?.numero || 0;
+  return n < desde || (n === desde && !(now >= firstMatch(s.actual)));
+}
+const objetivoMercado = (s, c) => (enPretemporada(s) ? c.tamMercado * 2 : c.tamMercado);
+
 async function mercado(db, s) {
   diasLiga = (now - (s.config.creada || now)) / 864e5;
   // Mercado más pequeño (16, entran 8 al día), como LaLiga Fantasy; solo se cambia una vez.
@@ -128,7 +134,17 @@ async function mercado(db, s) {
     log(`Mercado abierto con ${items.length} jugadores; cierra ${new Date(cierre1).toISOString()}`);
     return;
   }
-  if (now < s.mercado.cierre) return;
+  if (now < s.mercado.cierre) {
+    // Pretemporada (hasta que empieza la primera jornada que puntúa): mercado doble para que dé tiempo a montar el once.
+    const objetivo = objetivoMercado(s, c);
+    const actuales = (s.mercado.items || []).filter(i => !i.vendedor).length;
+    if (actuales < objetivo) {
+      const extra = rellenar(s, s.mercado.items, c, cierre2, objetivo - actuales);
+      await db.doc("juego/mercado").update({ items: [...s.mercado.items, ...extra], pretemporada: true });
+      log(`Pretemporada: +${extra.length} jugadores en el mercado`);
+    }
+    return;
+  }
 
   const cierre = s.mercado.cierre;
   const caja = new Caja(db);
@@ -171,13 +187,14 @@ async function mercado(db, s) {
 
   // Fuera los vendidos y los que ya cumplieron sus 48 h; los que pone un jugador siguen hasta que los quite.
   const quedan = items.filter(i => !vendidos.has(i.id) && (i.vendedor || i.hasta > cierre + 6e4));
-  const nuevos = rellenar(s, quedan, c, cierre2);
+  const objetivo = objetivoMercado(s, c);
+  const nuevos = rellenar(s, quedan, c, cierre2, Math.max(0, objetivo - quedan.filter(i => !i.vendedor).length));
   // Los ajustes de valor se van suavizando un 10 % cada día.
   for (const id of Object.keys(s.ajuste)) if (!ventas.some(v => v.id === id)) s.ajuste[id] *= 0.9;
   for (const [id, a] of Object.entries(s.ajuste)) if (Math.abs(a) < 0.005) delete s.ajuste[id];
 
   await caja.op(b => b.set(db.doc("juego/valores"), { ajuste: s.ajuste, fecha: now }));
-  await caja.op(b => b.set(db.doc("juego/mercado"), { items: [...quedan, ...nuevos], cierre: cierre1, ultimoCierre: { ts: cierre, ventas }, version: MERCADO_V }));
+  await caja.op(b => b.set(db.doc("juego/mercado"), { items: [...quedan, ...nuevos], cierre: cierre1, ultimoCierre: { ts: cierre, ventas }, version: MERCADO_V, pretemporada: objetivo > c.tamMercado }));
   await caja.flush();
   log(`Cierre de mercado: ${ventas.length} ventas, ${quedan.length} siguen, ${nuevos.length} nuevos`);
 }
@@ -229,7 +246,7 @@ async function fijarAlineaciones(db, s) {
     const posiciones = Object.fromEntries([...libres].map(id => [id, s.poolById[id]?.pos || 0]));
     alineaciones[m] = {
       formacion: al.formacion || "4-4-2", titulares, banquillo, capitan: titulares.includes(al.capitan) ? al.capitan : null,
-      posiciones, plantilla: [...libres], cero: (+e.saldo || 0) < 0, valor: [...libres].reduce((a, id) => a + valorDe(s, id), 0)
+      posiciones, equipos: Object.fromEntries([...libres].map(id => [id, s.poolById[id]?.eq || 0])), plantilla: [...libres], cero: (+e.saldo || 0) < 0, valor: [...libres].reduce((a, id) => a + valorDe(s, id), 0)
     };
   }
   await ref.set({ numero: n, inicio, alineaciones, creada: now, cerrada: false }, { merge: true });
@@ -245,10 +262,11 @@ async function puntuarJornadas(db, s) {
     if (!mister.exists) continue;
     const mj = mister.data();
     const pts = mapaPuntos(mj.partidos);
+    const estados = estadoEquipos(mj.partidos);
     const idealIds = new Set((mj.ideal?.jugadores || []).map(p => p.id));
     const puntos = {}, enIdeal = {}, valor = {}, detalle = {};
     for (const [m, al] of Object.entries(jj.alineaciones || {})) {
-      const r = puntuar(al, pts, { capitan: cfg(s.config).capitan });
+      const r = puntuar(al, pts, { capitan: cfg(s.config).capitan, estados });
       puntos[m] = al.cero ? 0 : r.total;
       detalle[m] = r.detalle;
       enIdeal[m] = r.detalle.filter(x => idealIds.has(x.quien) && pts[x.quien]?.jugado).length;

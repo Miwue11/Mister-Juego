@@ -117,7 +117,7 @@ export function validarAlineacion(al, plantilla) {
 // Puntos de una alineación en una jornada.
 // pts: { id: { pts, jugado, acabado } } con los datos de Mister de esa jornada.
 // Un titular que no juega lo cambia el primer suplente de su puesto que sí haya jugado.
-export function puntuar(al, pts, { capitan = true, formacion } = {}) {
+export function puntuar(al, pts, { capitan = true, formacion, estados } = {}) {
   const need = parseFormacion(formacion || al?.formacion);
   const huecos = Object.values(need).reduce((a, b) => a + b, 0) - (al?.titulares || []).length;
   const usados = new Set();
@@ -125,7 +125,9 @@ export function puntuar(al, pts, { capitan = true, formacion } = {}) {
   let total = huecos * HUECO_VACIO;
   const banquillo = (al?.banquillo || []).map(id => ({ id, pos: al.posiciones?.[id] }));
   for (const id of al?.titulares || []) {
-    const d = pts[id];
+    // Si Mister no lo lista (no convocado), vale el estado del partido de su equipo.
+    const eq = al.equipos?.[id], e = estados?.[eq];
+    const d = pts[id] || (e ? { pts: 0, jugado: false, acabado: e.acabado, empezado: e.empezado } : undefined);
     let quien = id, p = d?.jugado ? +d.pts || 0 : 0;
     if (d && !d.jugado && d.acabado) {
       const sup = banquillo.find(b => !usados.has(b.id) && b.pos === al.posiciones?.[id] && pts[b.id]?.jugado);
@@ -161,6 +163,17 @@ export function mapaPuntos(partidos = []) {
   }
   return map;
 }
+
+// Estado del partido de cada equipo de LaLiga en la jornada: { idEquipo: { empezado, acabado } }.
+export function estadoEquipos(partidos = []) {
+  const out = {};
+  for (const m of partidos) for (const eq of [m.local, m.visitante]) if (eq != null)
+    out[eq] = { empezado: m.estado !== "fixture", acabado: m.estado === "played" };
+  return out;
+}
+
+// ¿Ya ha empezado el partido de este jugador? (aunque Mister no lo liste)
+export const yaEmpezado = (id, pts, estados, eq) => !!(pts[id]?.empezado || estados?.[eq]?.empezado);
 
 // Votación: decidida cuando ya no puede cambiar o se acaba el plazo.
 export function resultadoVoto(prop, ahora = Date.now(), necesarios = 3) {

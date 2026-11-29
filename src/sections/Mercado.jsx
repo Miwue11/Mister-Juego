@@ -40,6 +40,7 @@ function Lista({ j }) {
   return (
     <>
       <Resumen j={j} />
+      {j.mercado.pretemporada && <p className="note">Pretemporada: mercado doble hasta la primera jornada.</p>}
       <Card>
         {items.map(p => (
           <Jugador key={p.id} p={p} onClick={() => setSel(p)}
