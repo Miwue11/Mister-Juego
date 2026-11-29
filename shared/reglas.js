@@ -1,0 +1,174 @@
+// Reglas del juego. Funciones puras: las usan la app y el árbitro (sync/arbitro.mjs) por igual.
+
+export const MIEMBROS = ["Miguel", "Agustin", "Jaime", "Carlos", "David"];
+export const POS = { 1: "PT", 2: "DF", 3: "MC", 4: "DL" };
+
+// Opciones de la liga. Se guardan en juego/config y se cambian por votación.
+export const CONFIG_INICIAL = {
+  saldoInicial: 50e6,
+  capitan: true,             // el capitán puntúa doble
+  salarios: false,           // al cerrar la jornada se descuenta un % del valor de la plantilla
+  salarioPct: 3,
+  ventaInmediata: true,      // vender a la máquina al instante
+  ventaPct: 80,
+  maxPlantilla: 24,
+  tamMercado: 20,
+  blindajeHoras: 24,
+  pujaExtraPct: 25,          // puja máxima = saldo + 25 % del valor de la plantilla (como Mister)
+  cierreHora: 17,            // cierre del mercado (hora de Madrid)
+  horasEnMercado: 48,
+  votoHoras: 24,
+  votosParaAprobar: 3
+};
+
+// Opciones que se pueden cambiar por votación, con su tipo.
+export const OPCIONES = {
+  capitan: { label: "Capitán (puntúa doble)", tipo: "bool" },
+  salarios: { label: "Salarios por jornada", tipo: "bool" },
+  salarioPct: { label: "% de salario", tipo: "num", min: 1, max: 10 },
+  ventaInmediata: { label: "Venta inmediata a la máquina", tipo: "bool" },
+  ventaPct: { label: "% de la venta inmediata", tipo: "num", min: 50, max: 100 },
+  maxPlantilla: { label: "Máximo de jugadores", tipo: "num", min: 15, max: 30 },
+  tamMercado: { label: "Jugadores en el mercado", tipo: "num", min: 6, max: 40 },
+  blindajeHoras: { label: "Horas de blindaje", tipo: "num", min: 0, max: 168 },
+  pujaExtraPct: { label: "% extra para pujar sobre el saldo", tipo: "num", min: 0, max: 100 }
+};
+
+// Plantilla inicial y formaciones, como en Mister.
+export const PLANTILLA_INICIAL = { 1: 2, 2: 4, 3: 6, 4: 3 };
+export const FORMACIONES = ["4-4-2", "4-3-3", "3-4-3", "3-5-2", "4-5-1", "5-3-2", "5-4-1"];
+export const MAX_BANQUILLO = 5;
+export const HUECO_VACIO = -4;
+
+// Premios de jornada: por puesto + 1 M por cada titular en el once ideal de Mister.
+export const PREMIO_PUESTO = [7e6, 6.5e6, 6e6, 5.5e6, 5e6];
+export const PREMIO_IDEAL = 1e6;
+
+export const cfg = c => ({ ...CONFIG_INICIAL, ...(c || {}) });
+
+// ---------- Valor (mixto): el de Mister ± un ajuste de nuestra liga, como mucho ±20 %. ----------
+export const AJUSTE_MAX = 0.2;
+export const valorJuego = (valorMister, ajuste = 0) =>
+  Math.max(100000, Math.round(((+valorMister || 0) * (1 + Math.max(-AJUSTE_MAX, Math.min(AJUSTE_MAX, +ajuste || 0)))) / 1e4) * 1e4);
+
+// Tras una venta: si se paga mucho más que el valor, el jugador sube (un cuarto de la prima, con tope).
+export const nuevoAjuste = (ajuste, pagado, valor) => {
+  const prima = valor > 0 ? pagado / valor - 1 : 0;
+  return Math.max(-AJUSTE_MAX, Math.min(AJUSTE_MAX, (+ajuste || 0) + prima / 4));
+};
+
+// ---------- Cláusulas: cada subida añade un 20 % de la base y cuesta el doble que la anterior. ----------
+export const SUBIDA_PCT = 0.2;
+export const COSTE_PRIMERA = 0.05;
+export const clausulaBaseDe = (compra, valor) => Math.round(Math.max(+compra || 0, +valor || 0) * 1.5);
+export const clausulaDe = (f, valor) =>
+  Math.max(+f.clausulaBase || 0, Math.round((+valor || 0) * 1.5)) + (+f.subidas || 0) * Math.round(SUBIDA_PCT * (+f.clausulaBase || 0));
+export const costeSubida = (base, n) => Math.round(COSTE_PRIMERA * base * 2 ** n);
+// Bajar un escalón devuelve la mitad de lo que costó ese escalón.
+export const devolucionBajada = (base, n) => Math.round(costeSubida(base, n - 1) / 2);
+
+// ---------- Mercado ----------
+export const pujaMaxima = (saldo, valorPlantilla, c) => Math.floor((+saldo || 0) + (cfg(c).pujaExtraPct / 100) * (+valorPlantilla || 0));
+
+function madrid(ts) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"
+  }).formatToParts(new Date(ts)).map(p => [p.type, p.value]));
+  const asUtc = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute, +parts.second);
+  return { y: +parts.year, m: +parts.month, d: +parts.day, offset: asUtc - Math.floor(ts / 1000) * 1000 };
+}
+
+// Próximo cierre del mercado (17:00 en Madrid) después de ts.
+export function proximoCierre(ts = Date.now(), hora = 17) {
+  for (let add = 0; add < 3; add++) {
+    const p = madrid(ts + add * 864e5);
+    let t = Date.UTC(p.y, p.m - 1, p.d, hora, 0, 0) - p.offset;
+    const real = madrid(t);
+    t = Date.UTC(p.y, p.m - 1, p.d, hora, 0, 0) - real.offset;
+    if (t > ts) return t;
+  }
+  return ts + 864e5;
+}
+
+// ---------- Plantilla y alineación ----------
+export const parseFormacion = f => {
+  const [df, mc, dl] = String(f || "4-4-2").split("-").map(Number);
+  return { 1: 1, 2: df, 3: mc, 4: dl };
+};
+
+// Comprueba una alineación: titulares por puesto según la formación (los huecos vacíos se permiten, puntúan −4).
+export function validarAlineacion(al, plantilla) {
+  const porId = Object.fromEntries(plantilla.map(p => [p.id, p]));
+  const need = parseFormacion(al.formacion);
+  const cuenta = { 1: 0, 2: 0, 3: 0, 4: 0 };
+  for (const id of al.titulares || []) {
+    const p = porId[id];
+    if (!p) return "Hay un titular que no es tuyo";
+    cuenta[p.pos]++;
+    if (cuenta[p.pos] > need[p.pos]) return `Sobran ${POS[p.pos]} para un ${al.formacion}`;
+  }
+  if ((al.banquillo || []).length > MAX_BANQUILLO) return `Máximo ${MAX_BANQUILLO} en el banquillo`;
+  if ((al.banquillo || []).some(id => (al.titulares || []).includes(id))) return "Un jugador no puede ser titular y suplente";
+  if (al.capitan && !(al.titulares || []).includes(al.capitan)) return "El capitán tiene que ser titular";
+  return null;
+}
+
+// Puntos de una alineación en una jornada.
+// pts: { id: { pts, jugado, acabado } } con los datos de Mister de esa jornada.
+// Un titular que no juega lo cambia el primer suplente de su puesto que sí haya jugado.
+export function puntuar(al, pts, { capitan = true, formacion } = {}) {
+  const need = parseFormacion(formacion || al?.formacion);
+  const huecos = Object.values(need).reduce((a, b) => a + b, 0) - (al?.titulares || []).length;
+  const usados = new Set();
+  const detalle = [];
+  let total = huecos * HUECO_VACIO;
+  const banquillo = (al?.banquillo || []).map(id => ({ id, pos: al.posiciones?.[id] }));
+  for (const id of al?.titulares || []) {
+    const d = pts[id];
+    let quien = id, p = d?.jugado ? +d.pts || 0 : 0;
+    if (d && !d.jugado && d.acabado) {
+      const sup = banquillo.find(b => !usados.has(b.id) && b.pos === al.posiciones?.[id] && pts[b.id]?.jugado);
+      if (sup) { usados.add(sup.id); quien = sup.id; p = +pts[sup.id].pts || 0; }
+    }
+    const cap = capitan && al.capitan === id && quien === id && d?.jugado;
+    if (cap) p *= 2;
+    detalle.push({ id, quien, pts: p, cap: !!cap });
+    total += p;
+  }
+  return { total, detalle, huecos };
+}
+
+// Premios por puesto (los empates a puntos los rompe el valor de la plantilla) + once ideal.
+export function premiosJornada(puntos, enIdeal = {}, valorPlantilla = {}) {
+  const orden = Object.keys(puntos).sort((a, b) => puntos[b] - puntos[a] || (valorPlantilla[b] || 0) - (valorPlantilla[a] || 0));
+  const out = {};
+  orden.forEach((m, i) => {
+    const base = PREMIO_PUESTO[i] ?? 0;
+    const ideal = (enIdeal[m] || 0) * PREMIO_IDEAL;
+    out[m] = { puesto: i + 1, base, ideal, total: base + ideal, pts: puntos[m] };
+  });
+  return out;
+}
+
+// Mapa de puntos de una jornada a partir de los partidos que guarda la app de cláusulas (jornadas/{n}).
+export function mapaPuntos(partidos = []) {
+  const map = {};
+  for (const m of partidos) {
+    const acabado = m.estado === "played";
+    for (const lista of Object.values(m.jugadores || {}))
+      for (const p of lista || []) map[p.id] = { pts: p.pts ?? 0, jugado: !!p.jugado || !!p.vivo, acabado, empezado: m.estado !== "fixture", pos: p.pos };
+  }
+  return map;
+}
+
+// Votación: decidida cuando ya no puede cambiar o se acaba el plazo.
+export function resultadoVoto(prop, ahora = Date.now(), necesarios = 3) {
+  const votos = Object.values(prop.votos || {});
+  const si = votos.filter(v => v === true).length, no = votos.filter(v => v === false).length;
+  const total = MIEMBROS.length;
+  if (si >= necesarios) return "aprobada";
+  if (total - no < necesarios) return "rechazada";
+  if (ahora >= (prop.plazo || 0)) return si >= necesarios ? "aprobada" : "rechazada";
+  return null;
+}

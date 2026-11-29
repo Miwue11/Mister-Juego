@@ -1,0 +1,266 @@
+// Árbitro del juego: se ejecuta cada 10 minutos (arbitro.yml) con la cuenta de servicio de Firebase.
+// Cierra el mercado a las 17:00, fija las alineaciones al empezar la jornada, puntúa, paga premios,
+// cobra salarios, termina cesiones y cierra votaciones. Lee de Mister solo lo que ya copia la app
+// de cláusulas (pool/actual y jornadas/{n}); no necesita la sesión de Mister.
+import admin from "firebase-admin";
+import { initDb } from "./lib/firebase.mjs";
+import {
+  MIEMBROS, OPCIONES, cfg, clausulaBaseDe, mapaPuntos, nuevoAjuste, premiosJornada, proximoCierre,
+  puntuar, pujaMaxima, resultadoVoto, valorJuego, CONFIG_INICIAL
+} from "../shared/reglas.js";
+
+const FV = admin.firestore.FieldValue;
+const now = Date.now();
+const log = (...a) => console.log(...a);
+
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+async function load(db) {
+  const [configS, poolS, mercadoS, valoresS, equiposS, fichajesS, actualS] = await Promise.all([
+    db.doc("juego/config").get(), db.doc("pool/actual").get(), db.doc("juego/mercado").get(), db.doc("juego/valores").get(),
+    db.collection("juegoEquipos").get(), db.collection("juegoFichajes").get(), db.doc("jornada/actual").get()
+  ]);
+  const pool = poolS.exists ? poolS.data().jugadores || [] : [];
+  return {
+    config: configS.exists ? configS.data() : null,
+    pool, poolById: Object.fromEntries(pool.map(p => [p.id, p])),
+    mercado: mercadoS.exists ? mercadoS.data() : null,
+    ajuste: valoresS.exists ? valoresS.data().ajuste || {} : {},
+    valores: valoresS.exists ? valoresS.data() : {},
+    equipos: Object.fromEntries(equiposS.docs.map(d => [d.id, d.data()])),
+    fichajes: Object.fromEntries(fichajesS.docs.map(d => [d.id, d.data()])),
+    actual: actualS.exists ? actualS.data() : null
+  };
+}
+
+const firstMatch = j => Math.min(...(j?.partidos || []).map(p => p.ts).filter(Boolean));
+
+class Caja {
+  constructor(db) { this.db = db; this.batch = db.batch(); this.n = 0; }
+  async flush() { if (this.n) await this.batch.commit(); this.batch = this.db.batch(); this.n = 0; }
+  async op(fn) { fn(this.batch); if (++this.n >= 400) await this.flush(); }
+  mov(member, cantidad, concepto, tipo) {
+    return this.op(b => {
+      b.set(this.db.collection("juegoMovs").doc(), { member, cantidad: Math.round(cantidad), concepto, tipo, ts: now });
+      b.set(this.db.doc("juegoEquipos/" + member), { saldo: FV.increment(Math.round(cantidad)) }, { merge: true });
+    });
+  }
+}
+
+// ---------- Inicio ----------
+async function iniciar(db, s) {
+  if (s.config) return;
+  const n = s.actual?.numero || 1;
+  const empezada = now >= firstMatch(s.actual);
+  s.config = { ...CONFIG_INICIAL, creada: now, desdeJornada: empezada ? n + 1 : n };
+  await db.doc("juego/config").set(s.config);
+  log(`Liga creada: puntúa desde la jornada ${s.config.desdeJornada}`);
+}
+
+// ---------- Mercado ----------
+const valorDe = (s, id) => valorJuego(s.poolById[id]?.v, s.ajuste[id]);
+const plantillaDe = (s, m) => Object.entries(s.fichajes).filter(([, f]) => f.dueno === m).map(([id]) => id);
+const valorPlantilla = (s, m) => plantillaDe(s, m).reduce((a, id) => a + valorDe(s, id), 0);
+
+function rellenar(s, items, c, hasta) {
+  const ocupados = new Set([...Object.keys(s.fichajes), ...items.map(i => i.id)]);
+  const libres = shuffle(s.pool.filter(p => !ocupados.has(p.id) && p.v >= 150000));
+  const faltan = Math.max(0, cfg(c).tamMercado - items.filter(i => !i.vendedor).length);
+  return libres.slice(0, faltan).map((p, i) => ({ id: p.id, desde: now, hasta: typeof hasta === "function" ? hasta(i) : hasta, vendedor: null }));
+}
+
+async function mercado(db, s) {
+  const c = cfg(s.config);
+  const cierre1 = proximoCierre(now, c.cierreHora);
+  const cierre2 = proximoCierre(cierre1 + 6e4, c.cierreHora);
+  if (!s.pool.length) { log("Sin pool de jugadores todavía (lo escribe la app de cláusulas)"); return; }
+
+  if (!s.mercado) {
+    // Primer mercado: la mitad se va en el primer cierre y la otra mitad en el siguiente, así se escalonan.
+    const items = rellenar(s, [], c, i => (i % 2 ? cierre1 : cierre2));
+    await db.doc("juego/mercado").set({ items, cierre: cierre1, creado: now });
+    log(`Mercado abierto con ${items.length} jugadores; cierra ${new Date(cierre1).toISOString()}`);
+    return;
+  }
+  if (now < s.mercado.cierre) return;
+
+  const cierre = s.mercado.cierre;
+  const caja = new Caja(db);
+  const pujasS = await db.collection("juegoPujas").get();
+  const pujas = pujasS.docs.map(d => ({ ref: d.ref, ...d.data() }))
+    .sort((a, b) => b.cantidad - a.cantidad || a.ts - b.ts);
+  const items = [...(s.mercado.items || [])];
+  const enMercado = new Map(items.map(i => [i.id, i]));
+  const saldo = Object.fromEntries(Object.entries(s.equipos).map(([m, e]) => [m, +e.saldo || 0]));
+  const vendidos = new Set();
+  const ventas = [];
+
+  for (const p of pujas) {
+    const item = enMercado.get(p.playerId);
+    if (!item || vendidos.has(p.playerId)) continue;
+    const m = p.member, eq = s.equipos[m];
+    if (!eq || item.vendedor === m) continue;
+    const count = plantillaDe(s, m).length;
+    const valor = valorDe(s, p.playerId);
+    if (count >= c.maxPlantilla) { log(`Puja de ${m} por ${p.playerId} anulada: plantilla llena`); continue; }
+    if (p.cantidad > pujaMaxima(saldo[m], valorPlantilla(s, m), c)) { log(`Puja de ${m} por ${p.playerId} anulada: no le llega`); continue; }
+    if (p.cantidad < Math.min(valor, s.poolById[p.playerId]?.v || valor) * 0.9) continue;
+    vendidos.add(p.playerId);
+    saldo[m] -= p.cantidad;
+    const nombre = s.poolById[p.playerId]?.n || p.playerId;
+    await caja.mov(m, -p.cantidad, `Fichaje de ${nombre}`, "fichaje");
+    if (item.vendedor) {
+      saldo[item.vendedor] += p.cantidad;
+      await caja.mov(item.vendedor, p.cantidad, `Venta de ${nombre} a ${m}`, "venta");
+      await quitarDeAlineacion(caja, s, item.vendedor, p.playerId);
+    }
+    const f = { id: p.playerId, dueno: m, compra: p.cantidad, fecha: now, clausulaBase: clausulaBaseDe(p.cantidad, valor),
+      subidas: 0, invertido: 0, blindadoHasta: now + c.blindajeHoras * 36e5, cesion: null, origen: item.vendedor ? "venta" : "mercado" };
+    s.fichajes[p.playerId] = f;
+    await caja.op(b => b.set(db.doc("juegoFichajes/" + p.playerId), f));
+    s.ajuste[p.playerId] = nuevoAjuste(s.ajuste[p.playerId], p.cantidad, valor);
+    ventas.push({ id: p.playerId, nombre, comprador: m, vendedor: item.vendedor || null, cantidad: p.cantidad, pujas: pujas.filter(x => x.playerId === p.playerId).length });
+  }
+  for (const p of pujas) await caja.op(b => b.delete(p.ref));
+
+  // Fuera los vendidos y los que ya cumplieron sus 48 h; los que pone un jugador siguen hasta que los quite.
+  const quedan = items.filter(i => !vendidos.has(i.id) && (i.vendedor || i.hasta > cierre + 6e4));
+  const nuevos = rellenar(s, quedan, c, cierre2);
+  // Los ajustes de valor se van suavizando un 10 % cada día.
+  for (const id of Object.keys(s.ajuste)) if (!ventas.some(v => v.id === id)) s.ajuste[id] *= 0.9;
+  for (const [id, a] of Object.entries(s.ajuste)) if (Math.abs(a) < 0.005) delete s.ajuste[id];
+
+  await caja.op(b => b.set(db.doc("juego/valores"), { ajuste: s.ajuste, fecha: now }));
+  await caja.op(b => b.set(db.doc("juego/mercado"), { items: [...quedan, ...nuevos], cierre: cierre1, ultimoCierre: { ts: cierre, ventas } }));
+  await caja.flush();
+  log(`Cierre de mercado: ${ventas.length} ventas, ${quedan.length} siguen, ${nuevos.length} nuevos`);
+}
+
+async function quitarDeAlineacion(caja, s, m, id) {
+  const al = s.equipos[m]?.alineacion;
+  if (!al) return;
+  const limpia = { ...al, titulares: (al.titulares || []).filter(x => x !== id), banquillo: (al.banquillo || []).filter(x => x !== id), capitan: al.capitan === id ? null : al.capitan };
+  s.equipos[m].alineacion = limpia;
+  await caja.op(b => b.set(caja.db.doc("juegoEquipos/" + m), { alineacion: limpia }, { merge: true }));
+}
+
+// ---------- Cesiones ----------
+async function cesiones(db, s) {
+  const caja = new Caja(db);
+  for (const [id, f] of Object.entries(s.fichajes)) {
+    if (!f.cesion || f.cesion.hasta > now) continue;
+    await quitarDeAlineacion(caja, s, f.cesion.a, id);
+    await caja.op(b => b.update(db.doc("juegoFichajes/" + id), { cesion: null }));
+    log(`Fin de la cesión de ${id} a ${f.cesion.a}`);
+    f.cesion = null;
+  }
+  await caja.flush();
+}
+
+// ---------- Jornada ----------
+function disponibles(s, m) {
+  return Object.entries(s.fichajes)
+    .filter(([, f]) => (f.dueno === m && !f.cesion) || (f.cesion?.a === m && f.cesion.hasta > now))
+    .map(([id]) => id);
+}
+
+async function fijarAlineaciones(db, s) {
+  const j = s.actual;
+  const n = j?.numero;
+  if (!n || n < (s.config.desdeJornada || 0)) return;
+  const inicio = firstMatch(j);
+  if (!(now >= inicio)) return;
+  const ref = db.doc("juegoJornadas/" + n);
+  const snap = await ref.get();
+  if (snap.exists && snap.data().alineaciones) return;
+  const alineaciones = {};
+  for (const [m, e] of Object.entries(s.equipos)) {
+    if (!e.inicio) continue;
+    const libres = new Set(disponibles(s, m));
+    const al = e.alineacion || {};
+    const titulares = (al.titulares || []).filter(id => libres.has(id));
+    const banquillo = (al.banquillo || []).filter(id => libres.has(id) && !titulares.includes(id));
+    const posiciones = Object.fromEntries([...libres].map(id => [id, s.poolById[id]?.pos || 0]));
+    alineaciones[m] = {
+      formacion: al.formacion || "4-4-2", titulares, banquillo, capitan: titulares.includes(al.capitan) ? al.capitan : null,
+      posiciones, plantilla: [...libres], cero: (+e.saldo || 0) < 0, valor: [...libres].reduce((a, id) => a + valorDe(s, id), 0)
+    };
+  }
+  await ref.set({ numero: n, inicio, alineaciones, creada: now, cerrada: false }, { merge: true });
+  log(`Jornada ${n}: alineaciones fijadas (${Object.keys(alineaciones).length} equipos)`);
+}
+
+async function puntuarJornadas(db, s) {
+  const abiertas = (await db.collection("juegoJornadas").where("cerrada", "==", false).get()).docs;
+  const caja = new Caja(db);
+  for (const d of abiertas) {
+    const jj = d.data();
+    const mister = await db.doc("jornadas/" + jj.numero).get();
+    if (!mister.exists) continue;
+    const mj = mister.data();
+    const pts = mapaPuntos(mj.partidos);
+    const idealIds = new Set((mj.ideal?.jugadores || []).map(p => p.id));
+    const puntos = {}, enIdeal = {}, valor = {}, detalle = {};
+    for (const [m, al] of Object.entries(jj.alineaciones || {})) {
+      const r = puntuar(al, pts, { capitan: cfg(s.config).capitan });
+      puntos[m] = al.cero ? 0 : r.total;
+      detalle[m] = r.detalle;
+      enIdeal[m] = r.detalle.filter(x => idealIds.has(x.quien) && pts[x.quien]?.jugado).length;
+      valor[m] = al.valor || 0;
+    }
+    const acabada = (mj.partidos || []).length > 0 && (mj.partidos || []).every(p => p.estado === "played") && (mj.estado === "finished" || mj.cerrada || mj.premios);
+    if (!acabada) {
+      await caja.op(b => b.set(d.ref, { puntos, detalle, cerrada: false, actualizado: now }, { merge: true }));
+      continue;
+    }
+    const premios = premiosJornada(puntos, enIdeal, valor);
+    for (const [m, p] of Object.entries(premios)) {
+      await caja.mov(m, p.total, `Premio jornada ${jj.numero}: ${p.puesto}º${p.ideal ? ` + ${p.ideal / 1e6} M once ideal` : ""}`, "premio");
+      await caja.op(b => b.set(db.doc("juegoEquipos/" + m), { total: FV.increment(puntos[m]), jornadas: FV.increment(1) }, { merge: true }));
+    }
+    const c = cfg(s.config);
+    if (c.salarios) for (const m of Object.keys(premios)) {
+      const sal = Math.round(valorPlantilla(s, m) * c.salarioPct / 100);
+      if (sal) await caja.mov(m, -sal, `Salarios jornada ${jj.numero} (${c.salarioPct} %)`, "salario");
+    }
+    await caja.op(b => b.set(d.ref, { puntos, detalle, premios, enIdeal, cerrada: true, actualizado: now }, { merge: true }));
+    log(`Jornada ${jj.numero} cerrada: ${JSON.stringify(puntos)}`);
+  }
+  await caja.flush();
+}
+
+// ---------- Votaciones ----------
+async function votaciones(db, s) {
+  const c = cfg(s.config);
+  const abiertas = (await db.collection("juegoPropuestas").where("estado", "==", "abierta").get()).docs;
+  for (const d of abiertas) {
+    const p = d.data();
+    const r = resultadoVoto(p, now, c.votosParaAprobar);
+    if (!r) continue;
+    const upd = { estado: r, resuelta: now };
+    if (r === "aprobada" && p.cambio && OPCIONES[p.cambio.clave]) {
+      await db.doc("juego/config").set({ [p.cambio.clave]: p.cambio.valor }, { merge: true });
+      upd.aplicada = true;
+    } else if (r === "aprobada") upd.paraArbitro = true;
+    await d.ref.update(upd);
+    log(`Propuesta «${p.titulo}»: ${r}`);
+  }
+}
+
+async function main() {
+  const db = initDb();
+  const s = await load(db);
+  await iniciar(db, s);
+  const pasos = [["mercado", mercado], ["cesiones", cesiones], ["alineaciones", fijarAlineaciones], ["puntos", puntuarJornadas], ["votaciones", votaciones]];
+  let fallos = 0;
+  for (const [nombre, fn] of pasos) {
+    try { await fn(db, s); } catch (e) { fallos++; console.error(`ERROR en ${nombre}:`, e.message); }
+  }
+  await db.doc("juego/arbitro").set({ ultimaRevision: now, ok: !fallos, miembros: MIEMBROS.length });
+  if (fallos) process.exitCode = 1;
+}
+
+main();

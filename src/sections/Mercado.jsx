@@ -1,0 +1,138 @@
+import { useMemo, useState } from "react";
+import { Card, Empty } from "../components/Card.jsx";
+import { MoneyInput } from "../components/MoneyInput.jsx";
+import { Segmented } from "../components/Segmented.jsx";
+import { Cuenta, Dato, Hoja, Jugador, M, Miembro } from "../components/ui.jsx";
+import { useAccion } from "../hooks/useAccion.js";
+import { displayName, formatMillions, formatMoney, parseAmount, formatWhen } from "../lib/format.js";
+import { clausulazo, pujar, quitarPuja } from "../services/acciones.js";
+import { useJuego } from "../state/JuegoProvider.jsx";
+import { MIEMBROS } from "../../shared/reglas.js";
+
+export function Mercado() {
+  const j = useJuego();
+  const [vista, setVista] = useState("mercado");
+  return (
+    <>
+      <Segmented options={[{ value: "mercado", label: "Mercado" }, { value: "rivales", label: "Clausulazo" }]} value={vista} onChange={setVista} />
+      {vista === "mercado" ? <Lista j={j} /> : <Rivales j={j} />}
+    </>
+  );
+}
+
+function Resumen({ j }) {
+  if (!j.miEquipo) return null;
+  return (
+    <div className="datos">
+      <Dato k="Saldo" v={formatMillions(j.miEquipo.saldo)} cls={j.miEquipo.saldo < 0 ? "bad" : ""} />
+      <Dato k="Puja máx." v={formatMillions(j.pujaMax)} />
+      <Dato k="Cierre" v={<Cuenta hasta={j.mercado?.cierre} />} />
+    </div>
+  );
+}
+
+function Lista({ j }) {
+  const [sel, setSel] = useState(null);
+  const items = useMemo(() => (j.mercado?.items || []).map(i => ({ ...j.porId[i.id], ...i, valor: j.valorDe(i.id) })).sort((a, b) => b.valor - a.valor), [j.mercado, j.porId, j.valorDe]);
+  const puja = id => j.misPujas.find(p => p.playerId === id);
+  if (!j.mercado) return <Empty>El mercado abre en la primera revisión del árbitro.</Empty>;
+  const ult = j.mercado.ultimoCierre;
+  return (
+    <>
+      <Resumen j={j} />
+      <Card>
+        {items.map(p => (
+          <Jugador key={p.id} p={p} onClick={() => setSel(p)}
+            sub={p.vendedor ? <Miembro m={p.vendedor} /> : p.hasta && p.hasta <= j.mercado.cierre + 6e4 ? <span className="tag a">Último día</span> : null}
+            right={<><M v={p.valor} />{puja(p.id) && <span className="tag v">Tu puja {formatMillions(puja(p.id).cantidad)}</span>}</>} />
+        ))}
+      </Card>
+      {ult?.ventas?.length > 0 && (
+        <Card title={`Último cierre · ${formatWhen(ult.ts)}`}>
+          {ult.ventas.map(v => (
+            <Jugador key={v.id} p={{ ...j.porId[v.id], id: v.id }} sub={<><Miembro m={v.comprador} />{v.vendedor && <>← <Miembro m={v.vendedor} /></>}<span className="sub">{v.pujas} puja{v.pujas === 1 ? "" : "s"}</span></>}
+              right={<M v={v.cantidad} />} />
+          ))}
+        </Card>
+      )}
+      {sel && <HojaPuja j={j} p={sel} puja={puja(sel.id)} onClose={() => setSel(null)} />}
+    </>
+  );
+}
+
+function HojaPuja({ j, p, puja, onClose }) {
+  const [txt, setTxt] = useState(formatMoney(puja?.cantidad || p.valor));
+  const run = useAccion();
+  const propio = p.vendedor === j.me;
+  return (
+    <Hoja title={p.n} onClose={onClose}>
+      <div className="datos">
+        <Dato k="Valor" v={formatMillions(p.valor)} />
+        <Dato k="Puntos" v={p.pts ?? "–"} />
+        <Dato k="Media" v={p.avg != null ? String(p.avg).replace(".", ",") : "–"} />
+      </div>
+      {propio ? <p className="note">Lo vendes tú. Quítalo desde Mi equipo.</p> : !j.me ? <p className="note">Vincúlate en Liga para pujar.</p> : !j.miEquipo ? <p className="note">Empieza tu equipo para pujar.</p> : (
+        <>
+          <MoneyInput id="puja" label={`Tu puja (mín. ${formatMillions(p.valor)} · máx. ${formatMillions(j.pujaMax)})`} value={txt} onChange={setTxt} />
+          <div className="btns">
+            <button className="btn ok" onClick={() => run(() => pujar(j.me, p.id, parseAmount(txt), j), puja ? "Puja cambiada" : "Puja hecha", onClose)}>{puja ? "Cambiar puja" : "Pujar"}</button>
+            {puja && <button className="btn bad" onClick={() => run(() => quitarPuja(j.me, p.id), "Puja retirada", onClose)}>Retirar</button>}
+          </div>
+          <p className="note">Pujas secretas. Cierra a las {j.config.cierreHora}:00; si empatan, gana quien pujó antes.</p>
+        </>
+      )}
+    </Hoja>
+  );
+}
+
+function Rivales({ j }) {
+  const [sel, setSel] = useState(null);
+  const ahora = Date.now();
+  const rivales = MIEMBROS.filter(m => m !== j.me && j.equipos[m]?.inicio);
+  if (!rivales.length) return <Empty>Aún no hay rivales con equipo.</Empty>;
+  return (
+    <>
+      <Resumen j={j} />
+      {rivales.map(m => {
+        const pl = j.plantillaDe(m).filter(p => p.dueno === m).sort((a, b) => b.valor - a.valor);
+        return (
+          <Card key={m} title={<Miembro m={m} />}>
+            {pl.map(p => {
+              const blind = (p.blindadoHasta || 0) > ahora;
+              return (
+                <Jugador key={p.id} p={p} className={blind || p.cedidoA ? "dim" : ""} onClick={() => setSel(p)}
+                  sub={blind ? <span className="tag">Blindado</span> : p.cedidoA ? <span className="tag">Cedido</span> : p.subidas ? <span className="tag">+{p.subidas}</span> : null}
+                  right={<M v={p.clausula} />} />
+              );
+            })}
+            {!pl.length && <p className="note">Sin jugadores</p>}
+          </Card>
+        );
+      })}
+      {sel && <HojaClausula j={j} p={sel} onClose={() => setSel(null)} />}
+    </>
+  );
+}
+
+function HojaClausula({ j, p, onClose }) {
+  const run = useAccion();
+  const [ok, setOk] = useState(false);
+  const blind = (p.blindadoHasta || 0) > Date.now();
+  const saldo = j.miEquipo?.saldo || 0;
+  return (
+    <Hoja title={p.n} onClose={onClose}>
+      <div className="datos">
+        <Dato k="Cláusula" v={formatMillions(p.clausula)} />
+        <Dato k="Valor" v={formatMillions(p.valor)} />
+        <Dato k="Tu saldo" v={formatMillions(saldo)} cls={saldo < p.clausula ? "bad" : ""} />
+      </div>
+      <p className="note">De {displayName(p.dueno)}{blind ? ` · blindado hasta ${formatWhen(p.blindadoHasta)}` : ""}{p.cedidoA ? ` · cedido a ${displayName(p.cedidoA)}` : ""}</p>
+      {j.miEquipo && !blind && !p.cedidoA && (
+        <div className="btns">
+          {!ok ? <button className="btn ok" disabled={saldo < p.clausula} onClick={() => setOk(true)}>Clausulazo</button>
+            : <button className="btn ok" onClick={() => run(() => clausulazo(j.me, p.id, j), `¡${p.n} es tuyo!`, onClose)}>Pagar {formatMillions(p.clausula)}</button>}
+        </div>
+      )}
+    </Hoja>
+  );
+}

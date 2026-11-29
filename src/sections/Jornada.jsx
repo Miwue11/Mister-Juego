@@ -1,0 +1,119 @@
+import { useState } from "react";
+import { Card, Empty } from "../components/Card.jsx";
+import { Segmented } from "../components/Segmented.jsx";
+import { Hoja, Jugador, Miembro } from "../components/ui.jsx";
+import { useAccion } from "../hooks/useAccion.js";
+import { displayName, formatMillions, formatWhen } from "../lib/format.js";
+import { memberStyle } from "../lib/members.js";
+import { cambioEnDirecto } from "../services/acciones.js";
+import { useJuego } from "../state/JuegoProvider.jsx";
+import { premiosJornada, puntuar } from "../../shared/reglas.js";
+
+function usePuntos(j) {
+  const jj = j.jornadaJuego;
+  if (!jj?.alineaciones) return null;
+  const idealIds = new Set((j.actual?.ideal?.jugadores || []).map(p => p.id));
+  const out = {};
+  for (const [m, al] of Object.entries(jj.alineaciones)) {
+    const r = jj.cerrada ? { total: jj.puntos?.[m] ?? 0, detalle: jj.detalle?.[m] || [] } : puntuar(al, j.puntosEnVivo, { capitan: j.config.capitan });
+    out[m] = { ...r, total: al.cero ? 0 : r.total, cero: al.cero, al, ideal: r.detalle.filter(x => idealIds.has(x.quien)).length };
+  }
+  return out;
+}
+
+export function Jornada() {
+  const j = useJuego();
+  const [vista, setVista] = useState("jornada");
+  const pts = usePuntos(j);
+  return (
+    <>
+      <Segmented options={[{ value: "jornada", label: `Jornada ${j.actual?.numero ?? ""}` }, { value: "general", label: "General" }]} value={vista} onChange={setVista} />
+      {vista === "jornada" ? <DeJornada j={j} pts={pts} /> : <General j={j} pts={pts} />}
+    </>
+  );
+}
+
+function DeJornada({ j, pts }) {
+  const [abierto, setAbierto] = useState(null);
+  const [cambio, setCambio] = useState(false);
+  const n = j.actual?.numero;
+  if (!n) return <Empty>Sin jornada.</Empty>;
+  if (n < (j.configRaw?.desdeJornada || 0)) return <Empty>El juego puntúa desde la jornada {j.configRaw.desdeJornada}.</Empty>;
+  const inicio = Math.min(...(j.actual.partidos || []).map(p => p.ts).filter(Boolean));
+  if (!pts) return <Empty>Empieza {formatWhen(inicio)}. Las alineaciones se fijan con el primer partido.</Empty>;
+  const jj = j.jornadaJuego;
+  const premios = jj.cerrada && jj.premios ? jj.premios : premiosJornada(Object.fromEntries(Object.entries(pts).map(([m, r]) => [m, r.total])), Object.fromEntries(Object.entries(pts).map(([m, r]) => [m, r.ideal])), Object.fromEntries(Object.entries(pts).map(([m, r]) => [m, r.al.valor || 0])));
+  const orden = Object.keys(pts).sort((a, b) => (premios[a]?.puesto || 9) - (premios[b]?.puesto || 9));
+  const puedeCambiar = j.me && pts[j.me] && !jj.cerrada && (j.miEquipo?.cambiosUsados || 0) < 1;
+  return (
+    <>
+      <Card>
+        {orden.map(m => (
+          <div key={m}>
+            <button type="button" className={`rank jrow ${m === j.me ? "me" : ""}`} style={memberStyle(m)} onClick={() => setAbierto(abierto === m ? null : m)}>
+              <span className="t-rank">{premios[m]?.puesto}</span>
+              <span className="nm">{displayName(m)}{pts[m].cero && <span className="tag"> Saldo negativo</span>}</span>
+              <span className="sub">{jj.cerrada ? "" : "≈ "}{formatMillions(premios[m]?.total)}</span>
+              <span className="big">{pts[m].total}</span>
+            </button>
+            {abierto === m && <Detalle j={j} r={pts[m]} />}
+          </div>
+        ))}
+      </Card>
+      {puedeCambiar && <div className="btns"><button className="btn ghost" onClick={() => setCambio(true)}>Cambio en directo (1 por temporada)</button></div>}
+      {cambio && <HojaCambio j={j} al={pts[j.me].al} onClose={() => setCambio(false)} />}
+    </>
+  );
+}
+
+function Detalle({ j, r }) {
+  return (
+    <div className="stack" style={{ padding: "0 0 10px 32px" }}>
+      {r.detalle.map(d => {
+        const p = { ...j.porId[d.quien], id: d.quien };
+        const vp = j.puntosEnVivo[d.quien];
+        return <Jugador key={d.id} p={p}
+          sub={<>{d.cap && <span className="cap">C</span>}{d.quien !== d.id && <span className="tag v">Entra por {j.porId[d.id]?.n}</span>}{vp?.empezado && !vp?.acabado && <span className="tag a">En juego</span>}</>}
+          right={<b className="big">{vp?.empezado || d.pts ? d.pts : "–"}</b>} />;
+      })}
+      {!r.detalle.length && <p className="note">Sin titulares</p>}
+    </div>
+  );
+}
+
+function HojaCambio({ j, al, onClose }) {
+  const run = useAccion();
+  const [sale, setSale] = useState(null);
+  const vp = j.puntosEnVivo;
+  const libre = id => !vp[id]?.empezado;
+  const candidatos = sale ? al.plantilla.filter(id => !al.titulares.includes(id) && al.posiciones[id] === al.posiciones[sale] && libre(id)) : [];
+  return (
+    <Hoja title={sale ? "¿Quién entra?" : "¿Quién sale?"} onClose={onClose}>
+      {!sale ? al.titulares.filter(libre).map(id => <Jugador key={id} p={{ ...j.porId[id], id }} onClick={() => setSale(id)} />)
+        : candidatos.map(id => <Jugador key={id} p={{ ...j.porId[id], id }} onClick={() => run(() => cambioEnDirecto(j.me, j.actual.numero, sale, id, vp), "Cambio hecho. Ya no te quedan", onClose)} />)}
+      {sale && !candidatos.length && <p className="note">No hay nadie de su puesto sin jugar.</p>}
+      {!sale && !al.titulares.some(libre) && <p className="note">Todos tus titulares ya han jugado o están jugando.</p>}
+    </Hoja>
+  );
+}
+
+function General({ j, pts }) {
+  const vivo = pts && !j.jornadaJuego?.cerrada;
+  const filas = Object.entries(j.equipos).filter(([, e]) => e.inicio)
+    .map(([m, e]) => ({ m, total: (e.total || 0) + (vivo ? pts[m]?.total || 0 : 0), valor: j.valorPlantilla(m), saldo: e.saldo }))
+    .sort((a, b) => b.total - a.total || b.valor - a.valor);
+  if (!filas.length) return <Empty>Aún no hay equipos.</Empty>;
+  return (
+    <Card>
+      {filas.map((f, i) => (
+        <div key={f.m} className={`rank ${f.m === j.me ? "me" : ""}`} style={memberStyle(f.m)}>
+          <span className="t-rank">{i + 1}</span>
+          <span className="nm"><Miembro m={f.m} /></span>
+          <span className="sub">{formatMillions(f.valor)}</span>
+          <span className="big">{f.total}</span>
+        </div>
+      ))}
+      {vivo && <p className="note">Incluye la jornada en directo.</p>}
+    </Card>
+  );
+}
