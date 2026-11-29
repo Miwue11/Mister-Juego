@@ -5,16 +5,17 @@ import { Segmented } from "../components/Segmented.jsx";
 import { Cuenta, Dato, Hoja, Jugador, M, Miembro } from "../components/ui.jsx";
 import { useAccion } from "../hooks/useAccion.js";
 import { displayName, formatMillions, formatMoney, parseAmount, formatWhen } from "../lib/format.js";
-import { clausulazo, pujar, quitarPuja } from "../services/acciones.js";
+import { cancelarOferta, clausulazo, ofertar, pujar, quitarPuja } from "../services/acciones.js";
+import { useColeccion } from "../hooks/useColeccion.js";
 import { useJuego } from "../state/JuegoProvider.jsx";
-import { MIEMBROS } from "../../shared/reglas.js";
+import { MIEMBROS, jornadaEnJuego } from "../../shared/reglas.js";
 
 export function Mercado() {
   const j = useJuego();
   const [vista, setVista] = useState("mercado");
   return (
     <>
-      <Segmented options={[{ value: "mercado", label: "Mercado" }, { value: "rivales", label: "Clausulazo" }]} value={vista} onChange={setVista} />
+      <Segmented options={[{ value: "mercado", label: "Mercado" }, { value: "rivales", label: "Rivales" }]} value={vista} onChange={setVista} />
       {vista === "mercado" ? <Lista j={j} /> : <Rivales j={j} />}
     </>
   );
@@ -118,7 +119,11 @@ function Rivales({ j }) {
 function HojaClausula({ j, p, onClose }) {
   const run = useAccion();
   const [ok, setOk] = useState(false);
+  const [oferta, setOferta] = useState(formatMoney(p.valor));
+  const ofertas = useColeccion("juegoOfertas");
+  const mia = ofertas.find(o => o.estado === "pendiente" && o.de === j.me && o.playerId === p.id);
   const blind = (p.blindadoHasta || 0) > Date.now();
+  const enJuego = jornadaEnJuego(j.actual?.partidos);
   const saldo = j.miEquipo?.saldo || 0;
   return (
     <Hoja title={p.n} onClose={onClose}>
@@ -128,11 +133,24 @@ function HojaClausula({ j, p, onClose }) {
         <Dato k="Tu saldo" v={formatMillions(saldo)} cls={saldo < p.clausula ? "bad" : ""} />
       </div>
       <p className="note">De {displayName(p.dueno)}{blind ? ` · blindado hasta ${formatWhen(p.blindadoHasta)}` : ""}{p.cedidoA ? ` · cedido a ${displayName(p.cedidoA)}` : ""}</p>
-      {j.miEquipo && !blind && !p.cedidoA && (
-        <div className="btns">
-          {!ok ? <button className="btn ok" disabled={saldo < p.clausula} onClick={() => setOk(true)}>Clausulazo</button>
-            : <button className="btn ok" onClick={() => run(() => clausulazo(j.me, p.id, j), `¡${p.n} es tuyo!`, onClose)}>Pagar {formatMillions(p.clausula)}</button>}
-        </div>
+      {j.miEquipo && !p.cedidoA && (
+        <>
+          {enJuego ? <p className="note warn">Jornada en juego: clausulazos cerrados hasta el último partido.</p> : !blind && (
+            <div className="btns">
+              {!ok ? <button className="btn ok" disabled={saldo < p.clausula} onClick={() => setOk(true)}>Clausulazo</button>
+                : <button className="btn ok" onClick={() => run(() => clausulazo(j.me, p.id, j), `¡${p.n} es tuyo!`, onClose)}>Pagar {formatMillions(p.clausula)}</button>}
+            </div>
+          )}
+          <h3 className="note">Oferta a {displayName(p.dueno)}</h3>
+          {mia ? (
+            <div className="row"><span>Ofreces <M v={mia.cantidad} /></span><button className="btn ghost sm" onClick={() => run(() => cancelarOferta(mia.id), "Oferta retirada")}>Retirar</button></div>
+          ) : (
+            <div className="grid2">
+              <MoneyInput id="oferta" value={oferta} onChange={setOferta} />
+              <div className="btns" style={{ marginTop: 0 }}><button className="btn" onClick={() => run(() => ofertar(j.me, p.id, parseAmount(oferta), j), "Oferta enviada")}>Ofrecer</button></div>
+            </div>
+          )}
+        </>
       )}
     </Hoja>
   );

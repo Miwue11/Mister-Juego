@@ -8,6 +8,7 @@ export const TABS = [
   { id: "mercado", label: "Mercado" },
   { id: "equipo", label: "Mi equipo" },
   { id: "jornada", label: "Jornada" },
+  { id: "muro", label: "Muro" },
   { id: "votos", label: "Votos" },
   { id: "liga", label: "Liga" }
 ];

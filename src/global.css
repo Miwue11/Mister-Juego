@@ -293,3 +293,7 @@ html[data-theme="dark"] .tag.p3{color:#6fd68c}html[data-theme="dark"] .tag.p4{co
 .vbar{height:8px;border-radius:99px;background:var(--panel2);overflow:hidden;margin-top:8px;display:flex}
 .vbar i{display:block;background:var(--ok)}.vbar i.no{background:var(--bad)}
 .stack>*+*{margin-top:8px}
+.muro{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line);border-left:3px solid var(--mc,transparent);padding-left:8px}
+.muro:first-of-type{border-top:0}
+.muro-ic{width:44px;height:44px;display:grid;place-items:center;font-size:22px;flex:none}
+.muro-t{display:flex;flex-direction:column;gap:2px}

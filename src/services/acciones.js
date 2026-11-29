@@ -3,13 +3,16 @@ import { arrayRemove, arrayUnion, collection, deleteDoc, doc, runTransaction, se
 import { db } from "../config/firebase.js";
 import { UserError } from "../lib/errors.js";
 import {
-  FORMACIONES, PLANTILLA_INICIAL, clausulaBaseDe, clausulaDe, costeSubida, devolucionBajada, validarAlineacion
+  FORMACIONES, PLANTILLA_INICIAL, jornadaEnJuego, clausulaBaseDe, clausulaDe, costeSubida, devolucionBajada, validarAlineacion
 } from "../../shared/reglas.js";
 
 const eqRef = m => doc(db, "juegoEquipos", m);
 const fRef = id => doc(db, "juegoFichajes", id);
 const mov = (t, member, cantidad, concepto, tipo) =>
   t.set(doc(collection(db, "juegoMovs")), { member, cantidad: Math.round(cantidad), concepto, tipo, ts: Date.now() });
+// Evento del muro (y aviso al móvil si lleva título).
+const evento = (t, e) => t.set(doc(collection(db, "juegoEventos")), { publico: true, avisado: false, ts: Date.now(), ...e });
+const fmtM = n => `${(n / 1e6).toLocaleString("es-ES", { maximumFractionDigits: 2 })} M`;
 const sinJugador = (al, id) => al ? { ...al, titulares: (al.titulares || []).filter(x => x !== id), banquillo: (al.banquillo || []).filter(x => x !== id), capitan: al.capitan === id ? null : al.capitan } : al;
 
 // Cada móvil elige quién es (se puede cambiar). Un mismo nombre puede estar en varios móviles.
@@ -110,6 +113,7 @@ export async function ventaInmediata(me, id, j) {
     t.update(eqRef(me), { saldo: (e.data().saldo || 0) + precio, alineacion: sinJugador(e.data().alineacion, id) });
     if (m.exists()) t.update(doc(db, "juego/mercado"), { items: (m.data().items || []).filter(i => !(i.id === id && i.vendedor === me)) });
     mov(t, me, precio, `Venta inmediata de ${nombre} (${j.config.ventaPct} %)`, "venta");
+    evento(t, { tipo: "venta", jugador: id, autor: me, cantidad: precio, texto: `${me} vende a ${nombre} a la máquina por ${fmtM(precio)}`, para: [] });
   });
   return precio;
 }
@@ -145,6 +149,7 @@ export async function bajarClausula(me, id, j) {
 
 export async function clausulazo(me, id, j) {
   const nombre = j.porId[id]?.n || id;
+  if (jornadaEnJuego(j.actual?.partidos)) throw new UserError("No se puede clausular con la jornada en juego");
   if (j.plantillaDe(me).filter(p => !p.cedidoPor).length >= j.config.maxPlantilla) throw new UserError("Tienes la plantilla llena");
   const valor = j.valorDe(id);
   let pagado = 0;
@@ -166,6 +171,7 @@ export async function clausulazo(me, id, j) {
     if (m.exists()) t.update(doc(db, "juego/mercado"), { items: (m.data().items || []).filter(i => i.id !== id) });
     mov(t, me, -precio, `Clausulazo: ${nombre} a ${d.dueno}`, "clausulazo");
     mov(t, d.dueno, precio, `${me} te ha clausulado a ${nombre}`, "clausulazo");
+    evento(t, { tipo: "clausulazo", jugador: id, autor: me, otro: d.dueno, cantidad: precio, texto: `${me} clausula a ${nombre} de ${d.dueno} por ${fmtM(precio)}`, titulo: "¡Clausulazo!", para: [d.dueno], tab: "equipo" });
   });
   return pagado;
 }
@@ -199,7 +205,10 @@ export async function cambioEnDirecto(me, numero, sale, entra, pts) {
 // ---------- Cesiones ----------
 export async function ofrecerCesion(me, id, a, dias, precio) {
   if (![3, 7, 14, 28].includes(dias)) throw new UserError("Duración no válida");
-  await setDoc(doc(collection(db, "juegoCesiones")), { de: me, a, playerId: id, dias, precio: Math.max(0, Math.round(precio)), estado: "pendiente", ts: Date.now() });
+  await runTransaction(db, async t => {
+    t.set(doc(collection(db, "juegoCesiones")), { de: me, a, playerId: id, dias, precio: Math.max(0, Math.round(precio)), estado: "pendiente", ts: Date.now() });
+    evento(t, { tipo: "cesion-oferta", publico: false, jugador: id, autor: me, titulo: "Te ofrecen una cesión", texto: `${me} te cede un jugador ${dias} días por ${fmtM(precio)}`, para: [a], tab: "equipo" });
+  });
 }
 
 export async function responderCesion(me, ces, acepta, j) {
@@ -216,16 +225,67 @@ export async function responderCesion(me, ces, acepta, j) {
     t.update(eqRef(me), { saldo: yo.data().saldo - ces.precio });
     t.update(eqRef(ces.de), { saldo: (el.data()?.saldo || 0) + ces.precio, alineacion: sinJugador(el.data()?.alineacion, ces.playerId) });
     t.update(ref, { estado: "aceptada", resuelta: Date.now() });
+    evento(t, { tipo: "cesion", jugador: ces.playerId, autor: me, otro: ces.de, cantidad: ces.precio, texto: `${ces.de} cede a ${nombre} a ${me} (${ces.dias} días)`, titulo: "Cesión aceptada", para: [ces.de], tab: "equipo" });
     if (ces.precio) { mov(t, me, -ces.precio, `Cesión de ${nombre} (${ces.dias} días)`, "cesion"); mov(t, ces.de, ces.precio, `Cedes a ${nombre} a ${me}`, "cesion"); }
+  });
+}
+
+// ---------- Ofertas entre jugadores ----------
+export async function ofertar(me, id, cantidad, j) {
+  const f = j.fichajes[id];
+  if (!f || f.dueno === me) throw new UserError("No se puede");
+  if (f.cesion) throw new UserError("Está cedido");
+  if (!(cantidad > 0)) throw new UserError("Pon una cantidad");
+  if ((j.miEquipo?.saldo || 0) < cantidad) throw new UserError("No tienes saldo para esa oferta");
+  const nombre = j.porId[id]?.n || id;
+  await runTransaction(db, async t => {
+    t.set(doc(collection(db, "juegoOfertas")), { de: me, a: f.dueno, playerId: id, cantidad: Math.round(cantidad), estado: "pendiente", ts: Date.now() });
+    evento(t, { tipo: "oferta", publico: false, jugador: id, autor: me, titulo: "Oferta por tu jugador", texto: `${me} ofrece ${fmtM(cantidad)} por ${nombre}`, para: [f.dueno], tab: "equipo" });
+  });
+}
+
+export const cancelarOferta = id => updateDoc(doc(db, "juegoOfertas", id), { estado: "cancelada", resuelta: Date.now() });
+
+export async function responderOferta(me, of, acepta, j) {
+  const ref = doc(db, "juegoOfertas", of.id);
+  const nombre = j.porId[of.playerId]?.n || of.playerId;
+  if (!acepta) {
+    await runTransaction(db, async t => {
+      t.update(ref, { estado: "rechazada", resuelta: Date.now() });
+      evento(t, { tipo: "oferta-no", publico: false, autor: me, titulo: "Oferta rechazada", texto: `${me} no te vende a ${nombre}`, para: [of.de], tab: "mercado" });
+    });
+    return;
+  }
+  if (j.plantillaDe(of.de).filter(p => !p.cedidoPor).length >= j.config.maxPlantilla) throw new UserError(`${of.de} tiene la plantilla llena`);
+  const valor = j.valorDe(of.playerId);
+  await runTransaction(db, async t => {
+    const o = await t.get(ref); const f = await t.get(fRef(of.playerId));
+    const yo = await t.get(eqRef(me)); const el = await t.get(eqRef(of.de));
+    const m = await t.get(doc(db, "juego/mercado"));
+    if (o.data()?.estado !== "pendiente") throw new UserError("Esta oferta ya no está");
+    if (f.data()?.dueno !== me || f.data().cesion) throw new UserError("El jugador ya no está disponible");
+    if ((el.data()?.saldo || 0) < of.cantidad) throw new UserError(`${of.de} ya no tiene saldo para pagarlo`);
+    t.set(fRef(of.playerId), { id: of.playerId, dueno: of.de, compra: of.cantidad, fecha: Date.now(), clausulaBase: clausulaBaseDe(of.cantidad, valor), subidas: 0, invertido: 0,
+      blindadoHasta: Date.now() + j.config.blindajeHoras * 36e5, cesion: null, origen: "oferta", anterior: me });
+    t.update(eqRef(me), { saldo: (yo.data()?.saldo || 0) + of.cantidad, alineacion: sinJugador(yo.data()?.alineacion, of.playerId) });
+    t.update(eqRef(of.de), { saldo: el.data().saldo - of.cantidad });
+    if (m.exists()) t.update(doc(db, "juego/mercado"), { items: (m.data().items || []).filter(i => i.id !== of.playerId) });
+    t.update(ref, { estado: "aceptada", resuelta: Date.now() });
+    mov(t, of.de, -of.cantidad, `Compra de ${nombre} a ${me}`, "oferta");
+    mov(t, me, of.cantidad, `Venta de ${nombre} a ${of.de}`, "oferta");
+    evento(t, { tipo: "traspaso", jugador: of.playerId, autor: me, otro: of.de, cantidad: of.cantidad, texto: `${me} vende a ${nombre} a ${of.de} por ${fmtM(of.cantidad)}`, titulo: "Oferta aceptada", para: [of.de], tab: "equipo" });
   });
 }
 
 // ---------- Votaciones ----------
 export async function proponer(me, { titulo, texto, cambio }, horas) {
   if (!titulo?.trim()) throw new UserError("Ponle un título");
-  await setDoc(doc(collection(db, "juegoPropuestas")), {
-    autor: me, titulo: titulo.trim(), texto: (texto || "").trim(), cambio: cambio || null,
-    creada: Date.now(), plazo: Date.now() + horas * 36e5, votos: { [me]: true }, estado: "abierta"
+  await runTransaction(db, async t => {
+    t.set(doc(collection(db, "juegoPropuestas")), {
+      autor: me, titulo: titulo.trim(), texto: (texto || "").trim(), cambio: cambio || null,
+      creada: Date.now(), plazo: Date.now() + horas * 36e5, votos: { [me]: true }, estado: "abierta"
+    });
+    evento(t, { tipo: "propuesta", autor: me, titulo: "Nueva votación", texto: `${me} propone: ${titulo.trim()}`, tab: "votos" });
   });
 }
 

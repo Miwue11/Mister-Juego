@@ -5,7 +5,7 @@ import { displayName, formatMillions, formatSigned, formatWhen } from "../lib/fo
 import { memberStyle } from "../lib/members.js";
 import { getThemePref, setThemePref } from "../lib/theme.js";
 import { vincular } from "../services/acciones.js";
-import { watchCollection } from "../services/store.js";
+import { watchCollection, watchDoc } from "../services/store.js";
 import { useJuego } from "../state/JuegoProvider.jsx";
 import { APP_CLAUSULAS } from "../config/constants.js";
 import { MIEMBROS } from "../../shared/reglas.js";
@@ -16,6 +16,7 @@ export function Liga() {
     <>
       {j.me && <Movimientos j={j} />}
       <Vincular j={j} />
+      {j.me && <Avisos j={j} />}
       <Reglas j={j} />
       <Card title="Tema">
         <Tema />
@@ -58,6 +59,19 @@ function Movimientos({ j }) {
   );
 }
 
+// Los avisos del juego llegan a los móviles que los activaron en la app de cláusulas.
+function Avisos({ j }) {
+  const [n, setN] = useState(null);
+  useEffect(() => watchDoc("avisos/" + j.me, d => setN((d?.tokens || []).length), () => setN(0)), [j.me]);
+  return (
+    <Card title="Avisos en el móvil">
+      {n ? <p className="note">Activados en {n} móvil{n === 1 ? "" : "es"}: fichajes, clausulazos, ofertas, cesiones, votaciones y jornadas.</p>
+        : <p className="note">Se activan en la app de cláusulas (Liga → Avisos) y sirven para las dos.</p>}
+      {!n && <div className="btns"><a className="btn" href={APP_CLAUSULAS + "?tab=liga"}>Activar en la app de cláusulas</a></div>}
+    </Card>
+  );
+}
+
 function Reglas({ j }) {
   const c = j.config;
   const items = [
@@ -72,7 +86,9 @@ function Reglas({ j }) {
     ["Plantilla", `máx. ${c.maxPlantilla}`],
     ["Premios", "7 · 6,5 · 6 · 5,5 · 5 M + 1 M por once ideal"],
     ["Saldo negativo", "0 puntos esa jornada"],
-    ["Cambio en directo", "1 por temporada"]
+    ["Cambio en directo", "1 por temporada"],
+    ["Clausulazos", "cerrados con la jornada en juego"],
+    ["Ofertas", "entre vosotros, caducan a las 72 h"]
   ];
   return (
     <Card title="Reglas">

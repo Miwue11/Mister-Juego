@@ -175,6 +175,10 @@ export function estadoEquipos(partidos = []) {
 // ¿Ya ha empezado el partido de este jugador? (aunque Mister no lo liste)
 export const yaEmpezado = (id, pts, estados, eq) => !!(pts[id]?.empezado || estados?.[eq]?.empezado);
 
+// Jornada en juego: desde que empieza el primer partido hasta que acaba el último (no se puede clausular).
+export const jornadaEnJuego = (partidos = []) =>
+  partidos.some(p => p.estado !== "fixture") && partidos.some(p => p.estado !== "played");
+
 // Votación: decidida cuando ya no puede cambiar o se acaba el plazo.
 export function resultadoVoto(prop, ahora = Date.now(), necesarios = 3) {
   const votos = Object.values(prop.votos || {});

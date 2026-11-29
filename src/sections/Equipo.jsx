@@ -5,9 +5,10 @@ import { Dato, Hoja, Jugador, M, Miembro } from "../components/ui.jsx";
 import { useAccion } from "../hooks/useAccion.js";
 import { displayName, formatMillions, formatMoney, formatWhen, parseAmount } from "../lib/format.js";
 import {
-  bajarClausula, empezar, guardarAlineacion, ofrecerCesion, ponerEnVenta, quitarDeVenta, responderCesion, subirClausula, ventaInmediata
+  bajarClausula, cancelarOferta, empezar, responderOferta, guardarAlineacion, ofrecerCesion, ponerEnVenta, quitarDeVenta, responderCesion, subirClausula, ventaInmediata
 } from "../services/acciones.js";
 import { watchCollection } from "../services/store.js";
+import { useColeccion } from "../hooks/useColeccion.js";
 import { useJuego } from "../state/JuegoProvider.jsx";
 import { FORMACIONES, MAX_BANQUILLO, MIEMBROS, POS, SUBIDA_PCT, costeSubida, devolucionBajada, parseFormacion } from "../../shared/reglas.js";
 
@@ -58,6 +59,7 @@ function MiEquipo({ j }) {
   const porId = Object.fromEntries(plantilla.map(p => [p.id, p]));
   const enVenta = new Set((j.mercado?.items || []).filter(i => i.vendedor === j.me).map(i => i.id));
   const pendientes = cesiones.filter(c => c.estado === "pendiente" && (c.a === j.me || c.de === j.me));
+  const ofertas = useColeccion("juegoOfertas").filter(o => o.estado === "pendiente" && (o.a === j.me || o.de === j.me));
   const enJuego = j.jornadaJuego?.alineaciones && !j.jornadaJuego.cerrada;
 
   const set = cambios => setAl(a => ({ ...a, ...cambios }));
@@ -89,6 +91,21 @@ function MiEquipo({ j }) {
       {j.miEquipo.saldo < 0 && <p className="note err">En negativo al empezar la jornada puntúas 0.</p>}
 
       {pendientes.map(c => <Cesion key={c.id} c={c} j={j} run={run} />)}
+      {ofertas.length > 0 && (
+        <Card title="Ofertas">
+          {ofertas.map(o => (
+            <div key={o.id}>
+              <Jugador p={{ ...j.porId[o.playerId], id: o.playerId }} sub={<>{o.a === j.me ? "De" : "A"} <Miembro m={o.a === j.me ? o.de : o.a} /></>} right={<M v={o.cantidad} />} />
+              <div className="btns" style={{ marginTop: 0, marginBottom: 8 }}>
+                {o.a === j.me ? <>
+                  <button className="btn ok sm" onClick={() => run(() => responderOferta(j.me, o, true, j), "Vendido")}>Aceptar</button>
+                  <button className="btn bad sm" onClick={() => run(() => responderOferta(j.me, o, false, j), "Oferta rechazada")}>Rechazar</button>
+                </> : <button className="btn ghost sm" onClick={() => run(() => cancelarOferta(o.id), "Oferta retirada")}>Retirar</button>}
+              </div>
+            </div>
+          ))}
+        </Card>
+      )}
 
       <Card className="lineas">
         <div className="row">

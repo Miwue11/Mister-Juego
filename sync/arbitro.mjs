@@ -4,6 +4,7 @@
 // de cláusulas (pool/actual y jornadas/{n}); no necesita la sesión de Mister.
 import admin from "firebase-admin";
 import { initDb } from "./lib/firebase.mjs";
+import { avisarEventos } from "./lib/avisos.mjs";
 import {
   MIEMBROS, OPCIONES, cfg, clausulaBaseDe, estadoEquipos, mapaPuntos, nuevoAjuste, premiosJornada, proximoCierre,
   puntuar, pujaMaxima, resultadoVoto, valorJuego, CONFIG_INICIAL
@@ -35,6 +36,8 @@ async function load(db) {
 
 const firstMatch = j => Math.min(...(j?.partidos || []).map(p => p.ts).filter(Boolean));
 
+const fmtM = n => `${(n / 1e6).toLocaleString("es-ES", { maximumFractionDigits: 2 })} M`;
+
 class Caja {
   constructor(db) { this.db = db; this.batch = db.batch(); this.n = 0; }
   async flush() { if (this.n) await this.batch.commit(); this.batch = this.db.batch(); this.n = 0; }
@@ -44,6 +47,10 @@ class Caja {
       b.set(this.db.collection("juegoMovs").doc(), { member, cantidad: Math.round(cantidad), concepto, tipo, ts: now });
       b.set(this.db.doc("juegoEquipos/" + member), { saldo: FV.increment(Math.round(cantidad)) }, { merge: true });
     });
+  }
+  // Evento para el muro y, si lleva título, aviso al móvil de los de "para" (todos menos el autor si no se dice).
+  evento(e) {
+    return this.op(b => b.set(this.db.collection("juegoEventos").doc(), { publico: true, avisado: false, ts: now, ...e }));
   }
 }
 
@@ -183,6 +190,9 @@ async function mercado(db, s) {
     await caja.op(b => b.set(db.doc("juegoFichajes/" + p.playerId), f));
     s.ajuste[p.playerId] = nuevoAjuste(s.ajuste[p.playerId], p.cantidad, valor);
     ventas.push({ id: p.playerId, nombre, comprador: m, vendedor: item.vendedor || null, cantidad: p.cantidad, pujas: pujas.filter(x => x.playerId === p.playerId).length });
+    await caja.evento({ tipo: "fichaje", jugador: p.playerId, autor: m, otro: item.vendedor || null, cantidad: p.cantidad,
+      texto: `${m} ficha a ${nombre} por ${fmtM(p.cantidad)}${item.vendedor ? ` (se lo vende ${item.vendedor})` : ""}`,
+      titulo: "Fichaje", para: [m, ...(item.vendedor ? [item.vendedor] : [])], tab: "equipo" });
   }
   for (const p of pujas) await caja.op(b => b.delete(p.ref));
 
@@ -196,6 +206,10 @@ async function mercado(db, s) {
 
   await caja.op(b => b.set(db.doc("juego/valores"), { ajuste: s.ajuste, fecha: now }));
   await caja.op(b => b.set(db.doc("juego/mercado"), { items: [...quedan, ...nuevos], cierre: cierre1, ultimoCierre: { ts: cierre, ventas }, version: MERCADO_V, pretemporada: objetivo > c.tamMercado }));
+  const pierden = [...new Set(pujas.map(p => p.member))].filter(m => !ventas.some(v => v.comprador === m));
+  await caja.evento({ tipo: "cierre", texto: `Mercado cerrado: ${ventas.length} fichaje${ventas.length === 1 ? "" : "s"}. ${nuevos.length} jugadores nuevos`,
+    titulo: "Mercado cerrado", para: [...MIEMBROS], tab: "mercado", });
+  if (pierden.length) await caja.evento({ tipo: "aviso", publico: false, texto: "No te has llevado ninguna de tus pujas", titulo: "Pujas perdidas", para: pierden, tab: "mercado" });
   await caja.flush();
   log(`Cierre de mercado: ${ventas.length} ventas, ${quedan.length} siguen, ${nuevos.length} nuevos`);
 }
@@ -289,9 +303,17 @@ async function puntuarJornadas(db, s) {
       if (sal) await caja.mov(m, -sal, `Salarios jornada ${jj.numero} (${c.salarioPct} %)`, "salario");
     }
     await caja.op(b => b.set(d.ref, { puntos, detalle, premios, enIdeal, cerrada: true, actualizado: now }, { merge: true }));
+    const gana = Object.entries(premios).sort((a, b) => a[1].puesto - b[1].puesto)[0];
+    if (gana) await caja.evento({ tipo: "jornada", texto: `Jornada ${jj.numero}: gana ${gana[0]} con ${gana[1].pts} puntos`, titulo: `Jornada ${jj.numero}`, para: [...MIEMBROS], tab: "jornada" });
     log(`Jornada ${jj.numero} cerrada: ${JSON.stringify(puntos)}`);
   }
   await caja.flush();
+}
+
+// ---------- Ofertas entre jugadores: caducan a las 72 h ----------
+async function ofertas(db) {
+  const pend = (await db.collection("juegoOfertas").where("estado", "==", "pendiente").get()).docs;
+  for (const d of pend) if (now - (d.data().ts || 0) > 72 * 36e5) await d.ref.update({ estado: "caducada", resuelta: now });
 }
 
 // ---------- Votaciones ----------
@@ -308,6 +330,8 @@ async function votaciones(db, s) {
       upd.aplicada = true;
     } else if (r === "aprobada") upd.paraArbitro = true;
     await d.ref.update(upd);
+    await db.collection("juegoEventos").add({ tipo: "voto", publico: true, avisado: false, ts: now, para: [...MIEMBROS],
+      titulo: r === "aprobada" ? "Propuesta aprobada" : "Propuesta rechazada", texto: p.titulo, tab: "votos" });
     log(`Propuesta «${p.titulo}»: ${r}`);
   }
 }
@@ -316,7 +340,7 @@ async function main() {
   const db = initDb();
   const s = await load(db);
   await iniciar(db, s);
-  const pasos = [["mercado", mercado], ["cesiones", cesiones], ["alineaciones", fijarAlineaciones], ["puntos", puntuarJornadas], ["votaciones", votaciones]];
+  const pasos = [["mercado", mercado], ["cesiones", cesiones], ["alineaciones", fijarAlineaciones], ["puntos", puntuarJornadas], ["votaciones", votaciones], ["ofertas", ofertas], ["avisos", avisarEventos]];
   let fallos = 0;
   for (const [nombre, fn] of pasos) {
     try { await fn(db, s); } catch (e) { fallos++; console.error(`ERROR en ${nombre}:`, e.message); }
