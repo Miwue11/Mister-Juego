@@ -13,5 +13,6 @@ export function setLiga(c) {
 export const ruta = p => (typeof p === "string" && p.startsWith("juego") && codigo ? `ligas/${codigo}/${p}` : p);
 
 // Igual que doc() y collection() de Firestore, pero dentro de la liga actual.
-export const doc = (db, ...partes) => fdoc(db, ruta(partes.join("/")));
+// doc(collection(...)) sin más argumentos crea una referencia con id automático, como en Firestore.
+export const doc = (base, ...partes) => (base?.type === "collection" ? fdoc(base, ...partes) : fdoc(base, ruta(partes.join("/"))));
 export const collection = (db, p) => fcol(db, ruta(p));
