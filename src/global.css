@@ -183,14 +183,14 @@ details.match>summary{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap
 .lpc-pos{padding:0}
 
 /* ===== Tema «Burdeos crema» (claro y cálido) + color de cada miembro (--mc) ===== */
-:root{color-scheme:light;--bg:#f7efe9;--panel:#fffaf6;--panel2:#f1e5de;--line:#e6d4cc;--ink:#3a1520;--mut:#8a6b70;
-  --accent:#8c2f45;--accent-soft:#f3dfe3;--mix-bg:#fff;--mix-ink:#000;--ok:#1f8a55;--bad:#b8324b;--gold:#a8691a;--live:#a8324d;--soft:#eadcd4}
+:root{color-scheme:light;--bg:#f3f6f1;--panel:#ffffff;--panel2:#e9f1e8;--line:#dde7db;--ink:#14231a;--mut:#667a6c;
+  --accent:#1f7a4d;--accent-soft:#dcefe2;--on-accent:#ffffff;--mix-bg:#fff;--mix-ink:#000;--ok:#1f7a4d;--bad:#c2412f;--gold:#a8791a;--live:#d9473a;--soft:#e3ece2}
 .chip b{color:var(--accent)}
 .tabs button.on{border-color:var(--accent);color:var(--accent)}
 input:focus,select:focus,button:focus-visible{outline-color:var(--accent)}
-.btn{background:var(--accent);color:#fff}
-.btn.ok{background:var(--ok);color:#fff}
-.seg button.on{background:var(--accent);color:#fff}
+.btn{background:var(--accent);color:var(--on-accent)}
+.btn.ok{background:var(--ok);color:var(--on-accent)}
+.seg button.on{background:var(--accent);color:var(--on-accent)}
 .tag.v{background:#dcefe4;color:var(--ok)}.tag.a{background:#f6e6cc;color:var(--gold)}
 .tag.b{background:#f7dde2;color:var(--bad)}.tag.c{background:#dde8f7;color:#2f5fa8}
 .alert{background:#fbf0dc}
@@ -222,9 +222,9 @@ details.team.me{border-color:var(--accent)}
 .tok .tag.own{background:color-mix(in srgb,var(--mc) 70%,#fff);color:#fff}
 
 /* ===== Modo oscuro a juego con el burdeos claro ===== */
-html[data-theme="dark"]{color-scheme:dark;--bg:#1a0e12;--panel:#25141a;--panel2:#311b22;--line:#47272f;--ink:#f7e8eb;--mut:#c3a1a9;
-  --accent:#d9677f;--accent-soft:#4a2530;--ok:#5fd39a;--bad:#ff7a90;--gold:#f0bf62;--live:#ff8fa3;--soft:#3a2129;--mix-bg:#25141a;--mix-ink:#fff}
-html[data-theme="dark"] .btn,html[data-theme="dark"] .seg button.on{background:var(--accent);color:#2a0f17}
+html[data-theme="dark"]{color-scheme:dark;--bg:#0b130e;--panel:#121d16;--panel2:#18271e;--line:#23352a;--ink:#e6f2ea;--mut:#8aa394;
+  --accent:#3ddc84;--accent-soft:#163824;--on-accent:#06210f;--ok:#3ddc84;--bad:#ff6b5e;--gold:#f0c75e;--live:#ff7b6e;--soft:#1d2e23;--mix-bg:#121d16;--mix-ink:#fff}
+html[data-theme="dark"] .btn,html[data-theme="dark"] .seg button.on{background:var(--accent);color:var(--on-accent)}
 html[data-theme="dark"] .btn.ok{color:#08281a}
 html[data-theme="dark"] .tag.v{background:rgba(95,211,154,.15)}html[data-theme="dark"] .tag.a{background:rgba(240,191,98,.15)}
 html[data-theme="dark"] .tag.b{background:rgba(255,122,144,.15)}html[data-theme="dark"] .tag.c{background:rgba(120,170,240,.15);color:#9cc2ff}
@@ -277,7 +277,7 @@ html[data-theme="dark"] .tag.p3{color:#6fd68c}html[data-theme="dark"] .tag.p4{co
 .dato .k{font-size:12.5px;color:var(--mut)}
 .dato .n{font:700 22px/1.1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dato.bad .n{color:var(--bad)}
-.hoja-bg{position:fixed;inset:0;background:rgba(20,5,10,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.hoja-bg{position:fixed;inset:0;background:rgba(5,15,9,.5);z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .hoja{background:var(--panel);width:100%;max-width:760px;max-height:88vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px max(4vw,14px) calc(20px + env(safe-area-inset-bottom))}
 .hoja h2{margin:0}
 .btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
@@ -319,7 +319,7 @@ h2{font-size:19px;margin-bottom:6px}
 .chip{padding:4px 10px;font-size:13px}
 .tabs{gap:2px}
 .tabs button{font:600 14px Barlow;padding:8px 10px;min-height:38px;border-bottom-width:2px}
-.card{padding:12px 14px;margin-top:10px;border-radius:14px;box-shadow:0 1px 2px rgba(60,15,25,.06),0 4px 14px rgba(60,15,25,.04)}
+.card{padding:12px 14px;margin-top:10px;border-radius:14px;box-shadow:0 1px 2px rgba(15,40,25,.06),0 4px 14px rgba(15,40,25,.05)}
 html[data-theme="dark"] .card{box-shadow:none}
 .btn{font:600 14px Barlow;padding:7px 14px;min-height:34px;border-radius:10px;letter-spacing:.1px;transition:filter .15s,transform .05s}
 .btn:active{transform:translateY(1px)}
@@ -390,3 +390,12 @@ label{font-size:12.5px}
 .zona-peligro{border-color:color-mix(in srgb,var(--bad) 40%,var(--line))}
 .pl{padding:6px 0}
 .pl .sub,.pl b{font-size:13.5px}
+
+/* Césped: detalles */
+.tabs button.on{color:var(--accent);border-color:var(--accent)}
+.btn.ghost{background:var(--panel2);color:var(--ink);border:1px solid var(--line)}
+.btn.bad{background:transparent;color:var(--bad);border:1px solid var(--bad)}
+.jfoto .ph{box-shadow:0 0 0 1.5px var(--line)}
+.dato{border:1px solid var(--line)}
+html[data-theme="dark"] .dato{border-color:transparent}
+.hero-ball{filter:saturate(1.1)}

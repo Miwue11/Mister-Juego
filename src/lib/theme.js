@@ -9,7 +9,7 @@ export function getThemePref() {
 export function applyTheme(pref = getThemePref()) {
   const dark = pref === "dark" || (pref === "auto" && !!media()?.matches);
   document.documentElement.dataset.theme = dark ? "dark" : "light";
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#1a0e12" : "#f7efe9");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#0b130e" : "#f3f6f1");
 }
 
 export function setThemePref(pref) {
