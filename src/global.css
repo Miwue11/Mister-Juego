@@ -717,3 +717,16 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-conten
 /* Fotos de FutbolFantasy (medio cuerpo): zoom a la cara */
 .ph.ph-ff{display:block;position:relative;overflow:hidden;background:#e4e6e5}
 .ph.ph-ff img{position:absolute;width:170%;max-width:none;left:-35%;top:-4%;height:auto}
+
+/* Instalar en tu móvil */
+.inst-tabs{display:flex;gap:6px;background:var(--soft);padding:4px;border-radius:12px;margin:4px 0 14px}
+.inst-tabs button{flex:1;border:0;background:none;color:inherit;font:inherit;font-weight:600;padding:9px 6px;border-radius:9px;cursor:pointer;opacity:.7}
+.inst-tabs button.on{background:var(--accent);color:var(--on-accent);opacity:1}
+.inst ol{margin:12px 0;padding-left:22px;line-height:1.5}
+.inst ol li{margin:8px 0}
+.inst .muted{font-size:.9em;opacity:.75}
+.inst a{color:var(--accent)}
+.inst-grande{display:block;width:100%;text-align:center;text-decoration:none;padding:14px;font-size:1.05em;font-weight:700;background:var(--accent)!important;color:var(--on-accent)!important;border-radius:14px}
+.inst-ico{display:inline-block;min-width:1.2em;text-align:center;font-weight:700}
+.inst-ok{background:rgba(61,220,132,.14);border-radius:10px;padding:10px 12px;margin:0 0 10px}
+.cajon .cajon-instalar{margin-top:8px;border-top:1px solid rgba(127,127,127,.18)!important;padding-top:16px!important}

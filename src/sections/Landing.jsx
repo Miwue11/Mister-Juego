@@ -8,6 +8,7 @@ import { arrancarLiga, crearLiga, enlaceInvitacion, infoLiga, normalizarCodigo, 
 import { useJuego } from "../state/JuegoProvider.jsx";
 import { useToast } from "../state/ToastProvider.jsx";
 import { Avisos, OpcionesLiga } from "./Liga.jsx";
+import { BotonInstalar } from "../components/Instalar.jsx";
 
 const PUNTOS = [
   ["💰", "50 M", "para empezar"],
@@ -76,6 +77,7 @@ function Bienvenida({ j }) {
             <button className="entrada-btn crear" onClick={() => setModo("crear")}><b>Crear liga</b><small>Te damos un código para invitar</small></button>
             <button className="entrada-btn" onClick={() => setModo("unirse")}><b>Unirse</b><small>Con el código de un amigo</small></button>
           </div>
+          <div className="btns center"><BotonInstalar className="btn ghost sm inst-btn" /></div>
           {ligas.length > 0 && (
             <div className="card">
               <h2>Tus ligas</h2>
@@ -168,6 +170,7 @@ function Sala({ j }) {
       )}
       <div className="btns center">
         <button className="btn ghost sm" onClick={() => j.cambiarLiga(null)}>Mis ligas</button>
+        <BotonInstalar className="btn ghost sm" />
         <button className="btn ghost sm" onClick={() => run(() => salirLiga(j.uid, j.codigo, j.me), "Has salido de la liga", () => j.cambiarLiga(null))}>Salir de esta liga</button>
       </div>
     </div>

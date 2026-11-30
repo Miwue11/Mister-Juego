@@ -1,5 +1,6 @@
 // Barra de pestañas abajo (zona del pulgar). Tablón, Votos y Liga van en el menú hamburguesa de arriba.
 import { useEffect, useState } from "react";
+import { Instalar, yaInstalada } from "./Instalar.jsx";
 
 const I = {
   mercado: "M3 7h18l-2 12H5L3 7Zm4 0a5 5 0 0 1 10 0",
@@ -22,6 +23,7 @@ const IM = {
 // Menú hamburguesa (arriba a la izquierda): Tablón, Votos y Liga.
 export function MenuLiga({ tab, setTab, avisos = {}, nombre }) {
   const [abierto, setAbierto] = useState(false);
+  const [instalar, setInstalar] = useState(false);
   useEffect(() => {
     if (!abierto) return;
     const k = e => e.key === "Escape" && setAbierto(false);
@@ -49,10 +51,16 @@ export function MenuLiga({ tab, setTab, avisos = {}, nombre }) {
                 <Icono d={IM[id]} /><span>{l}</span>{avisos[id] ? <span className="punto" aria-label="novedades" /> : null}
               </button>
             ))}
+            {!yaInstalada() && (
+              <button className="cajon-instalar" onClick={() => { setAbierto(false); setInstalar(true); }}>
+                <Icono d="M12 3v12m0 0-4-4m4 4 4-4M7 21h10a2 2 0 0 0 2-2v-2M5 17v2a2 2 0 0 0 2 2" /><span>Instalar en tu móvil</span>
+              </button>
+            )}
             <button className="cajon-cerrar" onClick={() => setAbierto(false)}>Cerrar</button>
           </nav>
         </div>
       )}
+      {instalar && <Instalar onClose={() => setInstalar(false)} />}
     </>
   );
 }
