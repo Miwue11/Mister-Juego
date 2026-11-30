@@ -1,0 +1,84 @@
+// Pruebas de las reglas del juego (shared/reglas.js): casos raros y datos manipulados.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import * as R from "../../shared/reglas.js";
+
+const pos = { 1: 1, 2: 2, 3: 2, 4: 3, 5: 4, 6: 2, 7: 2, 8: 2 };
+const posDe = id => pos[id] || 0;
+
+test("códigos de liga: 6 caracteres del alfabeto y distintos", () => {
+  const vistos = new Set();
+  for (let i = 0; i < 2000; i++) {
+    const c = R.nuevoCodigo();
+    assert.match(c, /^[A-Z0-9]{6}$/);
+    assert.ok([...c].every(x => R.ALFABETO.includes(x)));
+    vistos.add(c);
+  }
+  assert.ok(vistos.size > 1990);
+});
+
+test("nombres: sin caracteres que rompan rutas", () => {
+  assert.equal(R.limpiarNombre("  a/b.c#d$e[f]  "), "abcdef");
+  assert.equal(R.limpiarNombre("x".repeat(40)).length, 18);
+});
+
+test("alineación manipulada: repetidos, ajenos, demasiados y capitán falso", () => {
+  const a = R.sanearAlineacion({ formacion: "hack", titulares: [1, 1, 2, 3, 6, 7, 99], banquillo: [2, 4, 4, 5, 8, 99], capitan: 99 }, [1, 2, 3, 4, 5, 6, 7, 8], posDe);
+  assert.equal(a.formacion, "4-4-2");
+  assert.deepEqual(a.titulares, [1, 2, 3, 6, 7]);
+  assert.deepEqual(a.banquillo, [4, 5, 8]);
+  assert.equal(a.capitan, null);
+  assert.equal(new Set([...a.titulares, ...a.banquillo]).size, a.titulares.length + a.banquillo.length);
+});
+
+test("validarAlineacion detecta repetidos y suplentes ajenos", () => {
+  const plantilla = [1, 2, 3].map(id => ({ id, pos: posDe(id) }));
+  assert.equal(R.validarAlineacion({ formacion: "4-4-2", titulares: [2, 2] }, plantilla), "Hay un jugador repetido");
+  assert.equal(R.validarAlineacion({ formacion: "4-4-2", titulares: [1], banquillo: [77] }, plantilla), "Hay un suplente que no es tuyo");
+  assert.equal(R.validarAlineacion({ formacion: "4-4-2", titulares: [1, 2], banquillo: [3] }, plantilla), null);
+});
+
+test("comodín: solo vale un cambio del mismo puesto de tu plantilla", () => {
+  const fija = { titulares: [1, 2], banquillo: [3], plantilla: [1, 2, 3, 6], posiciones: { 1: 1, 2: 2, 3: 2, 6: 2 }, capitan: 2 };
+  assert.deepEqual(R.alineacionValida({ titulares: [1, 3] }, fija).titulares, [1, 3]);
+  assert.equal(R.alineacionValida({ titulares: [1, 3] }, fija).capitan, null);
+  assert.deepEqual(R.alineacionValida({ titulares: [3, 6] }, fija).titulares, [1, 2], "dos cambios");
+  assert.deepEqual(R.alineacionValida({ titulares: [1, 99] }, fija).titulares, [1, 2], "jugador ajeno");
+  assert.deepEqual(R.alineacionValida({ titulares: [3, 2] }, fija).titulares, [1, 2], "otro puesto");
+  assert.deepEqual(R.alineacionValida({ titulares: [1, 2, 3] }, fija).titulares, [1, 2], "uno de más");
+  assert.deepEqual(R.alineacionValida(undefined, fija).titulares, [1, 2]);
+});
+
+test("puntos: un titular repetido no puntúa dos veces tras sanear", () => {
+  const al = R.sanearAlineacion({ formacion: "4-4-2", titulares: [2, 2, 2] }, [2], posDe);
+  const r = R.puntuar(al, { 2: { pts: 10, jugado: true, acabado: true } }, { capitan: false });
+  assert.equal(r.detalle.length, 1);
+});
+
+test("mezcla de notas: renormaliza si falta una fuente y no da NaN", () => {
+  const esquema = { grupos: [{ peso: 50, fuentes: { marca: 50, as: 50 } }, { peso: 50, fuentes: { sofascore: 100 } }] };
+  const r = R.aplicarMezcla({ 1: { pts: 3, jugado: true } }, { 1: { marca: 4, sofascore: 8 } }, esquema);
+  assert.equal(r[1].pts, 6);
+  assert.equal(r[1].provisional, true);
+  const raro = R.aplicarMezcla({ 1: { pts: 3, jugado: true } }, { 1: { marca: "x", as: null } }, esquema);
+  assert.ok(Number.isFinite(raro[1].pts));
+});
+
+test("oferta de la máquina: entre ±5 % y nunca menos de 100.000", () => {
+  for (let i = 0; i <= 10; i++) {
+    const o = R.ofertaMaquinaDe(10e6, "mister", i / 10);
+    assert.ok(o >= 9.5e6 && o <= 10.5e6);
+  }
+  assert.equal(R.ofertaMaquinaDe(1000, "mister", 0), 100000);
+  assert.equal(R.ofertaMaquinaDe(5e6, "valor"), 5e6);
+});
+
+test("puja máxima: nunca negativa con datos vacíos", () => {
+  assert.ok(R.pujaMaxima(undefined, undefined, {}) >= 0);
+});
+
+test("tandas de ofertas a las 5:00 y 17:00", () => {
+  const ahora = Date.UTC(2026, 10, 30, 12);
+  assert.ok(R.proximaTandaOfertas(ahora) > ahora);
+  assert.ok(R.ultimaTandaOfertas(ahora) <= ahora);
+});

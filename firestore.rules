@@ -113,9 +113,13 @@ service cloud.firestore {
         allow read: if lee(c);
         allow create, update: if miembro(c);
       }
+      // Jornada en marcha: cada uno solo toca su propia alineación (el comodín).
+      // El árbitro la compara con la copia fijada y solo acepta un cambio válido.
       match /juegoJornadas/{id} {
         allow read: if lee(c);
-        allow update: if miembro(c);
+        allow update: if miembro(c) && cambia(['alineaciones', 'ultimoCambio'])
+          && soy(c, request.resource.data.ultimoCambio)
+          && request.resource.data.alineaciones.diff(resource.data.alineaciones).affectedKeys().hasOnly([request.resource.data.ultimoCambio]);
       }
     }
 

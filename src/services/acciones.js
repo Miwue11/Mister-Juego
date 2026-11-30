@@ -207,7 +207,7 @@ export async function cambioEnDirecto(me, numero, sale, entra, pts) {
     if (!al.titulares.includes(sale) || al.titulares.includes(entra) || !al.plantilla.includes(entra)) throw new UserError("Cambio no válido");
     if (al.posiciones[sale] !== al.posiciones[entra]) throw new UserError("Tiene que ser del mismo puesto");
     const nueva = { ...al, titulares: al.titulares.map(x => (x === sale ? entra : x)), banquillo: al.banquillo.filter(x => x !== entra), capitan: al.capitan === sale ? null : al.capitan };
-    t.update(jr, { [`alineaciones.${me}`]: nueva });
+    t.update(jr, { [`alineaciones.${me}`]: nueva, ultimoCambio: me });
     const base = e.data()?.alineacion || {};
     t.update(eqRef(me), { cambiosUsados: 1, cambio: { jornada: numero, sale, entra, ts: Date.now() },
       alineacion: { ...base, titulares: (base.titulares || []).map(x => (x === sale ? entra : x)), banquillo: (base.banquillo || []).filter(x => x !== entra), capitan: base.capitan === sale ? null : (base.capitan || null) } });

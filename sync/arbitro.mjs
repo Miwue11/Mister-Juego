@@ -8,7 +8,7 @@ import { avisarEventos } from "./lib/avisos.mjs";
 import { actualizarNotas } from "./notas.mjs";
 import {
   MIEMBROS, OPCIONES, cfg, parseFormacion, aplicarMezcla, pesosDe, usaNotas, ofertaMaquinaDe, ultimaTandaOfertas, completarOnce, clausulaBaseDe, estadoEquipos, mapaPuntos, nuevoAjuste, premiosJornada, proximoCierre,
-  puntuar, pujaMaxima, resultadoVoto, valorJuego, CONFIG_INICIAL
+  puntuar, pujaMaxima, sanearAlineacion, alineacionValida, resultadoVoto, valorJuego, CONFIG_INICIAL
 } from "../shared/reglas.js";
 
 const FV = admin.firestore.FieldValue;
@@ -432,7 +432,7 @@ async function fijarAlineaciones(db, s) {
     if (!e.inicio) continue;
     const libres = new Set(disponibles(s, m));
     let al = e.alineacion || {};
-    al = { ...al, titulares: (al.titulares || []).filter(id => libres.has(id)), banquillo: (al.banquillo || []).filter(id => libres.has(id)) };
+    al = sanearAlineacion(al, [...libres], id => s.poolById[id]?.pos || 0);
     // Once de seguridad y capitán automático (opciones de la liga).
     if (c.onceAuto || c.capitanAuto) {
       const r = completarOnce(c.onceAuto ? al : { ...al, formacion: al.formacion }, c.onceAuto ? [...libres] : [], s.poolById, { capitanAuto: c.capitanAuto, conCapitan: c.capitan });
@@ -451,7 +451,8 @@ async function fijarAlineaciones(db, s) {
       posiciones, equipos: Object.fromEntries([...libres].map(id => [id, s.poolById[id]?.eq || 0])), plantilla: [...libres], cero: negativos ? !!negativos[m] : (+e.saldo || 0) < 0, valor: [...libres].reduce((a, id) => a + valorDe(s, id), 0)
     };
   }
-  await ref.set({ numero: n, inicio, alineaciones, creada: now, cerrada: false }, { merge: true });
+  // «fijas» es la copia que nadie puede tocar: con ella se comprueba el cambio del comodín al puntuar.
+  await ref.set({ numero: n, inicio, alineaciones, fijas: alineaciones, creada: now, cerrada: false }, { merge: true });
   await caja.flush();
   log(`Jornada ${n}: alineaciones fijadas (${Object.keys(alineaciones).length} equipos)`);
 }
@@ -471,7 +472,8 @@ async function puntuarJornadas(db, s) {
     const estados = estadoEquipos(mj.partidos);
     const idealIds = new Set((mj.ideal?.jugadores || []).map(p => p.id));
     const puntos = {}, enIdeal = {}, valor = {}, detalle = {};
-    for (const [m, al] of Object.entries(jj.alineaciones || {})) {
+    for (const [m, al0] of Object.entries(jj.fijas || jj.alineaciones || {})) {
+      const al = alineacionValida(jj.alineaciones?.[m], jj.fijas?.[m] || al0);
       const r = puntuar(al, pts, { capitan: cfg(s.config).capitan, suplentes: cfg(s.config).suplentes, estados });
       puntos[m] = al.cero ? 0 : r.total;
       detalle[m] = r.detalle;

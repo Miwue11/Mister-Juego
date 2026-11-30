@@ -224,13 +224,51 @@ export function validarAlineacion(al, plantilla) {
   for (const id of al.titulares || []) {
     const p = porId[id];
     if (!p) return "Hay un titular que no es tuyo";
+    if ((al.titulares || []).indexOf(id) !== (al.titulares || []).lastIndexOf(id)) return "Hay un jugador repetido";
     cuenta[p.pos]++;
     if (cuenta[p.pos] > need[p.pos]) return `Sobran ${POS[p.pos]} para un ${al.formacion}`;
   }
+  if ((al.banquillo || []).some(id => !porId[id])) return "Hay un suplente que no es tuyo";
   if ((al.banquillo || []).length > MAX_BANQUILLO) return `Máximo ${MAX_BANQUILLO} en el banquillo`;
   if ((al.banquillo || []).some(id => (al.titulares || []).includes(id))) return "Un jugador no puede ser titular y suplente";
   if (al.capitan && !(al.titulares || []).includes(al.capitan)) return "El capitán tiene que ser titular";
   return null;
+}
+
+// Deja una alineación en algo válido pase lo que pase: formación conocida, sin repetidos,
+// solo jugadores propios, como mucho los que pide cada puesto y capitán titular.
+// La usa el árbitro, así que vale aunque alguien escriba a mano en la base de datos.
+export function sanearAlineacion(al, propios, posDe) {
+  const mios = new Set(propios);
+  const formacion = FORMACIONES.includes(al?.formacion) ? al.formacion : "4-4-2";
+  const need = parseFormacion(formacion);
+  const cuenta = { 1: 0, 2: 0, 3: 0, 4: 0 };
+  const vistos = new Set();
+  const titulares = [];
+  for (const id of Array.isArray(al?.titulares) ? al.titulares : []) {
+    const pos = posDe(id);
+    if (!mios.has(id) || vistos.has(id) || !need[pos] || cuenta[pos] >= need[pos]) continue;
+    vistos.add(id); cuenta[pos]++; titulares.push(id);
+  }
+  const banquillo = [];
+  for (const id of Array.isArray(al?.banquillo) ? al.banquillo : []) {
+    if (!mios.has(id) || vistos.has(id) || banquillo.length >= MAX_BANQUILLO) continue;
+    vistos.add(id); banquillo.push(id);
+  }
+  return { ...al, formacion, titulares, banquillo, capitan: titulares.includes(al?.capitan) ? al.capitan : null };
+}
+
+// Alineación de la jornada que cuenta: la fijada al empezar, o esa misma con el único cambio
+// del comodín (un titular por otro de su puesto, de su plantilla). Cualquier otra cosa se ignora.
+export function alineacionValida(al, fija) {
+  if (!fija) return al;
+  if (!al || JSON.stringify(al.titulares) === JSON.stringify(fija.titulares)) return fija;
+  const sale = fija.titulares.filter(x => !al.titulares.includes(x));
+  const entra = (al.titulares || []).filter(x => !fija.titulares.includes(x));
+  const ok = sale.length === 1 && entra.length === 1 && al.titulares.length === fija.titulares.length
+    && fija.plantilla.includes(entra[0]) && fija.posiciones[sale[0]] === fija.posiciones[entra[0]];
+  return ok ? { ...fija, titulares: fija.titulares.map(x => (x === sale[0] ? entra[0] : x)), banquillo: fija.banquillo.filter(x => x !== entra[0]),
+    capitan: fija.capitan === sale[0] ? null : fija.capitan } : fija;
 }
 
 // Puntos de una alineación en una jornada.

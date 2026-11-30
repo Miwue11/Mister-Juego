@@ -28,6 +28,7 @@ const sembrar = async () => {
     await setDoc(doc(db, `ligas/${L}/juegoEventos/e1`), { tipo: "fichaje", ts: 1 });
     await setDoc(doc(db, `ligas/${L}/juegoMovs/m1`), { member: "Ana", cantidad: -5, ts: 1 });
     await setDoc(doc(db, `ligas/${L}/juegoPujas/Ana__7`), { member: "Ana", playerId: 7, cantidad: 1000000 });
+    await setDoc(doc(db, `ligas/${L}/juegoJornadas/5`), { alineaciones: { Ana: { titulares: [1] }, Beto: { titulares: [3] } }, fijas: { Ana: { titulares: [1] }, Beto: { titulares: [3] } }, cerrada: false });
     await setDoc(doc(db, "pool/actual"), { jugadores: [] });
     await setDoc(doc(db, "usuarios/ana"), { ligas: [L] });
     await setDoc(doc(db, "jugadores/x"), { nombre: "x" });
@@ -76,6 +77,9 @@ await prueba("no se borran eventos del tablón", "fallar", () => deleteDoc(doc(B
 await prueba("no se cambian movimientos de dinero", "fallar", () => updateDoc(doc(A(), `ligas/${L}/juegoMovs/m1`), { cantidad: 5e6 }));
 await prueba("un extraño no crea invitaciones de una liga ajena", "fallar", () => setDoc(doc(X(), "invitaciones/abcdefghijklmnop1234"), { codigo: L, creada: 1 }));
 await prueba("pedir ficha con datos raros", "fallar", () => setDoc(doc(X(), "fichasPedidas/123"), { ts: 1, hack: true }));
+await prueba("un rival no cambia tu once con la jornada en marcha", "fallar", () => updateDoc(doc(B(), `ligas/${L}/juegoJornadas/5`), { "alineaciones.Ana": { titulares: [] }, ultimoCambio: "Beto" }));
+await prueba("nadie toca la copia fijada de la jornada", "fallar", () => updateDoc(doc(A(), `ligas/${L}/juegoJornadas/5`), { "fijas.Ana": { titulares: [2] }, ultimoCambio: "Ana" }));
+await prueba("nadie reabre o cierra una jornada", "fallar", () => updateDoc(doc(A(), `ligas/${L}/juegoJornadas/5`), { cerrada: true }));
 await prueba("colecciones desconocidas cerradas", "fallar", () => setDoc(doc(A(), "cualquiera/x"), { a: 1 }));
 
 console.log("\nJuego normal que debe funcionar");
@@ -105,6 +109,7 @@ await prueba("crear una invitación de tu liga y que otro la lea", "pasar", asyn
   await setDoc(doc(B(), "invitaciones/abcdefghijklmnop1234"), { codigo: L, creada: 1 });
   await getDoc(doc(X(), "invitaciones/abcdefghijklmnop1234"));
 });
+await prueba("usar tu comodín en la jornada", "pasar", () => updateDoc(doc(A(), `ligas/${L}/juegoJornadas/5`), { "alineaciones.Ana": { titulares: [2] }, ultimoCambio: "Ana" }));
 await prueba("guardar tus avisos del móvil", "pasar", () => setDoc(doc(X(), "usuarios/extrano"), { tokens: ["t"] }, { merge: true }));
 await prueba("pedir la ficha de un jugador", "pasar", () => setDoc(doc(X(), "fichasPedidas/123"), { ts: 1 }));
 await prueba("app de cláusulas sigue funcionando", "pasar", () => setDoc(doc(A(), "jugadores/x"), { nombre: "y" }));
