@@ -1,0 +1,41 @@
+// Alineación sobre el campo, como en Mister: delanteros arriba, portero abajo.
+// Un hueco vacío se toca para elegir jugador; un jugador se toca para gestionarlo.
+import { Foto } from "./ui.jsx";
+import { formatMillions } from "../lib/format.js";
+import { parseFormacion, POS } from "../../shared/reglas.js";
+
+const corto = n => { const p = String(n || "").trim().split(/\s+/); return p.length > 1 ? p.slice(1).join(" ") : p[0]; };
+
+export function Campo({ formacion, titulares, porId, capitan, conCapitan, onHueco, onJugador, dato }) {
+  const need = parseFormacion(formacion);
+  return (
+    <div className="campo" role="group" aria-label={`Alineación ${formacion}`}>
+      <div className="campo-lineas" aria-hidden="true"><i className="medio" /><i className="area-a" /><i className="area-b" /><i className="circulo" /></div>
+      {[4, 3, 2, 1].map(pos => {
+        const ids = titulares.filter(id => porId[id]?.pos === pos);
+        const huecos = Math.max(0, need[pos] - ids.length);
+        return (
+          <div key={pos} className="campo-fila">
+            {ids.map(id => {
+              const p = porId[id];
+              return (
+                <button key={id} type="button" className={`ficha-c p${pos}`} onClick={() => onJugador(id)}>
+                  <span className="fc-foto"><Foto p={p} />{conCapitan && capitan === id && <span className="cap">C</span>}</span>
+                  <span className="fc-n">{corto(p.n)}</span>
+                  <span className="fc-v">{dato ? dato(p) : formatMillions(p.valor)}</span>
+                </button>
+              );
+            })}
+            {Array.from({ length: huecos }, (_, i) => (
+              <button key={"h" + i} type="button" className={`ficha-c vacio p${pos}`} onClick={() => onHueco(pos)} aria-label={`Elegir ${POS[pos]}`}>
+                <span className="fc-foto">+</span>
+                <span className="fc-n">{POS[pos]}</span>
+                <span className="fc-v">−4</span>
+              </button>
+            ))}
+          </div>
+        );
+      })}
+    </div>
+  );
+}

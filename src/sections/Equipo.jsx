@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Card, Empty } from "../components/Card.jsx";
 import { MoneyInput } from "../components/MoneyInput.jsx";
 import { Dato, Ficha, Hoja, Jugador, M, Miembro } from "../components/ui.jsx";
+import { Campo } from "../components/Campo.jsx";
 import { useAccion } from "../hooks/useAccion.js";
 import { displayName, formatMillions, formatMoney, formatWhen, parseAmount } from "../lib/format.js";
 import {
@@ -51,6 +52,7 @@ function MiEquipo({ j }) {
   const [al, setAl] = useState(guardada);
   useEffect(() => setAl(guardada), [JSON.stringify(guardada)]);
   const [sel, setSel] = useState(null);
+  const [elegir, setElegir] = useState(null);
   const sucio = JSON.stringify(al) !== JSON.stringify(guardada);
   const ids = new Set(plantilla.map(p => p.id));
   const titulares = (al.titulares || []).filter(id => ids.has(id));
@@ -119,15 +121,8 @@ function MiEquipo({ j }) {
           </select>
         </div>
         {enJuego && <p className="note">La jornada {j.jornadaJuego.numero} ya está en marcha: esto vale para la siguiente.</p>}
-        {[1, 2, 3, 4].map(pos => {
-          const tit = titulares.filter(id => porId[id]?.pos === pos);
-          return (
-            <div key={pos}>
-              <h3><span>{POS[pos]}</span><span className={tit.length < need[pos] ? "falta" : ""}>{tit.length}/{need[pos]}</span></h3>
-              {tit.map(id => fila(porId[id]))}
-            </div>
-          );
-        })}
+        <Campo formacion={al.formacion} titulares={titulares} porId={porId} capitan={al.capitan} conCapitan={j.config.capitan}
+          onHueco={pos => setElegir(pos)} onJugador={id => setSel(id)} />
         <h3><span>Banquillo</span><span>{banquillo.length}/{MAX_BANQUILLO}</span></h3>
         {banquillo.map(id => fila(porId[id]))}
         {resto.length > 0 && <h3><span>Fuera</span><span>{resto.length}</span></h3>}
@@ -141,6 +136,14 @@ function MiEquipo({ j }) {
         </Card>
       )}
 
+      {elegir && (
+        <Hoja title={`Elegir ${POS[elegir]}`} onClose={() => setElegir(null)}>
+          {plantilla.filter(p => p.pos === elegir && !titulares.includes(p.id) && !p.cedidoA).map(p => (
+            <Jugador key={p.id} p={p} right={<M v={p.valor} />} onClick={() => { acciones.titular(p.id); setElegir(null); }} />
+          ))}
+          {!plantilla.some(p => p.pos === elegir && !titulares.includes(p.id) && !p.cedidoA) && <p className="note">No tienes más {POS[elegir]}. Busca en el mercado.</p>}
+        </Hoja>
+      )}
       {sel && porId[sel] && <HojaJugador j={j} p={porId[sel]} al={{ ...al, titulares, banquillo }} need={need} enVenta={enVenta.has(sel)} acciones={acciones} onClose={() => setSel(null)} />}
     </>
   );

@@ -62,7 +62,7 @@ function Lista({ j }) {
   );
 }
 
-function HojaPuja({ j, p, puja, onClose }) {
+export function HojaPuja({ j, p, puja, onClose }) {
   const [txt, setTxt] = useState(formatMoney(puja?.cantidad || p.valor));
   const run = useAccion();
   const propio = !!j.me && p.vendedor === j.me;
@@ -112,7 +112,7 @@ function Rivales({ j }) {
   );
 }
 
-function HojaClausula({ j, p, onClose }) {
+export function HojaClausula({ j, p, onClose }) {
   const run = useAccion();
   const [ok, setOk] = useState(false);
   const [oferta, setOferta] = useState(formatMoney(p.valor));

@@ -7,6 +7,7 @@ export const APP_CLAUSULAS = "https://miwue11.github.io/Mister/";
 export const TABS = [
   { id: "mercado", label: "Mercado" },
   { id: "equipo", label: "Mi equipo" },
+  { id: "jugadores", label: "Jugadores" },
   { id: "jornada", label: "Jornada" },
   { id: "muro", label: "Muro" },
   { id: "votos", label: "Votos" },

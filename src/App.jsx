@@ -5,6 +5,7 @@ import { displayName, formatMillions } from "./lib/format.js";
 import { memberStyle } from "./lib/members.js";
 import { Equipo } from "./sections/Equipo.jsx";
 import { Jornada } from "./sections/Jornada.jsx";
+import { Jugadores } from "./sections/Jugadores.jsx";
 import { Landing } from "./sections/Landing.jsx";
 import { Liga } from "./sections/Liga.jsx";
 import { Mercado } from "./sections/Mercado.jsx";
@@ -12,7 +13,7 @@ import { Muro } from "./sections/Muro.jsx";
 import { Votos } from "./sections/Votos.jsx";
 import { useJuego } from "./state/JuegoProvider.jsx";
 
-const SECTIONS = { mercado: Mercado, equipo: Equipo, jornada: Jornada, muro: Muro, votos: Votos, liga: Liga };
+const SECTIONS = { mercado: Mercado, equipo: Equipo, jugadores: Jugadores, jornada: Jornada, muro: Muro, votos: Votos, liga: Liga };
 
 export function App() {
   const j = useJuego();
