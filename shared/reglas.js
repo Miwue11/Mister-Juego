@@ -120,42 +120,63 @@ export const proximaTandaOfertas = (ts = Date.now()) => Math.min(...HORAS_OFERTA
 export const ultimaTandaOfertas = (ts = Date.now()) => Math.max(...HORAS_OFERTA.map(h => proximoCierre(ts - 864e5, h)).filter(t => t <= ts));
 
 // ---------- Sistema de puntuación ----------
-// Cada liga mezcla a su gusto los puntos de cada fuente (en %). Marca, AS, MD y SofaScore salen de
-// FutbolFantasy (notas/j{n}), ya pasados a puntos fantasy. Los puntos de Mister solo se usan de reserva
-// (en directo y mientras no haya ninguna nota del jugador).
+// Cada liga monta su fórmula con grupos, como en una operación: cada grupo vale un % del total y, dentro,
+// cada fuente vale un % del grupo. Ej.: 50 % × (Marca, AS y MD a partes iguales) + 50 % × SofaScore.
+// Marca, AS, MD y SofaScore salen de FutbolFantasy (notas/j{n}), ya pasados a puntos fantasy. Los puntos
+// de Mister solo se usan de reserva (en directo y mientras no haya ninguna nota del jugador).
 export const FUENTES = { marca: "Cronistas Marca", as: "Cronistas AS", md: "Cronistas Mundo Deportivo", sofascore: "SofaScore" };
-const POR_DEFECTO = { marca: 25, as: 25, md: 25, sofascore: 25 };
+export const CORTO = { marca: "Marca", as: "AS", md: "MD", sofascore: "SofaScore" };
+const CRONISTAS = { marca: 34, as: 33, md: 33 };
+const POR_DEFECTO = { grupos: [{ peso: 50, fuentes: CRONISTAS }, { peso: 50, fuentes: { sofascore: 100 } }] };
 export const PRESETS_PUNTUACION = [
-  ["Los 3 cronistas + SofaScore", POR_DEFECTO],
-  ["Solo cronistas", { marca: 34, as: 33, md: 33 }],
-  ["Cronistas y SofaScore a medias", { marca: 17, as: 17, md: 16, sofascore: 50 }],
-  ["Solo SofaScore", { sofascore: 100 }]
+  ["Cronistas 50 % + SofaScore 50 %", POR_DEFECTO],
+  ["Los 4 a partes iguales", { grupos: ["marca", "as", "md", "sofascore"].map(k => ({ peso: 25, fuentes: { [k]: 100 } })) }],
+  ["Solo cronistas", { grupos: [{ peso: 100, fuentes: CRONISTAS }] }],
+  ["Cronistas 75 % + SofaScore 25 %", { grupos: [{ peso: 75, fuentes: CRONISTAS }, { peso: 25, fuentes: { sofascore: 100 } }] }],
+  ["Solo SofaScore", { grupos: [{ peso: 100, fuentes: { sofascore: 100 } }] }]
 ];
-export function pesosDe(c) {
-  const p = c?.puntuacion || POR_DEFECTO;
-  const out = {};
-  for (const k of Object.keys(FUENTES)) if (+p[k] > 0) out[k] = +p[k];
-  return Object.keys(out).length ? out : { ...POR_DEFECTO };
-}
-export const usaNotas = pesos => Object.keys(pesos).length > 0;
-export const textoPuntuacion = pesos => Object.entries(pesos).map(([k, v]) => `${v} % ${FUENTES[k].replace("Cronistas ", "")}`).join(" · ");
 
-// Cambia los puntos de cada jugador por la mezcla de la liga. Si aún no hay ninguna nota de las fuentes
-// elegidas (los cronistas publican horas después), se queda con los de Mister y lo marca como provisional.
-export function aplicarMezcla(map, notas = {}, pesos = POR_DEFECTO) {
-  if (!usaNotas(pesos)) return map;
+// Normaliza lo guardado: { grupos: [{ peso, fuentes: { clave: % } }] }. Lo antiguo (pesos sueltos) pasa a un grupo por fuente.
+export function pesosDe(c) {
+  const p = c?.puntuacion;
+  let grupos = Array.isArray(p?.grupos) ? p.grupos : null;
+  if (!grupos && p) grupos = Object.keys(FUENTES).filter(k => +p[k] > 0).map(k => ({ peso: +p[k], fuentes: { [k]: 100 } }));
+  grupos = (grupos || []).map(g => ({ peso: +g.peso || 0, fuentes: Object.fromEntries(Object.entries(g.fuentes || {}).filter(([k, v]) => FUENTES[k] && +v > 0).map(([k, v]) => [k, +v])) }))
+    .filter(g => g.peso > 0 && Object.keys(g.fuentes).length);
+  return grupos.length ? { grupos } : POR_DEFECTO;
+}
+export const usaNotas = esquema => (esquema?.grupos || []).length > 0;
+const pct = v => String(Math.round(v * 10) / 10).replace(".", ",");
+export function textoPuntuacion(esquema) {
+  return esquema.grupos.map(g => {
+    const f = Object.entries(g.fuentes);
+    const dentro = f.length === 1 ? CORTO[f[0][0]] : `(${f.map(([k, v]) => `${CORTO[k]} ${pct(v)} %`).join(" + ")})`;
+    return esquema.grupos.length === 1 ? dentro : `${pct(g.peso)} % × ${dentro}`;
+  }).join(" + ");
+}
+
+// Cambia los puntos de cada jugador por la fórmula de la liga. Si a un grupo le falta alguna nota se reparte
+// entre las que haya; si falta un grupo entero, entre los demás grupos. Sin ninguna nota (los cronistas publican
+// horas después) se queda con los de Mister y lo marca como provisional.
+export function aplicarMezcla(map, notas = {}, esquema = POR_DEFECTO) {
+  const grupos = esquema?.grupos || POR_DEFECTO.grupos;
   const out = {};
   for (const [id, d] of Object.entries(map)) {
     if (!d.jugado) { out[id] = d; continue; }
     const n = notas[id] || {};
-    let suma = 0, peso = 0;
+    let total = 0, pesoTotal = 0, completo = true;
     const fuentes = {};
-    for (const [k, w] of Object.entries(pesos)) {
-      const v = n[k];
-      if (v == null || !Number.isFinite(+v)) continue;
-      suma += w * v; peso += w; fuentes[k] = +v;
+    for (const g of grupos) {
+      let s = 0, w = 0;
+      for (const [k, v] of Object.entries(g.fuentes)) {
+        const x = n[k];
+        if (x == null || !Number.isFinite(+x)) { completo = false; continue; }
+        s += v * x; w += v; fuentes[k] = +x;
+      }
+      if (!w) continue;
+      total += g.peso * (s / w); pesoTotal += g.peso;
     }
-    out[id] = peso ? { ...d, pts: Math.round((suma / peso) * 10) / 10, mister: d.pts, fuentes, provisional: peso < Object.values(pesos).reduce((a, b) => a + b, 0) }
+    out[id] = pesoTotal ? { ...d, pts: Math.round((total / pesoTotal) * 10) / 10, mister: d.pts, fuentes, provisional: !completo }
       : { ...d, provisional: true, mister: d.pts, fuentes: {} };
   }
   return out;

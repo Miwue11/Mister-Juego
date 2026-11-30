@@ -13,7 +13,7 @@ import { useToast } from "../state/ToastProvider.jsx";
 import { cerrarLiga, enlaceInvitacion, salirLiga } from "../services/ligas.js";
 import { disablePush, enablePush, probarAviso, pushStatus } from "../services/push.js";
 import { APP_CLAUSULAS } from "../config/constants.js";
-import { CONFIG_INICIAL, FUENTES, OPCIONES, PRESETS_PUNTUACION, pesosDe, textoPuntuacion } from "../../shared/reglas.js";
+import { CONFIG_INICIAL, CORTO, FUENTES, OPCIONES, PRESETS_PUNTUACION, pesosDe, textoPuntuacion } from "../../shared/reglas.js";
 
 export function Liga() {
   const j = useJuego();
@@ -142,30 +142,66 @@ export function OpcionesLiga({ j }) {
   );
 }
 
-// Sistema de puntuación: % de cada fuente (tienen que sumar 100). Atajos con las mezclas más comunes.
+// Sistema de puntuación por grupos, como una operación: cada grupo vale un % del total y dentro
+// cada fuente un % del grupo. Los grupos tienen que sumar 100 y cada grupo por dentro también.
+const igualar = claves => {
+  const n = claves.length, base = Math.floor(100 / n);
+  return Object.fromEntries(claves.map((k, i) => [k, base + (i < 100 - base * n ? 1 : 0)]));
+};
+const copia = e => e.grupos.map(g => ({ peso: g.peso, fuentes: { ...g.fuentes } }));
+
 function Puntuacion({ actual, guardar }) {
-  const inicial = () => Object.fromEntries(Object.keys(FUENTES).map(k => [k, pesosDe(actual)[k] || 0]));
-  const [p, setP] = useState(inicial);
-  const total = Object.values(p).reduce((a, b) => a + (+b || 0), 0);
-  const cambiado = JSON.stringify(p) !== JSON.stringify(inicial());
-  const igual = v => Object.keys(FUENTES).every(k => (v[k] || 0) === (+p[k] || 0));
+  const inicial = () => copia(pesosDe(actual));
+  const [grupos, setGrupos] = useState(inicial);
+  const cambiar = (i, g) => setGrupos(grupos.map((x, k) => (k === i ? g : x)));
+  const total = grupos.reduce((a, g) => a + (+g.peso || 0), 0);
+  const sumaDentro = g => Object.values(g.fuentes).reduce((a, b) => a + (+b || 0), 0);
+  const valido = total === 100 && grupos.length > 0 && grupos.every(g => Object.keys(g.fuentes).length && sumaDentro(g) === 100);
+  const cambiado = JSON.stringify(grupos) !== JSON.stringify(inicial());
+  const esquema = { grupos: grupos.filter(g => +g.peso > 0 && Object.keys(g.fuentes).length) };
+  const igualA = e => JSON.stringify(copia(e)) === JSON.stringify(grupos);
   return (
     <div className="puntuacion">
       <h3>Sistema de puntuación</h3>
       <div className="chips">
-        {PRESETS_PUNTUACION.map(([t, v]) => (
-          <button key={t} type="button" className={`chip-f ${igual(v) ? "on" : ""}`} onClick={() => setP(Object.fromEntries(Object.keys(FUENTES).map(k => [k, v[k] || 0])))}>{t}</button>
-        ))}
+        {PRESETS_PUNTUACION.map(([t, e]) => <button key={t} type="button" className={`chip-f ${igualA(e) ? "on" : ""}`} onClick={() => setGrupos(copia(e))}>{t}</button>)}
       </div>
-      {Object.entries(FUENTES).map(([k, t]) => (
-        <div key={k} className="row pl opcion">
-          <label htmlFor={`pu-${k}`} className="sub">{t}</label>
-          <span className="pct"><input id={`pu-${k}`} type="number" inputMode="numeric" min="0" max="100" step="5" value={p[k]} onChange={e => setP({ ...p, [k]: Math.max(0, Math.min(100, Math.round(+e.target.value || 0))) })} /> %</span>
-        </div>
-      ))}
-      <div className={`row pl total ${total === 100 ? "ok" : "bad"}`}><span>Total</span><b>{total} %</b></div>
-      {cambiado && <div className="btns"><button className="btn ok" disabled={total !== 100} onClick={() => guardar(p)}>{total === 100 ? "Guardar puntuación" : "Tiene que sumar 100 %"}</button><button className="btn ghost" onClick={() => setP(inicial())}>Deshacer</button></div>}
-      <p className="note">Se leen de FutbolFantasy tras cada partido (los cronistas tardan unas horas). Mientras falten, cuenta lo que haya; en directo y si aún no hay ninguna nota, valen provisionalmente los puntos de Mister. Con cronistas, la jornada se cierra cuando han puntuado todos (como mucho 3 días).</p>
+      {grupos.map((g, i) => {
+        const dentro = Object.keys(g.fuentes);
+        const toggle = k => {
+          const nuevas = dentro.includes(k) ? dentro.filter(x => x !== k) : [...dentro, k];
+          cambiar(i, { ...g, fuentes: nuevas.length ? igualar(nuevas) : {} });
+        };
+        return (
+          <div key={i} className="grupo">
+            <div className="grupo-cab">
+              <b>Grupo {i + 1}</b>
+              <span className="pct"><input aria-label={`Peso del grupo ${i + 1}`} type="number" inputMode="numeric" min="0" max="100" value={g.peso} onChange={e => cambiar(i, { ...g, peso: Math.max(0, Math.min(100, Math.round(+e.target.value || 0))) })} /> % del total</span>
+              {grupos.length > 1 && <button type="button" className="btn ghost sm" aria-label={`Quitar grupo ${i + 1}`} onClick={() => setGrupos(grupos.filter((_, k) => k !== i))}>✕</button>}
+            </div>
+            <div className="chips">
+              {Object.keys(FUENTES).map(k => <button key={k} type="button" className={`chip-f ${dentro.includes(k) ? "on" : ""}`} aria-pressed={dentro.includes(k)} onClick={() => toggle(k)}>{CORTO[k]}</button>)}
+            </div>
+            {dentro.length > 1 && (
+              <>
+                {dentro.map(k => (
+                  <div key={k} className="row pl opcion">
+                    <label htmlFor={`g${i}-${k}`} className="sub">{FUENTES[k]}</label>
+                    <span className="pct"><input id={`g${i}-${k}`} type="number" inputMode="numeric" min="1" max="100" value={g.fuentes[k]} onChange={e => cambiar(i, { ...g, fuentes: { ...g.fuentes, [k]: Math.max(0, Math.min(100, Math.round(+e.target.value || 0))) } })} /> %</span>
+                  </div>
+                ))}
+                <div className={`row pl total ${sumaDentro(g) === 100 ? "ok" : "bad"}`}><span className="sub">Dentro del grupo</span><b>{sumaDentro(g)} %</b></div>
+              </>
+            )}
+            {!dentro.length && <p className="note err">Elige al menos una fuente.</p>}
+          </div>
+        );
+      })}
+      {grupos.length < 4 && <div className="btns"><button type="button" className="btn ghost sm" onClick={() => setGrupos([...grupos, { peso: 0, fuentes: { sofascore: 100 } }])}>+ Añadir grupo</button></div>}
+      <div className={`row pl total ${total === 100 ? "ok" : "bad"}`}><span>Total de los grupos</span><b>{total} %</b></div>
+      {esquema.grupos.length > 0 && <p className="formula">Puntos = {textoPuntuacion(esquema)}</p>}
+      {cambiado && <div className="btns"><button className="btn ok" disabled={!valido} onClick={() => guardar({ grupos: esquema.grupos })}>{valido ? "Guardar puntuación" : "Los % tienen que sumar 100"}</button><button className="btn ghost" onClick={() => setGrupos(inicial())}>Deshacer</button></div>}
+      <p className="note">Se leen de FutbolFantasy tras cada partido (los cronistas tardan unas horas). Si dentro de un grupo falta una nota, cuentan las que haya; en directo y si aún no hay ninguna, valen provisionalmente los puntos de Mister. La jornada se cierra cuando han puntuado todos (como mucho 3 días).</p>
     </div>
   );
 }
