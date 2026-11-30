@@ -41,8 +41,8 @@ export function MenuLiga({ tab, setTab, avisos = {}, nombre }) {
         <div className="cajon-bg" onClick={() => setAbierto(false)}>
           <nav className="cajon" aria-label="Menú de la liga" onClick={e => e.stopPropagation()}>
             <div className="cajon-cab">
-              <img src="cantal-c-192.png" alt="" width="40" height="40" />
-              <div><b>{nombre || "Cantal League"}</b><small>Cantal League</small></div>
+              <img src="liguilla-192.png" alt="" width="40" height="40" />
+              <div><b>{nombre || "La Liguilla"}</b><small>La Liguilla</small></div>
             </div>
             {MAS.map(([id, l]) => (
               <button key={id} className={tab === id ? "on" : ""} aria-current={tab === id ? "page" : undefined} onClick={() => ir(id)}>

@@ -1,4 +1,4 @@
-// Avisos al móvil de Cantal League. Cada móvil guarda su token en usuarios/{uid}.tokens al activarlos
+// Avisos al móvil de La Liguilla. Cada móvil guarda su token en usuarios/{uid}.tokens al activarlos
 // en la app; cada miembro de una liga tiene sus uids (sus móviles) en ligas/{código}.miembros.
 import { getMessaging } from "firebase-admin/messaging";
 import { FieldValue } from "firebase-admin/firestore";

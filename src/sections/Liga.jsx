@@ -41,9 +41,9 @@ function TuLiga({ j }) {
   const toast = useToast();
   const compartir = async () => {
     const enlace = enlaceInvitacion(j.codigo);
-    const texto = `Únete a mi liga «${j.liga.nombre}» en Cantal League. Código: ${j.codigo}`;
+    const texto = `Únete a mi liga «${j.liga.nombre}» en La Liguilla. Código: ${j.codigo}`;
     try {
-      if (navigator.share) await navigator.share({ title: "Cantal League", text: texto, url: enlace });
+      if (navigator.share) await navigator.share({ title: "La Liguilla", text: texto, url: enlace });
       else { await navigator.clipboard.writeText(`${texto}\n${enlace}`); toast("Invitación copiada"); }
     } catch { /* cancelado */ }
   };
@@ -77,7 +77,7 @@ function Movimientos({ j }) {
   );
 }
 
-// Avisos al móvil de Cantal League: se activan aquí, en cada móvil, y valen para todas tus ligas.
+// Avisos al móvil de La Liguilla: se activan aquí, en cada móvil, y valen para todas tus ligas.
 const TXT_AVISOS = {
   "ios-install": "En iPhone, primero instálala: Compartir → «Añadir a pantalla de inicio», y ábrela desde el icono.",
   unsupported: "Este navegador no admite avisos.",

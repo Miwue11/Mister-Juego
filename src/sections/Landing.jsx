@@ -131,9 +131,9 @@ function Sala({ j }) {
   const estado = j.configRaw?.estado;
   const enlace = enlaceInvitacion(j.codigo);
   const compartir = async () => {
-    const texto = `Únete a mi liga «${j.liga.nombre}» en Cantal League. Código: ${j.codigo}`;
+    const texto = `Únete a mi liga «${j.liga.nombre}» en La Liguilla. Código: ${j.codigo}`;
     try {
-      if (navigator.share) await navigator.share({ title: "Cantal League", text: texto, url: enlace });
+      if (navigator.share) await navigator.share({ title: "La Liguilla", text: texto, url: enlace });
       else { await navigator.clipboard.writeText(`${texto}\n${enlace}`); toast("Invitación copiada"); }
     } catch { /* cancelado */ }
   };

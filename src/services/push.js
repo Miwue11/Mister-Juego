@@ -1,4 +1,4 @@
-// Avisos al móvil de Cantal League. El token de cada móvil se guarda en usuarios/{uid}.tokens, así sirve
+// Avisos al móvil de La Liguilla. El token de cada móvil se guarda en usuarios/{uid}.tokens, así sirve
 // para todas tus ligas; el árbitro (GitHub Actions) los envía a los miembros de cada liga.
 import { deleteToken, getMessaging, getToken, isSupported } from "firebase/messaging";
 import { arrayRemove, arrayUnion, doc, setDoc } from "firebase/firestore";
@@ -29,7 +29,7 @@ export async function enablePush(uid) {
   if (!token) throw new UserError("El navegador no ha dado permiso para avisos");
   await setDoc(doc(db, "usuarios", uid), { tokens: arrayUnion(token), avisosDesde: Date.now() }, { merge: true });
   localStorage.setItem(KEY, token);
-  reg.showNotification("Avisos activados", { body: "Te avisaremos de fichajes, clausulazos, ofertas y jornadas.", icon: "cantal-c-192.png", tag: "avisos-ok" });
+  reg.showNotification("Avisos activados", { body: "Te avisaremos de fichajes, clausulazos, ofertas y jornadas.", icon: "liguilla-192.png", tag: "avisos-ok" });
 }
 
 export async function disablePush(uid) {
@@ -43,5 +43,5 @@ export async function disablePush(uid) {
 export async function probarAviso() {
   const reg = await navigator.serviceWorker.getRegistration("./");
   if (!reg) throw new UserError("Activa antes los avisos");
-  await reg.showNotification("Prueba de Cantal League", { body: "Así te llegarán los avisos.", icon: "cantal-c-192.png", tag: "prueba" });
+  await reg.showNotification("Prueba de La Liguilla", { body: "Así te llegarán los avisos.", icon: "liguilla-192.png", tag: "prueba" });
 }

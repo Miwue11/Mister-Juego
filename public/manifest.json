@@ -1,6 +1,6 @@
 {
-  "name": "Cantal League",
-  "short_name": "Cantal League",
+  "name": "La Liguilla",
+  "short_name": "La Liguilla",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -8,8 +8,8 @@
   "theme_color": "#f3f6f1",
   "lang": "es",
   "icons": [
-    { "src": "cantal-c-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "cantal-c-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "cantal-c-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "liguilla-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "liguilla-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "liguilla-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
