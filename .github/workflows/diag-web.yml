@@ -1,0 +1,17 @@
+name: Diagnóstico web
+on:
+  workflow_dispatch:
+    inputs:
+      url: { description: "URL", required: true }
+      patron: { description: "Filtro de enlaces", required: false, default: "/partidos/" }
+      buscar: { description: "Texto a buscar", required: false, default: "" }
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - env: { URL: "${{ inputs.url }}", PATRON: "${{ inputs.patron }}", BUSCAR: "${{ inputs.buscar }}" }
+        run: node sync/diag/web.mjs "$URL" "$PATRON" "$BUSCAR"
