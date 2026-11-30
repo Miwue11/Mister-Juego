@@ -18,7 +18,7 @@ export const CONFIG_INICIAL = {
   suplentes: true,           // el banquillo entra solo si un titular no juega
   onceAuto: true,            // si te dejas huecos, el árbitro los rellena con tu plantilla al empezar la jornada
   capitanAuto: true,         // si no eliges capitán, se pone el titular con mejor media
-  puntuacion: { marca: 25, as: 25, md: 25, sofascore: 25 }, // % de cronistas Marca, AS, MD y SofaScore
+  puntuacion: { grupos: [{ peso: 50, fuentes: { marca: 34, as: 33, md: 33 } }, { peso: 50, fuentes: { sofascore: 100 } }] }, // fórmula de puntos (ver «Sistema de puntuación»)
   salarios: false,           // al cerrar la jornada se descuenta un % del valor de la plantilla
   salarioPct: 3,
   ofertaMaquina: "mister",   // al poner un jugador en venta, la liga ofrece: "valor" (su valor) o "mister" (±5 %)
