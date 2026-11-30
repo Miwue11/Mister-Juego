@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Card, Empty } from "../components/Card.jsx";
 import { MoneyInput } from "../components/MoneyInput.jsx";
-import { Dato, Ficha, Hoja, Jugador, M, Miembro } from "../components/ui.jsx";
+import { Confirmar, Dato, Ficha, Hoja, Jugador, M, Miembro } from "../components/ui.jsx";
 import { Campo } from "../components/Campo.jsx";
 import { HojaCambio } from "./Jornada.jsx";
 import { useAccion } from "../hooks/useAccion.js";
@@ -24,7 +24,7 @@ export function Equipo({ goTo }) {
   const j = useJuego();
   if (!j.me) return <Empty>Vincúlate en <button className="btn ghost sm" onClick={() => goTo("liga")}>Liga</button></Empty>;
   if (!j.miEquipo?.inicio) return <Empezar j={j} />;
-  return <MiEquipo j={j} />;
+  return <MiEquipo j={j} goTo={goTo} />;
 }
 
 function Empezar({ j }) {
@@ -45,7 +45,7 @@ function Empezar({ j }) {
   );
 }
 
-function MiEquipo({ j }) {
+function MiEquipo({ j, goTo }) {
   const run = useAccion();
   const cesiones = useCesiones();
   const plantilla = useMemo(() => j.plantillaDe(j.me).sort((a, b) => a.pos - b.pos || b.valor - a.valor), [j]);
@@ -113,6 +113,15 @@ function MiEquipo({ j }) {
         </Card>
       )}
 
+      {!fija && (() => {
+        const faltan = [1, 2, 3, 4].map(ps => [ps, need[ps] - plantilla.filter(x => x.pos === ps && !x.cedidoA).length]).filter(([, n]) => n > 0);
+        return faltan.length > 0 && (
+          <div className="aviso-accion">
+            <span>Te faltan {faltan.map(([ps, n]) => `${n} ${POS[ps]}`).join(", ")} para tu {al.formacion}: cada hueco resta 4.</span>
+            <div className="btns">{faltan.map(([ps]) => <button key={ps} className="btn sm" onClick={() => goTo("mercado", { pos: ps })}>Ver {POS[ps]} en el mercado</button>)}</div>
+          </div>
+        );
+      })()}
       <Card className="lineas">
         <div className="row">
           <h2>Alineación</h2>
@@ -142,7 +151,7 @@ function MiEquipo({ j }) {
         {(fija ? fija.banquillo : banquillo).filter(id => porId[id]).map(id => fila(porId[id]))}
         {resto.length > 0 && <h3><span>Fuera</span><span>{resto.length}</span></h3>}
         {resto.map(p => fila(p))}
-        {sucio && !fija && <div className="btns"><button className="btn ok" onClick={() => run(() => guardarAlineacion(j.me, { ...al, titulares, banquillo }, plantilla), "Alineación guardada")}>Guardar alineación</button><button className="btn ghost" onClick={() => setAl(guardada)}>Deshacer</button></div>}
+        {sucio && !fija && <div className="btns guardar-fijo"><button className="btn ok cta" onClick={() => { const antes = guardada; run(() => guardarAlineacion(j.me, { ...al, titulares, banquillo }, plantilla), "Alineación guardada", null, () => guardarAlineacion(j.me, antes, plantilla)); }}>Guardar alineación</button><button className="btn ghost" onClick={() => setAl(guardada)}>Deshacer</button></div>}
       </Card>
 
       {j.misPujas.length > 0 && (
@@ -179,54 +188,85 @@ function Cesion({ c, j, run }) {
   );
 }
 
+// Ficha de tu jugador: tres pestañas (Alinear · Cláusula · Vender) para no mostrar 9 botones a la vez.
 function HojaJugador({ j, p, al, need, enVenta, acciones, bloqueada, onClose }) {
   const run = useAccion();
+  const [pest, setPest] = useState("alinear");
   const [confirma, setConfirma] = useState(false);
-  const [ceder, setCeder] = useState(false);
   const titular = al.titulares.includes(p.id), suplente = al.banquillo.includes(p.id);
   const lineaLlena = al.titulares.filter(id => j.plantillaDe(j.me).find(x => x.id === id)?.pos === p.pos).length >= need[p.pos];
   const propio = p.dueno === j.me && !p.cedidoA;
-  const sube = costeSubida(p.clausulaBase, p.subidas || 0);
   const venta = Math.round(p.valor * j.config.ventaPct / 100);
+  const saldo = j.miEquipo.saldo || 0;
+  const paso = Math.round(SUBIDA_PCT * p.clausulaBase);
+  const escalera = Array.from({ length: 4 }, (_, k) => {
+    const n = (p.subidas || 0) + k;
+    return { n: n + 1, clausula: p.clausula + paso * (k + 1), coste: costeSubida(p.clausulaBase, n) };
+  });
+  let acumulado = 0;
+  const hecho = fn => () => { fn(); onClose(); };
   return (
     <Hoja title={p.n} onClose={onClose}>
-      <Ficha p={p} valor={p.valor} />
-      <div className="datos">
-        <Dato k="Cláusula" v={formatMillions(p.clausula)} />
-        <Dato k="Pagaste" v={formatMillions(p.compra)} />
-        <Dato k="Subidas" v={p.subidas || 0} />
-      </div>
-      {(p.blindadoHasta || 0) > Date.now() && <p className="note">Blindado hasta {formatWhen(p.blindadoHasta)}</p>}
-      {p.cedidoPor && <p className="note">Cedido por {displayName(p.cedidoPor)} hasta {formatWhen(p.cesion?.hasta)}</p>}
-      {p.cedidoA ? <p className="note">Cedido a {displayName(p.cedidoA)} hasta {formatWhen(p.cesion?.hasta)}</p> : bloqueada ? <p className="note">Alineación bloqueada hasta que acabe la jornada.</p> : (
-        <div className="btns">
-          {!titular && <button className="btn" disabled={lineaLlena} onClick={() => { acciones.titular(p.id); onClose(); }}>{lineaLlena ? `${["", "PT", "DF", "MC", "DL"][p.pos]} completo` : "Titular"}</button>}
-          {!suplente && <button className="btn ghost" onClick={() => { acciones.suplente(p.id); onClose(); }}>Banquillo</button>}
-          {(titular || suplente) && <button className="btn ghost" onClick={() => { acciones.fuera(p.id); onClose(); }}>Quitar</button>}
-          {titular && j.config.capitan && al.capitan !== p.id && <button className="btn ghost" onClick={() => { acciones.capitan(p.id); onClose(); }}>Capitán</button>}
-        </div>
-      )}
-      {propio && (
+      {p.cedidoA ? <p className="note">Cedido a {displayName(p.cedidoA)} hasta {formatWhen(p.cesion?.hasta)}.</p> : (
         <>
-          <h3 className="note">Cláusula</h3>
-          <div className="btns">
-            <button className="btn" disabled={(j.miEquipo.saldo || 0) < sube} onClick={() => run(() => subirClausula(j.me, p.id, j), "Cláusula subida")}>
-              +{formatMillions(Math.round(SUBIDA_PCT * p.clausulaBase))} por {formatMillions(sube)}
-            </button>
-            {p.subidas > 0 && <button className="btn ghost" onClick={() => run(() => bajarClausula(j.me, p.id, j), "Cláusula bajada")}>Bajar (+{formatMillions(devolucionBajada(p.clausulaBase, p.subidas))})</button>}
+          <div className="seg seg3" role="tablist">
+            {[["alinear", "Alinear"], ["clausula", "Cláusula"], ["vender", "Vender"]].filter(([k]) => k === "alinear" || propio).map(([k, l]) => (
+              <button key={k} role="tab" aria-selected={pest === k} className={pest === k ? "on" : ""} onClick={() => { setPest(k); setConfirma(false); }}>{l}</button>
+            ))}
           </div>
-          <h3 className="note">Venta</h3>
-          <div className="btns">
-            {enVenta ? <button className="btn ghost" onClick={() => run(() => quitarDeVenta(j.me, p.id), "Quitado del mercado")}>Quitar del mercado</button>
-              : <button className="btn ghost" onClick={() => run(() => ponerEnVenta(j.me, p.id), "Puesto en el mercado", onClose)}>Poner en el mercado</button>}
-            {j.config.ventaInmediata && (!confirma
-              ? <button className="btn bad" onClick={() => setConfirma(true)}>Vender ya ({formatMillions(venta)})</button>
-              : <button className="btn bad" onClick={() => run(() => ventaInmediata(j.me, p.id, j), v => `Vendido por ${formatMillions(v)}`, onClose)}>Confirmar venta</button>)}
-            <button className="btn ghost" onClick={() => setCeder(c => !c)}>Ceder</button>
-          </div>
-          {ceder && <FormCesion j={j} p={p} onDone={onClose} />}
+          {pest === "alinear" && (bloqueada ? <p className="note">Alineación bloqueada hasta que acabe la jornada.</p> : (
+            <div className="btns">
+              {!titular && <button className="btn ok" disabled={lineaLlena} onClick={hecho(() => acciones.titular(p.id))}>{lineaLlena ? `${POS[p.pos]} completo` : "Titular"}</button>}
+              {!suplente && <button className="btn ghost" onClick={hecho(() => acciones.suplente(p.id))}>Banquillo</button>}
+              {titular && j.config.capitan && al.capitan !== p.id && <button className="btn ghost" onClick={hecho(() => acciones.capitan(p.id))}>Capitán</button>}
+              {(titular || suplente) && <button className="btn ghost" onClick={hecho(() => acciones.fuera(p.id))}>Quitar</button>}
+              {p.cedidoPor && <p className="note">Cedido por {displayName(p.cedidoPor)} hasta {formatWhen(p.cesion?.hasta)}.</p>}
+            </div>
+          ))}
+          {pest === "clausula" && propio && (
+            <>
+              <div className="cifras">
+                <div><span className="k">Cláusula</span><b>{formatMillions(p.clausula)}</b></div>
+                <div><span className="k">Invertido</span><b>{formatMillions(p.invertido || 0)}</b></div>
+                <div><span className="k">Subidas</span><b>{p.subidas || 0}</b></div>
+              </div>
+              <div className="escalera" aria-label="Próximas subidas">
+                {escalera.map((e, k) => {
+                  acumulado += e.coste;
+                  return (
+                    <div key={e.n} className={`esc ${k === 0 ? "sig" : ""} ${acumulado > saldo ? "no" : ""}`}>
+                      <span className="k">Subida {e.n}</span><b>{formatMillions(e.clausula)}</b><small>cuesta {formatMillions(e.coste)}</small>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="btns">
+                <button className="btn ok cta" disabled={saldo < escalera[0].coste} onClick={() => run(() => subirClausula(j.me, p.id, j), "Cláusula subida", null, () => bajarClausula(j.me, p.id, j))}>
+                  Subir a {formatMillions(escalera[0].clausula)} · {formatMillions(escalera[0].coste)}
+                </button>
+                {p.subidas > 0 && <button className="btn ghost" onClick={() => run(() => bajarClausula(j.me, p.id, j), "Cláusula bajada")}>Bajar (recuperas {formatMillions(devolucionBajada(p.clausulaBase, p.subidas))})</button>}
+              </div>
+              <p className="note">Cada subida cuesta el doble que la anterior. Bajar devuelve la mitad.</p>
+            </>
+          )}
+          {pest === "vender" && propio && (confirma ? (
+            <Confirmar peligro okLabel={`Vender por ${formatMillions(venta)}`} onCancel={() => setConfirma(false)}
+              lineas={[["Recibes", formatMillions(venta)], ["Saldo ahora", formatMillions(saldo)], ["Saldo después", formatMillions(saldo + venta), "ok"], ["Pierdes", `${formatMillions(p.valor - venta)} (${100 - j.config.ventaPct} %)`, "warn"]]}
+              onOk={() => run(() => ventaInmediata(j.me, p.id, j), v => `Vendido por ${formatMillions(v)}`, onClose)} />
+          ) : (
+            <>
+              <div className="btns">
+                {enVenta ? <button className="btn ghost" onClick={() => run(() => quitarDeVenta(j.me, p.id), "Quitado del mercado", null, () => ponerEnVenta(j.me, p.id))}>Quitar del mercado</button>
+                  : <button className="btn ok" onClick={() => run(() => ponerEnVenta(j.me, p.id), "Puesto en el mercado", onClose, () => quitarDeVenta(j.me, p.id))}>Poner en el mercado</button>}
+                {j.config.ventaInmediata && <button className="btn bad" onClick={() => setConfirma(true)}>Vender ya · {formatMillions(venta)}</button>}
+              </div>
+              <h3 className="note">Ceder</h3>
+              <FormCesion j={j} p={p} onDone={onClose} />
+            </>
+          ))}
         </>
       )}
+      <Ficha p={p} valor={p.valor} />
     </Hoja>
   );
 }

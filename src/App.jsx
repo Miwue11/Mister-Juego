@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Empty } from "./components/Card.jsx";
-import { TABS } from "./config/constants.js";
+import { Nav } from "./components/Nav.jsx";
+import { Esqueleto } from "./components/Esqueleto.jsx";
 import { displayName, formatMillions } from "./lib/format.js";
 import { memberStyle } from "./lib/members.js";
 import { Equipo } from "./sections/Equipo.jsx";
@@ -15,26 +16,45 @@ import { useJuego } from "./state/JuegoProvider.jsx";
 
 const SECTIONS = { mercado: Mercado, equipo: Equipo, jugadores: Jugadores, jornada: Jornada, muro: Muro, votos: Votos, liga: Liga };
 
+// Tirar hacia abajo desde arriba del todo recarga la app.
+function usePullRefresh() {
+  const [tirando, setTirando] = useState(0);
+  const y0 = useRef(null);
+  useEffect(() => {
+    const start = e => { y0.current = window.scrollY <= 0 && !document.querySelector(".hoja-bg") ? e.touches[0].clientY : null; };
+    const move = e => { if (y0.current != null) setTirando(Math.max(0, Math.min(90, e.touches[0].clientY - y0.current))); };
+    const end = () => { if (y0.current != null && tirando >= 70) window.location.reload(); y0.current = null; setTirando(0); };
+    window.addEventListener("touchstart", start, { passive: true });
+    window.addEventListener("touchmove", move, { passive: true });
+    window.addEventListener("touchend", end);
+    return () => { window.removeEventListener("touchstart", start); window.removeEventListener("touchmove", move); window.removeEventListener("touchend", end); };
+  }, [tirando]);
+  return tirando;
+}
+
 export function App() {
   const j = useJuego();
-  const [tab, setTab] = useState(() => {
+  const [tab, setTabRaw] = useState(() => {
     const t = new URLSearchParams(window.location.search).get("tab");
     return SECTIONS[t] ? t : "mercado";
   });
+  const [params, setParams] = useState({});
+  const goTo = (t, p = {}) => { setParams(p); setTabRaw(t); window.scrollTo(0, 0); };
+  const tirando = usePullRefresh();
   const Section = SECTIONS[tab];
   const activa = j.configRaw?.estado === "activa";
+  const pendientes = { equipo: (j.ofertasRecibidas || 0) > 0 };
   return (
-    <div className="wrap">
+    <div className={`wrap ${activa ? "con-nav" : ""}`}>
+      {tirando > 0 && <div className="pull" style={{ height: tirando }}>{tirando >= 70 ? "Suelta para recargar" : "Tira para recargar"}</div>}
       <header className="app-header">
         <h1>Mister Juego</h1>
         {j.me && <span className="chip" style={memberStyle(j.me)}>{displayName(j.me)}{j.miEquipo && <> · <b>{formatMillions(j.miEquipo.saldo)}</b></>}</span>}
       </header>
-      {activa && <nav className="tabs">
-        {TABS.map(t => <button key={t.id} className={tab === t.id ? "on" : ""} onClick={() => setTab(t.id)}>{t.label}</button>)}
-      </nav>}
       <main>
-        {j.authError ? <Empty>No se pudo conectar: {j.authError}</Empty> : !j.ready ? <Empty>Cargando…</Empty> : activa ? <Section goTo={setTab} /> : <Landing />}
+        {j.authError ? <Empty>No se pudo conectar: {j.authError}</Empty> : !j.ready ? <Esqueleto /> : activa ? <Section goTo={goTo} params={params} /> : <Landing />}
       </main>
+      {activa && j.ready && <Nav tab={tab} setTab={t => goTo(t)} avisos={pendientes} />}
     </div>
   );
 }

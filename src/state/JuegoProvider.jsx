@@ -34,6 +34,8 @@ export function JuegoProvider({ children }) {
   const equiposRows = useWatchCol(uid ? "juegoEquipos" : null);
   const fichajesRows = useWatchCol(uid ? "juegoFichajes" : null);
   const pujasRows = useWatchCol(uid ? "juegoPujas" : null);
+  const ofertasRows = useWatchCol(uid ? "juegoOfertas" : null);
+  const cesionesRows = useWatchCol(uid ? "juegoCesiones" : null);
   const n = actual?.numero;
   const jornadaJuego = useWatchDoc(n ? "juegoJornadas/" + n : null);
 
@@ -56,6 +58,8 @@ export function JuegoProvider({ children }) {
       ready, uid, authError, me, miembros: miembros || [], config: c, configRaw: config, mercado, pool: jugadores, porId, valorDe,
       fichajes, equipos, miEquipo, plantillaDe, valorPlantilla, laliga, actual, jornadaJuego, arbitro,
       misPujas: (pujasRows || []).filter(p => p.member === me),
+      ofertas: ofertasRows || [], cesiones: cesionesRows || [],
+      ofertasRecibidas: me ? [...(ofertasRows || []), ...(cesionesRows || [])].filter(o => o.estado === "pendiente" && o.a === me).length : 0,
       pujaMax: me && miEquipo ? pujaMaxima(miEquipo.saldo, valorPlantilla(me), c) : 0,
       puntosEnVivo: actual ? mapaPuntos(actual.partidos) : {},
       // Próximo rival de cada equipo de LaLiga en la jornada actual: { idEquipo: { rival, casa, ts, estado } }
@@ -64,7 +68,7 @@ export function JuegoProvider({ children }) {
         [m.visitante, { rival: m.local, casa: false, ts: m.ts, estado: m.estado }]
       ]))
     };
-  }, [uid, authError, config, mercado, valores, pool, actual, laliga, arbitro, miembros, juegoMiembros, equiposRows, fichajesRows, pujasRows, jornadaJuego]);
+  }, [uid, authError, config, mercado, valores, pool, actual, laliga, arbitro, miembros, juegoMiembros, equiposRows, fichajesRows, pujasRows, ofertasRows, cesionesRows, jornadaJuego]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

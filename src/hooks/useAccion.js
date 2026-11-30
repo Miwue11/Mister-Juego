@@ -1,17 +1,24 @@
-// Ejecuta una acción, avisa con un mensaje y traduce los errores.
+// Ejecuta una acción, avisa con un mensaje (con «Deshacer» si se pasa cómo) y traduce los errores.
 import { useCallback } from "react";
 import { friendlyError } from "../lib/errors.js";
 import { useToast } from "../state/ToastProvider.jsx";
 
+export const vibrar = (ms = 15) => { try { navigator.vibrate?.(ms); } catch { /* sin vibración */ } };
+
 export function useAccion() {
   const toast = useToast();
-  return useCallback(async (fn, ok, after) => {
+  return useCallback(async (fn, ok, after, deshacer) => {
     try {
       const r = await fn();
-      if (ok) toast(typeof ok === "function" ? ok(r) : ok);
+      vibrar();
+      if (ok) toast(typeof ok === "function" ? ok(r) : ok, deshacer ? {
+        label: "Deshacer",
+        fn: async () => { try { await deshacer(r); toast("Deshecho"); } catch (e) { toast(friendlyError(e)); } }
+      } : null);
       after?.(r);
     } catch (e) {
       console.error(e);
+      vibrar([30, 40, 30]);
       toast(friendlyError(e));
     }
   }, [toast]);

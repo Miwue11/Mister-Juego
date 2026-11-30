@@ -1,20 +1,28 @@
+// Avisos breves. Pueden llevar una acción (p. ej. «Deshacer»), y entonces duran 5 s.
 import { createContext, useCallback, useContext, useRef, useState } from "react";
 
 const ToastContext = createContext(() => {});
 const TOAST_MS = 3800;
+const UNDO_MS = 5000;
 
 export function ToastProvider({ children }) {
-  const [message, setMessage] = useState("");
+  const [t, setT] = useState(null);
   const timer = useRef(null);
-  const toast = useCallback(text => {
-    setMessage(text);
+  const toast = useCallback((text, accion) => {
+    setT({ text, accion, id: Date.now() });
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => setMessage(""), TOAST_MS);
+    timer.current = setTimeout(() => setT(null), accion ? UNDO_MS : TOAST_MS);
   }, []);
   return (
     <ToastContext.Provider value={toast}>
       {children}
-      {message && <div className="toast" role="status">{message}</div>}
+      {t && (
+        <div className="toast" role="status" key={t.id}>
+          <span>{t.text}</span>
+          {t.accion && <button type="button" className="toast-btn" onClick={() => { setT(null); t.accion.fn(); }}>{t.accion.label}</button>}
+          {t.accion && <i className="toast-bar" style={{ animationDuration: `${UNDO_MS}ms` }} />}
+        </div>
+      )}
     </ToastContext.Provider>
   );
 }
