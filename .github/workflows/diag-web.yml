@@ -7,6 +7,8 @@ on:
       buscar: { description: "Texto a buscar", required: false, default: "" }
       antes: { description: "Caracteres antes", required: false, default: "600" }
       despues: { description: "Caracteres después", required: false, default: "2400" }
+permissions:
+  contents: read
 jobs:
   diag:
     runs-on: ubuntu-latest

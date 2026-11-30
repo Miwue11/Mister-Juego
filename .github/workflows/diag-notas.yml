@@ -3,6 +3,8 @@ on:
   workflow_dispatch:
     inputs:
       url: { description: "URL de partido", required: false, default: "" }
+permissions:
+  contents: read
 jobs:
   diag:
     runs-on: ubuntu-latest

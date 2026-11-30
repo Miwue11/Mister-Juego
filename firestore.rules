@@ -248,9 +248,15 @@ service cloud.firestore {
         allow read: if lee(c);
         allow create: if miembro(c);
       }
+      // Tablón y avisos al móvil: firmados por quien los escribe, cortos y sin enlaces raros.
       match /juegoEventos/{id} {
         allow read: if lee(c);
-        allow create: if miembro(c);
+        allow create: if soy(c, request.resource.data.get('autor', null))
+          && request.resource.data.get('texto', '') is string && request.resource.data.get('texto', '').size() <= 300
+          && request.resource.data.get('titulo', '') is string && request.resource.data.get('titulo', '').size() <= 60
+          && request.resource.data.get('para', []) is list && request.resource.data.get('para', []).size() <= 12
+          && request.resource.data.get('tab', 'muro').matches('[a-z]{1,12}')
+          && request.resource.data.get('avisado', false) == false;
       }
       // Ofertas entre jugadores: la hace el comprador, la rechaza el dueño, la cancela quien la hizo
       // y solo se acepta junto con su parte (que mueve el dinero y el jugador).

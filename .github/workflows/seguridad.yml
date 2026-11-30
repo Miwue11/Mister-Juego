@@ -13,6 +13,8 @@ on:
     paths: ["firestore.rules", "sync/seguridad/**", ".github/workflows/seguridad.yml"]
   schedule:
     - cron: "17 4 * * 1"
+permissions:
+  contents: read
 jobs:
   pruebas:
     if: inputs.modo != 'ver'

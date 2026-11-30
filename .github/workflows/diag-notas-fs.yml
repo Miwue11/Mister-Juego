@@ -3,6 +3,8 @@ on:
   workflow_dispatch:
     inputs:
       jornada: { description: "Número de jornada", required: true }
+permissions:
+  contents: read
 jobs:
   prueba:
     runs-on: ubuntu-latest

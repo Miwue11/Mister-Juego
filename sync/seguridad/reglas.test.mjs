@@ -175,6 +175,8 @@ await prueba("no se borran eventos del tablón", "fallar", () => deleteDoc(doc(B
 await prueba("no se cambian movimientos de dinero", "fallar", () => updateDoc(doc(A(), P("juegoMovs/m1")), { cantidad: 5e6 }));
 await prueba("un extraño no crea invitaciones de una liga ajena", "fallar", () => setDoc(doc(X(), "invitaciones/abcdefghijklmnop1234"), { codigo: L, creada: 1 }));
 await prueba("pedir ficha con datos raros", "fallar", () => setDoc(doc(X(), "fichasPedidas/123"), { ts: 1, hack: true }));
+await prueba("mandar avisos haciéndote pasar por otro", "fallar", () => setDoc(doc(B(), P("juegoEventos/e9")), { tipo: "aviso", autor: "Ana", titulo: "Hola", texto: "x", para: ["Ceci"], ts: 1 }));
+await prueba("avisos larguísimos o con enlaces en la pestaña", "fallar", () => setDoc(doc(B(), P("juegoEventos/e9")), { tipo: "aviso", autor: "Beto", titulo: "x".repeat(200), texto: "x", tab: "https://malo", ts: 1 }));
 await prueba("colecciones desconocidas cerradas", "fallar", () => setDoc(doc(A(), "cualquiera/x"), { a: 1 }));
 
 console.log("\nJuego normal que debe funcionar");
@@ -232,7 +234,7 @@ await prueba("pujar y quitar tu puja", "pasar", async () => {
 });
 await prueba("apuntar un movimiento y un evento", "pasar", async () => {
   await setDoc(doc(B(), P("juegoMovs/m2")), { member: "Beto", cantidad: -1, ts: 2 });
-  await setDoc(doc(B(), P("juegoEventos/e2")), { tipo: "x", ts: 2 });
+  await setDoc(doc(B(), P("juegoEventos/e2")), { tipo: "x", autor: "Beto", texto: "Beto ficha a X", titulo: "Fichaje", para: ["Ana"], tab: "equipo", ts: 2, publico: true, avisado: false });
 });
 await prueba("votar y proponer", "pasar", async () => {
   await updateDoc(doc(B(), P("juegoPropuestas/p1")), { "votos.Beto": false, ultimoVoto: "Beto" });

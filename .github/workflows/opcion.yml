@@ -13,6 +13,8 @@ on:
         description: "Valor (si / no, número u opción)"
         required: true
 
+permissions:
+  contents: read
 jobs:
   opcion:
     runs-on: ubuntu-latest

@@ -1,5 +1,7 @@
 name: Registrar app Android en Firebase
 on: workflow_dispatch
+permissions:
+  contents: read
 jobs:
   registrar:
     runs-on: ubuntu-latest

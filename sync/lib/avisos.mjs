@@ -35,7 +35,7 @@ export async function avisarEventos(db, liga, codigo) {
     const e = d.data();
     const para = e.para || miembros.filter(m => m !== e.autor);
     if (Date.now() - (e.ts || 0) < 2 * 864e5 && para.length && e.titulo) {
-      await notify(db.raiz || db, para, liga, codigo, { title: e.titulo, body: e.texto, tag: d.id, tab: e.tab || "muro" });
+      await notify(db.raiz || db, para, liga, codigo, { title: e.titulo, body: e.texto, tag: d.id, tab: /^[a-z]{1,12}$/.test(e.tab || "") ? e.tab : "muro" });
     }
     await d.ref.update({ avisado: true });
   }

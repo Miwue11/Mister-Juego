@@ -9,6 +9,8 @@ concurrency:
   group: arbitro
   cancel-in-progress: false
 
+permissions:
+  contents: read
 jobs:
   arbitro:
     runs-on: ubuntu-latest
