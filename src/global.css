@@ -591,3 +591,6 @@ html:not([data-theme="dark"]) .toast-btn{color:#7de2a8}
 .miembro{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:var(--panel2);font-weight:600;font-size:14px}
 .miembro i{width:10px;height:10px;border-radius:50%;background:var(--mc);box-shadow:0 0 0 1px var(--mc-edge,transparent)}
 .miembro small{color:var(--mut);font-weight:500}
+html[data-theme="dark"] .btn.ghost{background:var(--panel2);color:var(--ink);border:1px solid var(--line)}
+html[data-theme="dark"] .btn.bad{background:transparent;color:var(--bad);border:1px solid var(--bad)}
+html[data-theme="dark"] .btn.bad-solid{background:var(--bad);color:#fff}

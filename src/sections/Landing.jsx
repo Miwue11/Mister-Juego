@@ -82,7 +82,7 @@ function Bienvenida({ j }) {
                 const yo = Object.entries(l.miembros || {}).find(([, m]) => (m.uids || []).includes(j.uid))?.[0];
                 return (
                   <button key={c} className="liga-fila" onClick={() => entrar(c)}>
-                    <span><b>{l.nombre}</b><small>{Object.keys(l.miembros || {}).length} jugadores{yo ? ` · eres ${yo}` : ""}</small></span>
+                    <span><b>{l.nombre}</b><small>{Object.keys(l.miembros || {}).length} jugador{Object.keys(l.miembros || {}).length === 1 ? "" : "es"}{yo ? ` · eres ${yo}` : ""}</small></span>
                     <span className="codigo-mini">{c}</span>
                   </button>
                 );
@@ -108,7 +108,7 @@ function Bienvenida({ j }) {
           <h2>Unirse a una liga</h2>
           <label htmlFor="cod">Código</label>
           <input id="cod" className="input-codigo" value={codigo} onChange={e => { setCodigo(normalizarCodigo(e.target.value)); setReclamar(false); }} placeholder="K7P2QX" autoCapitalize="characters" autoComplete="off" autoFocus={!invit} />
-          {previa && <p className="note ok">{previa.nombre} · {Object.keys(previa.miembros || {}).length} jugadores: {Object.keys(previa.miembros || {}).join(", ")}</p>}
+          {previa && <p className="note ok">{previa.nombre} · {Object.keys(previa.miembros || {}).length} jugador{Object.keys(previa.miembros || {}).length === 1 ? "" : "es"}: {Object.keys(previa.miembros || {}).join(", ")}</p>}
           {previa === false && <p className="note warn">No hay ninguna liga con ese código.</p>}
           <label htmlFor="tn2">Tu nombre en la liga</label>
           <input id="tn2" value={nombre} onChange={e => { setNombre(e.target.value); setReclamar(false); }} maxLength={18} placeholder="Jaime" autoFocus={!!invit} />
