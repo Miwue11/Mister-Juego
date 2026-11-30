@@ -6,7 +6,7 @@ import { parseFormacion, POS } from "../../shared/reglas.js";
 
 const corto = n => { const p = String(n || "").trim().split(/\s+/); return p.length > 1 ? p.slice(1).join(" ") : p[0]; };
 
-export function Campo({ formacion, titulares, porId, capitan, conCapitan, onHueco, onJugador, dato }) {
+export function Campo({ formacion, titulares, porId, capitan, conCapitan, onHueco, onJugador, dato, soloVer }) {
   const need = parseFormacion(formacion);
   return (
     <div className="campo" role="group" aria-label={`Alineación ${formacion}`}>
@@ -27,7 +27,7 @@ export function Campo({ formacion, titulares, porId, capitan, conCapitan, onHuec
               );
             })}
             {Array.from({ length: huecos }, (_, i) => (
-              <button key={"h" + i} type="button" className={`ficha-c vacio p${pos}`} onClick={() => onHueco(pos)} aria-label={`Elegir ${POS[pos]}`}>
+              <button key={"h" + i} type="button" className={`ficha-c vacio p${pos}`} onClick={() => onHueco(pos)} disabled={soloVer} aria-label={soloVer ? `${POS[pos]} vacío` : `Elegir ${POS[pos]}`}>
                 <span className="fc-foto">+</span>
                 <span className="fc-n">{POS[pos]}</span>
                 <span className="fc-v">−4</span>

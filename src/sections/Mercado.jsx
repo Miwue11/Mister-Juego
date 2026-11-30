@@ -7,6 +7,7 @@ import { useAccion } from "../hooks/useAccion.js";
 import { displayName, formatMillions, formatMoney, parseAmount, formatWhen } from "../lib/format.js";
 import { cancelarOferta, clausulazo, ofertar, pujar, quitarPuja } from "../services/acciones.js";
 import { useColeccion } from "../hooks/useColeccion.js";
+import { Campo } from "../components/Campo.jsx";
 import { useJuego } from "../state/JuegoProvider.jsx";
 import { MIEMBROS, jornadaEnJuego } from "../../shared/reglas.js";
 
@@ -92,18 +93,29 @@ function Rivales({ j }) {
     <>
       <Resumen j={j} />
       {rivales.map(m => {
-        const pl = j.plantillaDe(m).filter(p => p.dueno === m).sort((a, b) => b.valor - a.valor);
+        const pl = j.plantillaDe(m).filter(p => p.dueno === m || p.cedidoPor).sort((a, b) => a.pos - b.pos || b.valor - a.valor);
+        const porId = Object.fromEntries(pl.map(p => [p.id, p]));
+        const al = j.equipos[m].alineacion || { formacion: "4-4-2", titulares: [], banquillo: [] };
+        const titulares = (al.titulares || []).filter(id => porId[id]);
+        const banquillo = (al.banquillo || []).filter(id => porId[id]);
+        const resto = pl.filter(p => !titulares.includes(p.id) && !banquillo.includes(p.id));
+        const fila = p => {
+          const blind = (p.blindadoHasta || 0) > ahora;
+          return (
+            <Jugador key={p.id} p={p} className={blind || p.cedidoA ? "dim" : ""} onClick={() => setSel(p)}
+              sub={blind ? <span className="tag">Blindado</span> : p.cedidoA ? <span className="tag">Cedido</span> : p.subidas ? <span className="tag">+{p.subidas}</span> : null}
+              right={<M v={p.clausula} />} />
+          );
+        };
         return (
-          <Card key={m} title={<Miembro m={m} />}>
-            {pl.map(p => {
-              const blind = (p.blindadoHasta || 0) > ahora;
-              return (
-                <Jugador key={p.id} p={p} className={blind || p.cedidoA ? "dim" : ""} onClick={() => setSel(p)}
-                  sub={blind ? <span className="tag">Blindado</span> : p.cedidoA ? <span className="tag">Cedido</span> : p.subidas ? <span className="tag">+{p.subidas}</span> : null}
-                  right={<M v={p.clausula} />} />
-              );
-            })}
-            {!pl.length && <p className="note">Sin jugadores</p>}
+          <Card key={m} className="lineas">
+            <div className="row"><h2><Miembro m={m} /></h2><span className="sub">{al.formacion} · {formatMillions(j.valorPlantilla(m))}</span></div>
+            <Campo formacion={al.formacion} titulares={titulares} porId={porId} capitan={al.capitan} conCapitan={j.config.capitan}
+              onHueco={() => {}} onJugador={id => setSel(porId[id])} dato={p => `Cl. ${formatMillions(p.clausula)}`} soloVer />
+            {banquillo.length > 0 && <h3><span>Banquillo</span><span>{banquillo.length}</span></h3>}
+            {banquillo.map(id => fila(porId[id]))}
+            {resto.length > 0 && <h3><span>Fuera</span><span>{resto.length}</span></h3>}
+            {resto.map(fila)}
           </Card>
         );
       })}
