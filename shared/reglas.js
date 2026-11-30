@@ -36,7 +36,7 @@ export const OPCIONES = {
 
 // Plantilla inicial y formaciones, como en Mister.
 export const PLANTILLA_INICIAL = { 1: 2, 2: 4, 3: 6, 4: 3 };
-export const FORMACIONES = ["4-4-2", "4-3-3", "3-4-3", "3-5-2", "4-5-1", "5-3-2", "5-4-1"];
+export const FORMACIONES = ["3-4-3", "3-5-2", "4-3-3", "4-4-2", "4-5-1", "5-2-3", "5-3-2", "5-4-1"];
 export const MAX_BANQUILLO = 5;
 export const HUECO_VACIO = -4;
 
