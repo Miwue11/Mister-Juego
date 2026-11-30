@@ -1,6 +1,6 @@
 {
-  "name": "Mister Juego",
-  "short_name": "Mister Juego",
+  "name": "Cantal League",
+  "short_name": "Cantal League",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -8,9 +8,8 @@
   "theme_color": "#f3f6f1",
   "lang": "es",
   "icons": [
-    { "src": "icono.svg", "sizes": "any", "type": "image/svg+xml" },
-    { "src": "icono-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icono-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "cantal-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "cantal-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "cantal-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

@@ -48,7 +48,7 @@ export function App() {
     <div className={`wrap ${activa ? "con-nav" : ""}`} key={j.codigo || "sin-liga"}>
       {tirando > 0 && <div className="pull" style={{ height: tirando }}>{tirando >= 70 ? "Suelta para recargar" : "Tira para recargar"}</div>}
       <header className="app-header">
-        <h1>{activa && j.liga?.nombre ? j.liga.nombre : "Mister Juego"}</h1>
+        <h1>{activa && j.liga?.nombre ? j.liga.nombre : "Cantal League"}</h1>
         {j.me && <span className="chip" style={memberStyle(j.me)}>{displayName(j.me)}{j.miEquipo && <> · <b>{formatMillions(j.miEquipo.saldo)}</b></>}</span>}
       </header>
       <main>

@@ -1,4 +1,4 @@
-# Mister Juego
+# Cantal League
 
 Liga propia con las mecánicas de Mister: mercado que cierra a las 17:00, pujas secretas, cláusulas con subidas exponenciales, cesiones, capitán, banquillo, premios por jornada y votaciones.
 
