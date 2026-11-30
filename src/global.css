@@ -707,3 +707,5 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-conten
 .puntuacion .pct input{width:74px;text-align:right}
 .puntuacion .total{font-weight:700}
 .puntuacion .total.ok b{color:var(--accent)}.puntuacion .total.bad b{color:#e5484d}
+.puntuacion .pct input{width:72px;min-width:72px;max-width:none;padding:6px 10px;text-align:right;-moz-appearance:textfield}
+.puntuacion .pct input::-webkit-outer-spin-button,.puntuacion .pct input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
