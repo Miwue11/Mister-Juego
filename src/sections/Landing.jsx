@@ -1,10 +1,10 @@
 // Portada: sin liga → Crear o Unirse (y tus ligas); con liga sin arrancar → sala de espera con el código.
 import { useEffect, useState } from "react";
 import { useAccion } from "../hooks/useAccion.js";
-import { UserError } from "../lib/errors.js";
 import { displayName } from "../lib/format.js";
 import { memberStyle } from "../lib/members.js";
-import { arrancarLiga, codigoDeInvitacion, crearLiga, enlaceInvitacion, infoLiga, normalizarCodigo, salirLiga, unirseLiga } from "../services/ligas.js";
+import { arrancarLiga, codigoDeInvitacion, crearLiga, enlaceInvitacion, infoLiga, normalizarCodigo, pinValido, salirLiga, unirseLiga } from "../services/ligas.js";
+import { limpiarNombre } from "../../shared/reglas.js";
 import { useJuego } from "../state/JuegoProvider.jsx";
 import { useToast } from "../state/ToastProvider.jsx";
 import { Avisos, OpcionesLiga } from "./Liga.jsx";
@@ -46,7 +46,7 @@ function Bienvenida({ j }) {
   const [nombre, setNombre] = useState(() => { try { return localStorage.getItem("miNombre") || ""; } catch { return ""; } });
   const [codigo, setCodigo] = useState(invit || "");
   const [previa, setPrevia] = useState(null);
-  const [reclamar, setReclamar] = useState(false);
+  const [pin, setPin] = useState("");
   const [ligas, setLigas] = useState([]);
 
   // Enlace de invitación (?i=…): se traduce a la liga sin enseñar el código y se limpia la barra de direcciones.
@@ -75,12 +75,10 @@ function Bienvenida({ j }) {
 
   const recordar = n => { try { localStorage.setItem("miNombre", n); } catch { /* nada */ } };
   const entrar = c => { if (window.location.search) window.history.replaceState(null, "", window.location.pathname); j.cambiarLiga(c); };
-  const crear = () => run(async () => { recordar(nombre); return crearLiga(j.uid, nombreLiga, nombre); }, "Liga creada", c => entrar(c));
-  const unirse = () => run(async () => {
-    recordar(nombre);
-    try { return await unirseLiga(j.uid, codigo, nombre, reclamar); }
-    catch (e) { if (e.message === "YA_EXISTE") { setReclamar(true); throw new UserError(`Ya hay un ${nombre} en esa liga. Si eres tú desde otro móvil, pulsa «Soy yo»; si no, usa otro nombre.`); } throw e; }
-  }, "Dentro de la liga", r => entrar(r.codigo));
+  const crear = () => run(async () => { recordar(nombre); return crearLiga(j.uid, nombreLiga, nombre, pin); }, "Liga creada", c => entrar(c));
+  const unirse = () => run(async () => { recordar(nombre); return unirseLiga(j.uid, codigo, nombre, pin); }, "Dentro de la liga", r => { setPin(""); entrar(r.codigo); });
+  // ¿Ese nombre ya está en la liga? Entonces es entrar desde otro móvil con su PIN.
+  const existe = !!(previa && previa.miembros?.[limpiarNombre(nombre)]);
 
   return (
     <div className="landing">
@@ -115,8 +113,9 @@ function Bienvenida({ j }) {
           <label htmlFor="nl">Nombre de la liga</label>
           <input id="nl" value={nombreLiga} onChange={e => setNombreLiga(e.target.value)} maxLength={30} placeholder="Liga de los domingos" autoFocus />
           <label htmlFor="tn">Tu nombre en la liga</label>
-          <input id="tn" value={nombre} onChange={e => setNombre(e.target.value)} maxLength={18} placeholder="Miguel" />
-          <button className="btn ok cta" disabled={!nombreLiga.trim() || !nombre.trim()} onClick={crear}>Crear y obtener código</button>
+          <input id="tn" value={nombre} onChange={e => setNombre(e.target.value)} maxLength={18} placeholder="Miguel" autoComplete="username" />
+          <CampoPin id="pn" valor={pin} cambiar={setPin} nuevo />
+          <button className="btn ok cta" disabled={!nombreLiga.trim() || !nombre.trim() || !pinValido(pin)} onClick={crear}>Crear y obtener código</button>
           <button className="btn ghost cta2" onClick={() => setModo(null)}>Volver</button>
         </div>
       )}
@@ -128,20 +127,36 @@ function Bienvenida({ j }) {
           ) : (
             <>
               <label htmlFor="cod">Código</label>
-              <input id="cod" className="input-codigo" value={codigo} onChange={e => { setCodigo(normalizarCodigo(e.target.value)); setReclamar(false); }} placeholder="K7P2QX" autoCapitalize="characters" autoComplete="off" autoFocus={!invit} />
+              <input id="cod" className="input-codigo" value={codigo} onChange={e => setCodigo(normalizarCodigo(e.target.value))} placeholder="K7P2QX" autoCapitalize="characters" autoComplete="off" autoFocus={!invit} />
             </>
           )}
           {previa && <p className="note ok">{previa.nombre} · {Object.keys(previa.miembros || {}).length} jugador{Object.keys(previa.miembros || {}).length === 1 ? "" : "es"}: {Object.keys(previa.miembros || {}).join(", ")}</p>}
           {previa === false && <p className="note warn">{ficha ? "Esta invitación no es válida. Pide otra o escribe el código." : "No hay ninguna liga con ese código."}</p>}
           <label htmlFor="tn2">Tu nombre en la liga</label>
-          <input id="tn2" value={nombre} onChange={e => { setNombre(e.target.value); setReclamar(false); }} maxLength={18} placeholder="Jaime" autoFocus={!!(invit || ficha)} />
-          {reclamar
-            ? <button className="btn ok cta" onClick={unirse}>Soy yo: {nombre}, desde otro móvil</button>
-            : <button className="btn ok cta" disabled={!previa || !nombre.trim()} onClick={unirse}>Unirme</button>}
-          <button className="btn ghost cta2" onClick={() => { setModo(null); setReclamar(false); setPorEnlace(false); }}>Volver</button>
+          <input id="tn2" value={nombre} onChange={e => setNombre(e.target.value)} maxLength={18} placeholder="Jaime" autoFocus={!!(invit || ficha)} autoComplete="username" />
+          {existe && <p className="note">Ya hay un {limpiarNombre(nombre)} en esta liga. Si eres tú desde otro móvil, pon tu PIN; si no, usa otro nombre.</p>}
+          <CampoPin id="pn2" valor={pin} cambiar={setPin} nuevo={!existe} />
+          <button className="btn ok cta" disabled={!previa || !nombre.trim() || !pinValido(pin)} onClick={unirse}>{existe ? `Entrar como ${limpiarNombre(nombre)}` : "Unirme"}</button>
+          <button className="btn ghost cta2" onClick={() => { setModo(null); setPorEnlace(false); }}>Volver</button>
         </div>
       )}
     </div>
+  );
+}
+
+// Campo del PIN: al crear o unirte lo eliges; desde otro móvil lo escribes (como una contraseña).
+export function CampoPin({ id, valor, cambiar, nuevo, etiqueta }) {
+  const [ver, setVer] = useState(false);
+  return (
+    <>
+      <label htmlFor={id}>{etiqueta || (nuevo ? "Crea tu PIN" : "Tu PIN")}</label>
+      <div className="pin-campo">
+        <input id={id} type={ver ? "text" : "password"} value={valor} onChange={e => cambiar(e.target.value.replace(/\s/g, ""))}
+          maxLength={30} placeholder={nuevo ? "Mínimo 4 números o letras" : "••••"} autoComplete={nuevo ? "new-password" : "current-password"} />
+        <button type="button" className="btn ghost sm" onClick={() => setVer(v => !v)} aria-label={ver ? "Ocultar PIN" : "Ver PIN"}>{ver ? "Ocultar" : "Ver"}</button>
+      </div>
+      {nuevo && <p className="note">Tu usuario es tu nombre y tu contraseña este PIN: te lo pedirá para entrar desde otro móvil. Nadie más lo ve.</p>}
+    </>
   );
 }
 

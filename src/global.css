@@ -578,6 +578,7 @@ html:not([data-theme="dark"]) .toast-btn{color:#7de2a8}
 .entrada-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .form-liga{display:flex;flex-direction:column;gap:6px}
 .form-liga label{margin-top:6px}
+.pin-campo{display:flex;gap:8px;align-items:center}.pin-campo input{flex:1;min-width:0}
 .input-codigo{font:600 26px var(--num)!important;letter-spacing:8px;text-transform:uppercase;text-align:center}
 .liga-fila{all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);width:100%}
 .liga-fila:first-of-type{border-top:0}

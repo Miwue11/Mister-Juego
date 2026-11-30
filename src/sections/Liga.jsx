@@ -10,7 +10,8 @@ import { getThemePref, setThemePref } from "../lib/theme.js";
 import { watchCollection, watchDoc } from "../services/store.js";
 import { useJuego } from "../state/JuegoProvider.jsx";
 import { useToast } from "../state/ToastProvider.jsx";
-import { cerrarLiga, enlaceInvitacion, salirLiga } from "../services/ligas.js";
+import { cerrarLiga, enlaceInvitacion, pinValido, ponerPin, reiniciarJugador, salirLiga } from "../services/ligas.js";
+import { CampoPin } from "./Landing.jsx";
 import { disablePush, enablePush, probarAviso, pushStatus } from "../services/push.js";
 import { APP_CLAUSULAS } from "../config/constants.js";
 import { CONFIG_INICIAL, CORTO, FUENTES, OPCIONES, PRESETS_PUNTUACION, pesosDe, textoPuntuacion } from "../../shared/reglas.js";
@@ -21,6 +22,7 @@ export function Liga() {
     <>
       <TuLiga j={j} />
       <Movimientos j={j} />
+      <TuPin j={j} />
       <Avisos j={j} />
       {j.esAdmin && <OpcionesLiga j={j} />}
       <Reglas j={j} />
@@ -58,6 +60,56 @@ function TuLiga({ j }) {
         <button className="btn ghost" onClick={() => j.cambiarLiga(null)}>Cambiar de liga</button>
         <button className="btn ghost" onClick={() => run(() => salirLiga(j.uid, j.codigo, j.me), "Has salido de la liga", () => j.cambiarLiga(null))}>Salir</button>
       </div>
+    </Card>
+  );
+}
+
+// Aviso para quien aún no tiene PIN (jugadores de antes del PIN). Sale arriba en cualquier pantalla.
+export function PonerPin({ j }) {
+  const run = useAccion();
+  const [pin, setPin] = useState("");
+  return (
+    <Card title="Pon tu PIN">
+      <p className="note">Así nadie puede entrar como {displayName(j.me)} desde otro móvil. Tu usuario es tu nombre y tu contraseña este PIN.</p>
+      <div className="form-liga">
+        <CampoPin id="pin-nuevo" valor={pin} cambiar={setPin} etiqueta="Tu PIN" nuevo={false} />
+        <button className="btn ok cta" disabled={!pinValido(pin)} onClick={() => run(() => ponerPin(j.codigo, j.me, pin), "PIN guardado", () => setPin(""))}>Guardar PIN</button>
+      </div>
+    </Card>
+  );
+}
+
+// Cambiar tu PIN y, si eres admin, reiniciar a quien lo haya olvidado.
+function TuPin({ j }) {
+  const run = useAccion();
+  const [abierto, setAbierto] = useState(false);
+  const [pin, setPin] = useState("");
+  const [reiniciar, setReiniciar] = useState(null);
+  if (!j.liga?.miembros?.[j.me]?.pin) return null;
+  const otros = j.esAdmin ? j.miembros.filter(m => m !== j.me) : [];
+  return (
+    <Card title="Tu PIN">
+      {!abierto ? (
+        <div className="btns"><button className="btn ghost" onClick={() => setAbierto(true)}>Cambiar PIN</button></div>
+      ) : (
+        <div className="form-liga">
+          <CampoPin id="pin-cambio" valor={pin} cambiar={setPin} etiqueta="PIN nuevo" nuevo={false} />
+          <div className="btns">
+            <button className="btn ok" disabled={!pinValido(pin)} onClick={() => run(() => ponerPin(j.codigo, j.me, pin), "PIN cambiado", () => { setPin(""); setAbierto(false); })}>Guardar</button>
+            <button className="btn ghost" onClick={() => { setPin(""); setAbierto(false); }}>Cancelar</button>
+          </div>
+        </div>
+      )}
+      {otros.length > 0 && (
+        <>
+          <p className="note">¿Alguien ha olvidado su PIN? Reinícialo: se cierra su sesión en sus móviles y vuelve a entrar con su nombre y un PIN nuevo.</p>
+          <div className="btns">
+            {otros.map(m => reiniciar === m
+              ? <button key={m} className="btn bad" onClick={() => run(() => reiniciarJugador(j.codigo, j.me, m, j.liga.miembros[m]?.uids), `${displayName(m)} reiniciado`, () => setReiniciar(null))}>¿Reiniciar a {displayName(m)}? Sí</button>
+              : <button key={m} className="btn ghost sm" onClick={() => setReiniciar(m)}>Reiniciar a {displayName(m)}</button>)}
+          </div>
+        </>
+      )}
     </Card>
   );
 }

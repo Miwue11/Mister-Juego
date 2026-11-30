@@ -2,6 +2,7 @@
 // Intentan ataques típicos (leer o cambiar ligas ajenas, darse dinero, suplantar a otro…)
 // y comprueban que el juego normal sigue funcionando.
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { assertFails, assertSucceeds, initializeTestEnvironment } from "@firebase/rules-unit-testing";
 import {
   arrayRemove, arrayUnion, collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, updateDoc, writeBatch
@@ -13,6 +14,9 @@ const env = await initializeTestEnvironment({
 });
 
 const L = "ABC234";
+const sha = t => createHash("sha256").update(t).digest("hex");
+const prueba = (c, n, pin) => sha(`liguilla|${c}|${n}|${pin}`);
+const huella = (c, n, pin) => sha(prueba(c, n, pin));
 const P = p => `ligas/${L}/${p}`;
 const F7 = { id: 7, dueno: "Ana", compra: 1000000, fecha: 1, clausulaBase: 1500000, subidas: 0, invertido: 0, blindadoHasta: 0, cesion: null };
 const F9 = { id: 9, dueno: "Beto", compra: 2000000, fecha: 1, clausulaBase: 3000000, subidas: 1, invertido: 150000, blindadoHasta: 0, cesion: null };
@@ -22,8 +26,10 @@ const sembrar = async () => {
     const db = ctx.firestore();
     await setDoc(doc(db, "ligas", L), {
       nombre: "Prueba", codigo: L, creador: "Ana", admins: ["Ana"], uids: ["ana", "ana2", "beto", "ceci"],
-      miembros: { Ana: { uids: ["ana", "ana2"], admin: true }, Beto: { uids: ["beto"], admin: false }, Ceci: { uids: ["ceci"], admin: false } }
+      miembros: { Ana: { uids: ["ana", "ana2"], admin: true, pin: true }, Beto: { uids: ["beto"], admin: false, pin: true }, Ceci: { uids: ["ceci"], admin: false } }
     });
+    await setDoc(doc(db, P("claves/Ana")), { h: huella(L, "Ana", "1234"), creada: 1 });
+    await setDoc(doc(db, P("claves/Beto")), { h: huella(L, "Beto", "4321"), creada: 1 });
     await setDoc(doc(db, P("juego/config")), { estado: "activa", saldoInicial: 50000000, ventaInmediata: true, ventaPct: 80, onceAuto: true });
     await setDoc(doc(db, P("juego/mercado")), { items: [] });
     await setDoc(doc(db, P("juego/valores")), { valor: { "7": 1000000, "9": 2000000 } });
@@ -181,16 +187,88 @@ await prueba("colecciones desconocidas cerradas", "fallar", () => setDoc(doc(A()
 
 console.log("\nJuego normal que debe funcionar");
 await prueba("leer el pool de jugadores", "pasar", () => getDoc(doc(X(), "pool/actual")));
+await prueba("crear una liga sin PIN", "fallar", () => setDoc(doc(X(), "ligas", "QWE789"), { nombre: "Nueva", codigo: "QWE789", creador: "Yo", admins: ["Yo"], uids: ["extrano"], miembros: { Yo: { uids: ["extrano"], admin: true, pin: true } } }));
 await prueba("crear una liga con su config", "pasar", () => {
   const db = X(), b = writeBatch(db);
-  b.set(doc(db, "ligas", "QWE789"), { nombre: "Nueva", codigo: "QWE789", creador: "Yo", admins: ["Yo"], uids: ["extrano"], miembros: { Yo: { uids: ["extrano"], admin: true } } });
+  b.set(doc(db, "ligas", "QWE789"), { nombre: "Nueva", codigo: "QWE789", creador: "Yo", admins: ["Yo"], uids: ["extrano"], miembros: { Yo: { uids: ["extrano"], admin: true, pin: true } } });
+  b.set(doc(db, "ligas/QWE789/claves/Yo"), { h: huella("QWE789", "Yo", "9999"), creada: serverTimestamp() });
   b.set(doc(db, "ligas/QWE789/juego/config"), { estado: "espera", desde: 1 });
   return b.commit();
 });
 await prueba("ver una liga sabiendo el código", "pasar", () => getDoc(doc(X(), "ligas", L)));
-await prueba("unirse a una liga", "pasar", () => updateDoc(doc(X(), "ligas", L), { "miembros.Dani": { uids: ["extrano"], admin: false }, uids: arrayUnion("extrano") }));
-await prueba("entrar desde otro móvil con tu nombre", "pasar", () => updateDoc(doc(X(), "ligas", L), { "miembros.Beto.uids": arrayUnion("extrano"), uids: arrayUnion("extrano") }));
-await prueba("salir de la liga", "pasar", () => setDoc(doc(como("ana2"), "ligas", L), { miembros: { Ana: { uids: arrayRemove("ana2") } }, uids: arrayRemove("ana2") }, { merge: true }));
+await prueba("unirse a una liga creando tu PIN", "pasar", () => {
+  const b = writeBatch(X());
+  b.update(doc(X(), "ligas", L), { "miembros.Dani": { uids: ["extrano"], admin: false, pin: true }, uids: arrayUnion("extrano"), acceso: "Dani" });
+  b.set(doc(X(), P("claves/Dani")), { h: huella(L, "Dani", "5555"), creada: serverTimestamp() });
+  return b.commit();
+});
+await prueba("entrar desde otro móvil con tu PIN", "pasar", async () => {
+  await setDoc(doc(X(), P("intentos/Beto")), { uid: "extrano", prueba: prueba(L, "Beto", "4321"), ts: serverTimestamp() });
+  await updateDoc(doc(X(), "ligas", L), { "miembros.Beto.uids": arrayUnion("extrano"), uids: arrayUnion("extrano"), acceso: "Beto" });
+});
+await prueba("salir de la liga", "pasar", () => setDoc(doc(como("ana2"), "ligas", L), { miembros: { Ana: { uids: arrayRemove("ana2") } }, uids: arrayRemove("ana2"), acceso: "Ana" }, { merge: true }));
+await prueba("poner tu PIN (jugador de antes del PIN)", "pasar", () => {
+  const b = writeBatch(C());
+  b.set(doc(C(), P("claves/Ceci")), { h: huella(L, "Ceci", "0000"), creada: serverTimestamp() });
+  b.update(doc(C(), "ligas", L), { "miembros.Ceci.pin": true, acceso: "Ceci" });
+  return b.commit();
+});
+await prueba("cambiar tu PIN", "pasar", () => {
+  const b = writeBatch(B());
+  b.set(doc(B(), P("claves/Beto")), { h: huella(L, "Beto", "7777"), creada: serverTimestamp() });
+  b.update(doc(B(), "ligas", L), { "miembros.Beto.pin": true, acceso: "Beto" });
+  return b.commit();
+});
+await prueba("el admin reinicia a quien olvidó el PIN y este vuelve con uno nuevo", "pasar", async () => {
+  await updateDoc(doc(A(), "ligas", L), { "miembros.Beto.uids": [], "miembros.Beto.pin": false, uids: arrayRemove("beto"), acceso: "Beto", resetPor: "Ana" });
+  const b = writeBatch(X());
+  b.update(doc(X(), "ligas", L), { "miembros.Beto.uids": ["extrano"], "miembros.Beto.pin": true, uids: arrayUnion("extrano"), acceso: "Beto" });
+  b.set(doc(X(), P("claves/Beto")), { h: huella(L, "Beto", "1111"), creada: serverTimestamp() });
+  await b.commit();
+});
+
+// ---- PIN: ataques ----
+await prueba("entrar como otro sin PIN", "fallar", () => updateDoc(doc(X(), "ligas", L), { "miembros.Beto.uids": arrayUnion("extrano"), uids: arrayUnion("extrano"), acceso: "Beto" }));
+await prueba("entrar como otro con un PIN incorrecto", "fallar", async () => {
+  await setDoc(doc(X(), P("intentos/Beto")), { uid: "extrano", prueba: prueba(L, "Beto", "0000"), ts: serverTimestamp() });
+  await updateDoc(doc(X(), "ligas", L), { "miembros.Beto.uids": arrayUnion("extrano"), uids: arrayUnion("extrano"), acceso: "Beto" });
+});
+await prueba("probar PINs seguidos (menos de 20 s)", "fallar", async () => {
+  await setDoc(doc(X(), P("intentos/Beto")), { uid: "extrano", prueba: prueba(L, "Beto", "0000"), ts: serverTimestamp() });
+  await setDoc(doc(como("otro"), P("intentos/Beto")), { uid: "otro", prueba: prueba(L, "Beto", "0001"), ts: serverTimestamp() });
+});
+await prueba("usar el intento con PIN bueno de otro móvil", "fallar", async () => {
+  await setDoc(doc(como("otro"), P("intentos/Beto")), { uid: "otro", prueba: prueba(L, "Beto", "4321"), ts: serverTimestamp() });
+  await updateDoc(doc(X(), "ligas", L), { "miembros.Beto.uids": arrayUnion("extrano"), uids: arrayUnion("extrano"), acceso: "Beto" });
+});
+await prueba("leer el PIN de alguien", "fallar", () => getDoc(doc(B(), P("claves/Ana"))));
+await prueba("leer el intento de alguien", "fallar", async () => {
+  await setDoc(doc(X(), P("intentos/Beto")), { uid: "extrano", prueba: prueba(L, "Beto", "0000"), ts: serverTimestamp() });
+  await getDoc(doc(B(), P("intentos/Beto")));
+});
+await prueba("un miembro mete su móvil en la ficha de otro", "fallar", () => updateDoc(doc(C(), "ligas", L), { "miembros.Beto.uids": arrayUnion("ceci"), acceso: "Beto" }));
+await prueba("un miembro mete su móvil en otro sin decir acceso", "fallar", () => updateDoc(doc(C(), "ligas", L), { "miembros.Beto.uids": arrayUnion("ceci") }));
+await prueba("quedarse la ficha de alguien sin PIN poniéndole uno", "fallar", () => {
+  const b = writeBatch(X());
+  b.update(doc(X(), "ligas", L), { "miembros.Ceci.uids": arrayUnion("extrano"), "miembros.Ceci.pin": true, uids: arrayUnion("extrano"), acceso: "Ceci" });
+  b.set(doc(X(), P("claves/Ceci")), { h: huella(L, "Ceci", "6666"), creada: serverTimestamp() });
+  return b.commit();
+});
+await prueba("cambiar el PIN de otro", "fallar", () => setDoc(doc(B(), P("claves/Ana")), { h: huella(L, "Ana", "0000"), creada: serverTimestamp() }));
+await prueba("unirse sin crear el PIN", "fallar", () => updateDoc(doc(X(), "ligas", L), { "miembros.Dani": { uids: ["extrano"], admin: false, pin: true }, uids: arrayUnion("extrano"), acceso: "Dani" }));
+await prueba("unirse ya siendo admin", "fallar", () => {
+  const b = writeBatch(X());
+  b.update(doc(X(), "ligas", L), { "miembros.Dani": { uids: ["extrano"], admin: true, pin: true }, uids: arrayUnion("extrano"), acceso: "Dani" });
+  b.set(doc(X(), P("claves/Dani")), { h: huella(L, "Dani", "5555"), creada: serverTimestamp() });
+  return b.commit();
+});
+await prueba("alguien que no es admin reinicia a otro", "fallar", () => updateDoc(doc(B(), "ligas", L), { "miembros.Ana.uids": [], "miembros.Ana.pin": false, uids: arrayRemove("ana", "ana2"), acceso: "Ana", resetPor: "Ana" }));
+await prueba("el admin reinicia a otro y se mete él en su ficha", "fallar", () => updateDoc(doc(A(), "ligas", L), { "miembros.Beto.uids": ["ana"], "miembros.Beto.pin": false, uids: arrayRemove("beto"), acceso: "Beto", resetPor: "Ana" }));
+await prueba("tras un reinicio, volver sin poner PIN nuevo", "fallar", async () => {
+  await updateDoc(doc(A(), "ligas", L), { "miembros.Beto.uids": [], "miembros.Beto.pin": false, uids: arrayRemove("beto"), acceso: "Beto", resetPor: "Ana" });
+  await updateDoc(doc(X(), "ligas", L), { "miembros.Beto.uids": ["extrano"], "miembros.Beto.pin": true, uids: arrayUnion("extrano"), acceso: "Beto" });
+});
+await prueba("salir echando a la vez a otro móvil", "fallar", () => setDoc(doc(como("ana2"), "ligas", L), { miembros: { Ana: { uids: [] } }, uids: arrayRemove("ana", "ana2"), acceso: "Ana" }, { merge: true }));
 await prueba("guardar la invitación de tu liga", "pasar", () => setDoc(doc(B(), "ligas", L), { invitacion: "abcdefghijklmnop1234" }, { merge: true }));
 await prueba("empezar con plantilla vacía", "pasar", () => setDoc(doc(C(), P("juegoEquipos/Ceci")), { saldo: 50000000, inicio: "vacio", pideAleatorio: false, creado: 1, total: 0, jornadas: 0, cambiosUsados: 0, alineacion: { formacion: "4-4-2", titulares: [], banquillo: [], capitan: null } }));
 await prueba("pedir plantilla aleatoria", "pasar", () => setDoc(doc(C(), P("juegoEquipos/Ceci")), { saldo: 50000000, inicio: "aleatorio", pideAleatorio: true, creado: 1, total: 0, jornadas: 0, cambiosUsados: 0, alineacion: { formacion: "4-4-2", titulares: [], banquillo: [], capitan: null } }));

@@ -9,7 +9,7 @@ import { Equipo } from "./sections/Equipo.jsx";
 import { Jornada } from "./sections/Jornada.jsx";
 import { Jugadores } from "./sections/Jugadores.jsx";
 import { Landing } from "./sections/Landing.jsx";
-import { Liga } from "./sections/Liga.jsx";
+import { Liga, PonerPin } from "./sections/Liga.jsx";
 import { Mercado } from "./sections/Mercado.jsx";
 import { Muro } from "./sections/Muro.jsx";
 import { Votos } from "./sections/Votos.jsx";
@@ -57,6 +57,7 @@ export function App() {
         {j.me && <span className="chip" style={memberStyle(j.me)}>{displayName(j.me)}{j.miEquipo && <> · <b>{formatMillions(j.miEquipo.saldo)}</b></>}</span>}
       </header>
       <main>
+        {j.ready && j.me && j.liga?.miembros?.[j.me] && !j.liga.miembros[j.me].pin && <PonerPin j={j} />}
         {j.authError ? <Empty>No se pudo conectar: {j.authError}</Empty> : !j.ready ? <Esqueleto /> : activa ? <Section goTo={goTo} params={params} /> : <Landing />}
       </main>
       {activa && j.ready && j.miEquipo && tuto && <Tutorial onFin={() => setTuto(false)} />}

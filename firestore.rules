@@ -24,6 +24,50 @@ service cloud.firestore {
       return signed() && n is string && n in m && uid() in m[n].get('uids', []);
     }
     function admin(c, n) { return soy(c, n) && n in getAfter(ligaRef(c)).data.get('admins', []); }
+
+    // ---------- PIN de cada jugador (usuario + PIN para entrar desde otro móvil) ----------
+    // claves/{nombre}: { h } con h = sha256(prueba), prueba = sha256("liguilla|código|nombre|PIN").
+    // Nadie las lee. Para entrar desde otro móvil primero se deja la prueba en intentos/{nombre}
+    // (como mucho una cada 20 s por nombre) y luego se entra si sha256(prueba) coincide con h.
+    function clave(c, n) { return /databases/$(database)/documents/ligas/$(c)/claves/$(n); }
+    function intento(c, n) { return /databases/$(database)/documents/ligas/$(c)/intentos/$(n); }
+    function claveNueva(c, n) { return existsAfter(clave(c, n)) && getAfter(clave(c, n)).data.creada == request.time; }
+    function pinOk(c, n) {
+      return exists(clave(c, n)) && exists(intento(c, n)) && get(intento(c, n)).data.uid == uid()
+        && request.time < get(intento(c, n)).data.ts + duration.value(2, 'm')
+        && hashing.sha256(get(intento(c, n)).data.prueba).toHexString().lower() == get(clave(c, n)).data.h;
+    }
+    // Cambios en los miembros de la liga: siempre sobre un solo nombre (acceso) y uno de estos casos.
+    function accesoOk(c, n, a, d) {
+      let am = a.miembros;
+      let dm = d.miembros;
+      let au = a.get('uids', []);
+      let du = d.get('uids', []);
+      return n is string && n in dm && dm.diff(am).affectedKeys().hasOnly([n]) && (
+        // Entrar nuevo: tu ficha, solo tu móvil y tu PIN creado a la vez.
+        (!(n in am) && !(uid() in au) && du == au.concat([uid()]) && dm[n].uids == [uid()]
+          && dm[n].get('admin', false) == false && dm[n].get('pin', false) == true && claveNueva(c, n))
+        // Entrar desde otro móvil: con tu PIN.
+        || (n in am && !(uid() in au) && du == au.concat([uid()]) && am[n].get('pin', false) == true
+          && dm[n].diff(am[n]).affectedKeys().hasOnly(['uids']) && dm[n].uids == am[n].get('uids', []).concat([uid()])
+          && pinOk(c, n))
+        // Volver tras un reinicio del admin (ficha sin móviles): pones un PIN nuevo.
+        || (n in am && !(uid() in au) && am[n].get('uids', []).size() == 0 && du == au.concat([uid()])
+          && dm[n].diff(am[n]).affectedKeys().hasOnly(['uids', 'pin']) && dm[n].uids == [uid()] && dm[n].pin == true
+          && claveNueva(c, n))
+        // Poner o cambiar tu PIN.
+        || (n in am && uid() in am[n].get('uids', []) && du == au
+          && dm[n].diff(am[n]).affectedKeys().hasOnly(['pin']) && dm[n].pin == true && claveNueva(c, n))
+        // Salir: te quitas tú.
+        || (n in am && uid() in am[n].get('uids', []) && du == au.removeAll([uid()])
+          && dm[n].diff(am[n]).affectedKeys().hasOnly(['uids']) && dm[n].uids == am[n].uids.removeAll([uid()]))
+        // El admin reinicia a otro (PIN olvidado): le quita los móviles y el PIN.
+        || (d.get('resetPor', null) is string && d.resetPor != n && d.resetPor in a.get('admins', [])
+          && d.resetPor in am && uid() in am[d.resetPor].get('uids', []) && n in am
+          && dm[n].diff(am[n]).affectedKeys().hasOnly(['uids', 'pin']) && dm[n].uids.size() == 0 && dm[n].pin == false
+          && du == au.removeAll(am[n].get('uids', [])))
+      );
+    }
     function cambia(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
 
     // ---------- Dinero ----------
@@ -161,16 +205,32 @@ service cloud.firestore {
         && request.resource.data.uids == [uid()]
         && request.resource.data.admins == [request.resource.data.creador]
         && request.resource.data.miembros.size() == 1
-        && uid() in request.resource.data.miembros[request.resource.data.creador].uids;
-      allow update: if signed() && cambia(['miembros', 'uids', 'invitacion'])
-        // Nadie borra a otro miembro ni mete móviles ajenos: como mucho se añade o se quita a sí mismo.
+        && request.resource.data.miembros[request.resource.data.creador].uids == [uid()]
+        && request.resource.data.miembros[request.resource.data.creador].get('pin', false) == true
+        && claveNueva(c, request.resource.data.creador);
+      allow update: if signed() && cambia(['miembros', 'uids', 'invitacion', 'acceso', 'resetPor'])
         && request.resource.data.miembros.keys().hasAll(resource.data.miembros.keys())
-        && resource.data.get('uids', []).concat([uid()]).hasAll(request.resource.data.uids)
-        && request.resource.data.uids.hasAll(resource.data.get('uids', []).removeAll([uid()]))
-        && (uid() in resource.data.get('uids', [])
-          // Unirse (o entrar desde otro móvil): una sola entrada nueva o cambiada.
-          || (uid() in request.resource.data.uids
-            && request.resource.data.miembros.diff(resource.data.miembros).affectedKeys().size() == 1));
+        && (
+          // Guardar la invitación sin tocar a nadie.
+          (uid() in resource.data.get('uids', []) && request.resource.data.miembros == resource.data.miembros
+            && request.resource.data.get('uids', []) == resource.data.get('uids', []))
+          || accesoOk(c, request.resource.data.get('acceso', null), resource.data, request.resource.data));
+
+      // PIN: no lo lee nadie; lo pone el propio jugador (o quien vuelve tras un reinicio).
+      match /claves/{n} {
+        allow read: if false;
+        allow create, update: if signed() && request.resource.data.keys().hasOnly(['h', 'creada'])
+          && request.resource.data.h is string && request.resource.data.h.matches('[0-9a-f]{64}')
+          && request.resource.data.creada == request.time && soy(c, n);
+      }
+      // Intento de entrar con PIN: uno cada 20 s por nombre.
+      match /intentos/{n} {
+        allow read: if false;
+        allow create, update: if signed() && request.resource.data.keys().hasOnly(['uid', 'prueba', 'ts'])
+          && request.resource.data.uid == uid() && request.resource.data.ts == request.time
+          && request.resource.data.prueba is string && request.resource.data.prueba.matches('[0-9a-f]{64}')
+          && (resource == null || request.time > resource.data.ts + duration.value(20, 's'));
+      }
 
       // Config: arrancar y cerrar (admin), opciones (admin) con valores dentro de rango.
       match /juego/config {
