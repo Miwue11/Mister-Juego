@@ -1,28 +1,121 @@
-// Muro de la liga: fichajes, ventas, clausulazos, cesiones, votaciones y jornadas.
-import { Card, Empty } from "../components/Card.jsx";
-import { Foto } from "../components/ui.jsx";
+// Tablón de la liga, como el de Mister: cada suceso es un anuncio. En los fichajes se pueden
+// desplegar las pujas de los demás; en las jornadas, la clasificación con los premios.
+import { useState } from "react";
+import { Empty } from "../components/Card.jsx";
+import { Foto, Miembro, PosTag } from "../components/ui.jsx";
 import { useColeccion } from "../hooks/useColeccion.js";
-import { formatWhen } from "../lib/format.js";
-import { memberStyle } from "../lib/members.js";
+import { displayName, formatMillions, formatWhen } from "../lib/format.js";
 import { useJuego } from "../state/JuegoProvider.jsx";
 
-const ICONO = { fichaje: "🤝", clausulazo: "💥", venta: "💸", traspaso: "🔁", cesion: "🔄", cierre: "🔔", jornada: "🏆", propuesta: "🗳️", voto: "🗳️" };
+const TIPO = {
+  fichaje: ["Fichaje", "🤝"], clausulazo: ["Clausulazo", "💥"], venta: ["Venta", "💸"], traspaso: ["Traspaso", "🔁"],
+  cesion: ["Cesión", "🔄"], cierre: ["Mercado", "🔔"], jornada: ["Jornada", "🏆"], propuesta: ["Votación", "🗳️"], voto: ["Votación", "🗳️"]
+};
+const FILTROS = [["todo", "Todo"], ["mercado", "Mercado"], ["jornada", "Jornadas"], ["mio", "Lo mío"]];
+const DE_MERCADO = new Set(["fichaje", "clausulazo", "venta", "traspaso", "cesion", "cierre"]);
+
+const Quien = ({ m }) => (m === "liga" ? <span className="tag">La liga</span> : m === "mercado" ? <span className="tag">Mercado</span> : m === "maquina" ? <span className="tag">Máquina</span> : <Miembro m={m} />);
+
+// De quién a quién va el jugador en cada tipo de anuncio.
+function trayecto(e) {
+  switch (e.tipo) {
+    case "fichaje": return [e.otro || "mercado", e.autor];
+    case "clausulazo": return [e.otro, e.autor];
+    case "venta": return [e.autor, e.a === "liga" ? "liga" : "maquina"];
+    case "traspaso": return [e.autor, e.otro];
+    case "cesion": return [e.otro, e.autor];
+    default: return null;
+  }
+}
 
 export function Muro() {
   const j = useJuego();
-  const rows = useColeccion("juegoEventos", { order: { field: "ts", dir: "desc" }, max: 120 }).filter(e => e.publico).slice(0, 80);
-  if (!rows.length) return <Empty>Aún no ha pasado nada.</Empty>;
+  const [filtro, setFiltro] = useState("todo");
+  const rows = useColeccion("juegoEventos", { order: { field: "ts", dir: "desc" }, max: 150 })
+    .filter(e => e.publico)
+    .filter(e => filtro === "todo" || (filtro === "mercado" && DE_MERCADO.has(e.tipo)) || (filtro === "jornada" && e.tipo === "jornada")
+      || (filtro === "mio" && (e.autor === j.me || e.otro === j.me || e.ranking?.some(r => r.m === j.me))))
+    .slice(0, 80);
   return (
-    <Card>
-      {rows.map(e => (
-        <div key={e.id} className="muro" style={memberStyle(e.autor)}>
-          {e.jugador ? <Foto p={{ ...j.porId[e.jugador], id: e.jugador }} /> : <span className="muro-ic">{ICONO[e.tipo] || "•"}</span>}
-          <div className="muro-t">
-            <span>{e.jugador && <span aria-hidden="true">{ICONO[e.tipo]} </span>}{e.texto}</span>
-            <span className="sub">{formatWhen(e.ts)}</span>
+    <>
+      <div className="chips tablon-filtros" role="tablist" aria-label="Filtrar el tablón">
+        {FILTROS.map(([k, t]) => <button key={k} role="tab" aria-selected={filtro === k} className={`chip-f ${filtro === k ? "on" : ""}`} onClick={() => setFiltro(k)}>{t}</button>)}
+      </div>
+      {!rows.length ? <Empty>Aún no hay anuncios.</Empty> : rows.map(e => <Anuncio key={e.id} e={e} j={j} />)}
+    </>
+  );
+}
+
+function Anuncio({ e, j }) {
+  const [abierto, setAbierto] = useState(false);
+  const [label, icono] = TIPO[e.tipo] || ["Aviso", "•"];
+  const p = e.jugador ? { ...j.porId[e.jugador], id: e.jugador } : null;
+  const ruta = trayecto(e);
+  const pujas = [...(e.pujas || [])].sort((a, b) => b.c - a.c);
+  const perdidas = e.tipo === "fichaje" ? pujas.filter(x => !(x.m === e.autor && x.c === e.cantidad)) : pujas;
+  const mio = e.autor === j.me || e.otro === j.me;
+
+  if (e.tipo === "jornada" && e.ranking) return <AnuncioJornada e={e} j={j} />;
+
+  return (
+    <article className={`anuncio t-${e.tipo} ${mio ? "mio" : ""}`}>
+      <header><span className="anuncio-tipo"><span aria-hidden="true">{icono}</span> {label}</span><time className="sub">{formatWhen(e.ts)}</time></header>
+      {p ? (
+        <div className="anuncio-cuerpo">
+          <Foto p={p} />
+          <div className="anuncio-info">
+            <div className="anuncio-nombre">{p.pos ? <PosTag pos={p.pos} /> : null}<b>{p.n || "Jugador"}</b></div>
+            {ruta && <div className="anuncio-ruta"><Quien m={ruta[0]} /><span aria-label="a">→</span><Quien m={ruta[1]} /></div>}
           </div>
+          {e.cantidad ? <b className="anuncio-cant">{Math.round(e.cantidad).toLocaleString("es-ES")}</b> : null}
         </div>
-      ))}
-    </Card>
+      ) : <p className="anuncio-texto">{e.texto}</p>}
+      {perdidas.length > 0 && (
+        <>
+          <button className="anuncio-mas" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}>
+            {abierto ? "Ocultar pujas" : `${pujas.length} puja${pujas.length === 1 ? "" : "s"} · ver las de los demás`}<span aria-hidden="true">{abierto ? "▴" : "▾"}</span>
+          </button>
+          {abierto && (
+            <ol className="anuncio-pujas">
+              {pujas.map((x, i) => {
+                const gana = e.tipo === "fichaje" && x.m === e.autor && x.c === e.cantidad;
+                return <li key={i} className={gana ? "gana" : ""}><Miembro m={x.m} /><span className="mono">{x.c.toLocaleString("es-ES")}</span>{gana && <span className="tag v">Se lo lleva</span>}</li>;
+              })}
+              {e.tipo === "venta" && e.a === "liga" && <li className="gana"><span className="tag">La liga</span><span className="mono">{Math.round(e.cantidad).toLocaleString("es-ES")}</span><span className="tag v">Se lo lleva</span></li>}
+            </ol>
+          )}
+        </>
+      )}
+    </article>
+  );
+}
+
+function AnuncioJornada({ e, j }) {
+  const [abierto, setAbierto] = useState(false);
+  const lista = abierto ? e.ranking : e.ranking.slice(0, 3);
+  const mejor = e.mejor ? { ...j.porId[e.mejor.id], id: e.mejor.id } : null;
+  return (
+    <article className="anuncio t-jornada">
+      <header><span className="anuncio-tipo"><span aria-hidden="true">🏆</span> Jornada {e.numero}</span><time className="sub">{formatWhen(e.ts)}</time></header>
+      <ol className="anuncio-ranking">
+        {lista.map(r => (
+          <li key={r.m} className={r.m === j.me ? "yo" : ""}>
+            <span className="puesto">{r.puesto}º</span><Miembro m={r.m} /><span className="mono pts">{r.pts} pts</span>
+            <span className="mono premio">+{formatMillions(r.premio)}{r.ideal ? <small> ({r.ideal} ideal)</small> : null}</span>
+          </li>
+        ))}
+      </ol>
+      {e.ranking.length > 3 && (
+        <button className="anuncio-mas" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}>
+          {abierto ? "Ver menos" : `Ver los ${e.ranking.length}`}<span aria-hidden="true">{abierto ? "▴" : "▾"}</span>
+        </button>
+      )}
+      {(mejor || e.ultimo) && (
+        <div className="anuncio-extra">
+          {mejor && <span>⭐ Mejor: <b>{mejor.n || "—"}</b> {e.mejor.pts} pts <span className="sub">({displayName(e.mejor.m)})</span></span>}
+          {e.ultimo && <span>🏮 Farolillo rojo: <b>{displayName(e.ultimo)}</b></span>}
+        </div>
+      )}
+    </article>
   );
 }

@@ -33,6 +33,20 @@ export function Jornada() {
   );
 }
 
+// Evento de calendario con la hora de cierre del once y avisos 1 día y 2 h antes.
+function icsJornada(n, inicio, liga = "Cantal League") {
+  const f = t => new Date(t).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const txt = [
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Cantal League//ES", "BEGIN:VEVENT",
+    `UID:cantal-${n}-${inicio}@cantal`, `DTSTAMP:${f(Date.now())}`, `DTSTART:${f(inicio)}`, `DTEND:${f(inicio + 36e5)}`,
+    `SUMMARY:${liga}: empieza la jornada ${n}`, "DESCRIPTION:Revisa tu once antes del primer partido.",
+    "BEGIN:VALARM", "TRIGGER:-P1D", "ACTION:DISPLAY", "DESCRIPTION:Mañana empieza la jornada", "END:VALARM",
+    "BEGIN:VALARM", "TRIGGER:-PT2H", "ACTION:DISPLAY", "DESCRIPTION:En 2 h se cierra tu once", "END:VALARM",
+    "END:VEVENT", "END:VCALENDAR"
+  ].join("\r\n");
+  return "data:text/calendar;charset=utf-8," + encodeURIComponent(txt);
+}
+
 function DeJornada({ j, pts }) {
   const [abierto, setAbierto] = useState(null);
   const [cambio, setCambio] = useState(false);
@@ -40,7 +54,12 @@ function DeJornada({ j, pts }) {
   if (!n) return <Empty>Sin jornada.</Empty>;
   if (n < (j.configRaw?.desdeJornada || 0)) return <Empty>El juego puntúa desde la jornada {j.configRaw.desdeJornada}.</Empty>;
   const inicio = Math.min(...(j.actual.partidos || []).map(p => p.ts).filter(Boolean));
-  if (!pts) return <Empty>Empieza {formatWhen(inicio)}. Las alineaciones se fijan con el primer partido.</Empty>;
+  if (!pts) return (
+    <>
+      <Empty>Empieza {formatWhen(inicio)}. Las alineaciones se fijan con el primer partido.</Empty>
+      {Number.isFinite(inicio) && <div className="btns center"><a className="btn ghost" href={icsJornada(n, inicio, j.liga?.nombre)} download={`jornada-${n}.ics`}>📅 Añadir al calendario</a></div>}
+    </>
+  );
   const jj = j.jornadaJuego;
   const premios = jj.cerrada && jj.premios ? jj.premios : premiosJornada(Object.fromEntries(Object.entries(pts).map(([m, r]) => [m, r.total])), Object.fromEntries(Object.entries(pts).map(([m, r]) => [m, r.ideal])), Object.fromEntries(Object.entries(pts).map(([m, r]) => [m, r.al.valor || 0])));
   const orden = Object.keys(pts).sort((a, b) => (premios[a]?.puesto || 9) - (premios[b]?.puesto || 9));

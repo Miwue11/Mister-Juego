@@ -1,6 +1,6 @@
 // Alineación sobre el campo, como en Mister: delanteros arriba, portero abajo.
 // Un hueco vacío se toca para elegir jugador; un jugador se toca para gestionarlo.
-import { Foto } from "./ui.jsx";
+import { Foto, Semaforo } from "./ui.jsx";
 import { formatMillions } from "../lib/format.js";
 import { parseFormacion, POS } from "../../shared/reglas.js";
 
@@ -20,7 +20,7 @@ export function Campo({ formacion, titulares, porId, capitan, conCapitan, onHuec
               const p = porId[id];
               return (
                 <button key={id} type="button" className={`ficha-c p${pos}`} onClick={() => onJugador(id)}>
-                  <span className="fc-foto"><Foto p={p} />{conCapitan && capitan === id && <span className="cap">C</span>}</span>
+                  <span className="fc-foto"><Foto p={p} /><Semaforo p={p} />{conCapitan && capitan === id && <span className="cap">C</span>}</span>
                   <span className="fc-n">{corto(p.n)}</span>
                   <span className="fc-v">{dato ? dato(p) : formatMillions(p.valor)}</span>
                 </button>

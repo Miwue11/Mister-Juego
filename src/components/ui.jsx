@@ -58,12 +58,25 @@ export function Rival({ eq }) {
 }
 
 // Fila de jugador al estilo Mister: foto con puesto, nombre, equipo y rival, racha, puntos y media; a la derecha lo que haga falta.
+// Semáforo del jugador: rojo lesionado, ámbar no jugó la última jornada, verde jugó.
+export function estadoJugador(p) {
+  if (!p) return null;
+  if (p.les) return ["rojo", `Lesionado: ${p.les}`];
+  const r = p.r || [];
+  if (!r.length) return null;
+  return r[r.length - 1] == null ? ["ambar", "No jugó la última jornada"] : ["verde", "Jugó la última jornada"];
+}
+export function Semaforo({ p }) {
+  const e = estadoJugador(p);
+  return e ? <span className={`semaforo ${e[0]}`} role="img" aria-label={e[1]} title={e[1]} /> : null;
+}
+
 export function Jugador({ p, sub, right, onClick, className = "" }) {
   return (
     <button type="button" className={`jrow ${className}`} onClick={onClick}>
-      <span className="jfoto"><Foto p={p} /><PosTag pos={p.pos} /></span>
+      <span className="jfoto"><Foto p={p} /><PosTag pos={p.pos} /><Semaforo p={p} /></span>
       <span className="jrow-main">
-        <span className="pn">{p.les && <span className="les" title={p.les}>✚</span>}{p.n || p.nombre || p.id}</span>
+        <span className="pn">{p.n || p.nombre || p.id}</span>
         <span className="sub"><Escudo eq={p.eq} esc={p.esc} size={14} /><Rival eq={p.eq} />{sub}</span>
       </span>
       <Racha r={p.r} />

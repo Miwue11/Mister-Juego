@@ -6,7 +6,7 @@ import admin from "firebase-admin";
 import { initDb } from "./lib/firebase.mjs";
 import { avisarEventos } from "./lib/avisos.mjs";
 import {
-  MIEMBROS, OPCIONES, cfg, ofertaMaquinaDe, ultimaTandaOfertas, clausulaBaseDe, estadoEquipos, mapaPuntos, nuevoAjuste, premiosJornada, proximoCierre,
+  MIEMBROS, OPCIONES, cfg, parseFormacion, ofertaMaquinaDe, ultimaTandaOfertas, completarOnce, clausulaBaseDe, estadoEquipos, mapaPuntos, nuevoAjuste, premiosJornada, proximoCierre,
   puntuar, pujaMaxima, resultadoVoto, valorJuego, CONFIG_INICIAL
 } from "../shared/reglas.js";
 
@@ -36,6 +36,7 @@ async function load(db) {
 
 const firstMatch = j => Math.min(...(j?.partidos || []).map(p => p.ts).filter(Boolean));
 
+const PREMIO_IDEAL_M = 1e6;
 const fmtM = n => `${(n / 1e6).toLocaleString("es-ES", { maximumFractionDigits: 2 })} M`;
 
 class Caja {
@@ -199,6 +200,8 @@ async function mercado(db, s) {
   const saldo = Object.fromEntries(Object.entries(s.equipos).map(([m, e]) => [m, +e.saldo || 0]));
   const vendidos = new Set();
   const ventas = [];
+  // Para el tablón: todas las pujas de cada jugador (como Mister, se ven al cerrar el mercado).
+  const pujasDe = id => pujas.filter(x => x.playerId === id).map(x => ({ m: x.member, c: x.cantidad }));
 
   for (const p of pujas) {
     const item = enMercado.get(p.playerId);
@@ -227,7 +230,7 @@ async function mercado(db, s) {
     await caja.op(b => b.set(db.doc("juegoFichajes/" + p.playerId), f));
     s.ajuste[p.playerId] = nuevoAjuste(s.ajuste[p.playerId], p.cantidad, valor);
     ventas.push({ id: p.playerId, nombre, comprador: m, vendedor: item.vendedor || null, cantidad: p.cantidad, pujas: pujas.filter(x => x.playerId === p.playerId).length });
-    await caja.evento({ tipo: "fichaje", jugador: p.playerId, autor: m, otro: item.vendedor || null, cantidad: p.cantidad,
+    await caja.evento({ tipo: "fichaje", jugador: p.playerId, autor: m, otro: item.vendedor || null, cantidad: p.cantidad, pujas: pujasDe(p.playerId), desde: item.vendedor ? "jugador" : "mercado",
       texto: `${m} ficha a ${nombre} por ${fmtM(p.cantidad)}${item.vendedor ? ` (se lo vende ${item.vendedor})` : ""}`,
       titulo: "Fichaje", para: [m, ...(item.vendedor ? [item.vendedor] : [])], tab: "equipo" });
   }
@@ -244,7 +247,7 @@ async function mercado(db, s) {
     await quitarDeAlineacion(caja, s, item.vendedor, item.id);
     await caja.op(b => b.delete(db.doc("juegoFichajes/" + item.id)));
     delete s.fichajes[item.id];
-    await caja.evento({ tipo: "venta", jugador: item.id, autor: item.vendedor, cantidad: item.oferta.cantidad,
+    await caja.evento({ tipo: "venta", jugador: item.id, autor: item.vendedor, cantidad: item.oferta.cantidad, pujas: pujasDe(item.id), a: "liga",
       texto: `${item.vendedor} vende a ${nombre} a la liga por ${fmtM(item.oferta.cantidad)}`, titulo: "Venta cerrada", para: [item.vendedor], tab: "equipo" });
     ventas.push({ id: item.id, nombre, comprador: null, vendedor: item.vendedor, cantidad: item.oferta.cantidad, pujas: 0, liga: true });
   }
@@ -347,6 +350,70 @@ async function chequeoSaldo(db, s) {
   }
 }
 
+// ---------- Recordatorios (para el que entra poco) ----------
+// 24 h y 2 h antes del primer partido: aviso con lo que le falta a tu once. Y en cuanto un titular
+// tuyo aparece lesionado en Mister, aviso una vez por jugador y jornada.
+function problemasOnce(s, m, c) {
+  const e = s.equipos[m], al = e?.alineacion || {};
+  const mios = new Set(disponibles(s, m));
+  const tit = (al.titulares || []).filter(id => mios.has(id));
+  const need = parseFormacion(al.formacion);
+  const huecos = Math.max(0, Object.values(need).reduce((a, b) => a + b, 0) - tit.length);
+  const lesionados = tit.filter(id => s.poolById[id]?.les);
+  const sinCapitan = c.capitan && !c.capitanAuto && !tit.includes(al.capitan);
+  return { huecos, lesionados, sinCapitan };
+}
+
+function textoProblemas(s, p, c) {
+  const partes = [];
+  if (p.huecos) partes.push(`${p.huecos} hueco${p.huecos === 1 ? "" : "s"}${c.onceAuto ? " (se rellenarán solos)" : " (−4 cada uno)"}`);
+  if (p.lesionados.length) partes.push(`lesionado${p.lesionados.length === 1 ? "" : "s"}: ${p.lesionados.map(id => s.poolById[id]?.n || id).join(", ")}`);
+  if (p.sinCapitan) partes.push("sin capitán");
+  return partes.join(" · ");
+}
+
+async function recordatorios(db, s) {
+  const j = s.actual, n = j?.numero;
+  if (!n || n < (s.config.desdeJornada || 0)) return;
+  const inicio = firstMatch(j);
+  if (!Number.isFinite(inicio) || now >= inicio || now < inicio - 4 * 864e5) return;
+  const c = cfg(s.config);
+  const ref = db.doc("juegoJornadas/" + n);
+  const jj = (await ref.get()).data() || {};
+  const miembros = Object.entries(s.equipos).filter(([, e]) => e.inicio).map(([m]) => m);
+  const cuando = new Date(inicio).toLocaleString("es-ES", { weekday: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" });
+  const caja = new Caja(db);
+  const cambios = {};
+  const recordar = async (clave, titulo, cabecera) => {
+    cambios[clave] = now;
+    for (const m of miembros) {
+      const t = textoProblemas(s, problemasOnce(s, m, c), c);
+      await caja.evento({ tipo: "aviso", publico: false, titulo, texto: t ? `${cabecera} Ojo: ${t}.` : `${cabecera} Tu once está listo.`, para: [m], tab: "equipo" });
+    }
+  };
+  if (!jj.recordado24 && now >= inicio - 24 * 36e5 && now < inicio - 3 * 36e5) await recordar("recordado24", `Jornada ${n} mañana`, `Empieza el ${cuando}.`);
+  if (!jj.recordado2 && now >= inicio - 2 * 36e5) await recordar("recordado2", `Jornada ${n} en 2 h`, "Se cierra tu once al empezar el primer partido.");
+  // Lesionados nuevos en tu once.
+  const avisados = jj.lesAvisados || {};
+  let nuevos = false;
+  for (const m of miembros) {
+    const p = problemasOnce(s, m, c);
+    const ya = new Set(avisados[m] || []);
+    const recientes = p.lesionados.filter(id => !ya.has(id));
+    if (!recientes.length) continue;
+    avisados[m] = [...ya, ...recientes];
+    nuevos = true;
+    await caja.evento({ tipo: "aviso", publico: false, titulo: "Lesionado en tu once",
+      texto: `${recientes.map(id => `${s.poolById[id]?.n || id} (${s.poolById[id]?.les})`).join(", ")}. Toca para cambiarlo.`, para: [m], tab: "equipo" });
+  }
+  if (nuevos) cambios.lesAvisados = avisados;
+  if (Object.keys(cambios).length) {
+    await caja.op(b => b.set(ref, { numero: n, ...cambios }, { merge: true }));
+    await caja.flush();
+    log(`Jornada ${n}: recordatorios ${Object.keys(cambios).join(", ")}`);
+  }
+}
+
 async function fijarAlineaciones(db, s) {
   const j = s.actual;
   const n = j?.numero;
@@ -358,12 +425,25 @@ async function fijarAlineaciones(db, s) {
   if (snap.exists && snap.data().alineaciones) return;
   const negativos = snap.exists ? snap.data().negativos : null;
   const alineaciones = {};
+  const c = cfg(s.config);
+  const caja = new Caja(db);
   for (const [m, e] of Object.entries(s.equipos)) {
     if (!e.inicio) continue;
     const libres = new Set(disponibles(s, m));
-    const al = e.alineacion || {};
-    const titulares = (al.titulares || []).filter(id => libres.has(id));
-    const banquillo = (al.banquillo || []).filter(id => libres.has(id) && !titulares.includes(id));
+    let al = e.alineacion || {};
+    al = { ...al, titulares: (al.titulares || []).filter(id => libres.has(id)), banquillo: (al.banquillo || []).filter(id => libres.has(id)) };
+    // Once de seguridad y capitán automático (opciones de la liga).
+    if (c.onceAuto || c.capitanAuto) {
+      const r = completarOnce(c.onceAuto ? al : { ...al, formacion: al.formacion }, c.onceAuto ? [...libres] : [], s.poolById, { capitanAuto: c.capitanAuto, conCapitan: c.capitan });
+      if (r.puestos.length || r.capitanPuesto) {
+        al = r.al;
+        const nombres = r.puestos.map(id => s.poolById[id]?.n || id);
+        const partes = [nombres.length ? `hemos puesto a ${nombres.join(", ")} en tus huecos` : "", r.capitanPuesto ? `capitán: ${s.poolById[al.capitan]?.n || "el de mejor media"}` : ""].filter(Boolean);
+        await caja.evento({ tipo: "aviso", publico: false, titulo: "Once completado", texto: `Jornada ${n}: ${partes.join(" · ")}`, para: [m], tab: "jornada" });
+      }
+    }
+    const titulares = al.titulares;
+    const banquillo = al.banquillo.filter(id => !titulares.includes(id));
     const posiciones = Object.fromEntries([...libres].map(id => [id, s.poolById[id]?.pos || 0]));
     alineaciones[m] = {
       formacion: al.formacion || "4-4-2", titulares, banquillo, capitan: titulares.includes(al.capitan) ? al.capitan : null,
@@ -371,6 +451,7 @@ async function fijarAlineaciones(db, s) {
     };
   }
   await ref.set({ numero: n, inicio, alineaciones, creada: now, cerrada: false }, { merge: true });
+  await caja.flush();
   log(`Jornada ${n}: alineaciones fijadas (${Object.keys(alineaciones).length} equipos)`);
 }
 
@@ -410,7 +491,19 @@ async function puntuarJornadas(db, s) {
     }
     await caja.op(b => b.set(d.ref, { puntos, detalle, premios, enIdeal, cerrada: true, actualizado: now }, { merge: true }));
     const gana = Object.entries(premios).sort((a, b) => a[1].puesto - b[1].puesto)[0];
-    if (gana) await caja.evento({ tipo: "jornada", texto: `Jornada ${jj.numero}: gana ${gana[0]} con ${gana[1].pts} puntos`, titulo: `Jornada ${jj.numero}`, para: [...s.miembros], tab: "jornada" });
+    if (gana) {
+      // Resumen para el tablón: clasificación con premios, el mejor jugador de la jornada y el farolillo rojo.
+      const ranking = Object.entries(premios).sort((a, b) => a[1].puesto - b[1].puesto)
+        .map(([m, p]) => ({ m, pts: p.pts, puesto: p.puesto, premio: p.total, ideal: p.ideal ? p.ideal / PREMIO_IDEAL_M : 0 }));
+      let mejor = null;
+      for (const [m, det] of Object.entries(detalle || {})) for (const d of det || []) {
+        if (d.quien && (mejor === null || d.pts > mejor.pts)) mejor = { id: d.quien, m, pts: d.pts };
+      }
+      const ultimo = ranking.length > 2 ? ranking[ranking.length - 1] : null;
+      await caja.evento({ tipo: "jornada", numero: jj.numero, ranking, mejor, ultimo: ultimo?.m || null,
+        texto: `Jornada ${jj.numero}: gana ${gana[0]} con ${gana[1].pts} puntos${ultimo ? ` · farolillo rojo: ${ultimo.m}` : ""}`,
+        titulo: `Jornada ${jj.numero}`, para: [...s.miembros], tab: "muro" });
+    }
     log(`Jornada ${jj.numero} cerrada: ${JSON.stringify(puntos)}`);
   }
   await caja.flush();
@@ -457,7 +550,7 @@ async function arbitrarLiga(db0, ligaDoc) {
   s.miembros = Object.keys(liga.miembros || {});
   s.codigo = codigo;
   if (!(await iniciar(db, s))) return true;
-  const pasos = [["mercado", mercado], ["cesiones", cesiones], ["saldo", chequeoSaldo], ["alineaciones", fijarAlineaciones], ["puntos", puntuarJornadas], ["votaciones", votaciones], ["ofertas", ofertas], ["avisos", d => avisarEventos(d, liga, codigo)]];
+  const pasos = [["mercado", mercado], ["cesiones", cesiones], ["saldo", chequeoSaldo], ["recordatorios", recordatorios], ["alineaciones", fijarAlineaciones], ["puntos", puntuarJornadas], ["votaciones", votaciones], ["ofertas", ofertas], ["avisos", d => avisarEventos(d, liga, codigo)]];
   let ok = true;
   for (const [nombre, fn] of pasos) {
     try { await fn(db, s); } catch (e) { ok = false; console.error(`[${codigo}] ERROR en ${nombre}:`, e.message); }

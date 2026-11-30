@@ -16,6 +16,8 @@ export const CONFIG_INICIAL = {
   saldoInicial: 50e6,
   capitan: true,             // el capitán puntúa doble
   suplentes: true,           // el banquillo entra solo si un titular no juega
+  onceAuto: true,            // si te dejas huecos, el árbitro los rellena con tu plantilla al empezar la jornada
+  capitanAuto: true,         // si no eliges capitán, se pone el titular con mejor media
   salarios: false,           // al cerrar la jornada se descuenta un % del valor de la plantilla
   salarioPct: 3,
   ofertaMaquina: "mister",   // al poner un jugador en venta, la liga ofrece: "valor" (su valor) o "mister" (±5 %)
@@ -35,6 +37,8 @@ export const CONFIG_INICIAL = {
 export const OPCIONES = {
   capitan: { label: "Capitán (puntúa doble)", tipo: "bool" },
   suplentes: { label: "Suplentes automáticos (banquillo)", tipo: "bool" },
+  onceAuto: { label: "Rellenar huecos del once automáticamente", tipo: "bool" },
+  capitanAuto: { label: "Capitán automático si no eliges", tipo: "bool" },
   salarios: { label: "Salarios por jornada", tipo: "bool" },
   salarioPct: { label: "% de salario", tipo: "num", min: 1, max: 10 },
   ofertaMaquina: { label: "Oferta de la liga al vender", tipo: "sel", valores: { valor: "Su valor exacto", mister: "Estilo Mister (±5 %)" } },
@@ -115,6 +119,30 @@ export const proximaTandaOfertas = (ts = Date.now()) => Math.min(...HORAS_OFERTA
 export const ultimaTandaOfertas = (ts = Date.now()) => Math.max(...HORAS_OFERTA.map(h => proximoCierre(ts - 864e5, h)).filter(t => t <= ts));
 
 // ---------- Plantilla y alineación ----------
+// Once de seguridad: rellena los huecos de la formación con los mejores (por media) de la plantilla
+// que no estén lesionados; si no hay sanos, con cualquiera. Devuelve la alineación y los que ha puesto.
+export function completarOnce(al, plantilla, info, { capitanAuto = false, conCapitan = true } = {}) {
+  const need = parseFormacion(al.formacion);
+  const titulares = [...(al.titulares || [])];
+  const banquillo = [...(al.banquillo || [])];
+  const puestos = [];
+  const media = id => +info[id]?.avg || 0;
+  for (const pos of [1, 2, 3, 4]) {
+    let faltan = need[pos] - titulares.filter(id => info[id]?.pos === pos).length;
+    if (faltan <= 0) continue;
+    const libres = plantilla.filter(id => info[id]?.pos === pos && !titulares.includes(id))
+      .sort((a, b) => (!!info[a]?.les - !!info[b]?.les) || media(b) - media(a));
+    for (const id of libres) { if (faltan-- <= 0) break; titulares.push(id); puestos.push(id); }
+  }
+  let capitan = titulares.includes(al.capitan) ? al.capitan : null;
+  let capitanPuesto = false;
+  if (conCapitan && capitanAuto && !capitan && titulares.length) {
+    capitan = [...titulares].sort((a, b) => (!!info[a]?.les - !!info[b]?.les) || media(b) - media(a))[0];
+    capitanPuesto = true;
+  }
+  return { al: { ...al, titulares, banquillo: banquillo.filter(id => !titulares.includes(id)), capitan }, puestos, capitanPuesto };
+}
+
 export const parseFormacion = f => {
   const [df, mc, dl] = String(f || "4-4-2").split("-").map(Number);
   return { 1: 1, 2: df, 3: mc, 4: dl };

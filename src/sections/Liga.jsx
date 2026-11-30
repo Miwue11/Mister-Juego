@@ -113,7 +113,7 @@ export function OpcionesLiga({ j }) {
   const run = useAccion();
   const activa = j.configRaw?.estado === "activa";
   const actual = activa ? j.config : { ...CONFIG_INICIAL, ...(j.configRaw?.opciones || {}) };
-  const claves = ["ofertaMaquina", "suplentes", "capitan", "salarios", "salarioPct", "ventaInmediata", "ventaPct"].filter(k => !(activa && SOLO_INICIO.includes(k)));
+  const claves = ["ofertaMaquina", "suplentes", "onceAuto", "capitanAuto", "capitan", "salarios", "salarioPct", "ventaInmediata", "ventaPct"].filter(k => !(activa && SOLO_INICIO.includes(k)));
   const guardar = (k, v) => run(
     () => setDoc(doc(db, "juego/config"), activa ? { [k]: v } : { opciones: { [k]: v } }, { merge: true }),
     "Opción guardada"
@@ -150,6 +150,8 @@ function Reglas({ j }) {
     ["Cláusula", "×1,5 · cada subida +20 % y cuesta el doble"],
     ["Blindaje", `${c.blindajeHoras} h tras fichar`],
     ["Capitán", c.capitan ? "Sí (×2)" : "No"],
+    ["Huecos del once", c.onceAuto ? "se rellenan solos al empezar la jornada" : "cuentan −4"],
+    ["Capitán automático", c.capitan && c.capitanAuto ? "si no eliges, el de mejor media" : "No"],
     ["Banquillo", c.suplentes ? "entra si un titular no juega (misma posición)" : "no puntúa; solo el comodín cambia el once"],
     ["Salarios", c.salarios ? `${c.salarioPct} % por jornada` : "No"],
     ["Venta inmediata", c.ventaInmediata ? `${c.ventaPct} % del valor` : "No"],

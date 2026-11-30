@@ -95,6 +95,12 @@ function MiEquipo({ j, goTo }) {
         <Dato k="Jugadores" v={`${plantilla.filter(p => !p.cedidoPor).length}/${j.config.maxPlantilla}`} />
       </div>
       {j.miEquipo.saldo < 0 && <p className="note err">En negativo: ponte en positivo 1 h antes del primer partido o puntuarás 0.</p>}
+      {!fija && titulares.filter(id => porId[id]?.les).map(id => (
+        <div key={id} className="aviso-accion les">
+          <span><b>{porId[id].n}</b> está lesionado ({porId[id].les}) y es titular.</span>
+          <div className="btns"><button className="btn sm" onClick={() => setSel(id)}>Cambiarlo</button></div>
+        </div>
+      ))}
 
       {pendientes.map(c => <Cesion key={c.id} c={c} j={j} run={run} />)}
       {ofertas.length > 0 && (

@@ -626,3 +626,52 @@ html[data-theme="dark"] .btn.bad-solid{background:var(--bad);color:#fff}
 .gpts-row{overscroll-behavior-x:contain;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding-bottom:6px;scroll-snap-type:x proximity}
 .gpt{flex:1 0 22px;scroll-snap-align:end}
 .gpts{position:relative}
+
+/* ===== Tablón de anuncios ===== */
+.tablon-filtros{margin:12px 0 10px}
+.anuncio{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin-bottom:10px}
+.anuncio.mio{border-left:4px solid var(--accent)}
+.anuncio header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.anuncio-tipo{font:700 12px var(--head,Barlow);text-transform:uppercase;letter-spacing:.6px;color:var(--mut)}
+.t-clausulazo .anuncio-tipo{color:#e0633a}
+.t-fichaje .anuncio-tipo,.t-jornada .anuncio-tipo{color:var(--accent)}
+.anuncio-cuerpo{display:flex;align-items:center;gap:10px}
+.anuncio-cuerpo .ph{width:48px;height:48px;flex:none}
+.anuncio-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.anuncio-nombre{display:flex;align-items:center;gap:6px;text-transform:uppercase;font-size:15px}
+.anuncio-nombre b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.anuncio-ruta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--mut)}
+.anuncio-cant{font:500 18px var(--num);white-space:nowrap}
+.anuncio-texto{margin:0;font-size:15px}
+.anuncio-mas{all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;width:100%;box-sizing:border-box;margin-top:10px;padding:10px 2px 2px;border-top:1px solid var(--line);font-size:14px;font-weight:600;color:var(--mut)}
+.anuncio-pujas,.anuncio-ranking{list-style:none;margin:6px 0 0;padding:0}
+.anuncio-pujas li,.anuncio-ranking li{display:flex;align-items:center;gap:8px;padding:7px 2px;border-bottom:1px dashed var(--line);font-size:14px}
+.anuncio-pujas li:last-child,.anuncio-ranking li:last-child{border-bottom:0}
+.anuncio-pujas .mono{margin-left:auto}
+.anuncio-pujas li.gana .mono{color:var(--accent);font-weight:600}
+.anuncio-ranking .puesto{width:26px;font:600 15px var(--num)}
+.anuncio-ranking .pts{margin-left:auto;color:var(--mut)}
+.anuncio-ranking .premio{min-width:78px;text-align:right;color:var(--accent)}
+.anuncio-ranking .premio small{color:var(--mut);font-size:10px}
+.anuncio-ranking li.yo{font-weight:700}
+.anuncio-extra{display:flex;flex-direction:column;gap:4px;margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:14px}
+.aviso-accion.les{border-color:#d9534a;background:color-mix(in srgb,#d9534a 10%,var(--panel))}
+a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+/* Semáforo del jugador */
+.jfoto,.fc-foto{position:relative}
+.semaforo{position:absolute;top:0;left:0;width:12px;height:12px;border-radius:50%;border:2px solid var(--panel);box-sizing:content-box}
+.semaforo.verde{background:#3ccf6e}.semaforo.ambar{background:#f0b429}.semaforo.rojo{background:#e5484d}
+.fc-foto .semaforo{top:-2px;left:-2px;border-color:#1d4d2b}
+/* Ayuda y tutorial */
+.app-header{gap:8px;flex-wrap:nowrap}
+.app-header h1{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn-ayuda{flex:none;width:34px;height:34px;border-radius:50%;border:1.5px solid rgba(255,255,255,.25);background:transparent;color:var(--band-ink);font:700 17px Barlow;cursor:pointer}
+.ayuda-p{font-size:16px;line-height:1.5;margin:10px 0}
+.tuto-bg{position:fixed;inset:0;z-index:40;background:rgba(5,15,9,.72);display:flex;align-items:center;justify-content:center;padding:20px}
+.tuto{background:var(--panel);border-radius:22px;padding:26px 22px 18px;max-width:380px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+.tuto-ic{font-size:46px;line-height:1}
+.tuto h2{margin:10px 0 6px;font-size:24px}
+.tuto p{font-size:17px;line-height:1.5;margin:0 0 14px;color:var(--ink)}
+.tuto-puntos{display:flex;gap:6px;justify-content:center;margin-bottom:6px}
+.tuto-puntos i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.tuto-puntos i.on{background:var(--accent);width:22px;border-radius:4px}

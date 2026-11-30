@@ -11,7 +11,7 @@ const I = {
 const Icono = ({ d }) => <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
 
 export const PRINCIPALES = [["mercado", "Mercado"], ["equipo", "Equipo"], ["jornada", "Jornada"], ["jugadores", "Jugadores"]];
-export const MAS = [["muro", "Muro"], ["votos", "Votos"], ["liga", "Liga"]];
+export const MAS = [["muro", "Tablón"], ["votos", "Votos"], ["liga", "Liga"]];
 
 export function Nav({ tab, setTab, avisos = {} }) {
   const [mas, setMas] = useState(false);
