@@ -88,8 +88,9 @@ function Reglas({ j }) {
     ["Venta inmediata", c.ventaInmediata ? `${c.ventaPct} % del valor` : "No"],
     ["Plantilla", `máx. ${c.maxPlantilla}`],
     ["Premios", "7 · 6,5 · 6 · 5,5 · 5 M + 1 M por once ideal"],
-    ["Saldo negativo", "0 puntos esa jornada"],
-    ["Cambio en directo", "1 por temporada"],
+    ["Saldo", "en positivo 1 h antes del primer partido o 0 puntos"],
+    ["Alineación", "bloqueada con la jornada en juego"],
+    ["Comodín", "1 cambio por temporada en juego, solo en positivo"],
     ["Clausulazos", "cerrados con la jornada en juego"],
     ["Ofertas", "entre vosotros, caducan a las 72 h"]
   ];

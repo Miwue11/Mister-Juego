@@ -44,7 +44,7 @@ function DeJornada({ j, pts }) {
   const jj = j.jornadaJuego;
   const premios = jj.cerrada && jj.premios ? jj.premios : premiosJornada(Object.fromEntries(Object.entries(pts).map(([m, r]) => [m, r.total])), Object.fromEntries(Object.entries(pts).map(([m, r]) => [m, r.ideal])), Object.fromEntries(Object.entries(pts).map(([m, r]) => [m, r.al.valor || 0])));
   const orden = Object.keys(pts).sort((a, b) => (premios[a]?.puesto || 9) - (premios[b]?.puesto || 9));
-  const puedeCambiar = j.me && pts[j.me] && !jj.cerrada && (j.miEquipo?.cambiosUsados || 0) < 1;
+  const puedeCambiar = j.me && pts[j.me] && !jj.cerrada && !pts[j.me].cero && (j.miEquipo?.saldo || 0) >= 0 && (j.miEquipo?.cambiosUsados || 0) < 1;
   return (
     <>
       <Card>
@@ -60,7 +60,7 @@ function DeJornada({ j, pts }) {
           </div>
         ))}
       </Card>
-      {puedeCambiar && <div className="btns"><button className="btn ghost" onClick={() => setCambio(true)}>Cambio en directo (1 por temporada)</button></div>}
+      {puedeCambiar && <div className="btns"><button className="btn ghost" onClick={() => setCambio(true)}>Usar comodín (1 por temporada)</button></div>}
       {cambio && <HojaCambio j={j} al={pts[j.me].al} onClose={() => setCambio(false)} />}
     </>
   );
@@ -81,7 +81,7 @@ function Detalle({ j, r }) {
   );
 }
 
-function HojaCambio({ j, al, onClose }) {
+export function HojaCambio({ j, al, onClose }) {
   const run = useAccion();
   const [sale, setSale] = useState(null);
   const vp = j.puntosEnVivo;
@@ -91,7 +91,7 @@ function HojaCambio({ j, al, onClose }) {
   return (
     <Hoja title={sale ? "¿Quién entra?" : "¿Quién sale?"} onClose={onClose}>
       {!sale ? al.titulares.filter(libre).map(id => <Jugador key={id} p={{ ...j.porId[id], id }} onClick={() => setSale(id)} />)
-        : candidatos.map(id => <Jugador key={id} p={{ ...j.porId[id], id }} onClick={() => run(() => cambioEnDirecto(j.me, j.actual.numero, sale, id, vp), "Cambio hecho. Ya no te quedan", onClose)} />)}
+        : candidatos.map(id => <Jugador key={id} p={{ ...j.porId[id], id }} onClick={() => run(() => cambioEnDirecto(j.me, j.actual.numero, sale, id, vp), "Comodín usado", onClose)} />)}
       {sale && !candidatos.length && <p className="note">No hay nadie de su puesto sin jugar.</p>}
       {!sale && !al.titulares.some(libre) && <p className="note">Todos tus titulares ya han jugado o están jugando.</p>}
     </Hoja>

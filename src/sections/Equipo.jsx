@@ -3,6 +3,7 @@ import { Card, Empty } from "../components/Card.jsx";
 import { MoneyInput } from "../components/MoneyInput.jsx";
 import { Dato, Ficha, Hoja, Jugador, M, Miembro } from "../components/ui.jsx";
 import { Campo } from "../components/Campo.jsx";
+import { HojaCambio } from "./Jornada.jsx";
 import { useAccion } from "../hooks/useAccion.js";
 import { displayName, formatMillions, formatMoney, formatWhen, parseAmount } from "../lib/format.js";
 import {
@@ -63,6 +64,9 @@ function MiEquipo({ j }) {
   const pendientes = cesiones.filter(c => c.estado === "pendiente" && (c.a === j.me || c.de === j.me));
   const ofertas = useColeccion("juegoOfertas").filter(o => o.estado === "pendiente" && (o.a === j.me || o.de === j.me));
   const enJuego = j.jornadaJuego?.alineaciones && !j.jornadaJuego.cerrada;
+  const fija = enJuego ? j.jornadaJuego.alineaciones[j.me] : null;
+  const [comodin, setComodin] = useState(false);
+  const puedeComodin = fija && !fija.cero && (j.miEquipo.saldo || 0) >= 0 && (j.miEquipo.cambiosUsados || 0) < 1;
 
   const set = cambios => setAl(a => ({ ...a, ...cambios }));
   const acciones = {
@@ -81,7 +85,7 @@ function MiEquipo({ j }) {
       sub={<>{al.capitan === p.id && j.config.capitan && <span className="cap">C</span>}{enVenta.has(p.id) && <span className="tag a">En venta</span>}{p.cedidoA && <span className="tag">Cedido a {displayName(p.cedidoA)}</span>}{p.cedidoPor && <span className="tag v">Cedido</span>}{extra}</>}
       right={<><M v={p.valor} /><span className="sub">Cl. {formatMillions(p.clausula)}</span></>} />
   );
-  const resto = plantilla.filter(p => !titulares.includes(p.id) && !banquillo.includes(p.id));
+  const resto = plantilla.filter(p => fija ? !fija.titulares.includes(p.id) && !fija.banquillo.includes(p.id) : !titulares.includes(p.id) && !banquillo.includes(p.id));
 
   return (
     <>
@@ -90,7 +94,7 @@ function MiEquipo({ j }) {
         <Dato k="Valor" v={formatMillions(j.valorPlantilla(j.me))} />
         <Dato k="Jugadores" v={`${plantilla.filter(p => !p.cedidoPor).length}/${j.config.maxPlantilla}`} />
       </div>
-      {j.miEquipo.saldo < 0 && <p className="note err">En negativo al empezar la jornada puntúas 0.</p>}
+      {j.miEquipo.saldo < 0 && <p className="note err">En negativo: ponte en positivo 1 h antes del primer partido o puntuarás 0.</p>}
 
       {pendientes.map(c => <Cesion key={c.id} c={c} j={j} run={run} />)}
       {ofertas.length > 0 && (
@@ -112,7 +116,7 @@ function MiEquipo({ j }) {
       <Card className="lineas">
         <div className="row">
           <h2>Alineación</h2>
-          <select className="auto" value={al.formacion} onChange={e => {
+          <select className="auto" disabled={!!fija} value={fija ? fija.formacion : al.formacion} onChange={e => {
             const n2 = parseFormacion(e.target.value), cuenta = {};
             const quedan = titulares.filter(id => { const ps = porId[id]?.pos; cuenta[ps] = (cuenta[ps] || 0) + 1; return cuenta[ps] <= n2[ps]; });
             set({ formacion: e.target.value, titulares: quedan, capitan: quedan.includes(al.capitan) ? al.capitan : null });
@@ -120,14 +124,25 @@ function MiEquipo({ j }) {
             {FORMACIONES.map(f => <option key={f}>{f}</option>)}
           </select>
         </div>
-        {enJuego && <p className="note">La jornada {j.jornadaJuego.numero} ya está en marcha: esto vale para la siguiente.</p>}
-        <Campo formacion={al.formacion} titulares={titulares} porId={porId} capitan={al.capitan} conCapitan={j.config.capitan}
-          onHueco={pos => setElegir(pos)} onJugador={id => setSel(id)} />
-        <h3><span>Banquillo</span><span>{banquillo.length}/{MAX_BANQUILLO}</span></h3>
-        {banquillo.map(id => fila(porId[id]))}
+        {fija ? (
+          <>
+            <p className="note warn">Jornada {j.jornadaJuego.numero} en juego: alineación bloqueada.{fija.cero ? " Empezaste en negativo: puntúas 0." : ""}</p>
+            <Campo formacion={fija.formacion} titulares={fija.titulares.filter(id => porId[id])} porId={porId} capitan={fija.capitan} conCapitan={j.config.capitan}
+              onHueco={() => {}} onJugador={id => setSel(id)} soloVer />
+            <div className="btns">
+              {puedeComodin ? <button className="btn" onClick={() => setComodin(true)}>Usar comodín (1 por temporada)</button>
+                : <span className="note">{(j.miEquipo.cambiosUsados || 0) >= 1 ? "Ya usaste tu comodín de la temporada." : "En negativo no puedes usar el comodín."}</span>}
+            </div>
+          </>
+        ) : (
+          <Campo formacion={al.formacion} titulares={titulares} porId={porId} capitan={al.capitan} conCapitan={j.config.capitan}
+            onHueco={pos => setElegir(pos)} onJugador={id => setSel(id)} />
+        )}
+        <h3><span>Banquillo</span><span>{(fija ? fija.banquillo : banquillo).filter(id => porId[id]).length}/{MAX_BANQUILLO}</span></h3>
+        {(fija ? fija.banquillo : banquillo).filter(id => porId[id]).map(id => fila(porId[id]))}
         {resto.length > 0 && <h3><span>Fuera</span><span>{resto.length}</span></h3>}
         {resto.map(p => fila(p))}
-        {sucio && <div className="btns"><button className="btn ok" onClick={() => run(() => guardarAlineacion(j.me, { ...al, titulares, banquillo }, plantilla), "Alineación guardada")}>Guardar alineación</button><button className="btn ghost" onClick={() => setAl(guardada)}>Deshacer</button></div>}
+        {sucio && !fija && <div className="btns"><button className="btn ok" onClick={() => run(() => guardarAlineacion(j.me, { ...al, titulares, banquillo }, plantilla), "Alineación guardada")}>Guardar alineación</button><button className="btn ghost" onClick={() => setAl(guardada)}>Deshacer</button></div>}
       </Card>
 
       {j.misPujas.length > 0 && (
@@ -144,7 +159,8 @@ function MiEquipo({ j }) {
           {!plantilla.some(p => p.pos === elegir && !titulares.includes(p.id) && !p.cedidoA) && <p className="note">No tienes más {POS[elegir]}. Busca en el mercado.</p>}
         </Hoja>
       )}
-      {sel && porId[sel] && <HojaJugador j={j} p={porId[sel]} al={{ ...al, titulares, banquillo }} need={need} enVenta={enVenta.has(sel)} acciones={acciones} onClose={() => setSel(null)} />}
+      {sel && porId[sel] && <HojaJugador j={j} p={porId[sel]} al={{ ...al, titulares, banquillo }} need={need} enVenta={enVenta.has(sel)} acciones={acciones} bloqueada={!!fija} onClose={() => setSel(null)} />}
+      {comodin && fija && <HojaCambio j={j} al={fija} onClose={() => setComodin(false)} />}
     </>
   );
 }
@@ -163,7 +179,7 @@ function Cesion({ c, j, run }) {
   );
 }
 
-function HojaJugador({ j, p, al, need, enVenta, acciones, onClose }) {
+function HojaJugador({ j, p, al, need, enVenta, acciones, bloqueada, onClose }) {
   const run = useAccion();
   const [confirma, setConfirma] = useState(false);
   const [ceder, setCeder] = useState(false);
@@ -182,7 +198,7 @@ function HojaJugador({ j, p, al, need, enVenta, acciones, onClose }) {
       </div>
       {(p.blindadoHasta || 0) > Date.now() && <p className="note">Blindado hasta {formatWhen(p.blindadoHasta)}</p>}
       {p.cedidoPor && <p className="note">Cedido por {displayName(p.cedidoPor)} hasta {formatWhen(p.cesion?.hasta)}</p>}
-      {p.cedidoA ? <p className="note">Cedido a {displayName(p.cedidoA)} hasta {formatWhen(p.cesion?.hasta)}</p> : (
+      {p.cedidoA ? <p className="note">Cedido a {displayName(p.cedidoA)} hasta {formatWhen(p.cesion?.hasta)}</p> : bloqueada ? <p className="note">Alineación bloqueada hasta que acabe la jornada.</p> : (
         <div className="btns">
           {!titular && <button className="btn" disabled={lineaLlena} onClick={() => { acciones.titular(p.id); onClose(); }}>{lineaLlena ? `${["", "PT", "DF", "MC", "DL"][p.pos]} completo` : "Titular"}</button>}
           {!suplente && <button className="btn ghost" onClick={() => { acciones.suplente(p.id); onClose(); }}>Banquillo</button>}

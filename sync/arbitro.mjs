@@ -270,6 +270,30 @@ function disponibles(s, m) {
     .map(([id]) => id);
 }
 
+// Saldo: hay que estar en positivo 1 h antes del primer partido. Se avisa 3 h antes a quien esté en negativo
+// y a la hora justa se apunta quién empieza en negativo (esa jornada puntúa 0).
+async function chequeoSaldo(db, s) {
+  const j = s.actual, n = j?.numero;
+  if (!n || n < (s.config.desdeJornada || 0)) return;
+  const inicio = firstMatch(j);
+  if (!(now >= inicio - 3 * 36e5) || now >= inicio) return;
+  const ref = db.doc("juegoJornadas/" + n);
+  const jj = (await ref.get()).data() || {};
+  const negativos = Object.entries(s.equipos).filter(([, e]) => e.inicio && (+e.saldo || 0) < 0).map(([m]) => m);
+  const hora = new Date(inicio - 36e5).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" });
+  if (!jj.avisoNegativo && now < inicio - 36e5) {
+    await ref.set({ numero: n, avisoNegativo: now }, { merge: true });
+    if (negativos.length) await db.collection("juegoEventos").add({ tipo: "aviso", publico: false, avisado: false, ts: now, para: negativos,
+      titulo: "Estás en negativo", texto: `Ponte en positivo antes de las ${hora} o la jornada ${n} puntuarás 0`, tab: "equipo" });
+  }
+  if (!jj.negativos && now >= inicio - 36e5) {
+    await ref.set({ numero: n, inicio, negativos: Object.fromEntries(negativos.map(m => [m, true])), chequeo: now }, { merge: true });
+    if (negativos.length) await db.collection("juegoEventos").add({ tipo: "aviso", publico: false, avisado: false, ts: now, para: negativos,
+      titulo: "Jornada en negativo", texto: `Empiezas la jornada ${n} en negativo: puntúas 0`, tab: "jornada" });
+    log(`Jornada ${n}: chequeo de saldo, en negativo: ${negativos.join(", ") || "nadie"}`);
+  }
+}
+
 async function fijarAlineaciones(db, s) {
   const j = s.actual;
   const n = j?.numero;
@@ -279,6 +303,7 @@ async function fijarAlineaciones(db, s) {
   const ref = db.doc("juegoJornadas/" + n);
   const snap = await ref.get();
   if (snap.exists && snap.data().alineaciones) return;
+  const negativos = snap.exists ? snap.data().negativos : null;
   const alineaciones = {};
   for (const [m, e] of Object.entries(s.equipos)) {
     if (!e.inicio) continue;
@@ -289,7 +314,7 @@ async function fijarAlineaciones(db, s) {
     const posiciones = Object.fromEntries([...libres].map(id => [id, s.poolById[id]?.pos || 0]));
     alineaciones[m] = {
       formacion: al.formacion || "4-4-2", titulares, banquillo, capitan: titulares.includes(al.capitan) ? al.capitan : null,
-      posiciones, equipos: Object.fromEntries([...libres].map(id => [id, s.poolById[id]?.eq || 0])), plantilla: [...libres], cero: (+e.saldo || 0) < 0, valor: [...libres].reduce((a, id) => a + valorDe(s, id), 0)
+      posiciones, equipos: Object.fromEntries([...libres].map(id => [id, s.poolById[id]?.eq || 0])), plantilla: [...libres], cero: negativos ? !!negativos[m] : (+e.saldo || 0) < 0, valor: [...libres].reduce((a, id) => a + valorDe(s, id), 0)
     };
   }
   await ref.set({ numero: n, inicio, alineaciones, creada: now, cerrada: false }, { merge: true });
@@ -368,7 +393,7 @@ async function main() {
   const db = initDb();
   const s = await load(db);
   if (!(await iniciar(db, s))) { await db.doc("juego/arbitro").set({ ultimaRevision: now, ok: true, enEspera: true }); return; }
-  const pasos = [["mercado", mercado], ["cesiones", cesiones], ["alineaciones", fijarAlineaciones], ["puntos", puntuarJornadas], ["votaciones", votaciones], ["ofertas", ofertas], ["avisos", avisarEventos]];
+  const pasos = [["mercado", mercado], ["cesiones", cesiones], ["saldo", chequeoSaldo], ["alineaciones", fijarAlineaciones], ["puntos", puntuarJornadas], ["votaciones", votaciones], ["ofertas", ofertas], ["avisos", avisarEventos]];
   let fallos = 0;
   for (const [nombre, fn] of pasos) {
     try { await fn(db, s); } catch (e) { fallos++; console.error(`ERROR en ${nombre}:`, e.message); }
