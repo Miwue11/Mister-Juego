@@ -39,10 +39,12 @@ export function Liga() {
 function TuLiga({ j }) {
   const run = useAccion();
   const toast = useToast();
+  // Prepara la invitación al abrir, para que «Invitar» comparta al momento.
+  useEffect(() => { if (j.codigo && !j.liga?.invitacion) enlaceInvitacion(j.codigo, j.liga).catch(() => {}); }, [j.codigo, j.liga?.invitacion]);
   const compartir = async () => {
-    const enlace = enlaceInvitacion(j.codigo);
-    const texto = `Únete a mi liga «${j.liga.nombre}» en La Liguilla. Código: ${j.codigo}`;
+    const texto = `Únete a mi liga «${j.liga.nombre}» en La Liguilla`;
     try {
+      const enlace = await enlaceInvitacion(j.codigo, j.liga);
       if (navigator.share) await navigator.share({ title: "La Liguilla", text: texto, url: enlace });
       else { await navigator.clipboard.writeText(`${texto}\n${enlace}`); toast("Invitación copiada"); }
     } catch { /* cancelado */ }

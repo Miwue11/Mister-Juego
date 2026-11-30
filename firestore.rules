@@ -1,0 +1,130 @@
+rules_version = '2';
+// Reglas de Firestore del proyecto clausulas-mister (La Liguilla + app de cláusulas).
+// El árbitro y la sincronización (GitHub Actions) usan la cuenta de servicio y no pasan por aquí.
+// Se prueban en el emulador con sync/seguridad/reglas.test.mjs antes de publicarse.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signed() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    function ligaRef(c) { return /databases/$(database)/documents/ligas/$(c); }
+    // Miembro de la liga, mirando la liga tal y como queda tras la escritura
+    // (así funciona también al crearla en la misma transacción).
+    function miembro(c) { return signed() && existsAfter(ligaRef(c)) && uid() in getAfter(ligaRef(c)).data.get('uids', []); }
+    // Lo mismo para leer.
+    function lee(c) { return signed() && exists(ligaRef(c)) && uid() in get(ligaRef(c)).data.get('uids', []); }
+    // El nombre n de la liga c es mío (un mismo jugador puede tener varios móviles).
+    function soy(c, n) {
+      let m = getAfter(ligaRef(c)).data.get('miembros', {});
+      return signed() && n in m && uid() in m[n].get('uids', []);
+    }
+    function cambia(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+
+    // ---------- Datos comunes: solo los escribe el árbitro ----------
+    match /pool/{d} { allow read: if signed(); }
+    match /jornada/{d} { allow read: if signed(); }
+    match /jornadas/{d} { allow read: if signed(); }
+    match /fichas/{d} { allow read: if signed(); }
+    match /notas/{d} { allow read: if signed(); }
+    match /fotos/{d} { allow read: if signed(); }
+    // Pedir la ficha de un jugador: solo una marca de tiempo.
+    match /fichasPedidas/{id} {
+      allow create, update: if signed() && id.matches('[0-9]{1,10}')
+        && request.resource.data.keys().hasOnly(['ts']) && request.resource.data.ts is int;
+    }
+
+    // ---------- Cada móvil: sus ligas y sus avisos ----------
+    match /usuarios/{u} {
+      allow read, write: if signed() && uid() == u;
+    }
+
+    // ---------- Invitaciones: un enlace sin el código a la vista ----------
+    match /invitaciones/{tok} {
+      allow get: if signed();
+      allow create: if signed() && tok.matches('[A-Za-z0-9]{16,40}')
+        && request.resource.data.keys().hasOnly(['codigo', 'creada'])
+        && miembro(request.resource.data.codigo);
+    }
+
+    // ---------- Ligas ----------
+    match /ligas/{c} {
+      // Se lee sabiendo el código (para ver la liga antes de unirse); no se pueden listar.
+      allow get: if signed();
+      allow create: if signed() && c.matches('[A-Z0-9]{6}')
+        && request.resource.data.codigo == c
+        && request.resource.data.uids == [uid()]
+        && request.resource.data.miembros.size() == 1
+        && uid() in request.resource.data.miembros[request.resource.data.creador].uids;
+      allow update: if signed() && request.resource.data.codigo == resource.data.codigo && (
+        // Los miembros pueden salir o cambiar cosas de la liga.
+        uid() in resource.data.get('uids', [])
+        // Unirse (o entrar desde otro móvil): solo añadirse uno mismo.
+        || (cambia(['miembros', 'uids'])
+            && request.resource.data.uids.hasAll(resource.data.get('uids', []))
+            && request.resource.data.uids.size() == resource.data.get('uids', []).size() + 1
+            && uid() in request.resource.data.uids
+            && request.resource.data.miembros.diff(resource.data.miembros).affectedKeys().size() == 1
+            && request.resource.data.miembros.keys().hasAll(resource.data.miembros.keys()))
+      );
+
+      // Estado de la liga: config, mercado, valores, árbitro.
+      match /juego/{d} {
+        allow read: if lee(c);
+        allow create, update: if miembro(c);
+      }
+      // Tu equipo es tuyo. De otro equipo solo se toca el saldo y la alineación
+      // (cobros y pagos de traspasos, y quitar al jugador vendido de su once).
+      match /juegoEquipos/{n} {
+        allow read: if lee(c);
+        allow create: if soy(c, n);
+        allow update: if soy(c, n) || (miembro(c) && cambia(['saldo', 'alineacion']));
+      }
+      // Pujas: cada uno las suyas.
+      match /juegoPujas/{id} {
+        allow read: if lee(c);
+        allow create, update: if soy(c, request.resource.data.member)
+          && id == request.resource.data.member + '__' + string(request.resource.data.playerId)
+          && request.resource.data.cantidad is int && request.resource.data.cantidad > 0;
+        allow delete: if soy(c, resource.data.member);
+      }
+      // Historial: se apunta y no se borra ni se cambia.
+      match /juegoMovs/{id} {
+        allow read: if lee(c);
+        allow create: if miembro(c);
+      }
+      match /juegoEventos/{id} {
+        allow read: if lee(c);
+        allow create: if miembro(c);
+      }
+      // Fichajes, cesiones, ofertas, votaciones y jornadas.
+      match /juegoFichajes/{id} {
+        allow read: if lee(c);
+        allow create, update: if miembro(c);
+      }
+      match /juegoCesiones/{id} {
+        allow read: if lee(c);
+        allow create, update: if miembro(c);
+      }
+      match /juegoOfertas/{id} {
+        allow read: if lee(c);
+        allow create, update: if miembro(c);
+      }
+      match /juegoPropuestas/{id} {
+        allow read: if lee(c);
+        allow create, update: if miembro(c);
+      }
+      match /juegoJornadas/{id} {
+        allow read: if lee(c);
+        allow update: if miembro(c);
+      }
+    }
+
+    // ---------- App de cláusulas (una sola liga entre amigos) ----------
+    match /avisos/{d} { allow read, write: if signed(); }
+    match /jugadores/{d} { allow read, write: if signed(); }
+    match /liga/{d} { allow read, write: if signed(); }
+    match /miembros/{d} { allow read, write: if signed(); }
+    match /mister/{d} { allow read, write: if signed(); }
+    match /operaciones/{d} { allow read, write: if signed(); }
+  }
+}

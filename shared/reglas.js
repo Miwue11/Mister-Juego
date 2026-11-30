@@ -7,7 +7,11 @@ export const MAX_MIEMBROS = 12;
 export const COLORES = ["#e03131", "#1f8ef0", "#2fa84f", "#f2c230", "#ffffff", "#9b5de5", "#ff8c1a", "#00b8a9", "#f15bb5", "#8d6e63", "#4361ee", "#a7c957"];
 // Código de liga: 6 caracteres sin los que se confunden (0/O, 1/I/L).
 export const ALFABETO = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-export const nuevoCodigo = () => Array.from({ length: 6 }, () => ALFABETO[Math.floor(Math.random() * ALFABETO.length)]).join("");
+export const nuevoCodigo = () => {
+  const a = new Uint32Array(6);
+  globalThis.crypto.getRandomValues(a);
+  return Array.from(a, n => ALFABETO[n % ALFABETO.length]).join("");
+};
 export const limpiarNombre = n => String(n || "").replace(/[\/.#$\[\]]/g, "").replace(/\s+/g, " ").trim().slice(0, 18);
 export const POS = { 1: "PT", 2: "DF", 3: "MC", 4: "DL" };
 

@@ -4,7 +4,7 @@ import { useAccion } from "../hooks/useAccion.js";
 import { UserError } from "../lib/errors.js";
 import { displayName } from "../lib/format.js";
 import { memberStyle } from "../lib/members.js";
-import { arrancarLiga, crearLiga, enlaceInvitacion, infoLiga, normalizarCodigo, salirLiga, unirseLiga } from "../services/ligas.js";
+import { arrancarLiga, codigoDeInvitacion, crearLiga, enlaceInvitacion, infoLiga, normalizarCodigo, salirLiga, unirseLiga } from "../services/ligas.js";
 import { useJuego } from "../state/JuegoProvider.jsx";
 import { useToast } from "../state/ToastProvider.jsx";
 import { Avisos, OpcionesLiga } from "./Liga.jsx";
@@ -37,8 +37,11 @@ function Hero({ titulo, texto }) {
 
 function Bienvenida({ j }) {
   const run = useAccion();
-  const invit = normalizarCodigo(new URLSearchParams(window.location.search).get("unirse"));
-  const [modo, setModo] = useState(invit ? "unirse" : null);
+  const params = new URLSearchParams(window.location.search);
+  const invit = normalizarCodigo(params.get("unirse"));
+  const ficha = params.get("i");
+  const [porEnlace, setPorEnlace] = useState(!!ficha);
+  const [modo, setModo] = useState(invit || ficha ? "unirse" : null);
   const [nombreLiga, setNombreLiga] = useState("");
   const [nombre, setNombre] = useState(() => { try { return localStorage.getItem("miNombre") || ""; } catch { return ""; } });
   const [codigo, setCodigo] = useState(invit || "");
@@ -46,6 +49,17 @@ function Bienvenida({ j }) {
   const [reclamar, setReclamar] = useState(false);
   const [ligas, setLigas] = useState([]);
 
+  // Enlace de invitación (?i=…): se traduce a la liga sin enseñar el código y se limpia la barra de direcciones.
+  useEffect(() => {
+    if (!ficha) return;
+    let vivo = true;
+    codigoDeInvitacion(ficha).then(c => {
+      if (!vivo) return;
+      if (c) setCodigo(c); else { setPorEnlace(false); setPrevia(false); }
+      window.history.replaceState(null, "", window.location.pathname);
+    }).catch(() => vivo && setPorEnlace(false));
+    return () => { vivo = false; };
+  }, []);
   useEffect(() => {
     const c = normalizarCodigo(codigo);
     if (c.length !== 6) { setPrevia(null); return; }
@@ -109,16 +123,22 @@ function Bienvenida({ j }) {
       {modo === "unirse" && (
         <div className="card form-liga">
           <h2>Unirse a una liga</h2>
-          <label htmlFor="cod">Código</label>
-          <input id="cod" className="input-codigo" value={codigo} onChange={e => { setCodigo(normalizarCodigo(e.target.value)); setReclamar(false); }} placeholder="K7P2QX" autoCapitalize="characters" autoComplete="off" autoFocus={!invit} />
+          {porEnlace ? (
+            <p className="note">{previa ? "Te han invitado a esta liga:" : "Abriendo la invitación…"}</p>
+          ) : (
+            <>
+              <label htmlFor="cod">Código</label>
+              <input id="cod" className="input-codigo" value={codigo} onChange={e => { setCodigo(normalizarCodigo(e.target.value)); setReclamar(false); }} placeholder="K7P2QX" autoCapitalize="characters" autoComplete="off" autoFocus={!invit} />
+            </>
+          )}
           {previa && <p className="note ok">{previa.nombre} · {Object.keys(previa.miembros || {}).length} jugador{Object.keys(previa.miembros || {}).length === 1 ? "" : "es"}: {Object.keys(previa.miembros || {}).join(", ")}</p>}
-          {previa === false && <p className="note warn">No hay ninguna liga con ese código.</p>}
+          {previa === false && <p className="note warn">{ficha ? "Esta invitación no es válida. Pide otra o escribe el código." : "No hay ninguna liga con ese código."}</p>}
           <label htmlFor="tn2">Tu nombre en la liga</label>
-          <input id="tn2" value={nombre} onChange={e => { setNombre(e.target.value); setReclamar(false); }} maxLength={18} placeholder="Jaime" autoFocus={!!invit} />
+          <input id="tn2" value={nombre} onChange={e => { setNombre(e.target.value); setReclamar(false); }} maxLength={18} placeholder="Jaime" autoFocus={!!(invit || ficha)} />
           {reclamar
             ? <button className="btn ok cta" onClick={unirse}>Soy yo: {nombre}, desde otro móvil</button>
             : <button className="btn ok cta" disabled={!previa || !nombre.trim()} onClick={unirse}>Unirme</button>}
-          <button className="btn ghost cta2" onClick={() => { setModo(null); setReclamar(false); }}>Volver</button>
+          <button className="btn ghost cta2" onClick={() => { setModo(null); setReclamar(false); setPorEnlace(false); }}>Volver</button>
         </div>
       )}
     </div>
@@ -131,10 +151,12 @@ function Sala({ j }) {
   const toast = useToast();
   const [seguro, setSeguro] = useState(false);
   const estado = j.configRaw?.estado;
-  const enlace = enlaceInvitacion(j.codigo);
+  // Prepara la invitación al abrir, para que «Invitar» comparta al momento.
+  useEffect(() => { if (j.codigo && !j.liga?.invitacion) enlaceInvitacion(j.codigo, j.liga).catch(() => {}); }, [j.codigo, j.liga?.invitacion]);
   const compartir = async () => {
-    const texto = `Únete a mi liga «${j.liga.nombre}» en La Liguilla. Código: ${j.codigo}`;
+    const texto = `Únete a mi liga «${j.liga.nombre}» en La Liguilla`;
     try {
+      const enlace = await enlaceInvitacion(j.codigo, j.liga);
       if (navigator.share) await navigator.share({ title: "La Liguilla", text: texto, url: enlace });
       else { await navigator.clipboard.writeText(`${texto}\n${enlace}`); toast("Invitación copiada"); }
     } catch { /* cancelado */ }

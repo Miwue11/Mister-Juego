@@ -19,7 +19,7 @@ export async function crearLiga(uid, nombreLiga, nombre) {
     const ok = await runTransaction(db, async t => {
       const ref = doc(db, "ligas", codigo);
       if ((await t.get(ref)).exists()) return false;
-      t.set(ref, { nombre: nl, codigo, creada: Date.now(), creador: n, miembros: { [n]: { uids: [uid], color: COLORES[0], admin: true, unido: Date.now() } } });
+      t.set(ref, { nombre: nl, codigo, creada: Date.now(), creador: n, uids: [uid], miembros: { [n]: { uids: [uid], color: COLORES[0], admin: true, unido: Date.now() } } });
       t.set(doc(db, "ligas", codigo, "juego", "config"), { estado: "espera", desde: Date.now() });
       t.set(usuario(uid), { ligas: arrayUnion(codigo) }, { merge: true });
       return true;
@@ -44,12 +44,12 @@ export async function unirseLiga(uid, codigoRaw, nombre, reclamar = false) {
     if (yaSoy && yaSoy[0] !== n) throw new UserError(`Ya estás en esta liga como ${yaSoy[0]}`);
     if (miembros[n] && !(miembros[n].uids || []).includes(uid)) {
       if (!reclamar) throw new UserError("YA_EXISTE");
-      t.update(ref, { [`miembros.${n}.uids`]: arrayUnion(uid) });
+      t.update(ref, { [`miembros.${n}.uids`]: arrayUnion(uid), uids: arrayUnion(uid) });
     } else if (!miembros[n]) {
       if (Object.keys(miembros).length >= MAX_MIEMBROS) throw new UserError(`La liga está llena (${MAX_MIEMBROS})`);
       const usados = new Set(Object.values(miembros).map(m => m.color));
       const color = COLORES.find(c => !usados.has(c)) || COLORES[Object.keys(miembros).length % COLORES.length];
-      t.update(ref, { [`miembros.${n}`]: { uids: [uid], color, admin: false, unido: Date.now() } });
+      t.update(ref, { [`miembros.${n}`]: { uids: [uid], color, admin: false, unido: Date.now() }, uids: arrayUnion(uid) });
     }
     t.set(usuario(uid), { ligas: arrayUnion(codigo) }, { merge: true });
   });
@@ -57,7 +57,7 @@ export async function unirseLiga(uid, codigoRaw, nombre, reclamar = false) {
 }
 
 export async function salirLiga(uid, codigo, nombre) {
-  if (nombre) await setDoc(doc(db, "ligas", codigo), { miembros: { [nombre]: { uids: arrayRemove(uid) } } }, { merge: true });
+  if (nombre) await setDoc(doc(db, "ligas", codigo), { miembros: { [nombre]: { uids: arrayRemove(uid) } }, uids: arrayRemove(uid) }, { merge: true });
   await setDoc(usuario(uid), { ligas: arrayRemove(codigo) }, { merge: true });
 }
 
@@ -69,6 +69,26 @@ export async function infoLiga(codigoRaw) {
 export const arrancarLiga = (codigo, quien) => setDoc(doc(db, "ligas", codigo, "juego", "config"), { estado: "arrancar", arrancadaPor: quien, pedido: Date.now() }, { merge: true });
 export const cerrarLiga = (codigo, quien) => setDoc(doc(db, "ligas", codigo, "juego", "config"), { estado: "espera", cerrada: Date.now(), cerradaPor: quien }, { merge: true });
 
-export function enlaceInvitacion(codigo) {
-  return `${window.location.origin}${window.location.pathname}?unirse=${codigo}`;
+// Enlace de invitación sin el código a la vista: ?i=<ficha aleatoria> que apunta a la liga.
+// Se crea una vez por liga y se guarda en ella para reutilizarla.
+const fichaAleatoria = () => {
+  const a = new Uint8Array(18);
+  crypto.getRandomValues(a);
+  return Array.from(a, b => "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"[b % 62]).join("");
+};
+export async function enlaceInvitacion(codigo, liga) {
+  let tok = liga?.invitacion;
+  if (!tok) {
+    tok = fichaAleatoria();
+    await setDoc(doc(db, "invitaciones", tok), { codigo, creada: Date.now() });
+    await setDoc(doc(db, "ligas", codigo), { invitacion: tok }, { merge: true });
+  }
+  return `${window.location.origin}${window.location.pathname}?i=${tok}`;
+}
+
+// Lee la invitación del enlace (?i=…) y devuelve el código de la liga, o null.
+export async function codigoDeInvitacion(tok) {
+  if (!tok || !/^[A-Za-z0-9]{16,40}$/.test(tok)) return null;
+  const s = await getDoc(doc(db, "invitaciones", tok));
+  return s.exists() ? s.data().codigo : null;
 }
