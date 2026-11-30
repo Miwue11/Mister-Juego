@@ -1,29 +1,30 @@
 import { useEffect, useState } from "react";
-import { doc, setDoc } from "firebase/firestore";
+import { setDoc } from "firebase/firestore";
+import { collection, doc } from "../lib/liga.js";
 import { db } from "../config/firebase.js";
 import { Card } from "../components/Card.jsx";
 import { useAccion } from "../hooks/useAccion.js";
 import { displayName, formatMillions, formatSigned, formatWhen } from "../lib/format.js";
 import { memberStyle } from "../lib/members.js";
 import { getThemePref, setThemePref } from "../lib/theme.js";
-import { vincular } from "../services/acciones.js";
 import { watchCollection, watchDoc } from "../services/store.js";
 import { useJuego } from "../state/JuegoProvider.jsx";
+import { useToast } from "../state/ToastProvider.jsx";
+import { cerrarLiga, enlaceInvitacion, salirLiga } from "../services/ligas.js";
 import { APP_CLAUSULAS } from "../config/constants.js";
-import { MIEMBROS } from "../../shared/reglas.js";
 
 export function Liga() {
   const j = useJuego();
   return (
     <>
-      {j.me && <Movimientos j={j} />}
-      <Vincular j={j} />
+      <TuLiga j={j} />
+      <Movimientos j={j} />
       {j.me && <Avisos j={j} />}
       <Reglas j={j} />
       <Card title="Tema">
         <Tema />
       </Card>
-      {j.me && <CerrarLiga j={j} />}
+      {j.esAdmin && <CerrarLiga j={j} />}
       <p className="note">
         Árbitro: {j.arbitro?.ultimaRevision ? `revisado ${formatWhen(j.arbitro.ultimaRevision)}` : "aún sin revisar"} · <a href={APP_CLAUSULAS}>App de cláusulas</a>
       </p>
@@ -31,15 +32,26 @@ export function Liga() {
   );
 }
 
-export function Vincular({ j }) {
+// Tu liga: nombre, código para invitar, jugadores y cambiar o salir.
+function TuLiga({ j }) {
   const run = useAccion();
+  const toast = useToast();
+  const compartir = async () => {
+    const enlace = enlaceInvitacion(j.codigo);
+    const texto = `Únete a mi liga «${j.liga.nombre}» en Mister Juego. Código: ${j.codigo}`;
+    try {
+      if (navigator.share) await navigator.share({ title: "Mister Juego", text: texto, url: enlace });
+      else { await navigator.clipboard.writeText(`${texto}\n${enlace}`); toast("Invitación copiada"); }
+    } catch { /* cancelado */ }
+  };
   return (
-    <Card title={j.me ? "Cambiar de jugador" : "¿Quién eres?"}>
+    <Card title={j.liga.nombre}>
+      <div className="row"><span className="sub">Código</span><b className="codigo-mini">{j.codigo}</b></div>
+      <div className="miembros">{j.miembros.map(m => <span key={m} className="miembro" style={memberStyle(m)}><i />{displayName(m)}{m === j.me && <small> · tú</small>}</span>)}</div>
       <div className="btns">
-        {MIEMBROS.map(m => (
-          <button key={m} className={`btn ${m === j.me ? "ok" : "ghost"}`} style={memberStyle(m)} disabled={m === j.me}
-            onClick={() => run(() => vincular(m, j.uid, j.me), `Hola, ${displayName(m)}`)}>{displayName(m)}</button>
-        ))}
+        <button className="btn ok" onClick={compartir}>Invitar</button>
+        <button className="btn ghost" onClick={() => j.cambiarLiga(null)}>Cambiar de liga</button>
+        <button className="btn ghost" onClick={() => run(() => salirLiga(j.uid, j.codigo, j.me), "Has salido de la liga", () => j.cambiarLiga(null))}>Salir</button>
       </div>
     </Card>
   );
@@ -65,11 +77,13 @@ function Movimientos({ j }) {
 // Los avisos del juego llegan a los móviles que los activaron en la app de cláusulas.
 function Avisos({ j }) {
   const [n, setN] = useState(null);
-  useEffect(() => watchDoc("avisos/" + j.me, d => setN((d?.tokens || []).length), () => setN(0)), [j.me]);
+  const sinTilde = x => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  const nombreClausulas = ["Miguel", "Agustin", "Jaime", "Carlos", "David"].find(m => sinTilde(m) === sinTilde(j.me));
+  useEffect(() => nombreClausulas ? watchDoc("avisos/" + nombreClausulas, d => setN((d?.tokens || []).length), () => setN(0)) : setN(0), [nombreClausulas]);
   return (
     <Card title="Avisos en el móvil">
       {n ? <p className="note">Activados en {n} móvil{n === 1 ? "" : "es"}: fichajes, clausulazos, ofertas, cesiones, votaciones y jornadas.</p>
-        : <p className="note">Se activan en la app de cláusulas (Liga → Avisos) y sirven para las dos.</p>}
+        : <p className="note">De momento los avisos llegan a quien se llame igual que en la app de cláusulas y los tenga activados allí.</p>}
       {!n && <div className="btns"><a className="btn" href={APP_CLAUSULAS + "?tab=liga"}>Activar en la app de cláusulas</a></div>}
     </Card>
   );
@@ -105,10 +119,10 @@ function Reglas({ j }) {
 function CerrarLiga({ j }) {
   const run = useAccion();
   const [paso, setPaso] = useState(0);
-  const cerrar = () => run(() => setDoc(doc(db, "juego/config"), { estado: "espera", cerrada: Date.now(), cerradaPor: j.me }, { merge: true }), "Liga cerrada");
+  const cerrar = () => run(() => cerrarLiga(j.codigo, j.me), "Liga cerrada");
   return (
     <Card title="Cerrar liga" className="zona-peligro">
-      <p className="note">Se borra todo (equipos, dinero, fichajes) y vuelve a la portada para crearla de nuevo.</p>
+      <p className="note">Vuelve a la sala de espera con el mismo código y los mismos jugadores. Al pulsar «Volver a empezar» se borra todo (equipos, dinero, fichajes).</p>
       <div className="btns">
         {paso === 0 && <button className="btn bad" onClick={() => setPaso(1)}>Cerrar liga</button>}
         {paso === 1 && <><button className="btn bad" onClick={cerrar}>Sí, cerrarla</button><button className="btn ghost" onClick={() => setPaso(0)}>Cancelar</button></>}

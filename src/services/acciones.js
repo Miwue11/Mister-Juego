@@ -1,5 +1,6 @@
 // Acciones de los jugadores. Cada una es una transacción y deja su movimiento de dinero apuntado.
-import { arrayRemove, arrayUnion, collection, deleteDoc, doc, runTransaction, setDoc, updateDoc } from "firebase/firestore";
+import { arrayRemove, arrayUnion, deleteDoc, runTransaction, setDoc, updateDoc } from "firebase/firestore";
+import { collection, doc } from "../lib/liga.js";
 import { db } from "../config/firebase.js";
 import { UserError } from "../lib/errors.js";
 import {
@@ -14,12 +15,6 @@ const mov = (t, member, cantidad, concepto, tipo) =>
 const evento = (t, e) => t.set(doc(collection(db, "juegoEventos")), { publico: true, avisado: false, ts: Date.now(), ...e });
 const fmtM = n => `${(n / 1e6).toLocaleString("es-ES", { maximumFractionDigits: 2 })} M`;
 const sinJugador = (al, id) => al ? { ...al, titulares: (al.titulares || []).filter(x => x !== id), banquillo: (al.banquillo || []).filter(x => x !== id), capitan: al.capitan === id ? null : al.capitan } : al;
-
-// Cada móvil elige quién es (se puede cambiar). Un mismo nombre puede estar en varios móviles.
-export async function vincular(name, uid, actual) {
-  if (actual && actual !== name) await setDoc(doc(db, "juegoMiembros", actual), { uids: arrayRemove(uid) }, { merge: true });
-  await setDoc(doc(db, "juegoMiembros", name), { uids: arrayUnion(uid), desde: Date.now() }, { merge: true });
-}
 
 // ---------- Empezar ----------
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }

@@ -12,7 +12,7 @@ import {
 import { watchCollection } from "../services/store.js";
 import { useColeccion } from "../hooks/useColeccion.js";
 import { useJuego } from "../state/JuegoProvider.jsx";
-import { FORMACIONES, MAX_BANQUILLO, MIEMBROS, POS, SUBIDA_PCT, costeSubida, devolucionBajada, parseFormacion } from "../../shared/reglas.js";
+import { FORMACIONES, MAX_BANQUILLO, POS, SUBIDA_PCT, costeSubida, devolucionBajada, parseFormacion } from "../../shared/reglas.js";
 
 export function useCesiones() {
   const [rows, setRows] = useState([]);
@@ -273,7 +273,7 @@ function HojaJugador({ j, p, al, need, enVenta, acciones, bloqueada, onClose }) 
 
 function FormCesion({ j, p, onDone }) {
   const run = useAccion();
-  const otros = MIEMBROS.filter(m => m !== j.me && j.equipos[m]?.inicio);
+  const otros = j.miembros.filter(m => m !== j.me && j.equipos[m]?.inicio);
   const [a, setA] = useState(otros[0] || "");
   const [dias, setDias] = useState(7);
   const [precio, setPrecio] = useState(formatMoney(Math.round(p.valor * 0.05)));

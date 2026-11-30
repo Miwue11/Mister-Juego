@@ -6,8 +6,12 @@ import { MIEMBROS } from "../../shared/reglas.js";
 
 const URL_JUEGO = "https://miwue11.github.io/Mister-Juego/";
 
+// Un miembro del juego recibe avisos si se llama como alguien de la app de cláusulas (sin tildes ni mayúsculas).
+const sinTilde = x => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+const deClausulas = nombre => MIEMBROS.find(m => sinTilde(m) === sinTilde(nombre)) || null;
+
 export async function notify(db, members, { title, body, tag, tab }) {
-  for (const m of [...new Set(members)].filter(x => MIEMBROS.includes(x))) {
+  for (const m of [...new Set(members.map(deClausulas))].filter(Boolean)) {
     try {
       const ref = db.doc("avisos/" + m);
       const snap = await ref.get();
@@ -26,11 +30,11 @@ export async function notify(db, members, { title, body, tag, tab }) {
 }
 
 // Envía los eventos pendientes (los escriben la app y el árbitro en juegoEventos).
-export async function avisarEventos(db) {
+export async function avisarEventos(db, miembros = []) {
   const pend = (await db.collection("juegoEventos").where("avisado", "==", false).limit(100).get()).docs;
   for (const d of pend) {
     const e = d.data();
-    const para = e.para || MIEMBROS.filter(m => m !== e.autor);
+    const para = e.para || miembros.filter(m => m !== e.autor);
     if (Date.now() - (e.ts || 0) < 2 * 864e5 && para.length && e.titulo) await notify(db, para, { title: e.titulo, body: e.texto, tag: d.id, tab: e.tab || "muro" });
     await d.ref.update({ avisado: true });
   }

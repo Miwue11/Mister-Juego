@@ -4,7 +4,12 @@ import { MEMBER_COLORS } from "../config/constants.js";
 
 const LIGHT = { "#ffffff": { edge: "#bfb3b0", ink: "#5b4b50", on: "#3a1520" }, "#f2c230": { ink: "#7a5a00", on: "#3a2a00" } };
 
-export const memberColor = m => MEMBER_COLORS[m] || "#8a6b70";
+// Colores de la liga actual (los pone JuegoProvider); si no, los fijos o uno sacado del nombre.
+let registro = {};
+export const setColores = r => { registro = r || {}; };
+const PALETA = ["#e03131", "#1f8ef0", "#2fa84f", "#f2c230", "#9b5de5", "#ff8c1a", "#00b8a9", "#f15bb5"];
+const hash = m => [...String(m)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+export const memberColor = m => registro[m] || MEMBER_COLORS[m] || PALETA[hash(m) % PALETA.length];
 export function memberStyle(m) {
   if (!m) return undefined;
   const c = memberColor(m);

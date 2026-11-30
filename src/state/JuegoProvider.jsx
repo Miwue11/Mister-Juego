@@ -3,6 +3,8 @@ import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { cfg, clausulaDe, mapaPuntos, pujaMaxima, valorJuego } from "../../shared/reglas.js";
 import { watchSession } from "../services/session.js";
 import { watchCollection, watchDoc } from "../services/store.js";
+import { getLiga, setLiga } from "../lib/liga.js";
+import { setColores } from "../lib/members.js";
 
 const Ctx = createContext(null);
 
@@ -22,27 +24,33 @@ export function JuegoProvider({ children }) {
   const [authError, setAuthError] = useState(null);
   useEffect(() => watchSession(setUid, e => setAuthError(e.message)), []);
 
-  const config = useWatchDoc("juego/config");
-  const mercado = useWatchDoc("juego/mercado");
-  const valores = useWatchDoc("juego/valores");
+  const [codigo, setCodigoState] = useState(getLiga());
+  const cambiarLiga = c => { setLiga(c); setCodigoState(c || null); };
+  const liga = useWatchDoc(uid && codigo ? `ligas/${codigo}` : null);
+  const usuario = useWatchDoc(uid ? `usuarios/${uid}` : null);
+  const L = p => (uid && codigo ? `ligas/${codigo}/${p}` : null);
+  const config = useWatchDoc(L("juego/config"));
+  const mercado = useWatchDoc(L("juego/mercado"));
+  const valores = useWatchDoc(L("juego/valores"));
   const pool = useWatchDoc("pool/actual");
   const actual = useWatchDoc("jornada/actual");
   const laliga = useWatchDoc("jornada/laliga");
-  const arbitro = useWatchDoc("juego/arbitro");
-  const miembros = useWatchCol(uid ? "miembros" : null);
-  const juegoMiembros = useWatchCol(uid ? "juegoMiembros" : null);
-  const equiposRows = useWatchCol(uid ? "juegoEquipos" : null);
-  const fichajesRows = useWatchCol(uid ? "juegoFichajes" : null);
-  const pujasRows = useWatchCol(uid ? "juegoPujas" : null);
-  const ofertasRows = useWatchCol(uid ? "juegoOfertas" : null);
-  const cesionesRows = useWatchCol(uid ? "juegoCesiones" : null);
+  const arbitro = useWatchDoc(L("juego/arbitro"));
+
+  const equiposRows = useWatchCol(L("juegoEquipos"));
+  const fichajesRows = useWatchCol(L("juegoFichajes"));
+  const pujasRows = useWatchCol(L("juegoPujas"));
+  const ofertasRows = useWatchCol(L("juegoOfertas"));
+  const cesionesRows = useWatchCol(L("juegoCesiones"));
   const n = actual?.numero;
-  const jornadaJuego = useWatchDoc(n ? "juegoJornadas/" + n : null);
+  const jornadaJuego = useWatchDoc(n ? L("juegoJornadas/" + n) : null);
 
   const value = useMemo(() => {
-    // Primero lo elegido en el juego; si no, el vínculo de la app de cláusulas.
-    const me = (juegoMiembros || []).find(m => (m.uids || []).includes(uid))?.id
-      || (miembros || []).find(m => m.uid && m.uid === uid)?.id || null;
+    // Quién soy en esta liga: el miembro que tiene el uid de este móvil.
+    const miembrosLiga = liga?.miembros || {};
+    const me = Object.entries(miembrosLiga).find(([, m]) => (m.uids || []).includes(uid))?.[0] || null;
+    setColores(Object.fromEntries(Object.entries(miembrosLiga).map(([k, m]) => [k, m.color])));
+    const miembros = Object.keys(miembrosLiga).sort((a, b) => (miembrosLiga[a].unido || 0) - (miembrosLiga[b].unido || 0));
     const ajuste = valores?.ajuste || {};
     const jugadores = pool?.jugadores || [];
     const porId = Object.fromEntries(jugadores.map(p => [p.id, p]));
@@ -53,9 +61,10 @@ export function JuegoProvider({ children }) {
     const plantillaDe = m => Object.values(fichajes).filter(f => f.dueno === m || (f.cesion?.a === m)).map(f => ({ ...porId[f.id], ...f, id: f.id, valor: valorDe(f.id), clausula: clausulaDe(f, valorDe(f.id)), cedidoA: f.cesion?.a || null, cedidoPor: f.cesion?.a === m ? f.dueno : null }));
     const valorPlantilla = m => Object.values(fichajes).filter(f => f.dueno === m).reduce((a, f) => a + valorDe(f.id), 0);
     const miEquipo = me ? equipos[me] || null : null;
-    const ready = config !== undefined && pool !== undefined && miembros !== undefined && juegoMiembros !== undefined && equiposRows !== undefined && fichajesRows !== undefined;
+    const ready = uid != null && usuario !== undefined && pool !== undefined && (!codigo || (liga !== undefined && config !== undefined && (!me || (equiposRows !== undefined && fichajesRows !== undefined))));
     return {
-      ready, uid, authError, me, miembros: miembros || [], config: c, configRaw: config, mercado, pool: jugadores, porId, valorDe,
+      ready, uid, authError, me, miembros, codigo, liga, cambiarLiga, misLigas: usuario?.ligas || [],
+      esAdmin: !!(me && miembrosLiga[me]?.admin), config: c, configRaw: config, mercado, pool: jugadores, porId, valorDe,
       fichajes, equipos, miEquipo, plantillaDe, valorPlantilla, laliga, actual, jornadaJuego, arbitro,
       misPujas: (pujasRows || []).filter(p => p.member === me),
       ofertas: ofertasRows || [], cesiones: cesionesRows || [],
@@ -68,7 +77,7 @@ export function JuegoProvider({ children }) {
         [m.visitante, { rival: m.local, casa: false, ts: m.ts, estado: m.estado }]
       ]))
     };
-  }, [uid, authError, config, mercado, valores, pool, actual, laliga, arbitro, miembros, juegoMiembros, equiposRows, fichajesRows, pujasRows, ofertasRows, cesionesRows, jornadaJuego]);
+  }, [uid, authError, codigo, liga, usuario, config, mercado, valores, pool, actual, laliga, arbitro, equiposRows, fichajesRows, pujasRows, ofertasRows, cesionesRows, jornadaJuego]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

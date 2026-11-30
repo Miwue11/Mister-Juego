@@ -567,3 +567,27 @@ html:not([data-theme="dark"]) .toast-btn{color:#7de2a8}
 .rivales-chips{margin-top:10px}
 .rivales-chips .chip-f{border-left:4px solid var(--mc,var(--line))}
 .seg.seg3{grid-template-columns:repeat(3,1fr)}
+
+/* ================= Ligas: crear, unirse, sala ================= */
+.entrada{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.entrada-btn{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:4px;padding:18px 14px;border-radius:16px;background:var(--panel);border:1.5px solid var(--line);min-height:92px;justify-content:center}
+.entrada-btn b{font:700 22px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.5px}
+.entrada-btn small{color:var(--mut);font-size:12.5px;line-height:1.3}
+.entrada-btn.crear{background:var(--band);color:var(--band-ink);border-color:var(--accent)}
+.entrada-btn.crear small{color:var(--band-mut)}
+.entrada-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.form-liga{display:flex;flex-direction:column;gap:6px}
+.form-liga label{margin-top:6px}
+.input-codigo{font:600 26px var(--num)!important;letter-spacing:8px;text-transform:uppercase;text-align:center}
+.liga-fila{all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);width:100%}
+.liga-fila:first-of-type{border-top:0}
+.liga-fila b{display:block;font-size:15px}.liga-fila small{color:var(--mut);font-size:12px}
+.codigo-mini{font:600 14px var(--num);letter-spacing:2px;background:var(--panel2);padding:4px 8px;border-radius:8px}
+.codigo-card{margin-top:16px;background:var(--band);color:var(--band-ink);border-radius:16px;padding:16px;text-align:center;border-bottom:3px solid var(--accent);display:flex;flex-direction:column;gap:10px}
+.codigo-card .k{color:var(--band-mut);font-size:12px;text-transform:uppercase;letter-spacing:1px}
+.codigo{all:unset;cursor:pointer;display:flex;justify-content:center;gap:6px}
+.codigo span{width:40px;height:52px;display:grid;place-items:center;background:rgba(255,255,255,.08);border-radius:10px;font:600 30px var(--num);color:#fff}
+.miembros{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.miembro{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:var(--panel2);font-weight:600;font-size:14px}
+.miembro i{width:10px;height:10px;border-radius:50%;background:var(--mc);box-shadow:0 0 0 1px var(--mc-edge,transparent)}
+.miembro small{color:var(--mut);font-weight:500}

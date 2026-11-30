@@ -67,7 +67,7 @@ async function vaciar(db) {
       const b = db.batch(); docs.forEach(d => b.delete(d.ref)); await b.commit();
     }
   }
-  await Promise.all(["juego/mercado", "juego/valores"].map(p => db.doc(p).delete().catch(() => {})));
+  await Promise.all(["juego/mercado", "juego/valores", "juego/arbitro"].map(p => db.doc(p).delete().catch(() => {})));
 }
 
 async function iniciar(db, s) {
@@ -77,17 +77,12 @@ async function iniciar(db, s) {
     await vaciar(db);
     const n = s.actual?.numero || 1;
     const empezada = now >= firstMatch(s.actual);
-    s.config = { ...CONFIG_INICIAL, estado: "activa", creada: now, desdeJornada: empezada ? n + 1 : n, mercadoV: 3, arrancadaPor: s.config.arrancadaPor || null };
+    s.config = { ...CONFIG_INICIAL, ...(s.config.opciones || {}), estado: "activa", creada: now, desdeJornada: empezada ? n + 1 : n, mercadoV: 3, arrancadaPor: s.config.arrancadaPor || null };
     await db.doc("juego/config").set(s.config);
     s.mercado = null; s.ajuste = {}; s.equipos = {}; s.fichajes = {};
-    await db.collection("juegoEventos").add({ tipo: "inicio", publico: true, avisado: false, ts: now, titulo: "¡Arranca la liga!", texto: `Empieza Mister Juego. Puntúa desde la jornada ${s.config.desdeJornada}`, tab: "mercado" });
+    await db.collection("juegoEventos").add({ tipo: "inicio", publico: true, avisado: false, ts: now, para: [...s.miembros], titulo: "¡Arranca la liga!", texto: `Empieza la liga. Puntúa desde la jornada ${s.config.desdeJornada}`, tab: "mercado" });
     log(`Liga arrancada: puntúa desde la jornada ${s.config.desdeJornada}`);
     return true;
-  }
-  if (estado !== "espera") {
-    await vaciar(db);
-    await db.doc("juego/config").set({ estado: "espera", desde: now });
-    log("Liga en espera: se arranca con el botón «Jugar»");
   }
   return false;
 }
@@ -236,7 +231,7 @@ async function mercado(db, s) {
   await caja.op(b => b.set(db.doc("juego/mercado"), { items: [...quedan, ...nuevos], cierre: cierre1, ultimoCierre: { ts: cierre, ventas }, version: MERCADO_V, pretemporada: objetivo > c.tamMercado }));
   const pierden = [...new Set(pujas.map(p => p.member))].filter(m => !ventas.some(v => v.comprador === m));
   await caja.evento({ tipo: "cierre", texto: `Mercado cerrado: ${ventas.length} fichaje${ventas.length === 1 ? "" : "s"}. ${nuevos.length} jugadores nuevos`,
-    titulo: "Mercado cerrado", para: [...MIEMBROS], tab: "mercado", });
+    titulo: "Mercado cerrado", para: [...s.miembros], tab: "mercado", });
   if (pierden.length) await caja.evento({ tipo: "aviso", publico: false, texto: "No te has llevado ninguna de tus pujas", titulo: "Pujas perdidas", para: pierden, tab: "mercado" });
   await caja.flush();
   log(`Cierre de mercado: ${ventas.length} ventas, ${quedan.length} siguen, ${nuevos.length} nuevos`);
@@ -357,7 +352,7 @@ async function puntuarJornadas(db, s) {
     }
     await caja.op(b => b.set(d.ref, { puntos, detalle, premios, enIdeal, cerrada: true, actualizado: now }, { merge: true }));
     const gana = Object.entries(premios).sort((a, b) => a[1].puesto - b[1].puesto)[0];
-    if (gana) await caja.evento({ tipo: "jornada", texto: `Jornada ${jj.numero}: gana ${gana[0]} con ${gana[1].pts} puntos`, titulo: `Jornada ${jj.numero}`, para: [...MIEMBROS], tab: "jornada" });
+    if (gana) await caja.evento({ tipo: "jornada", texto: `Jornada ${jj.numero}: gana ${gana[0]} con ${gana[1].pts} puntos`, titulo: `Jornada ${jj.numero}`, para: [...s.miembros], tab: "jornada" });
     log(`Jornada ${jj.numero} cerrada: ${JSON.stringify(puntos)}`);
   }
   await caja.flush();
@@ -375,7 +370,7 @@ async function votaciones(db, s) {
   const abiertas = (await db.collection("juegoPropuestas").where("estado", "==", "abierta").get()).docs;
   for (const d of abiertas) {
     const p = d.data();
-    const r = resultadoVoto(p, now, c.votosParaAprobar);
+    const r = resultadoVoto(p, now, s.miembros.length);
     if (!r) continue;
     const upd = { estado: r, resuelta: now };
     if (r === "aprobada" && p.cambio && OPCIONES[p.cambio.clave]) {
@@ -383,22 +378,47 @@ async function votaciones(db, s) {
       upd.aplicada = true;
     } else if (r === "aprobada") upd.paraArbitro = true;
     await d.ref.update(upd);
-    await db.collection("juegoEventos").add({ tipo: "voto", publico: true, avisado: false, ts: now, para: [...MIEMBROS],
+    await db.collection("juegoEventos").add({ tipo: "voto", publico: true, avisado: false, ts: now, para: [...s.miembros],
       titulo: r === "aprobada" ? "Propuesta aprobada" : "Propuesta rechazada", texto: p.titulo, tab: "votos" });
     log(`Propuesta «${p.titulo}»: ${r}`);
   }
 }
 
+// Cada liga guarda sus cosas en ligas/{código}/...: se le pasa al árbitro una vista de Firestore
+// que antepone ese prefijo a todo lo que empieza por «juego» (lo común —pool, jornadas, avisos— no).
+function vistaLiga(db, codigo) {
+  const ruta = p => (p.startsWith("juego") ? `ligas/${codigo}/${p}` : p);
+  return { collection: p => db.collection(ruta(p)), doc: p => db.doc(ruta(p)), batch: () => db.batch(), raiz: db };
+}
+
+async function arbitrarLiga(db0, ligaDoc) {
+  const codigo = ligaDoc.id;
+  const liga = ligaDoc.data();
+  const db = vistaLiga(db0, codigo);
+  const s = await load(db);
+  s.miembros = Object.keys(liga.miembros || {});
+  s.codigo = codigo;
+  if (!(await iniciar(db, s))) return true;
+  const pasos = [["mercado", mercado], ["cesiones", cesiones], ["saldo", chequeoSaldo], ["alineaciones", fijarAlineaciones], ["puntos", puntuarJornadas], ["votaciones", votaciones], ["ofertas", ofertas], ["avisos", (d, st) => avisarEventos(d, st.miembros)]];
+  let ok = true;
+  for (const [nombre, fn] of pasos) {
+    try { await fn(db, s); } catch (e) { ok = false; console.error(`[${codigo}] ERROR en ${nombre}:`, e.message); }
+  }
+  await db.doc("juego/arbitro").set({ ultimaRevision: now, ok, miembros: s.miembros.length });
+  return ok;
+}
+
 async function main() {
   const db = initDb();
-  const s = await load(db);
-  if (!(await iniciar(db, s))) { await db.doc("juego/arbitro").set({ ultimaRevision: now, ok: true, enEspera: true }); return; }
-  const pasos = [["mercado", mercado], ["cesiones", cesiones], ["saldo", chequeoSaldo], ["alineaciones", fijarAlineaciones], ["puntos", puntuarJornadas], ["votaciones", votaciones], ["ofertas", ofertas], ["avisos", avisarEventos]];
+  const ligas = (await db.collection("ligas").get()).docs;
   let fallos = 0;
-  for (const [nombre, fn] of pasos) {
-    try { await fn(db, s); } catch (e) { fallos++; console.error(`ERROR en ${nombre}:`, e.message); }
+  for (const l of ligas) {
+    const estado = (await db.doc(`ligas/${l.id}/juego/config`).get()).data()?.estado;
+    if (!["arrancar", "activa"].includes(estado)) continue;
+    log(`— Liga ${l.id} (${l.data().nombre || ""})`);
+    if (!(await arbitrarLiga(db, l).catch(e => { console.error(e); return false; }))) fallos++;
   }
-  await db.doc("juego/arbitro").set({ ultimaRevision: now, ok: !fallos, miembros: MIEMBROS.length });
+  log(`Ligas revisadas: ${ligas.length}`);
   if (fallos) process.exitCode = 1;
 }
 

@@ -1,6 +1,14 @@
 // Reglas del juego. Funciones puras: las usan la app y el árbitro (sync/arbitro.mjs) por igual.
 
+// Nombres de la app de cláusulas: si un miembro se llama igual, recibe los avisos en los móviles que activó allí.
 export const MIEMBROS = ["Miguel", "Agustin", "Jaime", "Carlos", "David"];
+export const MAX_MIEMBROS = 12;
+// Colores bien distintos para los miembros de cada liga (por orden de llegada).
+export const COLORES = ["#e03131", "#1f8ef0", "#2fa84f", "#f2c230", "#ffffff", "#9b5de5", "#ff8c1a", "#00b8a9", "#f15bb5", "#8d6e63", "#4361ee", "#a7c957"];
+// Código de liga: 6 caracteres sin los que se confunden (0/O, 1/I/L).
+export const ALFABETO = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+export const nuevoCodigo = () => Array.from({ length: 6 }, () => ALFABETO[Math.floor(Math.random() * ALFABETO.length)]).join("");
+export const limpiarNombre = n => String(n || "").replace(/[\/.#$\[\]]/g, "").replace(/\s+/g, " ").trim().slice(0, 18);
 export const POS = { 1: "PT", 2: "DF", 3: "MC", 4: "DL" };
 
 // Opciones de la liga. Se guardan en juego/config y se cambian por votación.
@@ -146,7 +154,7 @@ export function premiosJornada(puntos, enIdeal = {}, valorPlantilla = {}) {
   const orden = Object.keys(puntos).sort((a, b) => puntos[b] - puntos[a] || (valorPlantilla[b] || 0) - (valorPlantilla[a] || 0));
   const out = {};
   orden.forEach((m, i) => {
-    const base = PREMIO_PUESTO[i] ?? 0;
+    const base = PREMIO_PUESTO[i] ?? Math.max(2e6, 5e6 - (i - 4) * 0.5e6);
     const ideal = (enIdeal[m] || 0) * PREMIO_IDEAL;
     out[m] = { puesto: i + 1, base, ideal, total: base + ideal, pts: puntos[m] };
   });
@@ -180,10 +188,12 @@ export const jornadaEnJuego = (partidos = []) =>
   partidos.some(p => p.estado !== "fixture") && partidos.some(p => p.estado !== "played");
 
 // Votación: decidida cuando ya no puede cambiar o se acaba el plazo.
-export function resultadoVoto(prop, ahora = Date.now(), necesarios = 3) {
+// Se aprueba con mayoría absoluta de los miembros de la liga.
+export const mayoria = total => Math.floor(total / 2) + 1;
+export function resultadoVoto(prop, ahora = Date.now(), total = 5) {
   const votos = Object.values(prop.votos || {});
   const si = votos.filter(v => v === true).length, no = votos.filter(v => v === false).length;
-  const total = MIEMBROS.length;
+  const necesarios = mayoria(total);
   if (si >= necesarios) return "aprobada";
   if (total - no < necesarios) return "rechazada";
   if (ahora >= (prop.plazo || 0)) return si >= necesarios ? "aprobada" : "rechazada";

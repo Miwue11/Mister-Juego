@@ -42,13 +42,13 @@ export function App() {
   const goTo = (t, p = {}) => { setParams(p); setTabRaw(t); window.scrollTo(0, 0); };
   const tirando = usePullRefresh();
   const Section = SECTIONS[tab];
-  const activa = j.configRaw?.estado === "activa";
+  const activa = j.configRaw?.estado === "activa" && !!j.me;
   const pendientes = { equipo: (j.ofertasRecibidas || 0) > 0 };
   return (
-    <div className={`wrap ${activa ? "con-nav" : ""}`}>
+    <div className={`wrap ${activa ? "con-nav" : ""}`} key={j.codigo || "sin-liga"}>
       {tirando > 0 && <div className="pull" style={{ height: tirando }}>{tirando >= 70 ? "Suelta para recargar" : "Tira para recargar"}</div>}
       <header className="app-header">
-        <h1>Mister Juego</h1>
+        <h1>{activa && j.liga?.nombre ? j.liga.nombre : "Mister Juego"}</h1>
         {j.me && <span className="chip" style={memberStyle(j.me)}>{displayName(j.me)}{j.miEquipo && <> · <b>{formatMillions(j.miEquipo.saldo)}</b></>}</span>}
       </header>
       <main>

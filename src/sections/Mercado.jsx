@@ -9,7 +9,7 @@ import { cancelarOferta, clausulazo, ofertar, pujar, quitarPuja } from "../servi
 import { Campo } from "../components/Campo.jsx";
 import { useJuego } from "../state/JuegoProvider.jsx";
 import { memberStyle } from "../lib/members.js";
-import { MIEMBROS, jornadaEnJuego } from "../../shared/reglas.js";
+import { jornadaEnJuego } from "../../shared/reglas.js";
 
 export function Mercado({ params = {} }) {
   const j = useJuego();
@@ -146,7 +146,7 @@ export function HojaPuja({ j, p, puja, onClose }) {
 function Rivales({ j }) {
   const [sel, setSel] = useState(null);
   const ahora = Date.now();
-  const rivales = MIEMBROS.filter(m => m !== j.me && j.equipos[m]?.inicio);
+  const rivales = j.miembros.filter(m => m !== j.me && j.equipos[m]?.inicio);
   const [ver, setVer] = useState(null);
   if (!rivales.length) return <Empty>Aún no hay rivales con equipo.</Empty>;
   const actual = rivales.includes(ver) ? ver : rivales[0];

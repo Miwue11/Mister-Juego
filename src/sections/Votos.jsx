@@ -6,7 +6,7 @@ import { displayName, formatWhen } from "../lib/format.js";
 import { proponer, votar } from "../services/acciones.js";
 import { watchCollection } from "../services/store.js";
 import { useJuego } from "../state/JuegoProvider.jsx";
-import { MIEMBROS, OPCIONES } from "../../shared/reglas.js";
+import { OPCIONES, mayoria } from "../../shared/reglas.js";
 
 const valorTxt = (clave, v) => OPCIONES[clave]?.tipo === "bool" ? (v ? "Sí" : "No") : String(v);
 
@@ -45,9 +45,9 @@ function Propuesta({ p, j }) {
       <div className="row"><h2>{p.titulo}</h2><span className="sub"><Cuenta hasta={p.plazo} /></span></div>
       {p.texto && <p className="note">{p.texto}</p>}
       {p.cambio && <p><span className="tag a">{OPCIONES[p.cambio.clave]?.label}: {valorTxt(p.cambio.clave, j.configRaw?.[p.cambio.clave])} → {valorTxt(p.cambio.clave, p.cambio.valor)}</span></p>}
-      <div className="vbar"><i style={{ width: `${(si / MIEMBROS.length) * 100}%` }} /><i className="no" style={{ width: `${(no / MIEMBROS.length) * 100}%` }} /></div>
-      <div className="sub">{si} sí · {no} no · se aprueba con {j.config.votosParaAprobar} · de {displayName(p.autor)}</div>
-      <div className="voto">{MIEMBROS.map(m => votos[m] !== undefined && <span key={m} className={votos[m] ? "" : "dim"}><Miembro m={m} /></span>)}</div>
+      <div className="vbar"><i style={{ width: `${(si / j.miembros.length) * 100}%` }} /><i className="no" style={{ width: `${(no / j.miembros.length) * 100}%` }} /></div>
+      <div className="sub">{si} sí · {no} no · se aprueba con {mayoria(j.miembros.length)} · de {displayName(p.autor)}</div>
+      <div className="voto">{j.miembros.map(m => votos[m] !== undefined && <span key={m} className={votos[m] ? "" : "dim"}><Miembro m={m} /></span>)}</div>
       {j.me && (
         <div className="btns">
           <button className={`btn ${mio === true ? "ok" : "ghost"}`} onClick={() => run(() => votar(j.me, p.id, true), "Votado sí")}>Sí</button>
