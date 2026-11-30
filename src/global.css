@@ -737,3 +737,6 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-conten
 .liga-fila.actual b{color:var(--ok)}
 .liga-fila.fuera{opacity:.7}
 .liga-fila:disabled{opacity:1}
+.op-grupo{border-top:1px solid var(--line);margin-top:10px;padding-top:6px}
+.op-grupo:first-of-type{border-top:0;margin-top:0}
+.op-grupo h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:6px 0 2px}

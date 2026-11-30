@@ -130,7 +130,7 @@ export async function bajarClausula(me, id, j) {
 
 export async function clausulazo(me, id, j) {
   const nombre = j.porId[id]?.n || id;
-  if (jornadaEnJuego(j.actual?.partidos)) throw new UserError("No se puede clausular con la jornada en juego");
+  if (!j.config.clausulasEnJornada && jornadaEnJuego(j.actual?.partidos)) throw new UserError("No se puede clausular con la jornada en juego");
   if (j.plantillaDe(me).filter(p => !p.cedidoPor).length >= j.config.maxPlantilla) throw new UserError("Tienes la plantilla llena");
   const valor = j.valorDe(id);
   let pagado = 0;
@@ -142,10 +142,10 @@ export async function clausulazo(me, id, j) {
     if ((d.blindadoHasta || 0) > Date.now()) throw new UserError("Está blindado");
     const yo = await t.get(sRef(me)); const el = await t.get(eqRef(d.dueno));
     const v = await t.get(vRef(id));
-    const precio = clausulaDe(d, valor);
+    const precio = clausulaDe(d, valor, j.config);
     if (saldoDe(yo) < precio) throw new UserError("No tienes saldo para la cláusula");
     pagado = precio;
-    t.set(fRef(id), { id: d.id ?? id, dueno: me, compra: precio, fecha: Date.now(), clausulaBase: clausulaBaseDe(precio, valor), subidas: 0, invertido: 0,
+    t.set(fRef(id), { id: d.id ?? id, dueno: me, compra: precio, fecha: Date.now(), clausulaBase: clausulaBaseDe(precio, valor, j.config), subidas: 0, invertido: 0,
       blindadoHasta: Date.now() + j.config.blindajeHoras * 36e5, cesion: null, origen: "clausulazo", anterior: d.dueno });
     cobra(t, me, -precio, id);
     cobra(t, d.dueno, precio, id);
@@ -169,13 +169,14 @@ export async function guardarAlineacion(me, al, plantilla, bloqueada) {
 }
 
 // El único cambio de la temporada con la jornada en marcha: un titular sin jugar por otro de su puesto sin jugar.
-export async function cambioEnDirecto(me, numero, sale, entra, pts) {
+export async function cambioEnDirecto(me, numero, sale, entra, pts, comodines = 1) {
   if (pts[sale]?.empezado) throw new UserError("Su partido ya ha empezado");
   if (pts[entra]?.empezado) throw new UserError("El partido del que entra ya ha empezado");
   await runTransaction(db, async t => {
     const jr = doc(db, "juegoJornadas", String(numero));
     const js = await t.get(jr); const e = await t.get(eqRef(me)); const s = await t.get(sRef(me));
-    if ((e.data()?.cambiosUsados || 0) >= 1) throw new UserError("Ya has usado tu comodín de la temporada");
+    const usados = e.data()?.cambiosUsados || 0;
+    if (usados >= comodines) throw new UserError(comodines === 1 ? "Ya has usado tu comodín de la temporada" : "Ya has usado tus comodines de la temporada");
     const al = js.data()?.alineaciones?.[me];
     if (!al || js.data().cerrada) throw new UserError("No hay jornada en marcha");
     if (al.cero || saldoDe(s) < 0) throw new UserError("En negativo no puedes cambiar la alineación");
@@ -184,7 +185,7 @@ export async function cambioEnDirecto(me, numero, sale, entra, pts) {
     const nueva = { ...al, titulares: al.titulares.map(x => (x === sale ? entra : x)), banquillo: al.banquillo.filter(x => x !== entra), capitan: al.capitan === sale ? null : al.capitan };
     t.update(jr, { [`alineaciones.${me}`]: nueva, ultimoCambio: me });
     const base = e.data()?.alineacion || {};
-    t.update(eqRef(me), { cambiosUsados: 1, cambio: { jornada: numero, sale, entra, ts: Date.now() },
+    t.update(eqRef(me), { cambiosUsados: usados + 1, cambio: { jornada: numero, sale, entra, ts: Date.now() },
       alineacion: { ...base, titulares: (base.titulares || []).map(x => (x === sale ? entra : x)), banquillo: (base.banquillo || []).filter(x => x !== entra), capitan: base.capitan === sale ? null : (base.capitan || null) } });
   });
 }
@@ -262,7 +263,7 @@ async function aceptarOferta(me, of, j, ref, nombre, valor) {
     const v = await t.get(vRef(of.playerId));
     if (o.data()?.estado !== "pendiente") throw new UserError("Esta oferta ya no está");
     if (f.data()?.dueno !== me || f.data().cesion) throw new UserError("El jugador ya no está disponible");
-    t.set(fRef(of.playerId), { id: f.data().id ?? of.playerId, dueno: of.de, compra: of.cantidad, fecha: Date.now(), clausulaBase: clausulaBaseDe(of.cantidad, valor), subidas: 0, invertido: 0,
+    t.set(fRef(of.playerId), { id: f.data().id ?? of.playerId, dueno: of.de, compra: of.cantidad, fecha: Date.now(), clausulaBase: clausulaBaseDe(of.cantidad, valor, j.config), subidas: 0, invertido: 0,
       blindadoHasta: Date.now() + j.config.blindajeHoras * 36e5, cesion: null, origen: "oferta", anterior: me });
     t.update(eqRef(me), { alineacion: sinJugador(yo.data()?.alineacion, of.playerId), op: String(of.playerId) });
     cobra(t, me, of.cantidad, of.playerId);

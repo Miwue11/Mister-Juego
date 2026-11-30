@@ -23,7 +23,7 @@ export function Jugadores() {
       .map(p => {
         const f = j.fichajes[p.id];
         const valor = j.valorDe(p.id);
-        return { ...p, valor, dueno: f?.dueno || null, f, clausula: f ? clausulaDe(f, valor) : null, item: enMercado.get(p.id) };
+        return { ...p, valor, dueno: f?.dueno || null, f, clausula: f ? clausulaDe(f, valor, j.config) : null, item: enMercado.get(p.id) };
       })
       .filter(p => (!pos || p.pos === pos) && (!t || sinTilde(p.n).includes(t)))
       .filter(p => filtro === "todos" || (filtro === "libres" && !p.dueno) || (filtro === "mercado" && p.item) || (filtro === "rivales" && !!p.dueno && p.dueno !== j.me) || (filtro === "mios" && !!j.me && p.dueno === j.me))

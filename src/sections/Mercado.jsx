@@ -255,7 +255,7 @@ export function HojaClausula({ j, p, onClose }) {
   const [oferta, setOferta] = useState(formatMoney(p.valor));
   const mia = j.ofertas.find(o => o.estado === "pendiente" && o.de === j.me && o.playerId === p.id);
   const blind = (p.blindadoHasta || 0) > Date.now();
-  const enJuego = jornadaEnJuego(j.actual?.partidos);
+  const enJuego = !j.config.clausulasEnJornada && jornadaEnJuego(j.actual?.partidos);
   const saldo = j.miEquipo?.saldo || 0;
   const cantOferta = parseAmount(oferta) || 0;
   return (

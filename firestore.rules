@@ -81,8 +81,11 @@ service cloud.firestore {
     function valor(c, id) { return get(ruta(c, 'juego/valores')).data.valor[id]; }
     function mayor(a, b) { return a > b ? a : b; }
     function costeSubida(base, n) { return math.round(0.05 * base * math.pow(2, n)); }
-    function clausula(f, v) {
-      return mayor(f.clausulaBase, math.round(v * 1.5)) + f.get('subidas', 0) * math.round(0.2 * f.clausulaBase);
+    // Cláusula con los % de la liga (por defecto 150 % del valor y +20 % por subida).
+    function pctClausula(c) { return conf(c).get('clausulaPct', 150); }
+    function clausula(c, f, v) {
+      return mayor(f.clausulaBase, math.round(v * pctClausula(c) / 100))
+        + f.get('subidas', 0) * math.round(f.clausulaBase * conf(c).get('subidaPct', 20) / 100);
     }
     function saldoAntes(c, n) { return get(ruta(c, 'juegoSaldos/' + n)).data.saldo; }
     function saldoDespues(c, n) { return getAfter(ruta(c, 'juegoSaldos/' + n)).data.saldo; }
@@ -96,9 +99,9 @@ service cloud.firestore {
     }
     function enParte(c, id, n) { return n in getAfter(ruta(c, 'juegoOps/' + id)).data.delta; }
     // Fichaje nuevo tras una compra (clausulazo u oferta aceptada).
-    function fichajeNuevo(fa, dueno, precio, v) {
+    function fichajeNuevo(c, fa, dueno, precio, v) {
       return fa.dueno == dueno && fa.compra == precio && fa.get('subidas', 0) == 0 && fa.get('invertido', 0) == 0
-        && fa.get('cesion', null) == null && fa.clausulaBase == math.round(mayor(precio, v) * 1.5)
+        && fa.get('cesion', null) == null && fa.clausulaBase == math.round(mayor(precio, v) * pctClausula(c) / 100)
         && fa.get('blindadoHasta', 0) <= request.time.toMillis() + 7 * 86400000;
     }
     function solo1(o) { return o.delta.keys().hasOnly([o.autor]) && o.delta.size() == 1; }
@@ -131,10 +134,10 @@ service cloud.firestore {
           && !existsAfter(fRef))
         // Clausulazo: pagas su cláusula al dueño.
         || (o.tipo == 'clausulazo' && solo2(o) && f.dueno == o.otro && f.get('blindadoHasta', 0) <= request.time.toMillis()
-          && o.precio == clausula(f, valor(c, id))
+          && o.precio == clausula(c, f, valor(c, id))
           && o.delta[o.autor] == -o.precio && o.delta[o.otro] == o.precio
           && paga(c, o.autor, -o.precio) && paga(c, o.otro, o.precio)
-          && fichajeNuevo(getAfter(fRef).data, o.autor, o.precio, valor(c, id)))
+          && fichajeNuevo(c, getAfter(fRef).data, o.autor, o.precio, valor(c, id)))
         // Oferta de otro aceptada por el dueño: el que ofreció paga lo que ofreció.
         || (o.tipo == 'oferta' && solo2(o) && f.dueno == o.autor && o.ref is string
           && oferta(c, o).estado == 'pendiente' && oferta(c, o).a == o.autor && oferta(c, o).de == o.otro
@@ -142,7 +145,7 @@ service cloud.firestore {
           && getAfter(ruta(c, 'juegoOfertas/' + o.ref)).data.estado == 'aceptada'
           && o.delta[o.autor] == o.precio && o.delta[o.otro] == -o.precio
           && paga(c, o.autor, o.precio) && paga(c, o.otro, -o.precio)
-          && fichajeNuevo(getAfter(fRef).data, o.otro, o.precio, valor(c, id)))
+          && fichajeNuevo(c, getAfter(fRef).data, o.otro, o.precio, valor(c, id)))
         // Cesión aceptada: el que la recibe paga el precio pactado.
         || (o.tipo == 'cesion' && solo2(o) && f.dueno == o.otro && o.ref is string
           && cesion(c, o).estado == 'pendiente' && cesion(c, o).a == o.autor && cesion(c, o).de == o.otro
@@ -160,12 +163,19 @@ service cloud.firestore {
     function bool(m, k) { return !(k in m) || m[k] is bool; }
     function opcionesOk(m) {
       return m.keys().hasOnly(['capitan', 'suplentes', 'onceAuto', 'capitanAuto', 'salarios', 'salarioPct', 'ofertaMaquina',
-          'ventaInmediata', 'ventaPct', 'maxPlantilla', 'tamMercado', 'blindajeHoras', 'pujaExtraPct', 'puntuacion'])
+          'ventaInmediata', 'ventaPct', 'maxPlantilla', 'tamMercado', 'blindajeHoras', 'pujaExtraPct', 'puntuacion',
+          'saldoInicial', 'cierreHora', 'clausulaPct', 'subidaPct', 'premio1', 'premioPaso', 'premioMin', 'premioIdeal',
+          'negativoCero', 'comodines', 'clausulasEnJornada', 'ofertaHoras'])
         && bool(m, 'capitan') && bool(m, 'suplentes') && bool(m, 'onceAuto') && bool(m, 'capitanAuto') && bool(m, 'salarios')
         && bool(m, 'ventaInmediata') && num(m, 'salarioPct', 1, 10) && num(m, 'ventaPct', 50, 100) && num(m, 'maxPlantilla', 15, 30)
         && num(m, 'tamMercado', 6, 40) && num(m, 'blindajeHoras', 0, 168) && num(m, 'pujaExtraPct', 0, 100)
         && (!('ofertaMaquina' in m) || m.ofertaMaquina in ['valor', 'mister'])
-        && (!('puntuacion' in m) || m.puntuacion is map);
+        && (!('puntuacion' in m) || m.puntuacion is map)
+        && (!('saldoInicial' in m) || (m.saldoInicial is int && m.saldoInicial >= 10000000 && m.saldoInicial <= 300000000))
+        && num(m, 'cierreHora', 0, 23) && num(m, 'clausulaPct', 110, 300) && num(m, 'subidaPct', 5, 50)
+        && num(m, 'premio1', 0, 20000000) && num(m, 'premioPaso', 0, 5000000) && num(m, 'premioMin', 0, 20000000)
+        && num(m, 'premioIdeal', 0, 5000000) && bool(m, 'negativoCero') && num(m, 'comodines', 0, 5)
+        && bool(m, 'clausulasEnJornada') && num(m, 'ofertaHoras', 12, 168);
     }
     // Con la liga en marcha solo se tocan las opciones que no mueven dinero de nadie.
     function opcionesEnJuegoOk(d) {
@@ -300,7 +310,8 @@ service cloud.firestore {
         allow update: if miembro(c)
           && ((soy(c, n) && cambia(['alineacion', 'op', 'cambiosUsados', 'cambio'])
                 && (request.resource.data.get('cambiosUsados', 0) == resource.data.get('cambiosUsados', 0)
-                  || (resource.data.get('cambiosUsados', 0) == 0 && request.resource.data.cambiosUsados == 1)))
+                  || (request.resource.data.cambiosUsados == resource.data.get('cambiosUsados', 0) + 1
+                    && request.resource.data.cambiosUsados <= conf(c).get('comodines', 1))))
             || (cambia(['alineacion', 'op']) && request.resource.data.op is string
               && parteAhora(c, request.resource.data.op) && enParte(c, request.resource.data.op, n)
               && resource.data.alineacion.get('titulares', []).hasAll(request.resource.data.alineacion.get('titulares', []))
@@ -374,6 +385,9 @@ service cloud.firestore {
         allow read: if lee(c);
         allow update: if miembro(c) && cambia(['alineaciones', 'ultimoCambio'])
           && soy(c, request.resource.data.ultimoCambio)
+          // Gasta un comodín a la vez (el contador de tu equipo sube uno en la misma escritura).
+          && getAfter(ruta(c, 'juegoEquipos/' + request.resource.data.ultimoCambio)).data.get('cambiosUsados', 0)
+            == get(ruta(c, 'juegoEquipos/' + request.resource.data.ultimoCambio)).data.get('cambiosUsados', 0) + 1
           && request.resource.data.alineaciones.diff(resource.data.alineaciones).affectedKeys().hasOnly([request.resource.data.ultimoCambio]);
       }
     }

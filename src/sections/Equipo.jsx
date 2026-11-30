@@ -71,7 +71,7 @@ function MiEquipo({ j, goTo }) {
   const enJuego = j.jornadaJuego?.alineaciones && !j.jornadaJuego.cerrada;
   const fija = enJuego ? j.jornadaJuego.alineaciones[j.me] : null;
   const [comodin, setComodin] = useState(false);
-  const puedeComodin = fija && !fija.cero && (j.miEquipo.saldo || 0) >= 0 && (j.miEquipo.cambiosUsados || 0) < 1;
+  const puedeComodin = fija && !fija.cero && (j.miEquipo.saldo || 0) >= 0 && (j.miEquipo.cambiosUsados || 0) < j.config.comodines;
 
   const set = cambios => setAl(a => ({ ...a, ...cambios }));
   const acciones = {
@@ -151,7 +151,7 @@ function MiEquipo({ j, goTo }) {
               onHueco={() => {}} onJugador={id => setSel(id)} soloVer />
             <div className="btns">
               {puedeComodin ? <button className="btn" onClick={() => setComodin(true)}>Usar comodín (1 por temporada)</button>
-                : <span className="note">{(j.miEquipo.cambiosUsados || 0) >= 1 ? "Ya usaste tu comodín de la temporada." : "En negativo no puedes usar el comodín."}</span>}
+                : <span className="note">{(j.miEquipo.cambiosUsados || 0) >= j.config.comodines ? (j.config.comodines ? "Ya usaste tus comodines de la temporada." : "Esta liga no tiene comodín.") : "En negativo no puedes usar el comodín."}</span>}
             </div>
           </>
         ) : (

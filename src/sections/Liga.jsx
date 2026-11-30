@@ -14,7 +14,7 @@ import { cerrarLiga, enlaceInvitacion, pinValido, ponerPin, reiniciarJugador, sa
 import { CampoPin } from "./Landing.jsx";
 import { disablePush, enablePush, probarAviso, pushStatus } from "../services/push.js";
 import { APP_CLAUSULAS } from "../config/constants.js";
-import { CONFIG_INICIAL, CORTO, FUENTES, OPCIONES, PRESETS_PUNTUACION, pesosDe, textoPuntuacion } from "../../shared/reglas.js";
+import { CONFIG_INICIAL, CORTO, FUENTES, OPCIONES, PRESETS_PUNTUACION, opcionValida, pesosDe, textoPuntuacion } from "../../shared/reglas.js";
 
 export function Liga({ goTo }) {
   const j = useJuego();
@@ -161,38 +161,64 @@ export function Avisos({ j }) {
   );
 }
 
-// Opciones de la liga (solo admin). En la sala de espera se guardan para el arranque;
-// con la liga en marcha se aplican al momento (la venta inmediata solo se elige al empezar).
-const SOLO_INICIO = ["ventaInmediata", "ventaPct", "maxPlantilla", "tamMercado", "suplentes"];
+// Opciones de la liga (solo admin). En la sala de espera se eligen todas las reglas para el arranque;
+// con la liga en marcha solo se tocan las que no mueven dinero de nadie.
+const GRUPOS = [
+  ["Dinero", ["saldoInicial", "pujaExtraPct", "salarios", "salarioPct", "ventaInmediata", "ventaPct"]],
+  ["Mercado", ["tamMercado", "cierreHora", "ofertaMaquina", "maxPlantilla", "ofertaHoras"]],
+  ["Cláusulas", ["clausulaPct", "subidaPct", "blindajeHoras", "clausulasEnJornada"]],
+  ["Jornada", ["capitan", "capitanAuto", "onceAuto", "suplentes", "comodines", "negativoCero"]],
+  ["Premios", ["premio1", "premioPaso", "premioMin", "premioIdeal"]]
+];
+const EN_JUEGO = ["ofertaMaquina", "onceAuto", "capitanAuto", "capitan", "salarios", "salarioPct"];
+const M = n => (n / 1e6).toLocaleString("es-ES", { maximumFractionDigits: 1 });
+
+function Opcion({ k, v, guardar }) {
+  const o = OPCIONES[k];
+  const id = `op-${k}`;
+  let control;
+  if (o.tipo === "bool") control = <select id={id} value={v ? "si" : "no"} onChange={e => guardar(k, e.target.value === "si")}><option value="si">Sí</option><option value="no">No</option></select>;
+  else if (o.tipo === "sel") control = <select id={id} value={v} onChange={e => guardar(k, e.target.value)}>{Object.entries(o.valores).map(([x, t]) => <option key={x} value={x}>{t}</option>)}</select>;
+  else {
+    const mill = o.tipo === "millones";
+    control = (
+      <input key={`${k}-${v}`} id={id} type="number" inputMode="decimal" min={mill ? o.min / 1e6 : o.min} max={mill ? o.max / 1e6 : o.max} step={mill ? o.paso / 1e6 : 1}
+        defaultValue={mill ? v / 1e6 : v}
+        onBlur={e => {
+          const n = opcionValida(k, mill ? (+e.target.value.replace(",", ".") || 0) * 1e6 : +e.target.value || 0);
+          e.target.value = mill ? n / 1e6 : n;
+          if (n !== v) guardar(k, n);
+        }} />
+    );
+  }
+  return <div className="row pl opcion"><label htmlFor={id} className="sub">{o.label}</label>{control}</div>;
+}
+
 export function OpcionesLiga({ j }) {
   const run = useAccion();
   const activa = j.configRaw?.estado === "activa";
   const actual = activa ? j.config : { ...CONFIG_INICIAL, ...(j.configRaw?.opciones || {}) };
-  const claves = ["ofertaMaquina", "suplentes", "onceAuto", "capitanAuto", "capitan", "salarios", "salarioPct", "ventaInmediata", "ventaPct"].filter(k => !(activa && SOLO_INICIO.includes(k)));
   const guardar = (k, v) => run(
     () => setDoc(doc(db, "juego/config"), activa ? { [k]: v, cambiadaPor: j.me } : { opciones: { [k]: v }, cambiadaPor: j.me }, { merge: true }),
     "Opción guardada"
   );
+  const premios = Array.from({ length: 5 }, (_, i) => Math.max(actual.premioMin, actual.premio1 - i * actual.premioPaso));
   return (
     <Card title="Opciones de la liga">
-      {claves.map(k => {
-        const o = OPCIONES[k];
-        const v = actual[k];
+      {!activa && <p className="note" style={{ marginTop: 0 }}>Elige las reglas a tu gusto: se aplican al pulsar «Jugar». Con la liga en marcha solo se podrán cambiar por votación.</p>}
+      {GRUPOS.map(([titulo, claves]) => {
+        const ks = activa ? claves.filter(k => EN_JUEGO.includes(k)) : claves;
+        if (!ks.length) return null;
         return (
-          <div key={k} className="row pl opcion">
-            <label htmlFor={`op-${k}`} className="sub">{o.label}</label>
-            {o.tipo === "bool" ? (
-              <select id={`op-${k}`} value={v ? "si" : "no"} onChange={e => guardar(k, e.target.value === "si")}><option value="si">Sí</option><option value="no">No</option></select>
-            ) : o.tipo === "sel" ? (
-              <select id={`op-${k}`} value={v} onChange={e => guardar(k, e.target.value)}>{Object.entries(o.valores).map(([x, t]) => <option key={x} value={x}>{t}</option>)}</select>
-            ) : (
-              <input id={`op-${k}`} type="number" inputMode="numeric" min={o.min} max={o.max} defaultValue={v} onBlur={e => { const n = Math.max(o.min, Math.min(o.max, +e.target.value || o.min)); e.target.value = n; if (n !== v) guardar(k, n); }} />
-            )}
+          <div key={titulo} className="op-grupo">
+            <h3>{titulo}</h3>
+            {ks.map(k => <Opcion key={k} k={k} v={actual[k]} guardar={guardar} />)}
+            {titulo === "Premios" && <p className="note">Por puesto: {premios.map(M).join(" · ")}… M (mínimo {M(actual.premioMin)} M) + {M(actual.premioIdeal)} M por titular en el once ideal.</p>}
           </div>
         );
       })}
       <Puntuacion actual={actual} guardar={v => guardar("puntuacion", v)} />
-      <p className="note">{activa ? "Los cambios se aplican desde ya. Suplentes, mercado, plantilla y venta inmediata solo se eligen antes de empezar." : "Se aplican al pulsar «Jugar»."}</p>
+      <p className="note">{activa ? "Los cambios se aplican desde ya. El resto de reglas solo se cambian por votación." : "Se aplican al pulsar «Jugar»."}</p>
     </Card>
   );
 }
@@ -267,7 +293,7 @@ function Reglas({ j }) {
     ["Saldo inicial", formatMillions(c.saldoInicial)],
     ["Mercado", `${c.tamMercado} jugadores · 48 h · cierra a las ${c.cierreHora}:00`],
     ["Puja máxima", `saldo + ${c.pujaExtraPct} % de tu plantilla`],
-    ["Cláusula", "×1,5 · cada subida +20 % y cuesta el doble"],
+    ["Cláusula", `${(c.clausulaPct / 100).toLocaleString("es-ES")} × su valor · cada subida +${c.subidaPct} % y cuesta el doble`],
     ["Blindaje", `${c.blindajeHoras} h tras fichar`],
     ["Puntuación", textoPuntuacion(pesosDe(c))],
     ["Capitán", c.capitan ? "Sí (×2)" : "No"],
@@ -278,12 +304,12 @@ function Reglas({ j }) {
     ["Venta inmediata", c.ventaInmediata ? `${c.ventaPct} % del valor` : "No"],
     ["Oferta al vender", `a las 5:00 y 17:00 · ${c.ofertaMaquina === "valor" ? "su valor" : "±5 % de su valor"}`],
     ["Plantilla", `máx. ${c.maxPlantilla}`],
-    ["Premios", "7 · 6,5 · 6 · 5,5 · 5 M + 1 M por once ideal"],
-    ["Saldo", "en positivo 1 h antes del primer partido o 0 puntos"],
+    ["Premios", `${Array.from({ length: 5 }, (_, i) => M(Math.max(c.premioMin, c.premio1 - i * c.premioPaso))).join(" · ")} M${c.premioIdeal ? ` + ${M(c.premioIdeal)} M por once ideal` : ""}`],
+    ["Saldo", c.negativoCero ? "en positivo 1 h antes del primer partido o 0 puntos" : "puedes jugar en negativo"],
     ["Alineación", "bloqueada con la jornada en juego"],
-    ["Comodín", "1 cambio por temporada en juego, solo en positivo"],
-    ["Clausulazos", "cerrados con la jornada en juego"],
-    ["Ofertas", "entre vosotros, caducan a las 72 h"]
+    ["Comodín", c.comodines ? `${c.comodines} cambio${c.comodines === 1 ? "" : "s"} por temporada en juego, solo en positivo` : "No"],
+    ["Clausulazos", c.clausulasEnJornada ? "también con la jornada en juego" : "cerrados con la jornada en juego"],
+    ["Ofertas", `entre vosotros, caducan a las ${c.ofertaHoras} h`]
   ];
   return (
     <Card title="Reglas">

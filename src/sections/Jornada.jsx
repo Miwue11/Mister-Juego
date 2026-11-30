@@ -61,9 +61,9 @@ function DeJornada({ j, pts }) {
     </>
   );
   const jj = j.jornadaJuego;
-  const premios = jj.cerrada && jj.premios ? jj.premios : premiosJornada(Object.fromEntries(Object.entries(pts).map(([m, r]) => [m, r.total])), Object.fromEntries(Object.entries(pts).map(([m, r]) => [m, r.ideal])), Object.fromEntries(Object.entries(pts).map(([m, r]) => [m, r.al.valor || 0])));
+  const premios = jj.cerrada && jj.premios ? jj.premios : premiosJornada(Object.fromEntries(Object.entries(pts).map(([m, r]) => [m, r.total])), Object.fromEntries(Object.entries(pts).map(([m, r]) => [m, r.ideal])), Object.fromEntries(Object.entries(pts).map(([m, r]) => [m, r.al.valor || 0])), j.config);
   const orden = Object.keys(pts).sort((a, b) => (premios[a]?.puesto || 9) - (premios[b]?.puesto || 9));
-  const puedeCambiar = j.me && pts[j.me] && !jj.cerrada && !pts[j.me].cero && (j.miEquipo?.saldo || 0) >= 0 && (j.miEquipo?.cambiosUsados || 0) < 1;
+  const puedeCambiar = j.me && pts[j.me] && !jj.cerrada && !pts[j.me].cero && (j.miEquipo?.saldo || 0) >= 0 && (j.miEquipo?.cambiosUsados || 0) < j.config.comodines;
   return (
     <>
       <Card>
@@ -118,7 +118,7 @@ export function HojaCambio({ j, al, onClose }) {
   return (
     <Hoja title={sale ? "¿Quién entra?" : "¿Quién sale?"} onClose={onClose}>
       {!sale ? al.titulares.filter(libre).map(id => <Jugador key={id} p={{ ...j.porId[id], id }} onClick={() => setSale(id)} />)
-        : candidatos.map(id => <Jugador key={id} p={{ ...j.porId[id], id }} onClick={() => run(() => cambioEnDirecto(j.me, j.actual.numero, sale, id, vp), "Comodín usado", onClose)} />)}
+        : candidatos.map(id => <Jugador key={id} p={{ ...j.porId[id], id }} onClick={() => run(() => cambioEnDirecto(j.me, j.actual.numero, sale, id, vp, j.config.comodines), "Comodín usado", onClose)} />)}
       {sale && !candidatos.length && <p className="note">No hay nadie de su puesto sin jugar.</p>}
       {!sale && !al.titulares.some(libre) && <p className="note">Todos tus titulares ya han jugado o están jugando.</p>}
     </Hoja>

@@ -351,7 +351,52 @@ await prueba("el admin cierra la liga y la vuelve a arrancar", "pasar", async ()
   await setDoc(doc(A(), P("juego/config")), { opciones: { ventaPct: 90 }, cambiadaPor: "Ana" }, { merge: true });
   await setDoc(doc(A(), P("juego/config")), { estado: "arrancar", arrancadaPor: "Ana", pedido: 2 }, { merge: true });
 });
-await prueba("usar tu comodín en la jornada", "pasar", () => updateDoc(doc(A(), P("juegoJornadas/5")), { "alineaciones.Ana": { titulares: [2] }, ultimoCambio: "Ana" }));
+const comodin = db => lote(db, (b, d) => {
+  b.update(d("juegoJornadas/5"), { "alineaciones.Ana": { titulares: [2] }, ultimoCambio: "Ana" });
+  b.update(d("juegoEquipos/Ana"), { cambiosUsados: increment(1), cambio: { jornada: 5, sale: 7, entra: 2, ts: 1 } });
+});
+await prueba("usar tu comodín en la jornada", "pasar", () => comodin(A()));
+await prueba("cambiar tu once en directo sin gastar comodín", "fallar", () => updateDoc(doc(A(), P("juegoJornadas/5")), { "alineaciones.Ana": { titulares: [2] }, ultimoCambio: "Ana" }));
+await prueba("usar más comodines de los que tiene la liga", "fallar", async () => {
+  await env.withSecurityRulesDisabled(ctx => updateDoc(doc(ctx.firestore(), P("juegoEquipos/Ana")), { cambiosUsados: 1 }));
+  await comodin(A());
+});
+await prueba("liga con 2 comodines: usar el segundo", "pasar", async () => {
+  await env.withSecurityRulesDisabled(async ctx => {
+    await updateDoc(doc(ctx.firestore(), P("juegoEquipos/Ana")), { cambiosUsados: 1 });
+    await updateDoc(doc(ctx.firestore(), P("juego/config")), { comodines: 2 });
+  });
+  await comodin(A());
+});
+// ---- Reglas a gusto del creador ----
+const enEspera = () => env.withSecurityRulesDisabled(ctx => updateDoc(doc(ctx.firestore(), P("juego/config")), { estado: "espera" }));
+await prueba("el admin elige las reglas antes de empezar", "pasar", async () => {
+  await enEspera();
+  await setDoc(doc(A(), P("juego/config")), { opciones: { saldoInicial: 100000000, cierreHora: 20, clausulaPct: 200, subidaPct: 25, premio1: 10000000, premioPaso: 1000000, premioMin: 3000000, premioIdeal: 500000, negativoCero: false, comodines: 3, clausulasEnJornada: true, ofertaHoras: 48 }, cambiadaPor: "Ana" }, { merge: true });
+});
+await prueba("reglas fuera de rango: saldo inicial de 1000 M", "fallar", async () => {
+  await enEspera();
+  await setDoc(doc(A(), P("juego/config")), { opciones: { saldoInicial: 1000000000 }, cambiadaPor: "Ana" }, { merge: true });
+});
+await prueba("reglas fuera de rango: cláusula al 1000 %", "fallar", async () => {
+  await enEspera();
+  await setDoc(doc(A(), P("juego/config")), { opciones: { clausulaPct: 1000 }, cambiadaPor: "Ana" }, { merge: true });
+});
+await prueba("un jugador que no es admin elige las reglas", "fallar", async () => {
+  await enEspera();
+  await setDoc(doc(B(), P("juego/config")), { opciones: { premio1: 20000000 }, cambiadaPor: "Beto" }, { merge: true });
+});
+await prueba("cambiar las reglas de dinero con la liga en marcha", "fallar", () => setDoc(doc(A(), P("juego/config")), { clausulaPct: 110, cambiadaPor: "Ana" }, { merge: true }));
+const clausulaLiga = (precio, base) => lote(B(), (b, d) => {
+  b.set(d("juegoFichajes/7"), { id: 7, dueno: "Beto", compra: precio, fecha: 2, clausulaBase: base, subidas: 0, invertido: 0, blindadoHasta: Date.now() + 864e5, cesion: null, origen: "clausulazo" });
+  b.set(d("juegoSaldos/Beto"), { saldo: increment(-precio), op: "7" }, { merge: true });
+  b.set(d("juegoSaldos/Ana"), { saldo: increment(precio), op: "7" }, { merge: true });
+  b.update(d("juegoEquipos/Ana"), { alineacion: { titulares: [], banquillo: [] }, op: "7" });
+  b.set(...parte(d, 7, { tipo: "clausulazo", autor: "Beto", otro: "Ana", precio, delta: { Beto: -precio, Ana: precio } }));
+});
+const clausula200 = () => env.withSecurityRulesDisabled(ctx => updateDoc(doc(ctx.firestore(), P("juego/config")), { clausulaPct: 200 }));
+await prueba("liga con cláusula al 200 %: clausulazo al precio de la liga", "pasar", async () => { await clausula200(); await clausulaLiga(2000000, 4000000); });
+await prueba("liga con cláusula al 200 %: pagar el precio de 150 %", "fallar", async () => { await clausula200(); await clausulaLiga(1500000, 3000000); });
 await prueba("crear una invitación de tu liga y que otro la lea", "pasar", async () => {
   await setDoc(doc(B(), "invitaciones/abcdefghijklmnop1234"), { codigo: L, creada: 1 });
   await getDoc(doc(X(), "invitaciones/abcdefghijklmnop1234"));

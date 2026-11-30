@@ -59,7 +59,6 @@ async function load(db) {
 
 const firstMatch = j => Math.min(...(j?.partidos || []).map(p => p.ts).filter(Boolean));
 
-const PREMIO_IDEAL_M = 1e6;
 const fmtM = n => `${(n / 1e6).toLocaleString("es-ES", { maximumFractionDigits: 2 })} M`;
 
 class Caja {
@@ -249,7 +248,7 @@ async function mercado(db, s) {
       await caja.mov(item.vendedor, p.cantidad, `Venta de ${nombre} a ${m}`, "venta");
       await quitarDeAlineacion(caja, s, item.vendedor, p.playerId);
     }
-    const f = { id: p.playerId, dueno: m, compra: p.cantidad, fecha: now, clausulaBase: clausulaBaseDe(p.cantidad, valor),
+    const f = { id: p.playerId, dueno: m, compra: p.cantidad, fecha: now, clausulaBase: clausulaBaseDe(p.cantidad, valor, c),
       subidas: 0, invertido: 0, blindadoHasta: now + c.blindajeHoras * 36e5, cesion: null, origen: item.vendedor ? "venta" : "mercado" };
     s.fichajes[p.playerId] = f;
     await caja.op(b => b.set(db.doc("juegoFichajes/" + p.playerId), f));
@@ -336,7 +335,7 @@ async function plantillas(db, s) {
     if (!r) { await caja.op(b => b.update(db.doc("juegoEquipos/" + m), { pideAleatorio: false, inicio: "vacio" })); await caja.flush(); continue; }
     for (const p of r.elegidos) {
       const v = valorDe(s, p.id);
-      const f = { id: p.id, dueno: m, compra: v, fecha: now, clausulaBase: clausulaBaseDe(v, v), subidas: 0, invertido: 0, blindadoHasta: 0, cesion: null, origen: "inicial" };
+      const f = { id: p.id, dueno: m, compra: v, fecha: now, clausulaBase: clausulaBaseDe(v, v, c), subidas: 0, invertido: 0, blindadoHasta: 0, cesion: null, origen: "inicial" };
       s.fichajes[String(p.id)] = f;
       await caja.op(b => b.set(db.doc("juegoFichajes/" + p.id), f));
     }
@@ -415,6 +414,7 @@ function disponibles(s, m) {
 // Saldo: hay que estar en positivo 1 h antes del primer partido. Se avisa 3 h antes a quien esté en negativo
 // y a la hora justa se apunta quién empieza en negativo (esa jornada puntúa 0).
 async function chequeoSaldo(db, s) {
+  if (!cfg(s.config).negativoCero) return; // la liga ha quitado esta regla
   const j = s.actual, n = j?.numero;
   if (!n || n < (s.config.desdeJornada || 0)) return;
   const inicio = firstMatch(j);
@@ -533,7 +533,7 @@ async function fijarAlineaciones(db, s) {
     const posiciones = Object.fromEntries([...libres].map(id => [id, s.poolById[id]?.pos || 0]));
     alineaciones[m] = {
       formacion: al.formacion || "4-4-2", titulares, banquillo, capitan: titulares.includes(al.capitan) ? al.capitan : null,
-      posiciones, equipos: Object.fromEntries([...libres].map(id => [id, s.poolById[id]?.eq || 0])), plantilla: [...libres], cero: negativos ? !!negativos[m] : (+e.saldo || 0) < 0, valor: [...libres].reduce((a, id) => a + valorDe(s, id), 0)
+      posiciones, equipos: Object.fromEntries([...libres].map(id => [id, s.poolById[id]?.eq || 0])), plantilla: [...libres], cero: c.negativoCero && (negativos ? !!negativos[m] : (+e.saldo || 0) < 0), valor: [...libres].reduce((a, id) => a + valorDe(s, id), 0)
     };
   }
   // «fijas» es la copia que nadie puede tocar: con ella se comprueba el cambio del comodín al puntuar.
@@ -575,7 +575,7 @@ async function puntuarJornadas(db, s) {
       await caja.op(b => b.set(d.ref, { puntos, detalle, cerrada: false, actualizado: now }, { merge: true }));
       continue;
     }
-    const premios = premiosJornada(puntos, enIdeal, valor);
+    const premios = premiosJornada(puntos, enIdeal, valor, cfg(s.config));
     for (const [m, p] of Object.entries(premios)) {
       await caja.mov(m, p.total, `Premio jornada ${jj.numero}: ${p.puesto}º${p.ideal ? ` + ${p.ideal / 1e6} M once ideal` : ""}`, "premio");
       await caja.op(b => b.set(db.doc("juegoEquipos/" + m), { total: FV.increment(puntos[m]), jornadas: FV.increment(1) }, { merge: true }));
@@ -590,7 +590,7 @@ async function puntuarJornadas(db, s) {
     if (gana) {
       // Resumen para el tablón: clasificación con premios, el mejor jugador de la jornada y el farolillo rojo.
       const ranking = Object.entries(premios).sort((a, b) => a[1].puesto - b[1].puesto)
-        .map(([m, p]) => ({ m, pts: p.pts, puesto: p.puesto, premio: p.total, ideal: p.ideal ? p.ideal / PREMIO_IDEAL_M : 0 }));
+        .map(([m, p]) => ({ m, pts: p.pts, puesto: p.puesto, premio: p.total, ideal: p.idealN || 0 }));
       let mejor = null;
       for (const [m, det] of Object.entries(detalle || {})) for (const d of det || []) {
         if (d.quien && (mejor === null || d.pts > mejor.pts)) mejor = { id: d.quien, m, pts: d.pts };
@@ -605,10 +605,11 @@ async function puntuarJornadas(db, s) {
   await caja.flush();
 }
 
-// ---------- Ofertas entre jugadores: caducan a las 72 h ----------
-async function ofertas(db) {
+// ---------- Ofertas entre jugadores: caducan a las 72 h (o lo que diga la liga) ----------
+async function ofertas(db, s) {
+  const horas = cfg(s?.config).ofertaHoras;
   const pend = (await db.collection("juegoOfertas").where("estado", "==", "pendiente").get()).docs;
-  for (const d of pend) if (now - (d.data().ts || 0) > 72 * 36e5) await d.ref.update({ estado: "caducada", resuelta: now });
+  for (const d of pend) if (now - (d.data().ts || 0) > horas * 36e5) await d.ref.update({ estado: "caducada", resuelta: now });
 }
 
 // ---------- Votaciones ----------

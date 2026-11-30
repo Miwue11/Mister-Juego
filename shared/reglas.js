@@ -35,7 +35,17 @@ export const CONFIG_INICIAL = {
   cierreHora: 17,            // cierre del mercado (hora de Madrid)
   horasEnMercado: 48,
   votoHoras: 24,
-  votosParaAprobar: 3
+  votosParaAprobar: 3,
+  clausulaPct: 150,          // cláusula = 150 % del valor (×1,5)
+  subidaPct: 20,             // cada subida de cláusula suma un 20 % de la cláusula base
+  premio1: 7e6,              // premio al 1º de la jornada
+  premioPaso: 0.5e6,         // cada puesto cobra esto menos que el anterior…
+  premioMin: 2e6,            // …hasta este mínimo
+  premioIdeal: 1e6,          // por cada titular tuyo en el once ideal
+  negativoCero: true,        // en negativo 1 h antes del primer partido → 0 puntos
+  comodines: 1,              // cambios con la jornada en marcha por temporada
+  clausulasEnJornada: false, // ¿se puede clausular con la jornada en juego?
+  ofertaHoras: 72            // las ofertas entre jugadores caducan
 };
 
 // Opciones que se pueden cambiar por votación, con su tipo.
@@ -52,7 +62,19 @@ export const OPCIONES = {
   maxPlantilla: { label: "Máximo de jugadores", tipo: "num", min: 15, max: 30 },
   tamMercado: { label: "Jugadores en el mercado", tipo: "num", min: 6, max: 40 },
   blindajeHoras: { label: "Horas de blindaje", tipo: "num", min: 0, max: 168 },
-  pujaExtraPct: { label: "% extra para pujar sobre el saldo", tipo: "num", min: 0, max: 100 }
+  pujaExtraPct: { label: "% extra para pujar sobre el saldo", tipo: "num", min: 0, max: 100 },
+  saldoInicial: { label: "Saldo inicial (M)", tipo: "millones", min: 10e6, max: 300e6, paso: 1e6 },
+  cierreHora: { label: "Hora de cierre del mercado", tipo: "num", min: 0, max: 23 },
+  clausulaPct: { label: "Cláusula (% del valor)", tipo: "num", min: 110, max: 300 },
+  subidaPct: { label: "Cada subida de cláusula (+%)", tipo: "num", min: 5, max: 50 },
+  premio1: { label: "Premio al 1º (M)", tipo: "millones", min: 0, max: 20e6, paso: 0.5e6 },
+  premioPaso: { label: "Cada puesto cobra menos (M)", tipo: "millones", min: 0, max: 5e6, paso: 0.5e6 },
+  premioMin: { label: "Premio mínimo (M)", tipo: "millones", min: 0, max: 20e6, paso: 0.5e6 },
+  premioIdeal: { label: "Por titular en el once ideal (M)", tipo: "millones", min: 0, max: 5e6, paso: 0.5e6 },
+  negativoCero: { label: "En negativo antes de la jornada, 0 puntos", tipo: "bool" },
+  comodines: { label: "Comodines por temporada", tipo: "num", min: 0, max: 5 },
+  clausulasEnJornada: { label: "Clausular con la jornada en juego", tipo: "bool" },
+  ofertaHoras: { label: "Las ofertas caducan a las (horas)", tipo: "num", min: 12, max: 168 }
 };
 
 // Valor permitido para una opción de la liga (votaciones y ajustes): si no encaja, null.
@@ -62,6 +84,7 @@ export function opcionValida(clave, valor) {
   if (o.tipo === "bool") return typeof valor === "boolean" ? valor : null;
   if (o.tipo === "sel") return Object.hasOwn(o.valores, valor) ? valor : null;
   const n = +valor;
+  if (o.tipo === "millones") return Number.isFinite(n) ? Math.max(o.min, Math.min(o.max, Math.round(n / o.paso) * o.paso)) : null;
   return Number.isFinite(n) ? Math.max(o.min, Math.min(o.max, Math.round(n))) : null;
 }
 
@@ -91,9 +114,11 @@ export const nuevoAjuste = (ajuste, pagado, valor) => {
 // ---------- Cláusulas: cada subida añade un 20 % de la base y cuesta el doble que la anterior. ----------
 export const SUBIDA_PCT = 0.2;
 export const COSTE_PRIMERA = 0.05;
-export const clausulaBaseDe = (compra, valor) => Math.round(Math.max(+compra || 0, +valor || 0) * 1.5);
-export const clausulaDe = (f, valor) =>
-  Math.max(+f.clausulaBase || 0, Math.round((+valor || 0) * 1.5)) + (+f.subidas || 0) * Math.round(SUBIDA_PCT * (+f.clausulaBase || 0));
+// Cláusula: un % del valor (150 % = ×1,5) y cada subida suma un % de la cláusula base. Las mismas
+// cuentas (en el mismo orden) las hacen las reglas de la base de datos para comprobar los precios.
+export const clausulaBaseDe = (compra, valor, c) => Math.round(Math.max(+compra || 0, +valor || 0) * cfg(c).clausulaPct / 100);
+export const clausulaDe = (f, valor, c) =>
+  Math.max(+f.clausulaBase || 0, Math.round((+valor || 0) * cfg(c).clausulaPct / 100)) + (+f.subidas || 0) * Math.round((+f.clausulaBase || 0) * cfg(c).subidaPct / 100);
 export const costeSubida = (base, n) => Math.round(COSTE_PRIMERA * base * 2 ** n);
 // Bajar un escalón devuelve la mitad de lo que costó ese escalón.
 export const devolucionBajada = (base, n) => Math.round(costeSubida(base, n - 1) / 2);
@@ -331,13 +356,14 @@ export function puntuar(al, pts, { capitan = true, suplentes = true, formacion, 
 }
 
 // Premios por puesto (los empates a puntos los rompe el valor de la plantilla) + once ideal.
-export function premiosJornada(puntos, enIdeal = {}, valorPlantilla = {}) {
+export function premiosJornada(puntos, enIdeal = {}, valorPlantilla = {}, c) {
+  const k = cfg(c);
   const orden = Object.keys(puntos).sort((a, b) => puntos[b] - puntos[a] || (valorPlantilla[b] || 0) - (valorPlantilla[a] || 0));
   const out = {};
   orden.forEach((m, i) => {
-    const base = PREMIO_PUESTO[i] ?? Math.max(2e6, 5e6 - (i - 4) * 0.5e6);
-    const ideal = (enIdeal[m] || 0) * PREMIO_IDEAL;
-    out[m] = { puesto: i + 1, base, ideal, total: base + ideal, pts: puntos[m] };
+    const base = Math.max(k.premioMin, k.premio1 - i * k.premioPaso);
+    const ideal = (enIdeal[m] || 0) * k.premioIdeal;
+    out[m] = { puesto: i + 1, base, ideal, idealN: enIdeal[m] || 0, total: base + ideal, pts: puntos[m] };
   });
   return out;
 }
