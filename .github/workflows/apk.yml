@@ -1,0 +1,84 @@
+name: App Android (APK)
+on:
+  workflow_dispatch:
+    inputs:
+      notas: { description: "Notas de la versión", required: false, default: "Nueva versión de La Liguilla" }
+  push:
+    branches: [main]
+    paths: ["twa/**", "public/manifest.json", "public/liguilla-512.png", ".github/workflows/apk.yml"]
+permissions:
+  contents: write
+env:
+  FIREBASE_APP_ID: "1:956715874775:android:fb54851c29e09235cd3392"
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: android-actions/setup-android@v3
+      - name: Bubblewrap
+        run: |
+          npm install -g @bubblewrap/cli --no-audit --no-fund
+          mkdir -p ~/.bubblewrap
+          printf '{"jdkPath":"%s","androidSdkPath":"%s"}' "$JAVA_HOME" "$ANDROID_HOME" > ~/.bubblewrap/config.json
+      - name: Clave de firma
+        id: clave
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE }}
+          KSP: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+        run: |
+          cd twa
+          if [ -n "$KS" ] && [ -n "$KSP" ]; then
+            printf '%s' "$KS" | base64 -d > liguilla.jks
+            P="$KSP"
+            echo "real=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "Sin clave guardada en secrets: APK de prueba con clave temporal (no se publica)."
+            P=$(openssl rand -hex 16)
+            keytool -genkeypair -keystore liguilla.jks -alias liguilla -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$P" -keypass "$P" -dname "CN=La Liguilla, O=Miwue11, C=ES" >/dev/null 2>&1
+            echo "real=0" >> "$GITHUB_OUTPUT"
+          fi
+          echo "::add-mask::$P"
+          echo "KSP=$P" >> "$GITHUB_ENV"
+          echo "Huella SHA-256 de la firma:"
+          keytool -list -v -keystore liguilla.jks -storepass "$P" 2>/dev/null | grep -m1 "SHA256:"
+      - name: Versión
+        run: |
+          cd twa
+          jq --argjson c "${{ github.run_number }}" '.appVersionCode=$c | .appVersionName=("1." + ($c|tostring)) | .appVersion=("1." + ($c|tostring))' twa-manifest.json > t && mv t twa-manifest.json
+      - name: Compilar
+        env:
+          BUBBLEWRAP_KEYSTORE_PASSWORD: ${{ env.KSP }}
+          BUBBLEWRAP_KEY_PASSWORD: ${{ env.KSP }}
+        run: |
+          cd twa
+          yes | bubblewrap update --skipVersionUpgrade
+          yes | bubblewrap build --skipPwaValidation
+          cp app-release-signed.apk ../la-liguilla.apk
+          ls -la ../la-liguilla.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: la-liguilla-apk, path: la-liguilla.apk, retention-days: 14 }
+      - name: Publicar descarga directa
+        if: steps.clave.outputs.real == '1'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release view apk >/dev/null 2>&1 || gh release create apk --title "La Liguilla para Android" --notes "Descarga directa del APK de La Liguilla."
+          gh release upload apk la-liguilla.apk --clobber
+      - name: Firebase App Distribution
+        if: steps.clave.outputs.real == '1'
+        continue-on-error: true
+        env:
+          FSA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          NOTAS: ${{ inputs.notas || 'Nueva versión de La Liguilla' }}
+        run: |
+          printf '%s' "$FSA" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          npx -y firebase-tools@13 appdistribution:distribute la-liguilla.apk \
+            --app "$FIREBASE_APP_ID" --groups amigos --release-notes "$NOTAS"
+          rm -f "$RUNNER_TEMP/sa.json"
