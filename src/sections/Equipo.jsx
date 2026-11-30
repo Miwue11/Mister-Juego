@@ -1,14 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { Card, Empty } from "../components/Card.jsx";
 import { MoneyInput } from "../components/MoneyInput.jsx";
-import { Confirmar, Dato, Ficha, Hoja, Jugador, M, Miembro } from "../components/ui.jsx";
+import { BarraSaldo, Confirmar, Dato, Ficha, Hoja, Jugador, M, Miembro } from "../components/ui.jsx";
 import { Campo } from "../components/Campo.jsx";
 import { HojaCambio } from "./Jornada.jsx";
 import { useAccion } from "../hooks/useAccion.js";
 import { displayName, formatMillions, formatMoney, formatWhen, parseAmount } from "../lib/format.js";
 import {
-  bajarClausula, cancelarOferta, empezar, responderOferta, guardarAlineacion, ofrecerCesion, ponerEnVenta, quitarDeVenta, responderCesion, subirClausula, ventaInmediata
-} from "../services/acciones.js";
+  bajarClausula, cancelarOferta, empezar, responderOferta, guardarAlineacion, ofrecerCesion, ponerEnVenta, quitarDeVenta, responderCesion, subirClausula, ventaInmediata, responderOfertaMaquina } from "../services/acciones.js";
 import { watchCollection } from "../services/store.js";
 import { useColeccion } from "../hooks/useColeccion.js";
 import { useJuego } from "../state/JuegoProvider.jsx";
@@ -170,6 +169,7 @@ function MiEquipo({ j, goTo }) {
       )}
       {sel && porId[sel] && <HojaJugador j={j} p={porId[sel]} al={{ ...al, titulares, banquillo }} need={need} enVenta={enVenta.has(sel)} acciones={acciones} bloqueada={!!fija} onClose={() => setSel(null)} />}
       {comodin && fija && <HojaCambio j={j} al={fija} onClose={() => setComodin(false)} />}
+      <BarraSaldo />
     </>
   );
 }
@@ -255,9 +255,25 @@ function HojaJugador({ j, p, al, need, enVenta, acciones, bloqueada, onClose }) 
               onOk={() => run(() => ventaInmediata(j.me, p.id, j), v => `Vendido por ${formatMillions(v)}`, onClose)} />
           ) : (
             <>
+              {enVenta && (() => {
+                const o = j.misVentas.find(i => i.id === p.id)?.oferta;
+                if (!o) return <p className="note">En el mercado. La liga te hará una oferta en unos minutos.</p>;
+                return (
+                  <div className={`oferta-card ${o.estado}`} style={{ marginLeft: 0 }}>
+                    <div><span className="sub">Oferta de la liga</span><b className="oferta-cant">{o.cantidad.toLocaleString("es-ES")}</b>
+                      <small>{o.estado === "aceptada" ? `Aceptada · cobras a las ${j.config.cierreHora}:00 si nadie puja más` : o.estado === "rechazada" ? "Rechazada · mañana llega otra" : `${o.cantidad >= p.valor ? "+" : ""}${(((o.cantidad / p.valor) - 1) * 100).toFixed(1).replace(".", ",")} % sobre su valor`}</small></div>
+                    {o.estado === "pendiente" && (
+                      <div className="oferta-acc">
+                        <button className="btn ghost" aria-label="Rechazar" onClick={() => run(() => responderOfertaMaquina(j.me, p.id, false), "Oferta rechazada")}>✕</button>
+                        <button className="btn ok" aria-label="Aceptar" onClick={() => run(() => responderOfertaMaquina(j.me, p.id, true), `Aceptada: se cobra a las ${j.config.cierreHora}:00`)}>✓</button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
               <div className="btns">
-                {enVenta ? <button className="btn ghost" onClick={() => run(() => quitarDeVenta(j.me, p.id), "Quitado del mercado", null, () => ponerEnVenta(j.me, p.id))}>Quitar del mercado</button>
-                  : <button className="btn ok" onClick={() => run(() => ponerEnVenta(j.me, p.id), "Puesto en el mercado", onClose, () => quitarDeVenta(j.me, p.id))}>Poner en el mercado</button>}
+                {enVenta ? <button className="btn ghost" onClick={() => run(() => quitarDeVenta(j.me, p.id), "Quitado del mercado", null, () => ponerEnVenta(j.me, p.id, j))}>Quitar del mercado</button>
+                  : <button className="btn ok" onClick={() => run(() => ponerEnVenta(j.me, p.id, j), "Puesto en el mercado", onClose, () => quitarDeVenta(j.me, p.id))}>Poner en el mercado</button>}
                 {j.config.ventaInmediata && <button className="btn bad" onClick={() => setConfirma(true)}>Vender ya · {formatMillions(venta)}</button>}
               </div>
               <h3 className="note">Ceder</h3>

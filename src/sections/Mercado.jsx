@@ -2,10 +2,10 @@ import { useMemo, useState } from "react";
 import { Card, Empty } from "../components/Card.jsx";
 import { MoneyInput } from "../components/MoneyInput.jsx";
 import { Segmented } from "../components/Segmented.jsx";
-import { Confirmar, Cuenta, Dato, Ficha, Hoja, Jugador, M, Miembro } from "../components/ui.jsx";
+import { BarraSaldo, Confirmar, Cuenta, Dato, Ficha, Hoja, Jugador, M, Miembro } from "../components/ui.jsx";
 import { useAccion } from "../hooks/useAccion.js";
 import { displayName, formatMillions, formatMoney, parseAmount, formatWhen } from "../lib/format.js";
-import { cancelarOferta, clausulazo, ofertar, pujar, quitarPuja } from "../services/acciones.js";
+import { cancelarOferta, clausulazo, ofertar, pujar, quitarPuja, responderOferta, responderOfertaMaquina } from "../services/acciones.js";
 import { Campo } from "../components/Campo.jsx";
 import { useJuego } from "../state/JuegoProvider.jsx";
 import { memberStyle } from "../lib/members.js";
@@ -18,6 +18,7 @@ export function Mercado({ params = {} }) {
     <>
       <Segmented options={[{ value: "mercado", label: "Mercado" }, { value: "rivales", label: "Rivales" }]} value={vista} onChange={setVista} />
       {vista === "mercado" ? <Lista j={j} posInicial={params.pos || 0} /> : <Rivales j={j} />}
+      <BarraSaldo />
     </>
   );
 }
@@ -35,13 +36,71 @@ function FiltroPos({ pos, setPos, cuenta }) {
 }
 
 function Resumen({ j }) {
-  if (!j.miEquipo) return null;
+  const [ver, setVer] = useState(false);
+  const n = j.ofertasRecibidas;
   return (
-    <div className="datos">
-      <Dato k="Saldo" v={formatMillions(j.miEquipo.saldo)} cls={j.miEquipo.saldo < 0 ? "bad" : ""} />
-      <Dato k="Puja máx." v={formatMillions(j.pujaMax)} />
-      <Dato k="Cierre" v={<Cuenta hasta={j.mercado?.cierre} />} />
-    </div>
+    <>
+      <div className="cierre-fila"><span className="sub">Cierra en</span><b><Cuenta hasta={j.mercado?.cierre} /></b><span className="sub">· {j.config.cierreHora}:00</span></div>
+      {j.me && (n > 0 || j.misVentas.length > 0) && (
+        <button type="button" className="ofertas-banner" onClick={() => setVer(true)}>
+          <span>{n > 0 ? `${n} oferta${n === 1 ? "" : "s"} recibida${n === 1 ? "" : "s"}` : `${j.misVentas.length} en venta`}</span><span aria-hidden="true">→</span>
+        </button>
+      )}
+      {ver && <OfertasRecibidas j={j} onClose={() => setVer(false)} />}
+    </>
+  );
+}
+
+const hace = ts => {
+  const m = Math.round((Date.now() - ts) / 6e4);
+  return m < 60 ? `hace ${Math.max(1, m)} min` : `hace ${Math.round(m / 60)} h`;
+};
+
+// Ofertas recibidas: las de la liga por tus jugadores en venta y las de otros jugadores.
+function OfertasRecibidas({ j, onClose }) {
+  const run = useAccion();
+  const deMiembros = j.ofertas.filter(o => o.estado === "pendiente" && o.a === j.me);
+  return (
+    <Hoja title="Ofertas recibidas" onClose={onClose}>
+      {j.misVentas.map(i => {
+        const p = { ...j.porId[i.id], id: i.id, valor: j.valorDe(i.id) };
+        const o = i.oferta;
+        return (
+          <div key={i.id} className="oferta-bloque">
+            <Jugador p={p} right={<M v={p.valor} />} />
+            {o && (
+              <div className={`oferta-card ${o.estado}`}>
+                <div><span className="sub">La liga, {hace(o.ts)}</span><b className="oferta-cant">{(o.cantidad).toLocaleString("es-ES")}</b>
+                  <small className={o.cantidad >= p.valor ? "ok" : "warn"}>{o.cantidad >= p.valor ? "+" : ""}{(((o.cantidad / p.valor) - 1) * 100).toFixed(1).replace(".", ",")} % sobre su valor</small></div>
+                {o.estado === "pendiente" ? (
+                  <div className="oferta-acc">
+                    <button className="btn ghost" aria-label="Rechazar" onClick={() => run(() => responderOfertaMaquina(j.me, i.id, false), "Oferta rechazada")}>✕</button>
+                    <button className="btn ok" aria-label="Aceptar" onClick={() => run(() => responderOfertaMaquina(j.me, i.id, true), `Aceptada: se cobra a las ${j.config.cierreHora}:00`, null, () => responderOfertaMaquina(j.me, i.id, false))}>✓</button>
+                  </div>
+                ) : <span className={`tag ${o.estado === "aceptada" ? "v" : ""}`}>{o.estado === "aceptada" ? `Aceptada · cobras a las ${j.config.cierreHora}:00` : "Rechazada · nueva oferta mañana"}</span>}
+              </div>
+            )}
+          </div>
+        );
+      })}
+      {deMiembros.map(o => {
+        const p = { ...j.porId[o.playerId], id: o.playerId, valor: j.valorDe(o.playerId) };
+        return (
+          <div key={o.id} className="oferta-bloque">
+            <Jugador p={p} right={<M v={p.valor} />} />
+            <div className="oferta-card">
+              <div><span className="sub"><Miembro m={o.de} /> {hace(o.ts)}</span><b className="oferta-cant">{o.cantidad.toLocaleString("es-ES")}</b></div>
+              <div className="oferta-acc">
+                <button className="btn ghost" aria-label="Rechazar" onClick={() => run(() => responderOferta(j.me, o, false, j), "Oferta rechazada")}>✕</button>
+                <button className="btn ok" aria-label="Aceptar" onClick={() => run(() => responderOferta(j.me, o, true, j), "Vendido")}>✓</button>
+              </div>
+            </div>
+          </div>
+        );
+      })}
+      {!j.misVentas.length && !deMiembros.length && <p className="note">No tienes ofertas.</p>}
+      <p className="note">Pon jugadores en venta desde Mi equipo. Si aceptas la oferta de la liga, se cobra al cierre, salvo que alguien puje más.</p>
+    </Hoja>
   );
 }
 
@@ -67,7 +126,7 @@ function Lista({ j, posInicial }) {
       <Card>
         {items.map(p => (
           <Jugador key={p.id} p={p} onClick={() => setSel(p)}
-            sub={p.vendedor ? <Miembro m={p.vendedor} /> : p.hasta && p.hasta <= j.mercado.cierre + 6e4 ? <span className="tag a">Último día</span> : null}
+            sub={p.vendedor === j.me ? <span className="tag v">En venta · tuyo</span> : p.vendedor ? <Miembro m={p.vendedor} /> : p.hasta && p.hasta <= j.mercado.cierre + 6e4 ? <span className="tag a">Último día</span> : null}
             right={<><M v={p.valor} />{puja(p.id) && <span className="tag v">Tu puja {formatMillions(puja(p.id).cantidad)}</span>}</>} />
         ))}
       </Card>

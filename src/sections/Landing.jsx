@@ -7,7 +7,7 @@ import { memberStyle } from "../lib/members.js";
 import { arrancarLiga, crearLiga, enlaceInvitacion, infoLiga, normalizarCodigo, salirLiga, unirseLiga } from "../services/ligas.js";
 import { useJuego } from "../state/JuegoProvider.jsx";
 import { useToast } from "../state/ToastProvider.jsx";
-import { Avisos } from "./Liga.jsx";
+import { Avisos, OpcionesLiga } from "./Liga.jsx";
 
 const PUNTOS = [
   ["💰", "50 M", "para empezar"],
@@ -154,6 +154,7 @@ function Sala({ j }) {
         </div>
       </div>
       <Avisos j={j} />
+      {j.esAdmin && estado !== "arrancar" && <OpcionesLiga j={j} />}
       {estado === "arrancar" ? (
         <div className="card empty"><b>Arrancando…</b><br /><span className="sub">En unos minutos se abre el mercado.</span></div>
       ) : j.esAdmin ? (

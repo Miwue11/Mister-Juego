@@ -4,7 +4,7 @@ import { collection, doc } from "../lib/liga.js";
 import { db } from "../config/firebase.js";
 import { UserError } from "../lib/errors.js";
 import {
-  FORMACIONES, PLANTILLA_INICIAL, jornadaEnJuego, clausulaBaseDe, clausulaDe, costeSubida, devolucionBajada, validarAlineacion
+  FORMACIONES, PLANTILLA_INICIAL, jornadaEnJuego, ofertaMaquinaDe, clausulaBaseDe, clausulaDe, costeSubida, devolucionBajada, validarAlineacion
 } from "../../shared/reglas.js";
 
 const eqRef = m => doc(db, "juegoEquipos", m);
@@ -74,7 +74,9 @@ export async function pujar(me, id, cantidad, j) {
 
 export const quitarPuja = (me, id) => deleteDoc(doc(db, "juegoPujas", `${me}__${id}`));
 
-export async function ponerEnVenta(me, id) {
+// Poner en venta: la liga hace una oferta (su valor o ±5 % según la liga); se cobra al cierre si la aceptas.
+export async function ponerEnVenta(me, id, j) {
+  const oferta = { cantidad: ofertaMaquinaDe(j.valorDe(id), j.config.ofertaMaquina), ts: Date.now(), estado: "pendiente" };
   await runTransaction(db, async t => {
     const f = await t.get(fRef(id));
     if (!f.exists() || f.data().dueno !== me) throw new UserError("No es tuyo");
@@ -82,7 +84,18 @@ export async function ponerEnVenta(me, id) {
     const m = await t.get(doc(db, "juego/mercado"));
     const items = m.data()?.items || [];
     if (items.some(i => i.id === id)) throw new UserError("Ya está en venta");
-    t.update(doc(db, "juego/mercado"), { items: [...items, { id, desde: Date.now(), hasta: null, vendedor: me }] });
+    t.update(doc(db, "juego/mercado"), { items: [...items, { id, desde: Date.now(), hasta: null, vendedor: me, oferta }] });
+  });
+}
+
+// Aceptar o rechazar la oferta de la liga por un jugador tuyo en venta.
+export async function responderOfertaMaquina(me, id, acepta) {
+  await runTransaction(db, async t => {
+    const m = await t.get(doc(db, "juego/mercado"));
+    const items = m.data()?.items || [];
+    const it = items.find(i => i.id === id && i.vendedor === me);
+    if (!it?.oferta) throw new UserError("Esa oferta ya no está");
+    t.update(doc(db, "juego/mercado"), { items: items.map(i => (i === it ? { ...i, oferta: { ...i.oferta, estado: acepta ? "aceptada" : "rechazada", resuelta: Date.now() } } : i)) });
   });
 }
 

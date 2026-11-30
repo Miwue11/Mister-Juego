@@ -594,3 +594,26 @@ html:not([data-theme="dark"]) .toast-btn{color:#7de2a8}
 html[data-theme="dark"] .btn.ghost{background:var(--panel2);color:var(--ink);border:1px solid var(--line)}
 html[data-theme="dark"] .btn.bad{background:transparent;color:var(--bad);border:1px solid var(--bad)}
 html[data-theme="dark"] .btn.bad-solid{background:var(--bad);color:#fff}
+
+/* ===== Dinero estilo Mister y ofertas ===== */
+.barra-saldo{position:sticky;bottom:calc(70px + env(safe-area-inset-bottom));z-index:6;margin:14px 0 0;display:grid;grid-template-columns:repeat(3,1fr);background:var(--band);color:var(--band-ink);border-radius:14px;padding:10px 6px;border:1px solid rgba(255,255,255,.06);box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.barra-saldo>div{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+.barra-saldo b{font:500 16px var(--num);letter-spacing:-.3px;white-space:nowrap}
+.barra-saldo b.neg{color:#ff6b7f}
+.barra-saldo span{font-size:11.5px;color:var(--band-mut)}
+.cierre-fila{display:flex;align-items:baseline;gap:6px;margin-top:10px;font-size:14px}
+.cierre-fila b{font:500 15px var(--num)}
+.ofertas-banner{all:unset;cursor:pointer;box-sizing:border-box;width:100%;display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding:14px 16px;border-radius:14px;border:1.5px solid var(--line);font-weight:600;font-size:15px;background:var(--panel)}
+.ofertas-banner span:last-child{font-size:20px;color:var(--mut)}
+.oferta-bloque{padding:6px 0 10px;border-top:1px solid var(--line)}
+.oferta-bloque:first-of-type{border-top:0}
+.oferta-card{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--panel2);border-radius:14px;padding:10px 12px;margin-left:52px}
+.oferta-card>div:first-child{display:flex;flex-direction:column;gap:2px}
+.oferta-cant{font:500 24px var(--num);color:var(--accent);letter-spacing:-.5px}
+.oferta-card.rechazada .oferta-cant{color:var(--mut);text-decoration:line-through}
+.oferta-card small{font-size:11px}
+.oferta-acc{display:flex;gap:8px}
+.oferta-acc .btn{min-width:56px;min-height:46px;font-size:20px;padding:0}
+.oferta-acc .btn.ok{background:transparent;color:var(--accent);border:2px solid var(--accent)}
+.opcion{gap:10px}
+.opcion select,.opcion input{width:auto;max-width:52%;min-height:40px;margin:0}

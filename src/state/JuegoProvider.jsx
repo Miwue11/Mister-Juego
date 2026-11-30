@@ -67,9 +67,14 @@ export function JuegoProvider({ children }) {
       esAdmin: !!(me && miembrosLiga[me]?.admin), config: c, configRaw: config, mercado, pool: jugadores, porId, valorDe,
       fichajes, equipos, miEquipo, plantillaDe, valorPlantilla, laliga, actual, jornadaJuego, arbitro,
       misPujas: (pujasRows || []).filter(p => p.member === me),
+      misVentas: (mercado?.items || []).filter(i => me && i.vendedor === me),
       ofertas: ofertasRows || [], cesiones: cesionesRows || [],
-      ofertasRecibidas: me ? [...(ofertasRows || []), ...(cesionesRows || [])].filter(o => o.estado === "pendiente" && o.a === me).length : 0,
+      ofertasRecibidas: me ? [...(ofertasRows || []), ...(cesionesRows || [])].filter(o => o.estado === "pendiente" && o.a === me).length
+        + (mercado?.items || []).filter(i => i.vendedor === me && i.oferta?.estado === "pendiente").length : 0,
       pujaMax: me && miEquipo ? pujaMaxima(miEquipo.saldo, valorPlantilla(me), c) : 0,
+      // Saldo futuro (como Mister): lo que tendrás al cierre si se cumplen tus pujas y las ventas aceptadas.
+      saldoFuturo: me && miEquipo ? (miEquipo.saldo || 0) - (pujasRows || []).filter(p => p.member === me).reduce((a, p) => a + p.cantidad, 0)
+        + (mercado?.items || []).filter(i => i.vendedor === me && i.oferta?.estado === "aceptada").reduce((a, i) => a + i.oferta.cantidad, 0) : 0,
       puntosEnVivo: actual ? mapaPuntos(actual.partidos) : {},
       // Próximo rival de cada equipo de LaLiga en la jornada actual: { idEquipo: { rival, casa, ts, estado } }
       rivales: Object.fromEntries((actual?.partidos || []).flatMap(m => [

@@ -8,7 +8,7 @@ import { watchCollection } from "../services/store.js";
 import { useJuego } from "../state/JuegoProvider.jsx";
 import { OPCIONES, mayoria } from "../../shared/reglas.js";
 
-const valorTxt = (clave, v) => OPCIONES[clave]?.tipo === "bool" ? (v ? "Sí" : "No") : String(v);
+const valorTxt = (clave, v) => { const o = OPCIONES[clave]; return o?.tipo === "bool" ? (v ? "Sí" : "No") : o?.tipo === "sel" ? (o.valores[v] || String(v)) : String(v); };
 
 export function Votos() {
   const j = useJuego();
@@ -67,7 +67,7 @@ function Nueva({ j }) {
   const [valor, setValor] = useState("");
   const op = OPCIONES[clave];
   if (!open) return <div className="btns"><button className="btn ok" onClick={() => setOpen(true)}>Nueva propuesta</button></div>;
-  const cambio = op ? { clave, valor: op.tipo === "bool" ? valor === "si" : Math.max(op.min, Math.min(op.max, +valor || 0)) } : null;
+  const cambio = op ? { clave, valor: op.tipo === "bool" ? valor === "si" : op.tipo === "sel" ? (valor in op.valores ? valor : Object.keys(op.valores)[0]) : Math.max(op.min, Math.min(op.max, +valor || 0)) } : null;
   const reset = () => { setOpen(false); setTitulo(""); setTexto(""); setClave(""); setValor(""); };
   return (
     <Card title="Nueva propuesta">
@@ -82,6 +82,8 @@ function Nueva({ j }) {
       </select>
       {op && (op.tipo === "bool"
         ? <select aria-label="Valor" value={valor} onChange={e => setValor(e.target.value)} style={{ marginTop: 8 }}><option value="si">Sí</option><option value="no">No</option></select>
+        : op.tipo === "sel"
+        ? <select aria-label="Valor" value={valor} onChange={e => setValor(e.target.value)} style={{ marginTop: 8 }}>{Object.entries(op.valores).map(([x, t]) => <option key={x} value={x}>{t}</option>)}</select>
         : <input aria-label="Valor" inputMode="numeric" value={valor} onChange={e => setValor(e.target.value)} style={{ marginTop: 8 }} />)}
       <div className="btns">
         <button className="btn ok" onClick={() => run(() => proponer(j.me, { titulo, texto, cambio }, j.config.votoHoras), "Propuesta abierta", reset)}>Proponer</button>

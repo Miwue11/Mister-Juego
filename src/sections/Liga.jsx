@@ -13,6 +13,7 @@ import { useToast } from "../state/ToastProvider.jsx";
 import { cerrarLiga, enlaceInvitacion, salirLiga } from "../services/ligas.js";
 import { disablePush, enablePush, probarAviso, pushStatus } from "../services/push.js";
 import { APP_CLAUSULAS } from "../config/constants.js";
+import { CONFIG_INICIAL, OPCIONES } from "../../shared/reglas.js";
 
 export function Liga() {
   const j = useJuego();
@@ -21,6 +22,7 @@ export function Liga() {
       <TuLiga j={j} />
       <Movimientos j={j} />
       <Avisos j={j} />
+      {j.esAdmin && <OpcionesLiga j={j} />}
       <Reglas j={j} />
       <Card title="Tema">
         <Tema />
@@ -104,6 +106,41 @@ export function Avisos({ j }) {
   );
 }
 
+// Opciones de la liga (solo admin). En la sala de espera se guardan para el arranque;
+// con la liga en marcha se aplican al momento (la venta inmediata solo se elige al empezar).
+const SOLO_INICIO = ["ventaInmediata", "ventaPct", "maxPlantilla", "tamMercado"];
+export function OpcionesLiga({ j }) {
+  const run = useAccion();
+  const activa = j.configRaw?.estado === "activa";
+  const actual = activa ? j.config : { ...CONFIG_INICIAL, ...(j.configRaw?.opciones || {}) };
+  const claves = ["ofertaMaquina", "capitan", "salarios", "salarioPct", "ventaInmediata", "ventaPct"].filter(k => !(activa && SOLO_INICIO.includes(k)));
+  const guardar = (k, v) => run(
+    () => setDoc(doc(db, "juego/config"), activa ? { [k]: v } : { opciones: { [k]: v } }, { merge: true }),
+    "Opción guardada"
+  );
+  return (
+    <Card title="Opciones de la liga">
+      {claves.map(k => {
+        const o = OPCIONES[k];
+        const v = actual[k];
+        return (
+          <div key={k} className="row pl opcion">
+            <label htmlFor={`op-${k}`} className="sub">{o.label}</label>
+            {o.tipo === "bool" ? (
+              <select id={`op-${k}`} value={v ? "si" : "no"} onChange={e => guardar(k, e.target.value === "si")}><option value="si">Sí</option><option value="no">No</option></select>
+            ) : o.tipo === "sel" ? (
+              <select id={`op-${k}`} value={v} onChange={e => guardar(k, e.target.value)}>{Object.entries(o.valores).map(([x, t]) => <option key={x} value={x}>{t}</option>)}</select>
+            ) : (
+              <input id={`op-${k}`} type="number" inputMode="numeric" min={o.min} max={o.max} defaultValue={v} onBlur={e => { const n = Math.max(o.min, Math.min(o.max, +e.target.value || o.min)); e.target.value = n; if (n !== v) guardar(k, n); }} />
+            )}
+          </div>
+        );
+      })}
+      <p className="note">{activa ? "Los cambios se aplican desde ya. Mercado, plantilla y venta inmediata solo se eligen antes de empezar." : "Se aplican al pulsar «Jugar»."}</p>
+    </Card>
+  );
+}
+
 function Reglas({ j }) {
   const c = j.config;
   const items = [
@@ -115,6 +152,7 @@ function Reglas({ j }) {
     ["Capitán", c.capitan ? "Sí (×2)" : "No"],
     ["Salarios", c.salarios ? `${c.salarioPct} % por jornada` : "No"],
     ["Venta inmediata", c.ventaInmediata ? `${c.ventaPct} % del valor` : "No"],
+    ["Oferta al vender", c.ofertaMaquina === "valor" ? "la liga paga su valor" : "la liga ofrece ±5 % (como Mister)"],
     ["Plantilla", `máx. ${c.maxPlantilla}`],
     ["Premios", "7 · 6,5 · 6 · 5,5 · 5 M + 1 M por once ideal"],
     ["Saldo", "en positivo 1 h antes del primer partido o 0 puntos"],

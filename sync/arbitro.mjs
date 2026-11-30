@@ -6,7 +6,7 @@ import admin from "firebase-admin";
 import { initDb } from "./lib/firebase.mjs";
 import { avisarEventos } from "./lib/avisos.mjs";
 import {
-  MIEMBROS, OPCIONES, cfg, clausulaBaseDe, estadoEquipos, mapaPuntos, nuevoAjuste, premiosJornada, proximoCierre,
+  MIEMBROS, OPCIONES, cfg, ofertaMaquinaDe, clausulaBaseDe, estadoEquipos, mapaPuntos, nuevoAjuste, premiosJornada, proximoCierre,
   puntuar, pujaMaxima, resultadoVoto, valorJuego, CONFIG_INICIAL
 } from "../shared/reglas.js";
 
@@ -165,6 +165,11 @@ async function mercado(db, s) {
     log(`Mercado abierto con ${items.length} jugadores; cierra ${new Date(cierre1).toISOString()}`);
     return;
   }
+  const sinOferta = (s.mercado.items || []).filter(i => i.vendedor && !i.oferta);
+  if (sinOferta.length) {
+    s.mercado.items = s.mercado.items.map(i => (i.vendedor && !i.oferta ? { ...i, oferta: { cantidad: ofertaMaquinaDe(valorDe(s, i.id), c.ofertaMaquina), ts: now, estado: "pendiente" } } : i));
+    await db.doc("juego/mercado").update({ items: s.mercado.items });
+  }
   if (now < s.mercado.cierre) {
     // Pretemporada (hasta que empieza la primera jornada que puntúa): mercado doble para que dé tiempo a montar el once.
     const objetivo = objetivoMercado(s, c);
@@ -193,6 +198,8 @@ async function mercado(db, s) {
     if (!item || vendidos.has(p.playerId)) continue;
     const m = p.member, eq = s.equipos[m];
     if (!eq || item.vendedor === m) continue;
+    // Si el dueño aceptó la oferta de la liga, solo le gana una puja mayor.
+    if (item.vendedor && item.oferta?.estado === "aceptada" && p.cantidad <= item.oferta.cantidad) continue;
     const count = plantillaDe(s, m).length;
     const valor = valorDe(s, p.playerId);
     if (count >= c.maxPlantilla) { log(`Puja de ${m} por ${p.playerId} anulada: plantilla llena`); continue; }
@@ -219,8 +226,25 @@ async function mercado(db, s) {
   }
   for (const p of pujas) await caja.op(b => b.delete(p.ref));
 
+  // Ventas a la liga: ofertas aceptadas que nadie ha superado. Se cobran ahora, al cierre.
+  for (const item of items) {
+    if (!item.vendedor || vendidos.has(item.id) || item.oferta?.estado !== "aceptada") continue;
+    const f = s.fichajes[item.id];
+    if (!f || f.dueno !== item.vendedor || f.cesion) continue;
+    const nombre = s.poolById[item.id]?.n || item.id;
+    vendidos.add(item.id);
+    await caja.mov(item.vendedor, item.oferta.cantidad, `Venta de ${nombre} a la liga`, "venta");
+    await quitarDeAlineacion(caja, s, item.vendedor, item.id);
+    await caja.op(b => b.delete(db.doc("juegoFichajes/" + item.id)));
+    delete s.fichajes[item.id];
+    await caja.evento({ tipo: "venta", jugador: item.id, autor: item.vendedor, cantidad: item.oferta.cantidad,
+      texto: `${item.vendedor} vende a ${nombre} a la liga por ${fmtM(item.oferta.cantidad)}`, titulo: "Venta cerrada", para: [item.vendedor], tab: "equipo" });
+    ventas.push({ id: item.id, nombre, comprador: null, vendedor: item.vendedor, cantidad: item.oferta.cantidad, pujas: 0, liga: true });
+  }
+
   // Fuera los vendidos y los que ya cumplieron sus 48 h; los que pone un jugador siguen hasta que los quite.
-  const quedan = items.filter(i => !vendidos.has(i.id) && (i.vendedor || i.hasta > cierre + 6e4));
+  const quedan = items.filter(i => !vendidos.has(i.id) && (i.vendedor || i.hasta > cierre + 6e4))
+    .map(i => (i.vendedor ? { ...i, oferta: { cantidad: ofertaMaquinaDe(valorDe(s, i.id), c.ofertaMaquina), ts: now, estado: "pendiente" } } : i));
   const objetivo = objetivoMercado(s, c);
   const nuevos = rellenar(s, quedan, c, cierre2, Math.max(0, objetivo - quedan.filter(i => !i.vendedor).length));
   // Los ajustes de valor se van suavizando un 10 % cada día.

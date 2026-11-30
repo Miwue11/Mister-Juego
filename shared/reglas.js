@@ -17,6 +17,7 @@ export const CONFIG_INICIAL = {
   capitan: true,             // el capitán puntúa doble
   salarios: false,           // al cerrar la jornada se descuenta un % del valor de la plantilla
   salarioPct: 3,
+  ofertaMaquina: "mister",   // al poner un jugador en venta, la liga ofrece: "valor" (su valor) o "mister" (±5 %)
   ventaInmediata: true,      // vender a la máquina al instante
   ventaPct: 80,
   maxPlantilla: 24,
@@ -34,6 +35,7 @@ export const OPCIONES = {
   capitan: { label: "Capitán (puntúa doble)", tipo: "bool" },
   salarios: { label: "Salarios por jornada", tipo: "bool" },
   salarioPct: { label: "% de salario", tipo: "num", min: 1, max: 10 },
+  ofertaMaquina: { label: "Oferta de la liga al vender", tipo: "sel", valores: { valor: "Su valor exacto", mister: "Estilo Mister (±5 %)" } },
   ventaInmediata: { label: "Venta inmediata a la máquina", tipo: "bool" },
   ventaPct: { label: "% de la venta inmediata", tipo: "num", min: 50, max: 100 },
   maxPlantilla: { label: "Máximo de jugadores", tipo: "num", min: 15, max: 30 },
@@ -76,6 +78,12 @@ export const costeSubida = (base, n) => Math.round(COSTE_PRIMERA * base * 2 ** n
 export const devolucionBajada = (base, n) => Math.round(costeSubida(base, n - 1) / 2);
 
 // ---------- Mercado ----------
+// Oferta de la liga por un jugador que pones en venta: su valor, o al estilo Mister entre −5 % y +5 %.
+export function ofertaMaquinaDe(valor, modo = "mister", r = Math.random()) {
+  if (modo === "valor") return Math.round(valor);
+  return Math.max(100000, Math.round((valor * (0.95 + 0.1 * r)) / 100) * 100);
+}
+
 export const pujaMaxima = (saldo, valorPlantilla, c) => Math.floor((+saldo || 0) + (cfg(c).pujaExtraPct / 100) * (+valorPlantilla || 0));
 
 function madrid(ts) {
