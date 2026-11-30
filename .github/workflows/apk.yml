@@ -36,11 +36,13 @@ jobs:
           cd twa
           if [ -n "$KSP" ]; then
             echo "::add-mask::$KSP"
+            # Java solo admite contraseñas ASCII en el almacén: se usa una derivada del secreto.
+            export PW=$(printf %s "$KSP" | sha256sum | cut -c1-32); echo "::add-mask::$PW"
             A=$(python3 clave.py liguilla.jks); B=$(python3 clave.py /tmp/otra.p12); rm -f /tmp/otra.p12
             [ "$A" = "$B" ] || { echo "La clave no sale igual dos veces"; exit 1; }
             echo "Huella de la firma: $A"
             echo "real=1" >> "$GITHUB_OUTPUT"
-            echo "KSP=$KSP" >> "$GITHUB_ENV"
+            echo "KSP=$PW" >> "$GITHUB_ENV"
           else
             echo "Falta el secreto ANDROID_KEYSTORE_PASS: APK de prueba con clave temporal (no se publica)."
             P=$(openssl rand -hex 16); echo "::add-mask::$P"

@@ -1,7 +1,7 @@
 # Crea la clave de firma del APK a partir del secreto ANDROID_KEYSTORE_PASS.
 # Es determinista: el mismo secreto da siempre la misma clave y el mismo certificado,
 # así no hay que guardar ningún archivo y las actualizaciones del APK siempre encajan.
-# Uso: python3 clave.py salida.p12   (lee el secreto de la variable KSP)
+# Uso: python3 clave.py salida.p12   (lee el secreto de KSP; PW = contraseña ASCII del almacén)
 import datetime, hashlib, os, sys
 from Crypto.PublicKey import RSA
 from cryptography import x509
@@ -32,5 +32,5 @@ cert = (x509.CertificateBuilder().subject_name(nombre).issuer_name(nombre).publi
         .sign(clave, hashes.SHA256()))  # RSA PKCS#1 v1.5: firma determinista
 with open(sys.argv[1], "wb") as f:
     f.write(pkcs12.serialize_key_and_certificates(b"liguilla", clave, cert, None,
-            serialization.BestAvailableEncryption(secreto)))
+            serialization.BestAvailableEncryption(os.environ.get("PW", os.environ["KSP"]).encode())))
 print("SHA256:", cert.fingerprint(hashes.SHA256()).hex(":").upper())
