@@ -12,11 +12,20 @@ import { PuntosJornadas, ValorGrafica } from "./Graficas.jsx";
 
 const cdn = u => (typeof u === "string" && u.startsWith(MISTER_CDN) ? u : null);
 
-export function Foto({ p }) {
-  const [bad, setBad] = useState(false);
-  const url = cdn(p?.f) || (p?.id ? `${MISTER_CDN}file/cdn-common/players/${encodeURIComponent(p.id)}.png` : null);
-  if (!url || bad) return <div className="ph" aria-hidden="true" />;
-  return <img className="ph" alt="" loading="lazy" src={url} onError={() => setBad(true)} />;
+// Foto del jugador: primero la de FutbolFantasy (la de esta temporada, con la camiseta actual);
+// si no hay o falla, la de Mister; y si tampoco, el hueco.
+export function Foto({ p, grande = false }) {
+  const j = useJuego();
+  const [fallos, setFallos] = useState(0);
+  const ff = j?.fotos?.[p?.id];
+  useEffect(() => setFallos(0), [p?.id, ff]);
+  const urls = [
+    ff ? (grande ? ff.replace("/thumb/150x150/", "/thumb/300x300/") : ff) : null,
+    cdn(p?.f) || (p?.id ? `${MISTER_CDN}file/cdn-common/players/${encodeURIComponent(p.id)}.png` : null)
+  ].filter(Boolean);
+  const url = urls[fallos];
+  if (!url) return <div className="ph" aria-hidden="true" />;
+  return <img className="ph" alt="" loading="lazy" src={url} onError={() => setFallos(f => f + 1)} />;
 }
 
 export function Escudo({ eq, esc, size = 18 }) {
@@ -107,7 +116,7 @@ export function Ficha({ p, valor }) {
   return (
     <div className="ficha">
       <div className="ficha-band">
-        <span className="jfoto big"><Foto p={p} /><PosTag pos={p.pos} /></span>
+        <span className="jfoto big"><Foto p={p} grande /><PosTag pos={p.pos} /></span>
         <div className="ficha-id">
           <b className="ficha-nom">{p.n}</b>
           <span className="sub"><Escudo eq={p.eq} esc={p.esc} size={16} />{ficha?.edad ? <span>{ficha.edad} años</span> : null}{ficha?.altura ? <span>{ficha.altura} cm</span> : null}{dueno && <Miembro m={dueno} />}</span>

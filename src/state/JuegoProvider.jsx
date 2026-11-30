@@ -33,6 +33,7 @@ export function JuegoProvider({ children }) {
   const mercado = useWatchDoc(L("juego/mercado"));
   const valores = useWatchDoc(L("juego/valores"));
   const pool = useWatchDoc("pool/actual");
+  const fotos = useWatchDoc("fotos/actual");
   const actual = useWatchDoc("jornada/actual");
   const laliga = useWatchDoc("jornada/laliga");
   const arbitro = useWatchDoc(L("juego/arbitro"));
@@ -77,6 +78,7 @@ export function JuegoProvider({ children }) {
       // Saldo futuro (como Mister): lo que tendrás al cierre si se cumplen tus pujas y las ventas aceptadas.
       saldoFuturo: me && miEquipo ? (miEquipo.saldo || 0) - (pujasRows || []).filter(p => p.member === me).reduce((a, p) => a + p.cantidad, 0)
         + (mercado?.items || []).filter(i => i.vendedor === me && i.oferta?.estado === "aceptada").reduce((a, i) => a + i.oferta.cantidad, 0) : 0,
+      fotos: fotos?.jugadores || {},
       puntosEnVivo: actual ? aplicarMezcla(mapaPuntos(actual.partidos), notas?.jugadores || {}, pesos) : {},
       pesos,
       // Próximo rival de cada equipo de LaLiga en la jornada actual: { idEquipo: { rival, casa, ts, estado } }
@@ -85,7 +87,7 @@ export function JuegoProvider({ children }) {
         [m.visitante, { rival: m.local, casa: false, ts: m.ts, estado: m.estado }]
       ]))
     };
-  }, [uid, authError, codigo, liga, usuario, config, mercado, valores, pool, actual, laliga, arbitro, equiposRows, fichajesRows, pujasRows, ofertasRows, cesionesRows, jornadaJuego, notas]);
+  }, [uid, authError, codigo, liga, usuario, config, mercado, valores, pool, actual, laliga, arbitro, equiposRows, fichajesRows, pujasRows, ofertasRows, cesionesRows, jornadaJuego, notas, fotos]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

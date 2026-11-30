@@ -48,6 +48,9 @@ export function jugadoresDePartido(html) {
     const antes = html.slice(Math.max(0, inicio - 4000), inicio);
     const alts = [...antes.matchAll(/<img alt="([^"]+)"/g)];
     const nombre = decode(alts.length ? alts[alts.length - 1][1] : corto);
+    // Foto de FutbolFantasy (la de esta temporada, con la camiseta actual): data-src de la foto justo antes.
+    const fotos = [...antes.matchAll(/data-src="(https:\/\/media\.futbolfantasy\.com\/[^"]+\/jugadores\/ficha\/\d+\.(?:png|jpg|webp))"/g)];
+    const foto = fotos.length ? fotos[fotos.length - 1][1] : null;
     const bloque = t;
     const notas = {};
     for (const [k, juego] of Object.entries(JUEGO)) {
@@ -56,7 +59,8 @@ export function jugadoresDePartido(html) {
       if (Number.isFinite(v)) notas[k] = v;
     }
     const prev = out.get(slug);
-    if (!prev || Object.keys(notas).length > Object.keys(prev.notas).length) out.set(slug, { slug, nombre, corto, notas });
+    if (!prev || Object.keys(notas).length > Object.keys(prev.notas).length) out.set(slug, { slug, nombre, corto, notas, foto: foto || prev?.foto || null });
+    else if (foto && !prev.foto) prev.foto = foto;
   }
   return [...out.values()];
 }
@@ -70,7 +74,7 @@ function parecido(a, b) {
   for (const w of A) if (B.has(w)) c++;
   return c / Math.min(A.size, B.size);
 }
-function emparejar(ff, mister) {
+function emparejar(ff, mister, valor = f => f.notas) {
   const out = {};
   const usados = new Set();
   const cand = ff.map(f => {
@@ -88,9 +92,44 @@ function emparejar(ff, mister) {
     // Si hay empate entre dos de Mister con la misma puntuación, mejor no adivinar.
     if (libre.length > 1 && libre[0].s === libre[1].s && libre[0].s < 2) continue;
     usados.add(libre[0].m.id);
-    out[libre[0].m.id] = f.notas;
+    out[libre[0].m.id] = valor(f);
   }
   return out;
+}
+
+// Fotos: emparejar a todos los convocados (tengan nota o no) y guardar { idMister: url } en fotos/actual.
+function fotosDe(ff, misterJug) {
+  let mejor = null, max = 0;
+  for (const m of misterJug) {
+    const c = ff.filter(f => m.jugadores.some(j => parecido(j.nombre, f.nombre) >= 0.5 || parecido(j.nombre, f.corto) >= 0.5)).length;
+    if (c > max) { max = c; mejor = m; }
+  }
+  if (!mejor || max < 5) return {};
+  return emparejar(ff.filter(f => f.foto), mejor.jugadores, f => f.foto);
+}
+async function guardarFotos(db, nuevas) {
+  if (!Object.keys(nuevas).length) return 0;
+  const ref = db.doc("fotos/actual");
+  const prev = (await ref.get()).data()?.jugadores || {};
+  await ref.set({ jugadores: { ...prev, ...nuevas }, actualizado: Date.now() });
+  return Object.keys(nuevas).length;
+}
+
+// Solo fotos, para jornadas ya pasadas (rellenar de una vez). Devuelve cuántas fotos ha guardado.
+export async function actualizarFotos(db, numeros) {
+  const calendario = await bajar(CALENDARIO);
+  const nuevas = {};
+  for (const n of numeros) {
+    const mj = (await db.doc("jornadas/" + n).get()).data();
+    if (!mj?.partidos?.length) continue;
+    const misterJug = mj.partidos.map(m => ({ id: m.id, jugadores: Object.values(m.jugadores || {}).flat().map(j => ({ id: String(j.id), nombre: j.nombre || "" })) }));
+    for (const p of partidosDeJornada(calendario, n).filter(p => p.terminado)) {
+      try { Object.assign(nuevas, fotosDe(jugadoresDePartido(await bajar(p.url)), misterJug)); } catch (e) { log(`fotos ${p.id}: ${e.message}`); }
+      await new Promise(r => setTimeout(r, 600));
+    }
+    log(`J${n}: ${Object.keys(nuevas).length} fotos acumuladas`);
+  }
+  return guardarFotos(db, nuevas);
 }
 
 // Actualiza notas/j{n} para las jornadas pedidas. Devuelve cuántos partidos ha leído.
@@ -98,6 +137,7 @@ export async function actualizarNotas(db, numeros) {
   const now = Date.now();
   let calendario = null;
   let leidos = 0;
+  const fotosNuevas = {};
   for (const n of numeros) {
     const mj = (await db.doc("jornadas/" + n).get()).data();
     if (!mj?.partidos?.length) continue;
@@ -116,6 +156,7 @@ export async function actualizarNotas(db, numeros) {
       if (p.leido && now - p.leido < CADA_PARTIDO) continue;
       let ff;
       try { ff = jugadoresDePartido(await bajar(p.url)); } catch (e) { log(`partido ${id}: ${e.message}`); continue; }
+      Object.assign(fotosNuevas, fotosDe(ff, misterJug));
       leidos++;
       p.primera ||= now;
       p.leido = now;
@@ -144,5 +185,6 @@ export async function actualizarNotas(db, numeros) {
     doc.actualizado = now;
     await ref.set(doc);
   }
+  await guardarFotos(db, fotosNuevas);
   return leidos;
 }
