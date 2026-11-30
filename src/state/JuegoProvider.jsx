@@ -1,6 +1,6 @@
 // Todo lo que la app necesita del juego, en tiempo real.
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
-import { cfg, clausulaDe, mapaPuntos, pujaMaxima, valorJuego } from "../../shared/reglas.js";
+import { aplicarMezcla, cfg, clausulaDe, mapaPuntos, pesosDe, pujaMaxima, usaNotas, valorJuego } from "../../shared/reglas.js";
 import { watchSession } from "../services/session.js";
 import { watchCollection, watchDoc } from "../services/store.js";
 import { getLiga, setLiga } from "../lib/liga.js";
@@ -44,6 +44,8 @@ export function JuegoProvider({ children }) {
   const cesionesRows = useWatchCol(L("juegoCesiones"));
   const n = actual?.numero;
   const jornadaJuego = useWatchDoc(n ? L("juegoJornadas/" + n) : null);
+  const pesos = pesosDe(config);
+  const notas = useWatchDoc(n && usaNotas(pesos) ? "notas/j" + n : null);
 
   const value = useMemo(() => {
     // Quién soy en esta liga: el miembro que tiene el uid de este móvil.
@@ -75,14 +77,15 @@ export function JuegoProvider({ children }) {
       // Saldo futuro (como Mister): lo que tendrás al cierre si se cumplen tus pujas y las ventas aceptadas.
       saldoFuturo: me && miEquipo ? (miEquipo.saldo || 0) - (pujasRows || []).filter(p => p.member === me).reduce((a, p) => a + p.cantidad, 0)
         + (mercado?.items || []).filter(i => i.vendedor === me && i.oferta?.estado === "aceptada").reduce((a, i) => a + i.oferta.cantidad, 0) : 0,
-      puntosEnVivo: actual ? mapaPuntos(actual.partidos) : {},
+      puntosEnVivo: actual ? aplicarMezcla(mapaPuntos(actual.partidos), notas?.jugadores || {}, pesos) : {},
+      pesos,
       // Próximo rival de cada equipo de LaLiga en la jornada actual: { idEquipo: { rival, casa, ts, estado } }
       rivales: Object.fromEntries((actual?.partidos || []).flatMap(m => [
         [m.local, { rival: m.visitante, casa: true, ts: m.ts, estado: m.estado }],
         [m.visitante, { rival: m.local, casa: false, ts: m.ts, estado: m.estado }]
       ]))
     };
-  }, [uid, authError, codigo, liga, usuario, config, mercado, valores, pool, actual, laliga, arbitro, equiposRows, fichajesRows, pujasRows, ofertasRows, cesionesRows, jornadaJuego]);
+  }, [uid, authError, codigo, liga, usuario, config, mercado, valores, pool, actual, laliga, arbitro, equiposRows, fichajesRows, pujasRows, ofertasRows, cesionesRows, jornadaJuego, notas]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -5,8 +5,9 @@
 import admin from "firebase-admin";
 import { initDb } from "./lib/firebase.mjs";
 import { avisarEventos } from "./lib/avisos.mjs";
+import { actualizarNotas } from "./notas.mjs";
 import {
-  MIEMBROS, OPCIONES, cfg, parseFormacion, ofertaMaquinaDe, ultimaTandaOfertas, completarOnce, clausulaBaseDe, estadoEquipos, mapaPuntos, nuevoAjuste, premiosJornada, proximoCierre,
+  MIEMBROS, OPCIONES, cfg, parseFormacion, aplicarMezcla, pesosDe, usaNotas, ofertaMaquinaDe, ultimaTandaOfertas, completarOnce, clausulaBaseDe, estadoEquipos, mapaPuntos, nuevoAjuste, premiosJornada, proximoCierre,
   puntuar, pujaMaxima, resultadoVoto, valorJuego, CONFIG_INICIAL
 } from "../shared/reglas.js";
 
@@ -463,7 +464,10 @@ async function puntuarJornadas(db, s) {
     const mister = await db.doc("jornadas/" + jj.numero).get();
     if (!mister.exists) continue;
     const mj = mister.data();
-    const pts = mapaPuntos(mj.partidos);
+    const pesos = pesosDe(s.config);
+    const conNotas = usaNotas(pesos);
+    const notasDoc = conNotas ? (await db.doc("notas/j" + jj.numero).get()).data() : null;
+    const pts = aplicarMezcla(mapaPuntos(mj.partidos), notasDoc?.jugadores || {}, pesos);
     const estados = estadoEquipos(mj.partidos);
     const idealIds = new Set((mj.ideal?.jugadores || []).map(p => p.id));
     const puntos = {}, enIdeal = {}, valor = {}, detalle = {};
@@ -474,7 +478,12 @@ async function puntuarJornadas(db, s) {
       enIdeal[m] = r.detalle.filter(x => idealIds.has(x.quien) && pts[x.quien]?.jugado).length;
       valor[m] = al.valor || 0;
     }
-    const acabada = (mj.partidos || []).length > 0 && (mj.partidos || []).every(p => p.estado === "played") && (mj.estado === "finished" || mj.cerrada || mj.premios);
+    let acabada = (mj.partidos || []).length > 0 && (mj.partidos || []).every(p => p.estado === "played") && (mj.estado === "finished" || mj.cerrada || mj.premios);
+    // Con cronistas en la mezcla, se espera a que publiquen (o a 3 días del último partido).
+    if (acabada && conNotas && !notasDoc?.completa) {
+      const ultimo = Math.max(...mj.partidos.map(p => p.ts || 0));
+      if (now - ultimo < 3 * 864e5) acabada = false;
+    }
     if (!acabada) {
       await caja.op(b => b.set(d.ref, { puntos, detalle, cerrada: false, actualizado: now }, { merge: true }));
       continue;
@@ -569,6 +578,16 @@ async function main() {
     log(`— Liga ${l.id} (${l.data().nombre || ""})`);
     if (!(await arbitrarLiga(db, l).catch(e => { console.error(e); return false; }))) fallos++;
   }
+  // Notas de cronistas y SofaScore: una vez por pasada, para todas las ligas que las usan.
+  try {
+    const usan = [];
+    for (const l of ligas) {
+      const c = (await db.doc(`ligas/${l.id}/juego/config`).get()).data();
+      if (c?.estado === "activa" && usaNotas(pesosDe(c))) usan.push(l.id);
+    }
+    const n = (await db.doc("jornada/actual").get()).data()?.numero;
+    if (usan.length && n) log(`Notas: ${await actualizarNotas(db, [n - 1, n].filter(x => x > 0))} partidos leídos (ligas: ${usan.join(", ")})`);
+  } catch (e) { console.warn("Notas:", e.message); }
   log(`Ligas revisadas: ${ligas.length}`);
   if (fallos) process.exitCode = 1;
 }

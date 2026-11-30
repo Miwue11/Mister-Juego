@@ -13,7 +13,7 @@ import { useToast } from "../state/ToastProvider.jsx";
 import { cerrarLiga, enlaceInvitacion, salirLiga } from "../services/ligas.js";
 import { disablePush, enablePush, probarAviso, pushStatus } from "../services/push.js";
 import { APP_CLAUSULAS } from "../config/constants.js";
-import { CONFIG_INICIAL, OPCIONES } from "../../shared/reglas.js";
+import { CONFIG_INICIAL, FUENTES, OPCIONES, PRESETS_PUNTUACION, pesosDe, textoPuntuacion } from "../../shared/reglas.js";
 
 export function Liga() {
   const j = useJuego();
@@ -136,8 +136,37 @@ export function OpcionesLiga({ j }) {
           </div>
         );
       })}
+      <Puntuacion actual={actual} guardar={v => guardar("puntuacion", v)} />
       <p className="note">{activa ? "Los cambios se aplican desde ya. Suplentes, mercado, plantilla y venta inmediata solo se eligen antes de empezar." : "Se aplican al pulsar «Jugar»."}</p>
     </Card>
+  );
+}
+
+// Sistema de puntuación: % de cada fuente (tienen que sumar 100). Atajos con las mezclas más comunes.
+function Puntuacion({ actual, guardar }) {
+  const inicial = () => Object.fromEntries(Object.keys(FUENTES).map(k => [k, pesosDe(actual)[k] || 0]));
+  const [p, setP] = useState(inicial);
+  const total = Object.values(p).reduce((a, b) => a + (+b || 0), 0);
+  const cambiado = JSON.stringify(p) !== JSON.stringify(inicial());
+  const igual = v => Object.keys(FUENTES).every(k => (v[k] || 0) === (+p[k] || 0));
+  return (
+    <div className="puntuacion">
+      <h3>Sistema de puntuación</h3>
+      <div className="chips">
+        {PRESETS_PUNTUACION.map(([t, v]) => (
+          <button key={t} type="button" className={`chip-f ${igual(v) ? "on" : ""}`} onClick={() => setP(Object.fromEntries(Object.keys(FUENTES).map(k => [k, v[k] || 0])))}>{t}</button>
+        ))}
+      </div>
+      {Object.entries(FUENTES).map(([k, t]) => (
+        <div key={k} className="row pl opcion">
+          <label htmlFor={`pu-${k}`} className="sub">{t}</label>
+          <span className="pct"><input id={`pu-${k}`} type="number" inputMode="numeric" min="0" max="100" step="5" value={p[k]} onChange={e => setP({ ...p, [k]: Math.max(0, Math.min(100, Math.round(+e.target.value || 0))) })} /> %</span>
+        </div>
+      ))}
+      <div className={`row pl total ${total === 100 ? "ok" : "bad"}`}><span>Total</span><b>{total} %</b></div>
+      {cambiado && <div className="btns"><button className="btn ok" disabled={total !== 100} onClick={() => guardar(p)}>{total === 100 ? "Guardar puntuación" : "Tiene que sumar 100 %"}</button><button className="btn ghost" onClick={() => setP(inicial())}>Deshacer</button></div>}
+      <p className="note">Marca, AS, MD y SofaScore se leen de FutbolFantasy tras cada partido (los cronistas tardan unas horas). Mientras falten, cuenta lo que haya; si no hay ninguna, valen los puntos de Mister. Con cronistas, la jornada se cierra cuando han puntuado todos (como mucho 3 días).</p>
+    </div>
   );
 }
 
@@ -149,6 +178,7 @@ function Reglas({ j }) {
     ["Puja máxima", `saldo + ${c.pujaExtraPct} % de tu plantilla`],
     ["Cláusula", "×1,5 · cada subida +20 % y cuesta el doble"],
     ["Blindaje", `${c.blindajeHoras} h tras fichar`],
+    ["Puntuación", textoPuntuacion(pesosDe(c))],
     ["Capitán", c.capitan ? "Sí (×2)" : "No"],
     ["Huecos del once", c.onceAuto ? "se rellenan solos al empezar la jornada" : "cuentan −4"],
     ["Capitán automático", c.capitan && c.capitanAuto ? "si no eliges, el de mejor media" : "No"],

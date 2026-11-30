@@ -132,8 +132,10 @@ export async function actualizarNotas(db, numeros) {
       p.mister = mejor.id;
       p.jugadores = Object.keys(parejas).length;
       // Completo cuando casi todos tienen las cuatro fuentes (los cronistas publican unas horas después).
-      const llenos = conNota.filter(f => Object.keys(JUEGO).every(k => f.notas[k] != null)).length;
-      p.completo = conNota.length > 0 && llenos / conNota.length >= 0.9;
+      // (los que solo traen «as: 0» son suplentes que no jugaron: no cuentan)
+      const jugaron = conNota.filter(f => Object.keys(f.notas).length > 1 || Object.values(f.notas).some(v => v !== 0));
+      const llenos = jugaron.filter(f => Object.keys(JUEGO).every(k => f.notas[k] != null)).length;
+      p.completo = jugaron.length > 0 && llenos / jugaron.length >= 0.9;
       log(`J${n} partido ${id}: ${conNota.length} con nota, ${p.jugadores} emparejados, ${llenos} con las 4 fuentes${p.completo ? " (completo)" : ""}`);
       await new Promise(r => setTimeout(r, 800));
     }

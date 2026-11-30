@@ -18,6 +18,7 @@ export const CONFIG_INICIAL = {
   suplentes: true,           // el banquillo entra solo si un titular no juega
   onceAuto: true,            // si te dejas huecos, el árbitro los rellena con tu plantilla al empezar la jornada
   capitanAuto: true,         // si no eliges capitán, se pone el titular con mejor media
+  puntuacion: { mister: 100 }, // de dónde salen los puntos: % de Mister, cronistas Marca, AS, MD y SofaScore
   salarios: false,           // al cerrar la jornada se descuenta un % del valor de la plantilla
   salarioPct: 3,
   ofertaMaquina: "mister",   // al poner un jugador en venta, la liga ofrece: "valor" (su valor) o "mister" (±5 %)
@@ -117,6 +118,47 @@ export function proximoCierre(ts = Date.now(), hora = 17) {
 export const HORAS_OFERTA = [5, 17];
 export const proximaTandaOfertas = (ts = Date.now()) => Math.min(...HORAS_OFERTA.map(h => proximoCierre(ts, h)));
 export const ultimaTandaOfertas = (ts = Date.now()) => Math.max(...HORAS_OFERTA.map(h => proximoCierre(ts - 864e5, h)).filter(t => t <= ts));
+
+// ---------- Sistema de puntuación ----------
+// Cada liga mezcla a su gusto los puntos de cada fuente (en %). Mister son los puntos oficiales de vuestra liga de Mister;
+// Marca, AS, MD y SofaScore salen de FutbolFantasy (notas/j{n}), ya pasados a puntos fantasy.
+export const FUENTES = { mister: "Mister (vuestra liga)", marca: "Cronistas Marca", as: "Cronistas AS", md: "Cronistas Mundo Deportivo", sofascore: "SofaScore" };
+export const PRESETS_PUNTUACION = [
+  ["Como Mister", { mister: 100 }],
+  ["Los 3 cronistas + SofaScore", { marca: 25, as: 25, md: 25, sofascore: 25 }],
+  ["Solo cronistas", { marca: 34, as: 33, md: 33 }],
+  ["Cronistas y SofaScore a medias", { marca: 17, as: 17, md: 16, sofascore: 50 }],
+  ["Solo SofaScore", { sofascore: 100 }]
+];
+export function pesosDe(c) {
+  const p = c?.puntuacion || { mister: 100 };
+  const out = {};
+  for (const k of Object.keys(FUENTES)) if (+p[k] > 0) out[k] = +p[k];
+  return Object.keys(out).length ? out : { mister: 100 };
+}
+export const usaNotas = pesos => Object.keys(pesos).some(k => k !== "mister");
+export const textoPuntuacion = pesos => Object.entries(pesos).map(([k, v]) => `${v} % ${FUENTES[k].replace(" (vuestra liga)", "").replace("Cronistas ", "")}`).join(" · ");
+
+// Cambia los puntos de cada jugador por la mezcla de la liga. Si aún no hay ninguna nota de las fuentes
+// elegidas (los cronistas publican horas después), se queda con los de Mister y lo marca como provisional.
+export function aplicarMezcla(map, notas = {}, pesos = { mister: 100 }) {
+  if (!usaNotas(pesos)) return map;
+  const out = {};
+  for (const [id, d] of Object.entries(map)) {
+    if (!d.jugado) { out[id] = d; continue; }
+    const n = notas[id] || {};
+    let suma = 0, peso = 0;
+    const fuentes = {};
+    for (const [k, w] of Object.entries(pesos)) {
+      const v = k === "mister" ? d.pts : n[k];
+      if (v == null || !Number.isFinite(+v)) continue;
+      suma += w * v; peso += w; fuentes[k] = +v;
+    }
+    out[id] = peso ? { ...d, pts: Math.round((suma / peso) * 10) / 10, mister: d.pts, fuentes, provisional: peso < Object.values(pesos).reduce((a, b) => a + b, 0) }
+      : { ...d, provisional: true, mister: d.pts, fuentes: {} };
+  }
+  return out;
+}
 
 // ---------- Plantilla y alineación ----------
 // Once de seguridad: rellena los huecos de la formación con los mejores (por media) de la plantilla
