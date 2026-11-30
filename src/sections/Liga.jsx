@@ -165,7 +165,7 @@ function Puntuacion({ actual, guardar }) {
       ))}
       <div className={`row pl total ${total === 100 ? "ok" : "bad"}`}><span>Total</span><b>{total} %</b></div>
       {cambiado && <div className="btns"><button className="btn ok" disabled={total !== 100} onClick={() => guardar(p)}>{total === 100 ? "Guardar puntuación" : "Tiene que sumar 100 %"}</button><button className="btn ghost" onClick={() => setP(inicial())}>Deshacer</button></div>}
-      <p className="note">Marca, AS, MD y SofaScore se leen de FutbolFantasy tras cada partido (los cronistas tardan unas horas). Mientras falten, cuenta lo que haya; si no hay ninguna, valen los puntos de Mister. Con cronistas, la jornada se cierra cuando han puntuado todos (como mucho 3 días).</p>
+      <p className="note">Se leen de FutbolFantasy tras cada partido (los cronistas tardan unas horas). Mientras falten, cuenta lo que haya; en directo y si aún no hay ninguna nota, valen provisionalmente los puntos de Mister. Con cronistas, la jornada se cierra cuando han puntuado todos (como mucho 3 días).</p>
     </div>
   );
 }
