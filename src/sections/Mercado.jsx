@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Card, Empty } from "../components/Card.jsx";
 import { MoneyInput } from "../components/MoneyInput.jsx";
 import { Segmented } from "../components/Segmented.jsx";
+import { horaTanda } from "../lib/tanda.js";
 import { BarraSaldo, Confirmar, Cuenta, Dato, Ficha, Hoja, Jugador, M, Miembro } from "../components/ui.jsx";
 import { useAccion } from "../hooks/useAccion.js";
 import { displayName, formatMillions, formatMoney, parseAmount, formatWhen } from "../lib/format.js";
@@ -68,6 +69,7 @@ function OfertasRecibidas({ j, onClose }) {
         return (
           <div key={i.id} className="oferta-bloque">
             <Jugador p={p} right={<M v={p.valor} />} />
+            {!o && <p className="note" style={{ marginLeft: 52 }}>Sin oferta aún. La liga ofrece a las {horaTanda()}.</p>}
             {o && (
               <div className={`oferta-card ${o.estado}`}>
                 <div><span className="sub">La liga, {hace(o.ts)}</span><b className="oferta-cant">{(o.cantidad).toLocaleString("es-ES")}</b>
@@ -77,7 +79,7 @@ function OfertasRecibidas({ j, onClose }) {
                     <button className="btn ghost" aria-label="Rechazar" onClick={() => run(() => responderOfertaMaquina(j.me, i.id, false), "Oferta rechazada")}>✕</button>
                     <button className="btn ok" aria-label="Aceptar" onClick={() => run(() => responderOfertaMaquina(j.me, i.id, true), `Aceptada: se cobra a las ${j.config.cierreHora}:00`, null, () => responderOfertaMaquina(j.me, i.id, false))}>✓</button>
                   </div>
-                ) : <span className={`tag ${o.estado === "aceptada" ? "v" : ""}`}>{o.estado === "aceptada" ? `Aceptada · cobras a las ${j.config.cierreHora}:00` : "Rechazada · nueva oferta mañana"}</span>}
+                ) : <span className={`tag ${o.estado === "aceptada" ? "v" : ""}`}>{o.estado === "aceptada" ? `Aceptada · cobras a las ${j.config.cierreHora}:00` : `Rechazada · nueva oferta a las ${horaTanda()}`}</span>}
               </div>
             )}
           </div>
@@ -99,7 +101,7 @@ function OfertasRecibidas({ j, onClose }) {
         );
       })}
       {!j.misVentas.length && !deMiembros.length && <p className="note">No tienes ofertas.</p>}
-      <p className="note">Pon jugadores en venta desde Mi equipo. Si aceptas la oferta de la liga, se cobra al cierre, salvo que alguien puje más.</p>
+      <p className="note">La liga hace ofertas a las 5:00 y a las 17:00 por los jugadores que tengas en venta. Si aceptas, se cobra al cierre de las {j.config.cierreHora}:00, salvo que alguien puje más.</p>
     </Hoja>
   );
 }

@@ -107,6 +107,11 @@ export function proximoCierre(ts = Date.now(), hora = 17) {
   return ts + 864e5;
 }
 
+// La liga hace sus ofertas por los jugadores en venta dos veces al día, como Mister: a las 5:00 y a las 17:00.
+export const HORAS_OFERTA = [5, 17];
+export const proximaTandaOfertas = (ts = Date.now()) => Math.min(...HORAS_OFERTA.map(h => proximoCierre(ts, h)));
+export const ultimaTandaOfertas = (ts = Date.now()) => Math.max(...HORAS_OFERTA.map(h => proximoCierre(ts - 864e5, h)).filter(t => t <= ts));
+
 // ---------- Plantilla y alineación ----------
 export const parseFormacion = f => {
   const [df, mc, dl] = String(f || "4-4-2").split("-").map(Number);

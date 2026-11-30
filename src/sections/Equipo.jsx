@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Card, Empty } from "../components/Card.jsx";
 import { MoneyInput } from "../components/MoneyInput.jsx";
+import { horaTanda } from "../lib/tanda.js";
 import { BarraSaldo, Confirmar, Dato, Ficha, Hoja, Jugador, M, Miembro } from "../components/ui.jsx";
 import { Campo } from "../components/Campo.jsx";
 import { HojaCambio } from "./Jornada.jsx";
@@ -257,11 +258,11 @@ function HojaJugador({ j, p, al, need, enVenta, acciones, bloqueada, onClose }) 
             <>
               {enVenta && (() => {
                 const o = j.misVentas.find(i => i.id === p.id)?.oferta;
-                if (!o) return <p className="note">En el mercado. La liga te hará una oferta en unos minutos.</p>;
+                if (!o) return <p className="note">En el mercado. La liga te hará una oferta a las {horaTanda()}.</p>;
                 return (
                   <div className={`oferta-card ${o.estado}`} style={{ marginLeft: 0 }}>
                     <div><span className="sub">Oferta de la liga</span><b className="oferta-cant">{o.cantidad.toLocaleString("es-ES")}</b>
-                      <small>{o.estado === "aceptada" ? `Aceptada · cobras a las ${j.config.cierreHora}:00 si nadie puja más` : o.estado === "rechazada" ? "Rechazada · mañana llega otra" : `${o.cantidad >= p.valor ? "+" : ""}${(((o.cantidad / p.valor) - 1) * 100).toFixed(1).replace(".", ",")} % sobre su valor`}</small></div>
+                      <small>{o.estado === "aceptada" ? `Aceptada · cobras a las ${j.config.cierreHora}:00 si nadie puja más` : o.estado === "rechazada" ? `Rechazada · nueva oferta a las ${horaTanda()}` : `${o.cantidad >= p.valor ? "+" : ""}${(((o.cantidad / p.valor) - 1) * 100).toFixed(1).replace(".", ",")} % sobre su valor`}</small></div>
                     {o.estado === "pendiente" && (
                       <div className="oferta-acc">
                         <button className="btn ghost" aria-label="Rechazar" onClick={() => run(() => responderOfertaMaquina(j.me, p.id, false), "Oferta rechazada")}>✕</button>

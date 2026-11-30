@@ -152,7 +152,7 @@ function Reglas({ j }) {
     ["Capitán", c.capitan ? "Sí (×2)" : "No"],
     ["Salarios", c.salarios ? `${c.salarioPct} % por jornada` : "No"],
     ["Venta inmediata", c.ventaInmediata ? `${c.ventaPct} % del valor` : "No"],
-    ["Oferta al vender", c.ofertaMaquina === "valor" ? "la liga paga su valor" : "la liga ofrece ±5 % (como Mister)"],
+    ["Oferta al vender", `a las 5:00 y 17:00 · ${c.ofertaMaquina === "valor" ? "su valor" : "±5 % de su valor"}`],
     ["Plantilla", `máx. ${c.maxPlantilla}`],
     ["Premios", "7 · 6,5 · 6 · 5,5 · 5 M + 1 M por once ideal"],
     ["Saldo", "en positivo 1 h antes del primer partido o 0 puntos"],

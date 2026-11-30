@@ -6,7 +6,7 @@ import admin from "firebase-admin";
 import { initDb } from "./lib/firebase.mjs";
 import { avisarEventos } from "./lib/avisos.mjs";
 import {
-  MIEMBROS, OPCIONES, cfg, ofertaMaquinaDe, clausulaBaseDe, estadoEquipos, mapaPuntos, nuevoAjuste, premiosJornada, proximoCierre,
+  MIEMBROS, OPCIONES, cfg, ofertaMaquinaDe, ultimaTandaOfertas, clausulaBaseDe, estadoEquipos, mapaPuntos, nuevoAjuste, premiosJornada, proximoCierre,
   puntuar, pujaMaxima, resultadoVoto, valorJuego, CONFIG_INICIAL
 } from "../shared/reglas.js";
 
@@ -165,10 +165,17 @@ async function mercado(db, s) {
     log(`Mercado abierto con ${items.length} jugadores; cierra ${new Date(cierre1).toISOString()}`);
     return;
   }
-  const sinOferta = (s.mercado.items || []).filter(i => i.vendedor && !i.oferta);
-  if (sinOferta.length) {
-    s.mercado.items = s.mercado.items.map(i => (i.vendedor && !i.oferta ? { ...i, oferta: { cantidad: ofertaMaquinaDe(valorDe(s, i.id), c.ofertaMaquina), ts: now, estado: "pendiente" } } : i));
-    await db.doc("juego/mercado").update({ items: s.mercado.items });
+  // Tanda de ofertas de la liga (5:00 y 17:00). La de las 17:00 se hace tras el cierre, más abajo.
+  if (now < s.mercado.cierre) {
+    const t = tandaOfertas(s, s.mercado.items || [], c);
+    if (t.nuevas.length) {
+      s.mercado.items = t.items;
+      const caja = new Caja(db);
+      await caja.op(b => b.update(db.doc("juego/mercado"), { items: t.items }));
+      await avisarOfertas(caja, t.nuevas, s);
+      await caja.flush();
+      log(`Ofertas de la liga: ${t.nuevas.length}`);
+    }
   }
   if (now < s.mercado.cierre) {
     // Pretemporada (hasta que empieza la primera jornada que puntúa): mercado doble para que dé tiempo a montar el once.
@@ -243,8 +250,9 @@ async function mercado(db, s) {
   }
 
   // Fuera los vendidos y los que ya cumplieron sus 48 h; los que pone un jugador siguen hasta que los quite.
-  const quedan = items.filter(i => !vendidos.has(i.id) && (i.vendedor || i.hasta > cierre + 6e4))
-    .map(i => (i.vendedor ? { ...i, oferta: { cantidad: ofertaMaquinaDe(valorDe(s, i.id), c.ofertaMaquina), ts: now, estado: "pendiente" } } : i));
+  const tanda = tandaOfertas(s, items.filter(i => !vendidos.has(i.id) && (i.vendedor || i.hasta > cierre + 6e4)), c);
+  const quedan = tanda.items;
+  await avisarOfertas(caja, tanda.nuevas, s);
   const objetivo = objetivoMercado(s, c);
   const nuevos = rellenar(s, quedan, c, cierre2, Math.max(0, objetivo - quedan.filter(i => !i.vendedor).length));
   // Los ajustes de valor se van suavizando un 10 % cada día.
@@ -259,6 +267,32 @@ async function mercado(db, s) {
   if (pierden.length) await caja.evento({ tipo: "aviso", publico: false, texto: "No te has llevado ninguna de tus pujas", titulo: "Pujas perdidas", para: pierden, tab: "mercado" });
   await caja.flush();
   log(`Cierre de mercado: ${ventas.length} ventas, ${quedan.length} siguen, ${nuevos.length} nuevos`);
+}
+
+// Nueva oferta de la liga para cada jugador puesto en venta antes de la última tanda (5:00 o 17:00)
+// que aún no tenga oferta de esa tanda. Las aceptadas se respetan hasta que se cobran al cierre.
+function tandaOfertas(s, items, c) {
+  const tanda = ultimaTandaOfertas(now);
+  const nuevas = [];
+  const out = items.map(i => {
+    if (!i.vendedor || (i.desde || 0) >= tanda) return i;
+    if (i.oferta && (i.oferta.estado === "aceptada" || i.oferta.ts >= tanda)) return i;
+    const oferta = { cantidad: ofertaMaquinaDe(valorDe(s, i.id), c.ofertaMaquina), ts: now, estado: "pendiente" };
+    nuevas.push({ id: i.id, vendedor: i.vendedor, cantidad: oferta.cantidad });
+    return { ...i, oferta };
+  });
+  return { items: out, nuevas };
+}
+
+async function avisarOfertas(caja, nuevas, s) {
+  const nombreDe = id => s.poolById[id]?.n || id;
+  const por = {};
+  for (const o of nuevas) (por[o.vendedor] ||= []).push(o);
+  for (const [m, os] of Object.entries(por)) {
+    await caja.evento({ tipo: "aviso", publico: false, titulo: os.length === 1 ? "Oferta recibida" : `${os.length} ofertas recibidas`,
+      texto: os.length === 1 ? `La liga ofrece ${fmtM(os[0].cantidad)} por ${nombreDe(os[0].id)}` : `La liga ha hecho ofertas por ${os.length} de tus jugadores en venta`,
+      para: [m], tab: "mercado" });
+  }
 }
 
 async function quitarDeAlineacion(caja, s, m, id) {

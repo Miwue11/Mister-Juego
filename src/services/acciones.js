@@ -75,8 +75,8 @@ export async function pujar(me, id, cantidad, j) {
 export const quitarPuja = (me, id) => deleteDoc(doc(db, "juegoPujas", `${me}__${id}`));
 
 // Poner en venta: la liga hace una oferta (su valor o ±5 % según la liga); se cobra al cierre si la aceptas.
-export async function ponerEnVenta(me, id, j) {
-  const oferta = { cantidad: ofertaMaquinaDe(j.valorDe(id), j.config.ofertaMaquina), ts: Date.now(), estado: "pendiente" };
+// La oferta de la liga no llega al momento: la hace el árbitro a las 5:00 y a las 17:00, como Mister.
+export async function ponerEnVenta(me, id) {
   await runTransaction(db, async t => {
     const f = await t.get(fRef(id));
     if (!f.exists() || f.data().dueno !== me) throw new UserError("No es tuyo");
@@ -84,7 +84,7 @@ export async function ponerEnVenta(me, id, j) {
     const m = await t.get(doc(db, "juego/mercado"));
     const items = m.data()?.items || [];
     if (items.some(i => i.id === id)) throw new UserError("Ya está en venta");
-    t.update(doc(db, "juego/mercado"), { items: [...items, { id, desde: Date.now(), hasta: null, vendedor: me, oferta }] });
+    t.update(doc(db, "juego/mercado"), { items: [...items, { id, desde: Date.now(), hasta: null, vendedor: me }] });
   });
 }
 
