@@ -25,6 +25,8 @@ export function Foto({ p, grande = false }) {
   ].filter(Boolean);
   const url = urls[fallos];
   if (!url) return <div className="ph" aria-hidden="true" />;
+  // Las de FutbolFantasy son de medio cuerpo: se recortan a la cara dentro del círculo.
+  if (ff && fallos === 0) return <span className="ph ph-ff"><img alt="" loading="lazy" src={url} onError={() => setFallos(f => f + 1)} /></span>;
   return <img className="ph" alt="" loading="lazy" src={url} onError={() => setFallos(f => f + 1)} />;
 }
 
