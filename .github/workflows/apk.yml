@@ -5,7 +5,7 @@ on:
       notas: { description: "Notas de la versión", required: false, default: "Nueva versión de La Liguilla" }
   push:
     branches: [main]
-    paths: ["twa/**", "public/manifest.json", "public/liguilla-512.png", ".github/workflows/apk.yml"]
+    paths: ["twa/twa-manifest.json", "twa/clave.py", "public/manifest.json", "public/liguilla-512.png", ".github/workflows/apk.yml"]
 permissions:
   contents: write
 env:
@@ -30,25 +30,24 @@ jobs:
       - name: Clave de firma
         id: clave
         env:
-          KS: ${{ secrets.ANDROID_KEYSTORE }}
           KSP: ${{ secrets.ANDROID_KEYSTORE_PASS }}
         run: |
+          pip install --quiet pycryptodome==3.21.0 cryptography==44.0.0
           cd twa
-          if [ -n "$KS" ] && [ -n "$KSP" ]; then
-            printf '%s' "$KS" | base64 -d > liguilla.jks
-            P="$KSP"
+          if [ -n "$KSP" ]; then
+            echo "::add-mask::$KSP"
+            A=$(python3 clave.py liguilla.jks); B=$(python3 clave.py /tmp/otra.p12); rm -f /tmp/otra.p12
+            [ "$A" = "$B" ] || { echo "La clave no sale igual dos veces"; exit 1; }
+            echo "Huella de la firma: $A"
             echo "real=1" >> "$GITHUB_OUTPUT"
+            echo "KSP=$KSP" >> "$GITHUB_ENV"
           else
-            echo "Sin clave guardada en secrets: APK de prueba con clave temporal (no se publica)."
-            P=$(openssl rand -hex 16)
-            keytool -genkeypair -keystore liguilla.jks -alias liguilla -keyalg RSA -keysize 2048 -validity 10000 \
-              -storepass "$P" -keypass "$P" -dname "CN=La Liguilla, O=Miwue11, C=ES" >/dev/null 2>&1
+            echo "Falta el secreto ANDROID_KEYSTORE_PASS: APK de prueba con clave temporal (no se publica)."
+            P=$(openssl rand -hex 16); echo "::add-mask::$P"
+            KSP="$P" python3 clave.py liguilla.jks
             echo "real=0" >> "$GITHUB_OUTPUT"
+            echo "KSP=$P" >> "$GITHUB_ENV"
           fi
-          echo "::add-mask::$P"
-          echo "KSP=$P" >> "$GITHUB_ENV"
-          echo "Huella SHA-256 de la firma:"
-          keytool -list -v -keystore liguilla.jks -storepass "$P" 2>/dev/null | grep -m1 "SHA256:"
       - name: Versión
         run: |
           cd twa
