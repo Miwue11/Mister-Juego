@@ -15,8 +15,8 @@ const env = await initializeTestEnvironment({
 
 const L = "ABC234";
 const sha = t => createHash("sha256").update(t).digest("hex");
-const prueba = (c, n, pin) => sha(`liguilla|${c}|${n}|${pin}`);
-const huella = (c, n, pin) => sha(prueba(c, n, pin));
+const pruebaPin = (c, n, pin) => sha(`liguilla|${c}|${n}|${pin}`);
+const huella = (c, n, pin) => sha(pruebaPin(c, n, pin));
 const P = p => `ligas/${L}/${p}`;
 const F7 = { id: 7, dueno: "Ana", compra: 1000000, fecha: 1, clausulaBase: 1500000, subidas: 0, invertido: 0, blindadoHasta: 0, cesion: null };
 const F9 = { id: 9, dueno: "Beto", compra: 2000000, fecha: 1, clausulaBase: 3000000, subidas: 1, invertido: 150000, blindadoHasta: 0, cesion: null };
@@ -203,7 +203,7 @@ await prueba("unirse a una liga creando tu PIN", "pasar", () => {
   return b.commit();
 });
 await prueba("entrar desde otro móvil con tu PIN", "pasar", async () => {
-  await setDoc(doc(X(), P("intentos/Beto")), { uid: "extrano", prueba: prueba(L, "Beto", "4321"), ts: serverTimestamp() });
+  await setDoc(doc(X(), P("intentos/Beto")), { uid: "extrano", prueba: pruebaPin(L, "Beto", "4321"), ts: serverTimestamp() });
   await updateDoc(doc(X(), "ligas", L), { "miembros.Beto.uids": arrayUnion("extrano"), uids: arrayUnion("extrano"), acceso: "Beto" });
 });
 await prueba("salir de la liga", "pasar", () => setDoc(doc(como("ana2"), "ligas", L), { miembros: { Ana: { uids: arrayRemove("ana2") } }, uids: arrayRemove("ana2"), acceso: "Ana" }, { merge: true }));
@@ -230,20 +230,20 @@ await prueba("el admin reinicia a quien olvidó el PIN y este vuelve con uno nue
 // ---- PIN: ataques ----
 await prueba("entrar como otro sin PIN", "fallar", () => updateDoc(doc(X(), "ligas", L), { "miembros.Beto.uids": arrayUnion("extrano"), uids: arrayUnion("extrano"), acceso: "Beto" }));
 await prueba("entrar como otro con un PIN incorrecto", "fallar", async () => {
-  await setDoc(doc(X(), P("intentos/Beto")), { uid: "extrano", prueba: prueba(L, "Beto", "0000"), ts: serverTimestamp() });
+  await setDoc(doc(X(), P("intentos/Beto")), { uid: "extrano", prueba: pruebaPin(L, "Beto", "0000"), ts: serverTimestamp() });
   await updateDoc(doc(X(), "ligas", L), { "miembros.Beto.uids": arrayUnion("extrano"), uids: arrayUnion("extrano"), acceso: "Beto" });
 });
 await prueba("probar PINs seguidos (menos de 20 s)", "fallar", async () => {
-  await setDoc(doc(X(), P("intentos/Beto")), { uid: "extrano", prueba: prueba(L, "Beto", "0000"), ts: serverTimestamp() });
-  await setDoc(doc(como("otro"), P("intentos/Beto")), { uid: "otro", prueba: prueba(L, "Beto", "0001"), ts: serverTimestamp() });
+  await setDoc(doc(X(), P("intentos/Beto")), { uid: "extrano", prueba: pruebaPin(L, "Beto", "0000"), ts: serverTimestamp() });
+  await setDoc(doc(como("otro"), P("intentos/Beto")), { uid: "otro", prueba: pruebaPin(L, "Beto", "0001"), ts: serverTimestamp() });
 });
 await prueba("usar el intento con PIN bueno de otro móvil", "fallar", async () => {
-  await setDoc(doc(como("otro"), P("intentos/Beto")), { uid: "otro", prueba: prueba(L, "Beto", "4321"), ts: serverTimestamp() });
+  await setDoc(doc(como("otro"), P("intentos/Beto")), { uid: "otro", prueba: pruebaPin(L, "Beto", "4321"), ts: serverTimestamp() });
   await updateDoc(doc(X(), "ligas", L), { "miembros.Beto.uids": arrayUnion("extrano"), uids: arrayUnion("extrano"), acceso: "Beto" });
 });
 await prueba("leer el PIN de alguien", "fallar", () => getDoc(doc(B(), P("claves/Ana"))));
 await prueba("leer el intento de alguien", "fallar", async () => {
-  await setDoc(doc(X(), P("intentos/Beto")), { uid: "extrano", prueba: prueba(L, "Beto", "0000"), ts: serverTimestamp() });
+  await setDoc(doc(X(), P("intentos/Beto")), { uid: "extrano", prueba: pruebaPin(L, "Beto", "0000"), ts: serverTimestamp() });
   await getDoc(doc(B(), P("intentos/Beto")));
 });
 await prueba("un miembro mete su móvil en la ficha de otro", "fallar", () => updateDoc(doc(C(), "ligas", L), { "miembros.Beto.uids": arrayUnion("ceci"), acceso: "Beto" }));
