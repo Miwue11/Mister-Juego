@@ -65,7 +65,7 @@ function Lista({ j }) {
 function HojaPuja({ j, p, puja, onClose }) {
   const [txt, setTxt] = useState(formatMoney(puja?.cantidad || p.valor));
   const run = useAccion();
-  const propio = p.vendedor === j.me;
+  const propio = !!j.me && p.vendedor === j.me;
   return (
     <Hoja title={p.n} onClose={onClose}>
       <Ficha p={p} valor={p.valor} />

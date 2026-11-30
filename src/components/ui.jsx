@@ -47,7 +47,7 @@ export const Delta = ({ v, vp }) => {
 export function Rival({ eq }) {
   const j = useJuego();
   const r = j?.rivales?.[eq];
-  if (!r) return null;
+  if (!r || r.estado === "played") return null;
   return <span className="rival" title="Próximo rival">{r.casa ? "vs" : "@"} <Escudo eq={r.rival} size={14} /></span>;
 }
 
@@ -70,14 +70,15 @@ export function Jugador({ p, sub, right, onClick, className = "" }) {
 // Cabecera de ficha con todos los datos del jugador (en las hojas de pujar, clausular y gestionar).
 export function Ficha({ p, valor }) {
   const j = useJuego();
-  const r = j?.rivales?.[p.eq];
+  const r0 = j?.rivales?.[p.eq];
+  const r = r0 && r0.estado !== "played" ? r0 : null;
   return (
     <div className="ficha">
       <div className="ficha-top">
         <span className="jfoto big"><Foto p={p} /><PosTag pos={p.pos} /></span>
         <div className="ficha-id">
           <span className="sub"><Escudo eq={p.eq} esc={p.esc} size={16} />{p.les && <span className="les-t">✚ {p.les}</span>}</span>
-          {r && <span className="sub">Jornada: {r.casa ? "en casa ante" : "visita a"} <Escudo eq={r.rival} size={16} /> {new Date(r.ts).toLocaleString("es-ES", { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" })}</span>}
+          {r && <span className="sub">{r.estado === "playing" ? "Jugando" : "Próximo"}: {r.casa ? "en casa ante" : "visita a"} <Escudo eq={r.rival} size={16} /> {new Date(r.ts).toLocaleString("es-ES", { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" })}</span>}
         </div>
       </div>
       <div className="datos d4">
