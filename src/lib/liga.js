@@ -6,8 +6,15 @@ const CLAVE = "ligaActual";
 // Un aviso abre la app con ?liga=CÓDIGO para ir directo a esa liga.
 let codigo = (() => {
   try {
-    const p = new URLSearchParams(window.location.search).get("liga");
-    if (p && /^[A-Z0-9]{6}$/.test(p)) { localStorage.setItem(CLAVE, p); return p; }
+    const q = new URLSearchParams(window.location.search);
+    // Con un enlace de invitación se abre la portada para unirse, aunque ya tengas otra liga.
+    if (q.get("i") || q.get("unirse")) return null;
+    const p = q.get("liga");
+    if (p && /^[A-Z0-9]{6}$/.test(p)) {
+      localStorage.setItem(CLAVE, p);
+      window.history.replaceState(null, "", window.location.pathname); // el código no se queda en la barra
+      return p;
+    }
     return localStorage.getItem(CLAVE);
   } catch { return null; }
 })();
