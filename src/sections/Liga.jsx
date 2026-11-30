@@ -108,12 +108,12 @@ export function Avisos({ j }) {
 
 // Opciones de la liga (solo admin). En la sala de espera se guardan para el arranque;
 // con la liga en marcha se aplican al momento (la venta inmediata solo se elige al empezar).
-const SOLO_INICIO = ["ventaInmediata", "ventaPct", "maxPlantilla", "tamMercado"];
+const SOLO_INICIO = ["ventaInmediata", "ventaPct", "maxPlantilla", "tamMercado", "suplentes"];
 export function OpcionesLiga({ j }) {
   const run = useAccion();
   const activa = j.configRaw?.estado === "activa";
   const actual = activa ? j.config : { ...CONFIG_INICIAL, ...(j.configRaw?.opciones || {}) };
-  const claves = ["ofertaMaquina", "capitan", "salarios", "salarioPct", "ventaInmediata", "ventaPct"].filter(k => !(activa && SOLO_INICIO.includes(k)));
+  const claves = ["ofertaMaquina", "suplentes", "capitan", "salarios", "salarioPct", "ventaInmediata", "ventaPct"].filter(k => !(activa && SOLO_INICIO.includes(k)));
   const guardar = (k, v) => run(
     () => setDoc(doc(db, "juego/config"), activa ? { [k]: v } : { opciones: { [k]: v } }, { merge: true }),
     "Opción guardada"
@@ -136,7 +136,7 @@ export function OpcionesLiga({ j }) {
           </div>
         );
       })}
-      <p className="note">{activa ? "Los cambios se aplican desde ya. Mercado, plantilla y venta inmediata solo se eligen antes de empezar." : "Se aplican al pulsar «Jugar»."}</p>
+      <p className="note">{activa ? "Los cambios se aplican desde ya. Suplentes, mercado, plantilla y venta inmediata solo se eligen antes de empezar." : "Se aplican al pulsar «Jugar»."}</p>
     </Card>
   );
 }
@@ -150,6 +150,7 @@ function Reglas({ j }) {
     ["Cláusula", "×1,5 · cada subida +20 % y cuesta el doble"],
     ["Blindaje", `${c.blindajeHoras} h tras fichar`],
     ["Capitán", c.capitan ? "Sí (×2)" : "No"],
+    ["Banquillo", c.suplentes ? "entra si un titular no juega (misma posición)" : "no puntúa; solo el comodín cambia el once"],
     ["Salarios", c.salarios ? `${c.salarioPct} % por jornada` : "No"],
     ["Venta inmediata", c.ventaInmediata ? `${c.ventaPct} % del valor` : "No"],
     ["Oferta al vender", `a las 5:00 y 17:00 · ${c.ofertaMaquina === "valor" ? "su valor" : "±5 % de su valor"}`],

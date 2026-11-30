@@ -387,7 +387,7 @@ async function puntuarJornadas(db, s) {
     const idealIds = new Set((mj.ideal?.jugadores || []).map(p => p.id));
     const puntos = {}, enIdeal = {}, valor = {}, detalle = {};
     for (const [m, al] of Object.entries(jj.alineaciones || {})) {
-      const r = puntuar(al, pts, { capitan: cfg(s.config).capitan, estados });
+      const r = puntuar(al, pts, { capitan: cfg(s.config).capitan, suplentes: cfg(s.config).suplentes, estados });
       puntos[m] = al.cero ? 0 : r.total;
       detalle[m] = r.detalle;
       enIdeal[m] = r.detalle.filter(x => idealIds.has(x.quien) && pts[x.quien]?.jugado).length;

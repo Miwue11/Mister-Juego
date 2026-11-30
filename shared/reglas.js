@@ -15,6 +15,7 @@ export const POS = { 1: "PT", 2: "DF", 3: "MC", 4: "DL" };
 export const CONFIG_INICIAL = {
   saldoInicial: 50e6,
   capitan: true,             // el capitán puntúa doble
+  suplentes: true,           // el banquillo entra solo si un titular no juega
   salarios: false,           // al cerrar la jornada se descuenta un % del valor de la plantilla
   salarioPct: 3,
   ofertaMaquina: "mister",   // al poner un jugador en venta, la liga ofrece: "valor" (su valor) o "mister" (±5 %)
@@ -33,6 +34,7 @@ export const CONFIG_INICIAL = {
 // Opciones que se pueden cambiar por votación, con su tipo.
 export const OPCIONES = {
   capitan: { label: "Capitán (puntúa doble)", tipo: "bool" },
+  suplentes: { label: "Suplentes automáticos (banquillo)", tipo: "bool" },
   salarios: { label: "Salarios por jornada", tipo: "bool" },
   salarioPct: { label: "% de salario", tipo: "num", min: 1, max: 10 },
   ofertaMaquina: { label: "Oferta de la liga al vender", tipo: "sel", valores: { valor: "Su valor exacto", mister: "Estilo Mister (±5 %)" } },
@@ -138,7 +140,7 @@ export function validarAlineacion(al, plantilla) {
 // Puntos de una alineación en una jornada.
 // pts: { id: { pts, jugado, acabado } } con los datos de Mister de esa jornada.
 // Un titular que no juega lo cambia el primer suplente de su puesto que sí haya jugado.
-export function puntuar(al, pts, { capitan = true, formacion, estados } = {}) {
+export function puntuar(al, pts, { capitan = true, suplentes = true, formacion, estados } = {}) {
   const need = parseFormacion(formacion || al?.formacion);
   const huecos = Object.values(need).reduce((a, b) => a + b, 0) - (al?.titulares || []).length;
   const usados = new Set();
@@ -150,7 +152,7 @@ export function puntuar(al, pts, { capitan = true, formacion, estados } = {}) {
     const eq = al.equipos?.[id], e = estados?.[eq];
     const d = pts[id] || (e ? { pts: 0, jugado: false, acabado: e.acabado, empezado: e.empezado } : undefined);
     let quien = id, p = d?.jugado ? +d.pts || 0 : 0;
-    if (d && !d.jugado && d.acabado) {
+    if (suplentes && d && !d.jugado && d.acabado) {
       const sup = banquillo.find(b => !usados.has(b.id) && b.pos === al.posiciones?.[id] && pts[b.id]?.jugado);
       if (sup) { usados.add(sup.id); quien = sup.id; p = +pts[sup.id].pts || 0; }
     }

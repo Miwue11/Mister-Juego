@@ -147,10 +147,16 @@ function MiEquipo({ j, goTo }) {
           <Campo formacion={al.formacion} titulares={titulares} porId={porId} capitan={al.capitan} conCapitan={j.config.capitan}
             onHueco={pos => setElegir(pos)} onJugador={id => setSel(id)} />
         )}
-        <h3><span>Banquillo</span><span>{(fija ? fija.banquillo : banquillo).filter(id => porId[id]).length}/{MAX_BANQUILLO}</span></h3>
-        {(fija ? fija.banquillo : banquillo).filter(id => porId[id]).map(id => fila(porId[id]))}
-        {resto.length > 0 && <h3><span>Fuera</span><span>{resto.length}</span></h3>}
-        {resto.map(p => fila(p))}
+        {j.config.suplentes ? <>
+          <h3><span>Banquillo</span><span>{(fija ? fija.banquillo : banquillo).filter(id => porId[id]).length}/{MAX_BANQUILLO}</span></h3>
+          {(fija ? fija.banquillo : banquillo).filter(id => porId[id]).map(id => fila(porId[id]))}
+          {resto.length > 0 && <h3><span>Fuera</span><span>{resto.length}</span></h3>}
+          {resto.map(p => fila(p))}
+        </> : <>
+          <h3><span>Reservas</span><span>{plantilla.length - (fija ? fija.titulares : titulares).length}</span></h3>
+          <p className="note">En esta liga no hay suplentes automáticos: solo puntúa el once. Si un titular no juega, solo puedes cambiarlo con el comodín de la temporada.</p>
+          {[...(fija ? fija.banquillo : banquillo).filter(id => porId[id]).map(id => porId[id]), ...resto].map(p => fila(p))}
+        </>}
         {sucio && !fija && <div className="btns guardar-fijo"><button className="btn ok cta" onClick={() => { const antes = guardada; run(() => guardarAlineacion(j.me, { ...al, titulares, banquillo }, plantilla), "Alineación guardada", null, () => guardarAlineacion(j.me, antes, plantilla)); }}>Guardar alineación</button><button className="btn ghost" onClick={() => setAl(guardada)}>Deshacer</button></div>}
       </Card>
 
@@ -218,7 +224,7 @@ function HojaJugador({ j, p, al, need, enVenta, acciones, bloqueada, onClose }) 
           {pest === "alinear" && (bloqueada ? <p className="note">Alineación bloqueada hasta que acabe la jornada.</p> : (
             <div className="btns">
               {!titular && <button className="btn ok" disabled={lineaLlena} onClick={hecho(() => acciones.titular(p.id))}>{lineaLlena ? `${POS[p.pos]} completo` : "Titular"}</button>}
-              {!suplente && <button className="btn ghost" onClick={hecho(() => acciones.suplente(p.id))}>Banquillo</button>}
+              {!suplente && j.config.suplentes && <button className="btn ghost" onClick={hecho(() => acciones.suplente(p.id))}>Banquillo</button>}
               {titular && j.config.capitan && al.capitan !== p.id && <button className="btn ghost" onClick={hecho(() => acciones.capitan(p.id))}>Capitán</button>}
               {(titular || suplente) && <button className="btn ghost" onClick={hecho(() => acciones.fuera(p.id))}>Quitar</button>}
               {p.cedidoPor && <p className="note">Cedido por {displayName(p.cedidoPor)} hasta {formatWhen(p.cesion?.hasta)}.</p>}

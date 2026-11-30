@@ -15,7 +15,7 @@ function usePuntos(j) {
   const idealIds = new Set((j.actual?.ideal?.jugadores || []).map(p => p.id));
   const out = {};
   for (const [m, al] of Object.entries(jj.alineaciones)) {
-    const r = jj.cerrada ? { total: jj.puntos?.[m] ?? 0, detalle: jj.detalle?.[m] || [] } : puntuar(al, j.puntosEnVivo, { capitan: j.config.capitan, estados: estadoEquipos(j.actual?.partidos) });
+    const r = jj.cerrada ? { total: jj.puntos?.[m] ?? 0, detalle: jj.detalle?.[m] || [] } : puntuar(al, j.puntosEnVivo, { capitan: j.config.capitan, suplentes: j.config.suplentes, estados: estadoEquipos(j.actual?.partidos) });
     out[m] = { ...r, total: al.cero ? 0 : r.total, cero: al.cero, al, ideal: r.detalle.filter(x => idealIds.has(x.quien)).length };
   }
   return out;
