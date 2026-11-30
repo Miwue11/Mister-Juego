@@ -7,6 +7,7 @@ import { memberStyle } from "../lib/members.js";
 import { arrancarLiga, crearLiga, enlaceInvitacion, infoLiga, normalizarCodigo, salirLiga, unirseLiga } from "../services/ligas.js";
 import { useJuego } from "../state/JuegoProvider.jsx";
 import { useToast } from "../state/ToastProvider.jsx";
+import { Avisos } from "./Liga.jsx";
 
 const PUNTOS = [
   ["💰", "50 M", "para empezar"],
@@ -152,6 +153,7 @@ function Sala({ j }) {
           {miembros.map(m => <span key={m} className="miembro" style={memberStyle(m)}><i />{displayName(m)}{j.liga.miembros[m]?.admin && <small> · crea</small>}{m === j.me && <small> · tú</small>}</span>)}
         </div>
       </div>
+      <Avisos j={j} />
       {estado === "arrancar" ? (
         <div className="card empty"><b>Arrancando…</b><br /><span className="sub">En unos minutos se abre el mercado.</span></div>
       ) : j.esAdmin ? (

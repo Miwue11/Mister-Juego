@@ -399,7 +399,7 @@ async function arbitrarLiga(db0, ligaDoc) {
   s.miembros = Object.keys(liga.miembros || {});
   s.codigo = codigo;
   if (!(await iniciar(db, s))) return true;
-  const pasos = [["mercado", mercado], ["cesiones", cesiones], ["saldo", chequeoSaldo], ["alineaciones", fijarAlineaciones], ["puntos", puntuarJornadas], ["votaciones", votaciones], ["ofertas", ofertas], ["avisos", (d, st) => avisarEventos(d, st.miembros)]];
+  const pasos = [["mercado", mercado], ["cesiones", cesiones], ["saldo", chequeoSaldo], ["alineaciones", fijarAlineaciones], ["puntos", puntuarJornadas], ["votaciones", votaciones], ["ofertas", ofertas], ["avisos", d => avisarEventos(d, liga, codigo)]];
   let ok = true;
   for (const [nombre, fn] of pasos) {
     try { await fn(db, s); } catch (e) { ok = false; console.error(`[${codigo}] ERROR en ${nombre}:`, e.message); }

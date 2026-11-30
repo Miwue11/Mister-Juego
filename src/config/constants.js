@@ -13,3 +13,4 @@ export const TABS = [
   { id: "votos", label: "Votos" },
   { id: "liga", label: "Liga" }
 ];
+export const VAPID_KEY = "BLQ_Gt-j8x-tcHBnkQZPnHwqxBNiFrWDNkkxa8z1XPiHLPuJrfVrIQ8rP5bAn_qccwmcziTUF8kC3DNZweBm-L0";

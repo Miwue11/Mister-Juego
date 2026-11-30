@@ -3,7 +3,14 @@
 import { collection as fcol, doc as fdoc } from "firebase/firestore";
 
 const CLAVE = "ligaActual";
-let codigo = (() => { try { return localStorage.getItem(CLAVE); } catch { return null; } })();
+// Un aviso abre la app con ?liga=CÓDIGO para ir directo a esa liga.
+let codigo = (() => {
+  try {
+    const p = new URLSearchParams(window.location.search).get("liga");
+    if (p && /^[A-Z0-9]{6}$/.test(p)) { localStorage.setItem(CLAVE, p); return p; }
+    return localStorage.getItem(CLAVE);
+  } catch { return null; }
+})();
 
 export const getLiga = () => codigo;
 export function setLiga(c) {

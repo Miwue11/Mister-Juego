@@ -11,6 +11,7 @@ import { watchCollection, watchDoc } from "../services/store.js";
 import { useJuego } from "../state/JuegoProvider.jsx";
 import { useToast } from "../state/ToastProvider.jsx";
 import { cerrarLiga, enlaceInvitacion, salirLiga } from "../services/ligas.js";
+import { disablePush, enablePush, probarAviso, pushStatus } from "../services/push.js";
 import { APP_CLAUSULAS } from "../config/constants.js";
 
 export function Liga() {
@@ -19,14 +20,14 @@ export function Liga() {
     <>
       <TuLiga j={j} />
       <Movimientos j={j} />
-      {j.me && <Avisos j={j} />}
+      <Avisos j={j} />
       <Reglas j={j} />
       <Card title="Tema">
         <Tema />
       </Card>
       {j.esAdmin && <CerrarLiga j={j} />}
       <p className="note">
-        Árbitro: {j.arbitro?.ultimaRevision ? `revisado ${formatWhen(j.arbitro.ultimaRevision)}` : "aún sin revisar"} · <a href={APP_CLAUSULAS}>App de cláusulas</a>
+        Árbitro: {j.arbitro?.ultimaRevision ? `revisado ${formatWhen(j.arbitro.ultimaRevision)}` : "aún sin revisar"}
       </p>
     </>
   );
@@ -74,17 +75,31 @@ function Movimientos({ j }) {
   );
 }
 
-// Los avisos del juego llegan a los móviles que los activaron en la app de cláusulas.
-function Avisos({ j }) {
-  const [n, setN] = useState(null);
-  const sinTilde = x => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-  const nombreClausulas = ["Miguel", "Agustin", "Jaime", "Carlos", "David"].find(m => sinTilde(m) === sinTilde(j.me));
-  useEffect(() => nombreClausulas ? watchDoc("avisos/" + nombreClausulas, d => setN((d?.tokens || []).length), () => setN(0)) : setN(0), [nombreClausulas]);
+// Avisos al móvil de Cantal League: se activan aquí, en cada móvil, y valen para todas tus ligas.
+const TXT_AVISOS = {
+  "ios-install": "En iPhone, primero instálala: Compartir → «Añadir a pantalla de inicio», y ábrela desde el icono.",
+  unsupported: "Este navegador no admite avisos.",
+  denied: "Están bloqueados en los ajustes del navegador para esta web."
+};
+export function Avisos({ j }) {
+  const run = useAccion();
+  const [estado, setEstado] = useState(null);
+  const refrescar = () => pushStatus().then(setEstado);
+  useEffect(() => { refrescar(); }, []);
   return (
     <Card title="Avisos en el móvil">
-      {n ? <p className="note">Activados en {n} móvil{n === 1 ? "" : "es"}: fichajes, clausulazos, ofertas, cesiones, votaciones y jornadas.</p>
-        : <p className="note">De momento los avisos llegan a quien se llame igual que en la app de cláusulas y los tenga activados allí.</p>}
-      {!n && <div className="btns"><a className="btn" href={APP_CLAUSULAS + "?tab=liga"}>Activar en la app de cláusulas</a></div>}
+      {TXT_AVISOS[estado] && <p className="note">{TXT_AVISOS[estado]}</p>}
+      {estado === "granted" ? (
+        <>
+          <p className="note ok">Activados en este móvil: fichajes, pujas perdidas, clausulazos, ofertas, cesiones, votaciones, saldo negativo y jornadas.</p>
+          <div className="btns">
+            <button className="btn ghost" onClick={() => run(probarAviso, "Aviso de prueba enviado")}>Probar</button>
+            <button className="btn ghost" onClick={() => run(() => disablePush(j.uid).then(refrescar), "Avisos quitados en este móvil")}>Quitar en este móvil</button>
+          </div>
+        </>
+      ) : estado === "default" && (
+        <div className="btns"><button className="btn ok" onClick={() => run(() => enablePush(j.uid).then(refrescar), "Avisos activados")}>Activar avisos</button></div>
+      )}
     </Card>
   );
 }
