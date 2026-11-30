@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Card, Empty } from "../components/Card.jsx";
 import { MoneyInput } from "../components/MoneyInput.jsx";
 import { Segmented } from "../components/Segmented.jsx";
-import { Cuenta, Dato, Hoja, Jugador, M, Miembro } from "../components/ui.jsx";
+import { Cuenta, Dato, Ficha, Hoja, Jugador, M, Miembro } from "../components/ui.jsx";
 import { useAccion } from "../hooks/useAccion.js";
 import { displayName, formatMillions, formatMoney, parseAmount, formatWhen } from "../lib/format.js";
 import { cancelarOferta, clausulazo, ofertar, pujar, quitarPuja } from "../services/acciones.js";
@@ -68,11 +68,7 @@ function HojaPuja({ j, p, puja, onClose }) {
   const propio = p.vendedor === j.me;
   return (
     <Hoja title={p.n} onClose={onClose}>
-      <div className="datos">
-        <Dato k="Valor" v={formatMillions(p.valor)} />
-        <Dato k="Puntos" v={p.pts ?? "–"} />
-        <Dato k="Media" v={p.avg != null ? String(p.avg).replace(".", ",") : "–"} />
-      </div>
+      <Ficha p={p} valor={p.valor} />
       {propio ? <p className="note">Lo vendes tú. Quítalo desde Mi equipo.</p> : !j.me ? <p className="note">Vincúlate en Liga para pujar.</p> : !j.miEquipo ? <p className="note">Empieza tu equipo para pujar.</p> : (
         <>
           <MoneyInput id="puja" label={`Tu puja (mín. ${formatMillions(p.valor)} · máx. ${formatMillions(j.pujaMax)})`} value={txt} onChange={setTxt} />
@@ -127,9 +123,10 @@ function HojaClausula({ j, p, onClose }) {
   const saldo = j.miEquipo?.saldo || 0;
   return (
     <Hoja title={p.n} onClose={onClose}>
+      <Ficha p={p} valor={p.valor} />
       <div className="datos">
         <Dato k="Cláusula" v={formatMillions(p.clausula)} />
-        <Dato k="Valor" v={formatMillions(p.valor)} />
+        <Dato k="Dueño" v={displayName(p.dueno)} />
         <Dato k="Tu saldo" v={formatMillions(saldo)} cls={saldo < p.clausula ? "bad" : ""} />
       </div>
       <p className="note">De {displayName(p.dueno)}{blind ? ` · blindado hasta ${formatWhen(p.blindadoHasta)}` : ""}{p.cedidoA ? ` · cedido a ${displayName(p.cedidoA)}` : ""}</p>

@@ -21,11 +21,13 @@ export function Landing() {
   const run = useAccion();
   const [seguro, setSeguro] = useState(false);
   const arrancando = j.configRaw?.estado === "arrancar";
+  const cerrada = j.configRaw?.cerrada;
   const jugar = () => run(() => setDoc(doc(db, "juego/config"), { estado: "arrancar", arrancadaPor: j.me, pedido: Date.now() }, { merge: true }), "¡En marcha!");
   return (
     <div className="landing">
       <section className="hero">
         <div className="hero-ball" aria-hidden="true">⚽</div>
+        {cerrada && <span className="tag">Liga cerrada {new Date(cerrada).toLocaleDateString("es-ES", { day: "numeric", month: "short" })}{j.configRaw.cerradaPor ? ` por ${displayName(j.configRaw.cerradaPor)}` : ""}</span>}
         <h2>Vuestra liga, vuestras reglas</h2>
         <p>Mercado con pujas, clausulazos y jornadas con los puntos reales de Mister.</p>
       </section>
@@ -39,7 +41,7 @@ export function Landing() {
           <Vincular j={j} />
           <div className="btns center">
             {!seguro
-              ? <button className="btn ok play" disabled={!j.me} onClick={() => setSeguro(true)}>Jugar</button>
+              ? <button className="btn ok play" disabled={!j.me} onClick={() => setSeguro(true)}>{cerrada ? "Volver a crear la liga" : "Jugar"}</button>
               : <button className="btn ok play" onClick={jugar}>¿Empezamos? Sí, arrancar</button>}
           </div>
           {!j.me && <p className="note center">Elige quién eres para poder empezar.</p>}

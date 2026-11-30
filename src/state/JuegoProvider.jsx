@@ -57,7 +57,12 @@ export function JuegoProvider({ children }) {
       fichajes, equipos, miEquipo, plantillaDe, valorPlantilla, laliga, actual, jornadaJuego, arbitro,
       misPujas: (pujasRows || []).filter(p => p.member === me),
       pujaMax: me && miEquipo ? pujaMaxima(miEquipo.saldo, valorPlantilla(me), c) : 0,
-      puntosEnVivo: actual ? mapaPuntos(actual.partidos) : {}
+      puntosEnVivo: actual ? mapaPuntos(actual.partidos) : {},
+      // Próximo rival de cada equipo de LaLiga en la jornada actual: { idEquipo: { rival, casa, ts, estado } }
+      rivales: Object.fromEntries((actual?.partidos || []).flatMap(m => [
+        [m.local, { rival: m.visitante, casa: true, ts: m.ts, estado: m.estado }],
+        [m.visitante, { rival: m.local, casa: false, ts: m.ts, estado: m.estado }]
+      ]))
     };
   }, [uid, authError, config, mercado, valores, pool, actual, laliga, arbitro, miembros, juegoMiembros, equiposRows, fichajesRows, pujasRows, jornadaJuego]);
 

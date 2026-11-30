@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Card, Empty } from "../components/Card.jsx";
 import { MoneyInput } from "../components/MoneyInput.jsx";
-import { Dato, Hoja, Jugador, M, Miembro } from "../components/ui.jsx";
+import { Dato, Ficha, Hoja, Jugador, M, Miembro } from "../components/ui.jsx";
 import { useAccion } from "../hooks/useAccion.js";
 import { displayName, formatMillions, formatMoney, formatWhen, parseAmount } from "../lib/format.js";
 import {
@@ -171,10 +171,11 @@ function HojaJugador({ j, p, al, need, enVenta, acciones, onClose }) {
   const venta = Math.round(p.valor * j.config.ventaPct / 100);
   return (
     <Hoja title={p.n} onClose={onClose}>
+      <Ficha p={p} valor={p.valor} />
       <div className="datos">
-        <Dato k="Valor" v={formatMillions(p.valor)} />
         <Dato k="Cláusula" v={formatMillions(p.clausula)} />
         <Dato k="Pagaste" v={formatMillions(p.compra)} />
+        <Dato k="Subidas" v={p.subidas || 0} />
       </div>
       {(p.blindadoHasta || 0) > Date.now() && <p className="note">Blindado hasta {formatWhen(p.blindadoHasta)}</p>}
       {p.cedidoPor && <p className="note">Cedido por {displayName(p.cedidoPor)} hasta {formatWhen(p.cesion?.hasta)}</p>}

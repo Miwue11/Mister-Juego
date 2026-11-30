@@ -4,6 +4,7 @@ import { MISTER_CDN } from "../config/constants.js";
 import { POS } from "../../shared/reglas.js";
 import { displayName, formatMillions } from "../lib/format.js";
 import { memberStyle } from "../lib/members.js";
+import { useJuego } from "../state/JuegoProvider.jsx";
 
 const cdn = u => (typeof u === "string" && u.startsWith(MISTER_CDN) ? u : null);
 
@@ -24,17 +25,69 @@ export function Escudo({ eq, esc, size = 18 }) {
 export const PosTag = ({ pos }) => <span className={`tag pos p${pos}`}>{POS[pos] || "?"}</span>;
 export const Miembro = ({ m }) => m ? <span className="tag own" style={memberStyle(m)}>{displayName(m)}</span> : null;
 
-// Fila de jugador: foto, nombre, puesto y equipo; a la derecha lo que haga falta.
+// Barras de racha: últimas 5 jornadas (gris si no jugó).
+export function Racha({ r, numeros }) {
+  if (!r?.length) return null;
+  return (
+    <span className={`racha ${numeros ? "num" : ""}`} aria-label={`Últimas jornadas: ${r.map(x => x ?? "–").join(", ")}`}>
+      {r.map((x, i) => (
+        <i key={i} className={x == null ? "nj" : x >= 10 ? "top" : x >= 6 ? "bien" : x >= 2 ? "med" : "mal"}
+          style={{ height: numeros ? undefined : `${x == null ? 3 : Math.max(3, Math.min(16, 3 + x))}px` }}>{numeros ? (x ?? "–") : null}</i>
+      ))}
+    </span>
+  );
+}
+
+export const Delta = ({ v, vp }) => {
+  const d = (+v || 0) - (+vp || 0);
+  if (!vp || !d) return null;
+  return <span className={`delta ${d > 0 ? "up" : "down"}`}>{d > 0 ? "▲" : "▼"} {Math.abs(d) >= 1e6 ? formatMillions(Math.abs(d)) : `${Math.round(Math.abs(d) / 1000)} k`}</span>;
+};
+
+export function Rival({ eq }) {
+  const j = useJuego();
+  const r = j?.rivales?.[eq];
+  if (!r) return null;
+  return <span className="rival" title="Próximo rival">{r.casa ? "vs" : "@"} <Escudo eq={r.rival} size={14} /></span>;
+}
+
+// Fila de jugador al estilo Mister: foto con puesto, nombre, equipo y rival, racha, puntos y media; a la derecha lo que haga falta.
 export function Jugador({ p, sub, right, onClick, className = "" }) {
   return (
     <button type="button" className={`jrow ${className}`} onClick={onClick}>
-      <Foto p={p} />
+      <span className="jfoto"><Foto p={p} /><PosTag pos={p.pos} /></span>
       <span className="jrow-main">
-        <span className="pn">{p.n || p.nombre || p.id}</span>
-        <span className="sub"><PosTag pos={p.pos} /> <Escudo eq={p.eq} esc={p.esc} /> {sub}</span>
+        <span className="pn">{p.les && <span className="les" title={p.les}>✚</span>}{p.n || p.nombre || p.id}</span>
+        <span className="sub"><Escudo eq={p.eq} esc={p.esc} size={14} /><Rival eq={p.eq} />{sub}</span>
       </span>
+      <Racha r={p.r} />
+      <span className="jpts"><b>{p.pts ?? "–"}</b><small>{p.avg != null ? String(p.avg).replace(".", ",") : ""}</small></span>
       <span className="jrow-r">{right}</span>
     </button>
+  );
+}
+
+// Cabecera de ficha con todos los datos del jugador (en las hojas de pujar, clausular y gestionar).
+export function Ficha({ p, valor }) {
+  const j = useJuego();
+  const r = j?.rivales?.[p.eq];
+  return (
+    <div className="ficha">
+      <div className="ficha-top">
+        <span className="jfoto big"><Foto p={p} /><PosTag pos={p.pos} /></span>
+        <div className="ficha-id">
+          <span className="sub"><Escudo eq={p.eq} esc={p.esc} size={16} />{p.les && <span className="les-t">✚ {p.les}</span>}</span>
+          {r && <span className="sub">Jornada: {r.casa ? "en casa ante" : "visita a"} <Escudo eq={r.rival} size={16} /> {new Date(r.ts).toLocaleString("es-ES", { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" })}</span>}
+        </div>
+      </div>
+      <div className="datos d4">
+        <Dato k="Valor" v={<>{formatMillions(valor ?? p.v)} <Delta v={p.v} vp={p.vp} /></>} />
+        <Dato k="Puntos" v={p.pts ?? "–"} />
+        <Dato k="Media" v={p.avg != null ? String(p.avg).replace(".", ",") : "–"} />
+        <Dato k="Racha 5" v={(p.r || []).reduce((a, x) => a + (+x || 0), 0)} />
+      </div>
+      {p.r?.length > 0 && <div className="ficha-racha"><span className="k">Últimas jornadas</span><Racha r={p.r} numeros /></div>}
+    </div>
   );
 }
 

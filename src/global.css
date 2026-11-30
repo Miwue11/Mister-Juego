@@ -309,3 +309,82 @@ html[data-theme="dark"] .tag.p3{color:#6fd68c}html[data-theme="dark"] .tag.p4{co
 .feat span{font-size:24px}.feat b{font:700 19px "Barlow Condensed",sans-serif}.feat small{color:var(--mut);font-size:12.5px;line-height:1.2}
 .center{justify-content:center;text-align:center}
 .btn.play{font-size:20px;padding:16px 44px;border-radius:16px;min-width:220px}
+
+/* ---------- Interfaz compacta (juego) ---------- */
+body{font-size:15px}
+.wrap{max-width:720px}
+.app-header{padding:14px 0 8px;align-items:center}
+h1{font-size:26px;letter-spacing:.2px}
+h2{font-size:19px;margin-bottom:6px}
+.chip{padding:4px 10px;font-size:13px}
+.tabs{gap:2px}
+.tabs button{font:600 14px Barlow;padding:8px 10px;min-height:38px;border-bottom-width:2px}
+.card{padding:12px 14px;margin-top:10px;border-radius:14px;box-shadow:0 1px 2px rgba(60,15,25,.06),0 4px 14px rgba(60,15,25,.04)}
+html[data-theme="dark"] .card{box-shadow:none}
+.btn{font:600 14px Barlow;padding:7px 14px;min-height:34px;border-radius:10px;letter-spacing:.1px;transition:filter .15s,transform .05s}
+.btn:active{transform:translateY(1px)}
+.btn:hover:not(:disabled){filter:brightness(1.06)}
+.btn.sm{min-height:28px;padding:4px 10px;font-size:13px;border-radius:8px}
+.btns{gap:6px;margin-top:10px}
+.seg{border-radius:10px;padding:3px;gap:3px;margin-top:10px}
+.seg button{font:600 13.5px Barlow;min-height:32px;border-radius:8px}
+input,select{padding:7px 10px;min-height:38px;border-radius:9px}
+label{font-size:12.5px}
+.note{font-size:12.5px}
+.tag{font-size:11px;padding:1px 6px;border-radius:5px}
+.big{font-size:22px}
+.datos{gap:6px;margin-top:8px}
+.datos.d4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.dato{padding:7px 9px;border-radius:10px}
+.dato .k{font-size:11px;text-transform:uppercase;letter-spacing:.4px}
+.dato .n{font-size:18px;display:flex;align-items:baseline;gap:5px;flex-wrap:wrap}
+.hoja{padding:12px max(4vw,14px) calc(16px + env(safe-area-inset-bottom));border-radius:18px 18px 0 0}
+.hoja h2{font-size:20px}
+
+/* fila de jugador */
+.jrow{gap:10px;padding:7px 0}
+.jfoto{position:relative;flex:none;width:42px;height:42px}
+.jfoto .ph{width:42px;height:42px;border-radius:50%;object-fit:cover;background:var(--panel2)}
+.jfoto .tag.pos{position:absolute;left:-4px;bottom:-3px;min-width:0;font-size:9.5px;padding:0 4px;line-height:15px;border:1.5px solid var(--panel)}
+.jfoto.big,.jfoto.big .ph{width:64px;height:64px}
+.jfoto.big .tag.pos{font-size:11px;line-height:17px}
+.jrow-main .pn{font-size:14.5px;font-weight:600}
+.jrow-main .sub{gap:5px;font-size:12px}
+.jrow-r{font-size:14px;gap:2px;min-width:64px}
+.jpts{display:flex;flex-direction:column;align-items:center;min-width:32px;line-height:1}
+.jpts b{font:700 18px "Barlow Condensed",sans-serif}
+.jpts small{font-size:10.5px;color:var(--mut);margin-top:2px}
+.racha{display:inline-flex;align-items:flex-end;gap:2px;height:16px;flex:none}
+.racha i{display:block;width:4px;border-radius:1.5px;background:var(--line)}
+.racha i.top{background:#2a9d4b}.racha i.bien{background:#7cc36e}.racha i.med{background:#e2b23c}.racha i.mal{background:#d9534a}.racha i.nj{background:var(--line)}
+.racha.num{height:auto;gap:4px}
+.racha.num i{width:auto;min-width:28px;height:22px;line-height:22px;text-align:center;font:700 13px "Barlow Condensed",sans-serif;font-style:normal;color:#fff;border-radius:6px}
+.racha.num i.nj{color:var(--mut)}
+.delta{font:600 11px Barlow;white-space:nowrap}.delta.up{color:#2a9d4b}.delta.down{color:#d9534a}
+.rival{display:inline-flex;align-items:center;gap:3px;color:var(--mut);font-size:11px}
+.les{color:#d9534a;font-size:11px;margin-right:4px;vertical-align:1px}
+.les-t{color:#d9534a;font-weight:600;font-size:12px}
+.crest{vertical-align:middle}
+.ficha{margin-top:4px}
+.ficha-top{display:flex;gap:12px;align-items:center}
+.ficha-id{display:flex;flex-direction:column;gap:4px}
+.ficha-id .sub{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ficha-racha{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;background:var(--panel2);border-radius:10px;padding:6px 9px}
+.ficha-racha .k{font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--mut)}
+.lineas h3{font-size:12.5px;text-transform:uppercase;letter-spacing:.5px;margin:10px 0 0}
+.rank{padding:8px 0}
+.rank .nm{font-size:14.5px}
+.muro{padding:8px 0 8px 8px;font-size:14px}
+.muro .ph{width:36px;height:36px}
+.muro-ic{width:36px;height:36px;font-size:18px}
+
+/* portada */
+.hero{padding:22px 10px 4px}
+.hero-ball{font-size:48px}
+.hero h2{font-size:clamp(24px,6.5vw,32px);margin:10px 0 4px}
+.hero p{font-size:14px}
+.feat{gap:8px;margin-top:16px}
+.feat div{padding:10px 6px;border-radius:12px}
+.feat span{font-size:20px}.feat b{font-size:16px}.feat small{font-size:11.5px}
+.btn.play{font-size:16px;padding:11px 34px;min-width:190px;border-radius:12px}
+.zona-peligro{border-color:color-mix(in srgb,var(--bad) 40%,var(--line))}
