@@ -1,0 +1,146 @@
+// Notas de cronistas (Marca, AS, Mundo Deportivo) y SofaScore por jugador, leídas de FutbolFantasy.
+// Solo lectura de páginas públicas. Se guardan en notas/j{n}: { jugadores: { idMister: { marca, as, md, sofascore } } }.
+// FutbolFantasy ya da cada fuente convertida a puntos fantasy (incluye goles, tarjetas…):
+//   marca → «Fantasy Marca Cronistas», as → «Biwenger Picas», md → «Mister Cronistas MD», sofascore → «Mister Sofascore».
+const BASE = "https://www.futbolfantasy.com";
+const CALENDARIO = BASE + "/laliga/calendario";
+const JUEGO = { marca: "cronistas-marca", as: "modo-picas", md: "mister-cronistas-md", sofascore: "mister-sofascore" };
+const HEADERS = {
+  "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+  "Accept-Language": "es-ES,es;q=0.9"
+};
+const CADA_PARTIDO = 20 * 6e4;   // relee cada partido acabado como mucho cada 20 min
+const HASTA = 4 * 864e5;          // y deja de mirarlo a los 4 días
+const log = (...a) => console.log("[notas]", ...a);
+
+const decode = s => String(s || "").replace(/&#0?39;/g, "'").replace(/&amp;/g, "&").replace(/&quot;/g, '"').trim();
+export const norm = s => decode(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+
+async function bajar(url) {
+  const r = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(20000) });
+  if (!r.ok) throw new Error(`${url} → HTTP ${r.status}`);
+  return r.text();
+}
+
+// Partidos de una jornada en el calendario: [{ url, id, terminado }]
+export function partidosDeJornada(html, n) {
+  const ini = html.indexOf(`<h3 class="title col-12">Jornada ${n}</h3>`);
+  if (ini < 0) return [];
+  const fin = html.indexOf(`<h3 class="title col-12">Jornada ${n + 1}</h3>`, ini);
+  const trozo = html.slice(ini, fin > 0 ? fin : undefined);
+  return [...trozo.matchAll(/<a href="(https:\/\/www\.futbolfantasy\.com\/partidos\/(\d+)-[^"]+)" class="partido([^"]*)"/g)]
+    .map(m => ({ url: m[1], id: m[2], terminado: /terminado/.test(m[3]) }));
+}
+
+// Jugadores de la página de un partido: [{ slug, nombre, corto, notas: { marca, as, md, sofascore } }]
+export function jugadoresDePartido(html) {
+  const out = new Map();
+  const SEP = '<a class="juggador ';
+  const trozos = html.split(SEP);
+  let pos = trozos[0].length;
+  for (const t of trozos.slice(1)) {
+    const inicio = pos;
+    pos += SEP.length + t.length;
+    const slug = (t.match(/href="https:\/\/www\.futbolfantasy\.com\/jugadores\/([^/"]+)/) || [])[1];
+    if (!slug) continue;
+    const corto = decode((t.match(/<span class="truncate-name[^"]*">([^<]+)<\/span>/) || [])[1]);
+    // El nombre completo va en el alt de la foto, justo antes.
+    const antes = html.slice(Math.max(0, inicio - 4000), inicio);
+    const alts = [...antes.matchAll(/<img alt="([^"]+)"/g)];
+    const nombre = decode(alts.length ? alts[alts.length - 1][1] : corto);
+    const bloque = t;
+    const notas = {};
+    for (const [k, juego] of Object.entries(JUEGO)) {
+      const m = bloque.match(new RegExp(`data-juego="${juego}" class="racha-box[^"]*">\\s*([^<]*?)\\s*</span>`));
+      const v = m ? parseFloat(String(m[1]).replace(",", ".")) : NaN;
+      if (Number.isFinite(v)) notas[k] = v;
+    }
+    const prev = out.get(slug);
+    if (!prev || Object.keys(notas).length > Object.keys(prev.notas).length) out.set(slug, { slug, nombre, corto, notas });
+  }
+  return [...out.values()];
+}
+
+// Empareja los jugadores de FutbolFantasy con los de Mister del mismo partido (por nombre).
+const tokens = s => new Set(norm(s).split(" ").filter(w => w.length > 1));
+function parecido(a, b) {
+  const A = tokens(a), B = tokens(b);
+  if (!A.size || !B.size) return 0;
+  let c = 0;
+  for (const w of A) if (B.has(w)) c++;
+  return c / Math.min(A.size, B.size);
+}
+function emparejar(ff, mister) {
+  const out = {};
+  const usados = new Set();
+  const cand = ff.map(f => {
+    const opciones = mister.map(m => {
+      const nm = norm(m.nombre);
+      const exacto = nm === norm(f.nombre) || nm === norm(f.corto) || nm === norm(f.slug.replace(/-/g, " "));
+      const s = exacto ? 2 : Math.max(parecido(m.nombre, f.nombre), parecido(m.nombre, f.corto), parecido(m.nombre, f.slug.replace(/-/g, " ")));
+      return { m, s };
+    }).filter(o => o.s >= 0.5).sort((a, b) => b.s - a.s);
+    return { f, opciones };
+  }).sort((a, b) => (b.opciones[0]?.s || 0) - (a.opciones[0]?.s || 0));
+  for (const { f, opciones } of cand) {
+    const libre = opciones.filter(o => !usados.has(o.m.id));
+    if (!libre.length) continue;
+    // Si hay empate entre dos de Mister con la misma puntuación, mejor no adivinar.
+    if (libre.length > 1 && libre[0].s === libre[1].s && libre[0].s < 2) continue;
+    usados.add(libre[0].m.id);
+    out[libre[0].m.id] = f.notas;
+  }
+  return out;
+}
+
+// Actualiza notas/j{n} para las jornadas pedidas. Devuelve cuántos partidos ha leído.
+export async function actualizarNotas(db, numeros) {
+  const now = Date.now();
+  let calendario = null;
+  let leidos = 0;
+  for (const n of numeros) {
+    const mj = (await db.doc("jornadas/" + n).get()).data();
+    if (!mj?.partidos?.length) continue;
+    const ref = db.doc("notas/j" + n);
+    const doc = (await ref.get()).data() || { numero: n, partidos: {}, jugadores: {} };
+    const pendientes = Object.values(doc.partidos || {}).some(p => !p.terminado || !p.completo);
+    if (!doc.calendario || (pendientes && now - doc.calendario > 30 * 6e4) || !Object.keys(doc.partidos || {}).length) {
+      calendario ||= await bajar(CALENDARIO);
+      for (const p of partidosDeJornada(calendario, n)) doc.partidos[p.id] = { ...(doc.partidos[p.id] || {}), url: p.url, terminado: p.terminado };
+      doc.calendario = now;
+    }
+    const misterJug = mj.partidos.map(m => ({ id: m.id, jugadores: Object.values(m.jugadores || {}).flat().map(j => ({ id: String(j.id), nombre: j.nombre || "" })) }));
+    for (const [id, p] of Object.entries(doc.partidos)) {
+      if (!p.terminado || p.completo) continue;
+      if (p.primera && now - p.primera > HASTA) { p.completo = true; continue; }
+      if (p.leido && now - p.leido < CADA_PARTIDO) continue;
+      let ff;
+      try { ff = jugadoresDePartido(await bajar(p.url)); } catch (e) { log(`partido ${id}: ${e.message}`); continue; }
+      leidos++;
+      p.primera ||= now;
+      p.leido = now;
+      const conNota = ff.filter(f => Object.keys(f.notas).length);
+      // El partido de Mister es el que más nombres comparte con este.
+      let mejor = null, max = 0;
+      for (const m of misterJug) {
+        const c = conNota.filter(f => m.jugadores.some(j => parecido(j.nombre, f.nombre) >= 0.5 || parecido(j.nombre, f.corto) >= 0.5)).length;
+        if (c > max) { max = c; mejor = m; }
+      }
+      if (!mejor || max < 5) { log(`partido ${id}: no encuentro su partido en Mister`); continue; }
+      const parejas = emparejar(conNota, mejor.jugadores);
+      for (const [mid, notas] of Object.entries(parejas)) doc.jugadores[mid] = notas;
+      p.mister = mejor.id;
+      p.jugadores = Object.keys(parejas).length;
+      // Completo cuando casi todos tienen las cuatro fuentes (los cronistas publican unas horas después).
+      const llenos = conNota.filter(f => Object.keys(JUEGO).every(k => f.notas[k] != null)).length;
+      p.completo = conNota.length > 0 && llenos / conNota.length >= 0.9;
+      log(`J${n} partido ${id}: ${conNota.length} con nota, ${p.jugadores} emparejados, ${llenos} con las 4 fuentes${p.completo ? " (completo)" : ""}`);
+      await new Promise(r => setTimeout(r, 800));
+    }
+    const todos = Object.values(doc.partidos);
+    doc.completa = todos.length > 0 && todos.every(p => p.terminado && p.completo);
+    doc.actualizado = now;
+    await ref.set(doc);
+  }
+  return leidos;
+}
