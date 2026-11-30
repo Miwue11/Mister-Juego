@@ -119,12 +119,26 @@ export function Ficha({ p, valor }) {
   );
 }
 
+// Mientras haya una hoja abierta, la página de detrás no se mueve (también en iPhone).
+let hojasAbiertas = 0, scrollGuardado = 0;
+function bloquearFondo() {
+  if (hojasAbiertas++ > 0) return;
+  scrollGuardado = window.scrollY;
+  Object.assign(document.body.style, { position: "fixed", top: `-${scrollGuardado}px`, left: "0", right: "0", overflow: "hidden" });
+}
+function soltarFondo() {
+  if (--hojasAbiertas > 0) return;
+  Object.assign(document.body.style, { position: "", top: "", left: "", right: "", overflow: "" });
+  window.scrollTo(0, scrollGuardado);
+}
+
 export function Hoja({ onClose, children, title }) {
   useEffect(() => {
     const k = e => e.key === "Escape" && onClose();
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
   }, [onClose]);
+  useEffect(() => { bloquearFondo(); return soltarFondo; }, []);
   return (
     <div className="hoja-bg" onClick={onClose}>
       <div className="hoja" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>

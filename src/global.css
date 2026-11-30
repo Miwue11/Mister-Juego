@@ -619,3 +619,10 @@ html[data-theme="dark"] .btn.bad-solid{background:var(--bad);color:#fff}
 .opcion select,.opcion input{width:auto;max-width:52%;min-height:40px;margin:0}
 .oferta-acc .btn.ok,.oferta-acc .btn.ok:hover{background:var(--accent)!important;color:#06210f!important;border-color:var(--accent)!important}
 .oferta-acc .btn.ghost{color:var(--ink)!important}
+
+/* Scroll dentro de las hojas sin arrastrar la página de detrás */
+.hoja-bg{overscroll-behavior:contain}
+.hoja{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.gpts-row{overscroll-behavior-x:contain;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding-bottom:6px;scroll-snap-type:x proximity}
+.gpt{flex:1 0 22px;scroll-snap-align:end}
+.gpts{position:relative}
