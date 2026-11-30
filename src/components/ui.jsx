@@ -42,10 +42,12 @@ export function Racha({ r, numeros }) {
   );
 }
 
+// Subida o bajada de hoy, como en Mister: flecha verde arriba o roja abajo con la cantidad.
 export const Delta = ({ v, vp }) => {
   const d = (+v || 0) - (+vp || 0);
   if (!vp || !d) return null;
-  return <span className={`delta ${d > 0 ? "up" : "down"}`}>{d > 0 ? "▲" : "▼"} {Math.abs(d) >= 1e6 ? formatMillions(Math.abs(d)) : `${Math.round(Math.abs(d) / 1000)} k`}</span>;
+  const txt = Math.abs(d) >= 1e6 ? formatMillions(Math.abs(d)) : `${Math.abs(d).toLocaleString("es-ES")}`;
+  return <span className={`delta ${d > 0 ? "up" : "down"}`} aria-label={`${d > 0 ? "Sube" : "Baja"} ${txt} hoy`}><i aria-hidden="true">{d > 0 ? "▲" : "▼"}</i>{txt}</span>;
 };
 
 export function Rival({ eq }) {
@@ -66,7 +68,7 @@ export function Jugador({ p, sub, right, onClick, className = "" }) {
       </span>
       <Racha r={p.r} />
       <span className="jpts"><b>{p.pts ?? "–"}</b><small>{p.avg != null ? String(p.avg).replace(".", ",") : ""}</small></span>
-      <span className="jrow-r">{right}</span>
+      <span className="jrow-r">{right}<Delta v={p.v} vp={p.vp} /></span>
     </button>
   );
 }

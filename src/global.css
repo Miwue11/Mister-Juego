@@ -478,3 +478,7 @@ html[data-theme="dark"] .campo{background:repeating-linear-gradient(180deg,#123a
 .chip-f{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:4px 12px;font:600 13px Barlow;cursor:pointer;flex:none}
 .chip-f.on{background:var(--band);color:var(--band-ink);border-color:var(--band)}
 .chip-f.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.delta{display:inline-flex;align-items:center;gap:2px;font:500 11px var(--num);white-space:nowrap;padding:1px 5px;border-radius:5px}
+.delta i{font-style:normal;font-size:9px}
+.delta.up{color:#1f8a4c;background:rgba(42,157,75,.12)}.delta.down{color:#c63c32;background:rgba(217,83,74,.12)}
+html[data-theme="dark"] .delta.up{color:#4fe08f;background:rgba(61,220,132,.12)}html[data-theme="dark"] .delta.down{color:#ff7a6e;background:rgba(255,107,94,.12)}
