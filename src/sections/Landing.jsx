@@ -69,7 +69,7 @@ function Bienvenida({ j }) {
 
   return (
     <div className="landing">
-      <Hero titulo="Vuestra liga, vuestras reglas" texto="Mercado con pujas, clausulazos y jornadas con los puntos reales de Mister." />
+      <Hero titulo="Vuestra liga, vuestras reglas" texto="Mercado con pujas, clausulazos y jornadas puntuadas por cronistas y SofaScore, a vuestro gusto." />
       {!modo && (
         <>
           <div className="entrada">
