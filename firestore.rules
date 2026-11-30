@@ -3,7 +3,8 @@ rules_version = '2';
 // El árbitro y la sincronización (GitHub Actions) usan la cuenta de servicio y no pasan por aquí.
 // Se prueban en el emulador con sync/seguridad/reglas.test.mjs antes de publicarse.
 //
-// Dinero: el saldo de un equipo solo cambia (desde el móvil) si en la misma transacción hay un
+// Dinero: el saldo de cada uno está en juegoSaldos/{nombre}, que solo lee su dueño (nadie ve el
+// dinero de los demás). Solo cambia (desde el móvil) si en la misma transacción hay un
 // parte en juegoOps/{jugador} que pasa estas reglas: precio calculado aquí con los datos de la
 // base de datos (cláusula, valor publicado por el árbitro, ofertas aceptadas…) y saldo exacto.
 service cloud.firestore {
@@ -24,6 +25,11 @@ service cloud.firestore {
       return signed() && n is string && n in m && uid() in m[n].get('uids', []);
     }
     function admin(c, n) { return soy(c, n) && n in getAfter(ligaRef(c)).data.get('admins', []); }
+    // Soy n, mirando la liga antes de la escritura (para leer lo que es solo de cada uno).
+    function soyLee(c, n) {
+      let m = get(ligaRef(c)).data.get('miembros', {});
+      return signed() && n is string && n in m && uid() in m[n].get('uids', []);
+    }
 
     // ---------- PIN de cada jugador (usuario + PIN para entrar desde otro móvil) ----------
     // claves/{nombre}: { h } con h = sha256(prueba), prueba = sha256("liguilla|código|nombre|PIN").
@@ -78,11 +84,11 @@ service cloud.firestore {
     function clausula(f, v) {
       return mayor(f.clausulaBase, math.round(v * 1.5)) + f.get('subidas', 0) * math.round(0.2 * f.clausulaBase);
     }
-    function eqAntes(c, n) { return get(ruta(c, 'juegoEquipos/' + n)).data; }
-    function eqDespues(c, n) { return getAfter(ruta(c, 'juegoEquipos/' + n)).data; }
+    function saldoAntes(c, n) { return get(ruta(c, 'juegoSaldos/' + n)).data.saldo; }
+    function saldoDespues(c, n) { return getAfter(ruta(c, 'juegoSaldos/' + n)).data.saldo; }
     // El saldo de n cambia exactamente d (y si paga, no se queda en negativo).
     function paga(c, n, d) {
-      return eqDespues(c, n).saldo == eqAntes(c, n).saldo + d && (d >= 0 || eqDespues(c, n).saldo >= 0);
+      return saldoDespues(c, n) == saldoAntes(c, n) + d && (d >= 0 || saldoDespues(c, n) >= 0);
     }
     // Parte hecho en esta misma escritura sobre el jugador id.
     function parteAhora(c, id) {
@@ -263,29 +269,39 @@ service cloud.firestore {
           && request.resource.data.respuesta.estado in ['aceptada', 'rechazada'];
         allow delete: if soy(c, resource.data.vendedor) || parteAhora(c, id);
       }
-      // Partes de las operaciones con dinero (ver arriba).
+      // Partes de las operaciones con dinero (ver arriba). No se leen desde el móvil.
       match /juegoOps/{id} {
-        allow read: if lee(c);
+        allow read: if false;
         allow create, update: if miembro(c) && parteValido(c, id);
       }
-      // Equipos: se crean con el saldo inicial; el saldo solo cambia con un parte; tu once es tuyo
-      // y el de otro solo se toca (quitando al jugador traspasado) con un parte en el que participe.
+      // Saldo: solo lo lee su dueño. Se crea a la vez que el equipo (con el saldo inicial)
+      // y solo cambia con un parte de esta misma escritura en el que aparezca.
+      match /juegoSaldos/{n} {
+        allow read: if soyLee(c, n);
+        allow create: if soy(c, n) && request.resource.data.keys().hasOnly(['saldo'])
+          && request.resource.data.saldo == conf(c).get('saldoInicial', 50000000)
+          && !exists(ruta(c, 'juegoEquipos/' + n)) && existsAfter(ruta(c, 'juegoEquipos/' + n));
+        allow update: if miembro(c) && request.resource.data.keys().hasOnly(['saldo', 'op'])
+          && request.resource.data.saldo is int
+          && request.resource.data.op is string && parteAhora(c, request.resource.data.op)
+          && enParte(c, request.resource.data.op, n);
+      }
+      // Equipos: se crean junto con su saldo; tu once es tuyo y el de otro solo se toca
+      // (quitando al jugador traspasado) con un parte en el que participe. El saldo ya no va aquí.
       match /juegoEquipos/{n} {
         allow read: if lee(c);
         allow create: if soy(c, n)
-          && request.resource.data.keys().hasOnly(['saldo', 'inicio', 'pideAleatorio', 'creado', 'total', 'jornadas', 'cambiosUsados', 'alineacion'])
-          && request.resource.data.saldo == conf(c).get('saldoInicial', 50000000)
+          && request.resource.data.keys().hasOnly(['inicio', 'pideAleatorio', 'creado', 'total', 'jornadas', 'cambiosUsados', 'alineacion'])
+          && existsAfter(ruta(c, 'juegoSaldos/' + n))
           && request.resource.data.total == 0 && request.resource.data.jornadas == 0 && request.resource.data.cambiosUsados == 0
           && request.resource.data.inicio in ['vacio', 'aleatorio']
           && request.resource.data.pideAleatorio == (request.resource.data.inicio == 'aleatorio')
           && request.resource.data.alineacion.titulares.size() == 0;
         allow update: if miembro(c)
-          && (request.resource.data.saldo == resource.data.saldo
-            || (request.resource.data.op is string && parteAhora(c, request.resource.data.op) && enParte(c, request.resource.data.op, n)))
-          && ((soy(c, n) && cambia(['saldo', 'alineacion', 'op', 'cambiosUsados', 'cambio'])
+          && ((soy(c, n) && cambia(['alineacion', 'op', 'cambiosUsados', 'cambio'])
                 && (request.resource.data.get('cambiosUsados', 0) == resource.data.get('cambiosUsados', 0)
                   || (resource.data.get('cambiosUsados', 0) == 0 && request.resource.data.cambiosUsados == 1)))
-            || (cambia(['saldo', 'alineacion', 'op']) && request.resource.data.op is string
+            || (cambia(['alineacion', 'op']) && request.resource.data.op is string
               && parteAhora(c, request.resource.data.op) && enParte(c, request.resource.data.op, n)
               && resource.data.alineacion.get('titulares', []).hasAll(request.resource.data.alineacion.get('titulares', []))
               && resource.data.alineacion.get('banquillo', []).hasAll(request.resource.data.alineacion.get('banquillo', []))));
@@ -295,17 +311,17 @@ service cloud.firestore {
         allow read: if lee(c);
         allow create, update, delete: if miembro(c) && parteAhora(c, id);
       }
-      // Pujas: cada uno las suyas.
+      // Pujas: cada uno las suyas, y nadie ve las de los demás.
       match /juegoPujas/{id} {
-        allow read: if lee(c);
+        allow read: if soyLee(c, resource.data.member);
         allow create, update: if soy(c, request.resource.data.member)
           && id == request.resource.data.member + '__' + string(request.resource.data.playerId)
           && request.resource.data.cantidad is int && request.resource.data.cantidad > 0;
         allow delete: if soy(c, resource.data.member);
       }
-      // Historial: se apunta y no se borra ni se cambia.
+      // Historial de dinero: cada uno solo ve el suyo. Se apunta y no se borra ni se cambia.
       match /juegoMovs/{id} {
-        allow read: if lee(c);
+        allow read: if soyLee(c, resource.data.member);
         allow create: if miembro(c);
       }
       // Tablón y avisos al móvil: firmados por quien los escribe, cortos y sin enlaces raros.

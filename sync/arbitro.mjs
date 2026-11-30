@@ -17,7 +17,27 @@ const now = Date.now();
 const log = (...a) => console.log(...a);
 
 
+// El saldo antes iba dentro del equipo (y lo podía leer cualquiera de la liga). Ahora va en
+// juegoSaldos/{nombre}, que solo lee su dueño. Si queda saldo en un equipo, se pasa allí.
+async function pasarSaldos(db) {
+  for (const d of (await db.collection("juegoEquipos").get()).docs) {
+    if (!("saldo" in d.data())) continue;
+    await db.raiz.runTransaction(async t => {
+      const e = await t.get(d.ref);
+      if (!e.exists || !("saldo" in e.data())) return;
+      const sr = db.doc("juegoSaldos/" + d.id);
+      const sv = await t.get(sr);
+      t.set(sr, { saldo: (sv.exists ? +sv.data().saldo || 0 : 0) + (+e.data().saldo || 0) }, { merge: true });
+      t.update(d.ref, { saldo: FV.delete() });
+    });
+    log("Un saldo pasado a privado");
+  }
+}
+
 async function load(db) {
+  await pasarSaldos(db);
+  const saldosS = await db.collection("juegoSaldos").get();
+  const saldos = Object.fromEntries(saldosS.docs.map(d => [d.id, +d.data().saldo || 0]));
   const [configS, poolS, mercadoS, valoresS, equiposS, fichajesS, actualS] = await Promise.all([
     db.doc("juego/config").get(), db.doc("pool/actual").get(), db.doc("juego/mercado").get(), db.doc("juego/valores").get(),
     db.collection("juegoEquipos").get(), db.collection("juegoFichajes").get(), db.doc("jornada/actual").get()
@@ -30,7 +50,7 @@ async function load(db) {
     mercado: mercadoS.exists ? mercadoS.data() : null,
     ajuste: valoresS.exists ? valoresS.data().ajuste || {} : {},
     valores: valoresS.exists ? valoresS.data() : {},
-    equipos: Object.fromEntries(equiposS.docs.map(d => [d.id, d.data()])),
+    equipos: Object.fromEntries(equiposS.docs.map(d => [d.id, { ...d.data(), saldo: saldos[d.id] ?? 0 }])),
     fichajes: Object.fromEntries(fichajesS.docs.map(d => [d.id, d.data()])),
     actual: actualS.exists ? actualS.data() : null,
     ventas: Object.fromEntries(ventasS.docs.map(d => [d.id, d.data()]))
@@ -49,7 +69,7 @@ class Caja {
   mov(member, cantidad, concepto, tipo) {
     return this.op(b => {
       b.set(this.db.collection("juegoMovs").doc(), { member, cantidad: Math.round(cantidad), concepto, tipo, ts: now });
-      b.set(this.db.doc("juegoEquipos/" + member), { saldo: FV.increment(Math.round(cantidad)) }, { merge: true });
+      b.set(this.db.doc("juegoSaldos/" + member), { saldo: FV.increment(Math.round(cantidad)) }, { merge: true });
     });
   }
   // Evento para el muro y, si lleva título, aviso al móvil de los de "para" (todos menos el autor si no se dice).
@@ -61,7 +81,7 @@ class Caja {
 // ---------- Inicio ----------
 // La liga espera a que alguien pulse «Jugar» en la app (estado "arrancar"). Entonces se borra todo
 // lo anterior y empieza de cero. Las pruebas de antes de existir este paso también se borran.
-const COLECCIONES = ["juegoEquipos", "juegoFichajes", "juegoPujas", "juegoMovs", "juegoJornadas", "juegoEventos", "juegoOfertas", "juegoCesiones", "juegoPropuestas", "juegoOps", "juegoVentas"];
+const COLECCIONES = ["juegoEquipos", "juegoFichajes", "juegoPujas", "juegoMovs", "juegoJornadas", "juegoEventos", "juegoOfertas", "juegoCesiones", "juegoPropuestas", "juegoOps", "juegoVentas", "juegoSaldos"];
 
 async function vaciar(db) {
   for (const c of COLECCIONES) {
@@ -218,7 +238,7 @@ async function mercado(db, s) {
     const count = plantillaDe(s, m).length;
     const valor = valorDe(s, p.playerId);
     if (count >= c.maxPlantilla) { log(`Puja de ${m} por ${p.playerId} anulada: plantilla llena`); continue; }
-    if (p.cantidad > pujaMaxima(saldo[m], valorPlantilla(s, m), c)) { log(`Puja de ${m} por ${p.playerId} anulada: no le llega`); continue; }
+    if (p.cantidad > pujaMaxima(saldo[m], valorPlantilla(s, m), c)) { log(`Puja por ${p.playerId} anulada: no le llega al pujador`); continue; }
     if (p.cantidad < Math.min(valor, s.poolById[p.playerId]?.v || valor) * 0.9) continue;
     vendidos.add(p.playerId);
     saldo[m] -= p.cantidad;
@@ -325,7 +345,7 @@ async function plantillas(db, s) {
     await caja.evento({ tipo: "aviso", publico: false, titulo: "Plantilla lista", texto: `Ya tienes tus ${r.elegidos.length} jugadores`, para: [m], tab: "equipo" });
     await caja.flush();
     e.pideAleatorio = false;
-    log(`Plantilla aleatoria para ${m}: ${r.elegidos.length} jugadores, ${fmtM(r.total)}`);
+    log(`Plantilla aleatoria para ${m}: ${r.elegidos.length} jugadores`);
   }
 }
 
@@ -412,7 +432,7 @@ async function chequeoSaldo(db, s) {
     await ref.set({ numero: n, inicio, negativos: Object.fromEntries(negativos.map(m => [m, true])), chequeo: now }, { merge: true });
     if (negativos.length) await db.collection("juegoEventos").add({ tipo: "aviso", publico: false, avisado: false, ts: now, para: negativos,
       titulo: "Jornada en negativo", texto: `Empiezas la jornada ${n} en negativo: puntúas 0`, tab: "jornada" });
-    log(`Jornada ${n}: chequeo de saldo, en negativo: ${negativos.join(", ") || "nadie"}`);
+    log(`Jornada ${n}: chequeo de saldo hecho (${negativos.length} en negativo)`);
   }
 }
 

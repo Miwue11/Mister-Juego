@@ -1,5 +1,5 @@
 // Acciones de los jugadores. Cada una es una transacción y deja su movimiento de dinero apuntado.
-import { arrayRemove, arrayUnion, deleteDoc, runTransaction, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
+import { arrayRemove, arrayUnion, deleteDoc, increment, runTransaction, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
 import { collection, doc } from "../lib/liga.js";
 import { db } from "../config/firebase.js";
 import { UserError } from "../lib/errors.js";
@@ -8,6 +8,11 @@ import {
 } from "../../shared/reglas.js";
 
 const eqRef = m => doc(db, "juegoEquipos", m);
+// El saldo de cada uno va aparte (juegoSaldos/{nombre}) y solo lo lee su dueño.
+const sRef = m => doc(db, "juegoSaldos", m);
+// Mueve d euros del saldo de m sin necesidad de leerlo (sirve también para el del otro).
+const cobra = (t, m, d, id) => t.set(sRef(m), { saldo: increment(Math.round(d)), op: String(id) }, { merge: true });
+const saldoDe = s => (s.exists() ? s.data().saldo || 0 : 0);
 const fRef = id => doc(db, "juegoFichajes", String(id));
 const vRef = id => doc(db, "juegoVentas", String(id));
 // Toda operación con dinero deja un «parte» en juegoOps/{jugador} en la misma transacción.
@@ -30,8 +35,9 @@ export async function empezar(me, modo, j) {
     const e = await t.get(eqRef(me));
     if (e.exists()) throw new UserError("Ya has empezado");
     const ahora = Date.now();
+    t.set(sRef(me), { saldo: c.saldoInicial });
     t.set(eqRef(me), {
-      saldo: c.saldoInicial, inicio: modo === "aleatorio" ? "aleatorio" : "vacio", pideAleatorio: modo === "aleatorio",
+      inicio: modo === "aleatorio" ? "aleatorio" : "vacio", pideAleatorio: modo === "aleatorio",
       creado: ahora, total: 0, jornadas: 0, cambiosUsados: 0,
       alineacion: { formacion: "4-4-2", titulares: [], banquillo: [], capitan: null }
     });
@@ -81,7 +87,8 @@ export async function ventaInmediata(me, id, j) {
     if (!f.exists() || f.data().dueno !== me) throw new UserError("No es tuyo");
     if (f.data().cesion) throw new UserError("Está cedido");
     t.delete(fRef(id));
-    t.update(eqRef(me), { saldo: (e.data().saldo || 0) + precio, alineacion: sinJugador(e.data().alineacion, id), op: String(id) });
+    t.update(eqRef(me), { alineacion: sinJugador(e.data().alineacion, id), op: String(id) });
+    cobra(t, me, precio, id);
     if (v.exists()) t.delete(vRef(id));
     parte(t, id, { tipo: "venta", autor: me, precio, delta: { [me]: precio } });
     mov(t, me, precio, `Venta inmediata de ${nombre} (${j.config.ventaPct} %)`, "venta");
@@ -94,14 +101,14 @@ export async function ventaInmediata(me, id, j) {
 export async function subirClausula(me, id, j) {
   const nombre = j.porId[id]?.n || id;
   await runTransaction(db, async t => {
-    const f = await t.get(fRef(id)); const e = await t.get(eqRef(me));
+    const f = await t.get(fRef(id)); const s = await t.get(sRef(me));
     const d = f.data();
     if (!d || d.dueno !== me) throw new UserError("No es tuyo");
     if (d.cesion) throw new UserError("Está cedido");
     const coste = costeSubida(d.clausulaBase, d.subidas || 0);
-    if ((e.data().saldo || 0) < coste) throw new UserError("No tienes saldo para esta subida");
+    if (saldoDe(s) < coste) throw new UserError("No tienes saldo para esta subida");
     t.update(fRef(id), { subidas: (d.subidas || 0) + 1, invertido: (d.invertido || 0) + coste });
-    t.update(eqRef(me), { saldo: e.data().saldo - coste, op: String(id) });
+    cobra(t, me, -coste, id);
     parte(t, id, { tipo: "subida", autor: me, precio: coste, delta: { [me]: -coste } });
     mov(t, me, -coste, `Subida ${(d.subidas || 0) + 1} de la cláusula de ${nombre}`, "clausula");
   });
@@ -110,12 +117,12 @@ export async function subirClausula(me, id, j) {
 export async function bajarClausula(me, id, j) {
   const nombre = j.porId[id]?.n || id;
   await runTransaction(db, async t => {
-    const f = await t.get(fRef(id)); const e = await t.get(eqRef(me));
+    const f = await t.get(fRef(id));
     const d = f.data();
     if (!d || d.dueno !== me || !(d.subidas > 0)) throw new UserError("No hay subidas que bajar");
     const vuelve = devolucionBajada(d.clausulaBase, d.subidas);
     t.update(fRef(id), { subidas: d.subidas - 1, invertido: Math.max(0, (d.invertido || 0) - costeSubida(d.clausulaBase, d.subidas - 1)) });
-    t.update(eqRef(me), { saldo: (e.data().saldo || 0) + vuelve, op: String(id) });
+    cobra(t, me, vuelve, id);
     parte(t, id, { tipo: "bajada", autor: me, precio: vuelve, delta: { [me]: vuelve } });
     mov(t, me, vuelve, `Bajada de la cláusula de ${nombre} (recuperas la mitad)`, "clausula");
   });
@@ -133,15 +140,16 @@ export async function clausulazo(me, id, j) {
     if (!d || d.dueno === me) throw new UserError("No se puede");
     if (d.cesion) throw new UserError("Está cedido");
     if ((d.blindadoHasta || 0) > Date.now()) throw new UserError("Está blindado");
-    const yo = await t.get(eqRef(me)); const el = await t.get(eqRef(d.dueno));
+    const yo = await t.get(sRef(me)); const el = await t.get(eqRef(d.dueno));
     const v = await t.get(vRef(id));
     const precio = clausulaDe(d, valor);
-    if ((yo.data()?.saldo || 0) < precio) throw new UserError("No tienes saldo para la cláusula");
+    if (saldoDe(yo) < precio) throw new UserError("No tienes saldo para la cláusula");
     pagado = precio;
     t.set(fRef(id), { id: d.id ?? id, dueno: me, compra: precio, fecha: Date.now(), clausulaBase: clausulaBaseDe(precio, valor), subidas: 0, invertido: 0,
       blindadoHasta: Date.now() + j.config.blindajeHoras * 36e5, cesion: null, origen: "clausulazo", anterior: d.dueno });
-    t.update(eqRef(me), { saldo: yo.data().saldo - precio, op: String(id) });
-    t.update(eqRef(d.dueno), { saldo: (el.data()?.saldo || 0) + precio, alineacion: sinJugador(el.data()?.alineacion, id), op: String(id) });
+    cobra(t, me, -precio, id);
+    cobra(t, d.dueno, precio, id);
+    t.update(eqRef(d.dueno), { alineacion: sinJugador(el.data()?.alineacion, id), op: String(id) });
     if (v.exists()) t.delete(vRef(id));
     parte(t, id, { tipo: "clausulazo", autor: me, otro: d.dueno, precio, delta: { [me]: -precio, [d.dueno]: precio } });
     mov(t, me, -precio, `Clausulazo: ${nombre} a ${d.dueno}`, "clausulazo");
@@ -166,11 +174,11 @@ export async function cambioEnDirecto(me, numero, sale, entra, pts) {
   if (pts[entra]?.empezado) throw new UserError("El partido del que entra ya ha empezado");
   await runTransaction(db, async t => {
     const jr = doc(db, "juegoJornadas", String(numero));
-    const js = await t.get(jr); const e = await t.get(eqRef(me));
+    const js = await t.get(jr); const e = await t.get(eqRef(me)); const s = await t.get(sRef(me));
     if ((e.data()?.cambiosUsados || 0) >= 1) throw new UserError("Ya has usado tu comodín de la temporada");
     const al = js.data()?.alineaciones?.[me];
     if (!al || js.data().cerrada) throw new UserError("No hay jornada en marcha");
-    if (al.cero || (e.data()?.saldo || 0) < 0) throw new UserError("En negativo no puedes cambiar la alineación");
+    if (al.cero || saldoDe(s) < 0) throw new UserError("En negativo no puedes cambiar la alineación");
     if (!al.titulares.includes(sale) || al.titulares.includes(entra) || !al.plantilla.includes(entra)) throw new UserError("Cambio no válido");
     if (al.posiciones[sale] !== al.posiciones[entra]) throw new UserError("Tiene que ser del mismo puesto");
     const nueva = { ...al, titulares: al.titulares.map(x => (x === sale ? entra : x)), banquillo: al.banquillo.filter(x => x !== entra), capitan: al.capitan === sale ? null : al.capitan };
@@ -196,13 +204,14 @@ export async function responderCesion(me, ces, acepta, j) {
   const nombre = j.porId[ces.playerId]?.n || ces.playerId;
   await runTransaction(db, async t => {
     const c = await t.get(ref); const f = await t.get(fRef(ces.playerId));
-    const yo = await t.get(eqRef(me)); const el = await t.get(eqRef(ces.de));
+    const yo = await t.get(sRef(me)); const el = await t.get(eqRef(ces.de));
     if (c.data()?.estado !== "pendiente" || c.data().a !== me) throw new UserError("Esta cesión ya no está");
     if (f.data()?.dueno !== ces.de || f.data().cesion) throw new UserError("El jugador ya no está disponible");
-    if ((yo.data()?.saldo || 0) < ces.precio) throw new UserError("No tienes saldo");
+    if (saldoDe(yo) < ces.precio) throw new UserError("No tienes saldo");
     t.update(fRef(ces.playerId), { cesion: { a: me, desde: Date.now(), hasta: Date.now() + ces.dias * 864e5 } });
-    t.update(eqRef(me), { saldo: yo.data().saldo - ces.precio, op: String(ces.playerId) });
-    t.update(eqRef(ces.de), { saldo: (el.data()?.saldo || 0) + ces.precio, alineacion: sinJugador(el.data()?.alineacion, ces.playerId), op: String(ces.playerId) });
+    cobra(t, me, -ces.precio, ces.playerId);
+    cobra(t, ces.de, ces.precio, ces.playerId);
+    t.update(eqRef(ces.de), { alineacion: sinJugador(el.data()?.alineacion, ces.playerId), op: String(ces.playerId) });
     t.update(ref, { estado: "aceptada", resuelta: Date.now() });
     parte(t, ces.playerId, { tipo: "cesion", autor: me, otro: ces.de, precio: ces.precio, ref: ces.id, delta: { [me]: -ces.precio, [ces.de]: ces.precio } });
     evento(t, { tipo: "cesion", jugador: ces.playerId, autor: me, otro: ces.de, cantidad: ces.precio, texto: `${ces.de} cede a ${nombre} a ${me} (${ces.dias} días)`, titulo: "Cesión aceptada", para: [ces.de], tab: "equipo" });
@@ -238,17 +247,26 @@ export async function responderOferta(me, of, acepta, j) {
   }
   if (j.plantillaDe(of.de).filter(p => !p.cedidoPor).length >= j.config.maxPlantilla) throw new UserError(`${of.de} tiene la plantilla llena`);
   const valor = j.valorDe(of.playerId);
+  try { await aceptarOferta(me, of, j, ref, nombre, valor); }
+  catch (e) {
+    // El saldo del que ofreció no se ve: si las reglas lo rechazan, casi seguro es que ya no le llega.
+    if (/permission|insufficient/i.test(String(e?.code || e?.message))) throw new UserError(`No se pudo: ${of.de} ya no tiene saldo para pagarlo`);
+    throw e;
+  }
+}
+
+async function aceptarOferta(me, of, j, ref, nombre, valor) {
   await runTransaction(db, async t => {
     const o = await t.get(ref); const f = await t.get(fRef(of.playerId));
-    const yo = await t.get(eqRef(me)); const el = await t.get(eqRef(of.de));
+    const yo = await t.get(eqRef(me));
     const v = await t.get(vRef(of.playerId));
     if (o.data()?.estado !== "pendiente") throw new UserError("Esta oferta ya no está");
     if (f.data()?.dueno !== me || f.data().cesion) throw new UserError("El jugador ya no está disponible");
-    if ((el.data()?.saldo || 0) < of.cantidad) throw new UserError(`${of.de} ya no tiene saldo para pagarlo`);
     t.set(fRef(of.playerId), { id: f.data().id ?? of.playerId, dueno: of.de, compra: of.cantidad, fecha: Date.now(), clausulaBase: clausulaBaseDe(of.cantidad, valor), subidas: 0, invertido: 0,
       blindadoHasta: Date.now() + j.config.blindajeHoras * 36e5, cesion: null, origen: "oferta", anterior: me });
-    t.update(eqRef(me), { saldo: (yo.data()?.saldo || 0) + of.cantidad, alineacion: sinJugador(yo.data()?.alineacion, of.playerId), op: String(of.playerId) });
-    t.update(eqRef(of.de), { saldo: el.data().saldo - of.cantidad, op: String(of.playerId) });
+    t.update(eqRef(me), { alineacion: sinJugador(yo.data()?.alineacion, of.playerId), op: String(of.playerId) });
+    cobra(t, me, of.cantidad, of.playerId);
+    cobra(t, of.de, -of.cantidad, of.playerId);
     if (v.exists()) t.delete(vRef(of.playerId));
     t.update(ref, { estado: "aceptada", resuelta: Date.now() });
     parte(t, of.playerId, { tipo: "oferta", autor: me, otro: of.de, precio: of.cantidad, ref: of.id, delta: { [me]: of.cantidad, [of.de]: -of.cantidad } });

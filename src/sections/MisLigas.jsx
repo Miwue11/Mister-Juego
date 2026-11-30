@@ -25,7 +25,7 @@ async function resumen(codigo, uid) {
       const eq = (await getDocs(collection(db, "ligas", codigo, "juegoEquipos"))).docs.map(d => ({ n: d.id, ...d.data() }));
       const mio = eq.find(e => e.n === yo);
       if (mio) {
-        r.saldo = mio.saldo;
+        r.saldo = (await getDoc(doc(db, "ligas", codigo, "juegoSaldos", yo))).data()?.saldo;
         const orden = eq.filter(e => e.inicio).sort((a, b) => (b.total || 0) - (a.total || 0));
         r.puesto = orden.findIndex(e => e.n === yo) + 1;
         r.de = orden.length;

@@ -116,8 +116,9 @@ function TuPin({ j }) {
 
 function Movimientos({ j }) {
   const [rows, setRows] = useState([]);
-  useEffect(() => watchCollection("juegoMovs", setRows, () => setRows([]), { order: { field: "ts", dir: "desc" }, max: 300 }), []);
-  const mios = rows.filter(r => r.member === j.me).slice(0, 40);
+  // Solo tus movimientos: los de los demás no se pueden leer.
+  useEffect(() => (j.me ? watchCollection("juegoMovs", setRows, () => setRows([]), { filtro: ["member", j.me] }) : undefined), [j.me]);
+  const mios = [...rows].sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 40);
   return (
     <Card title={`${displayName(j.me)} · ${formatMillions(j.miEquipo?.saldo || 0)}`}>
       {mios.map(r => (

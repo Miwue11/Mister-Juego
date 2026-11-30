@@ -71,7 +71,7 @@ function DeJornada({ j, pts }) {
           <div key={m}>
             <button type="button" className={`rank jrow ${m === j.me ? "me" : ""}`} style={memberStyle(m)} onClick={() => setAbierto(abierto === m ? null : m)}>
               <span className="t-rank">{premios[m]?.puesto}</span>
-              <span className="nm">{displayName(m)}{pts[m].cero && <span className="tag"> Saldo negativo</span>}</span>
+              <span className="nm">{displayName(m)}{pts[m].cero && m === j.me && <span className="tag"> Saldo negativo</span>}</span>
               <span className="sub">{jj.cerrada ? "" : "≈ "}{formatMillions(premios[m]?.total)}</span>
               <span className="big">{pts[m].total}</span>
             </button>
@@ -128,7 +128,7 @@ export function HojaCambio({ j, al, onClose }) {
 function General({ j, pts }) {
   const vivo = pts && !j.jornadaJuego?.cerrada;
   const filas = Object.entries(j.equipos).filter(([, e]) => e.inicio)
-    .map(([m, e]) => ({ m, total: (e.total || 0) + (vivo ? pts[m]?.total || 0 : 0), valor: j.valorPlantilla(m), saldo: e.saldo }))
+    .map(([m, e]) => ({ m, total: (e.total || 0) + (vivo ? pts[m]?.total || 0 : 0), valor: j.valorPlantilla(m) }))
     .sort((a, b) => b.total - a.total || b.valor - a.valor);
   if (!filas.length) return <Empty>Aún no hay equipos.</Empty>;
   return (

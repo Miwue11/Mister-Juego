@@ -40,6 +40,19 @@ if (modo === "migrar" || modo === "publicar") {
       await d.ref.update({ uids, admins });
       console.log(`Liga ${d.id}: ${uids.length} móviles, admins ${admins.join(", ")}`);
     }
+    // Saldo privado: el que aún esté dentro del equipo pasa a juegoSaldos/{nombre}.
+    for (const e of (await d.ref.collection("juegoEquipos").get()).docs) {
+      if (!("saldo" in e.data())) continue;
+      await db.runTransaction(async t => {
+        const ed = await t.get(e.ref);
+        if (!ed.exists || !("saldo" in ed.data())) return;
+        const sr = d.ref.collection("juegoSaldos").doc(e.id);
+        const sv = await t.get(sr);
+        t.set(sr, { saldo: (sv.exists ? +sv.data().saldo || 0 : 0) + (+ed.data().saldo || 0) }, { merge: true });
+        t.update(e.ref, { saldo: admin.firestore.FieldValue.delete() });
+      });
+      console.log(`Liga ${d.id}: saldo de un equipo pasado a privado`);
+    }
     // Valor publicado de cada jugador (lo usan las reglas para comprobar precios).
     const vRef = d.ref.collection("juego").doc("valores");
     const ajuste = (await vRef.get()).data()?.ajuste || {};

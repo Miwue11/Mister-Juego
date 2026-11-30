@@ -13,9 +13,10 @@ function useWatchDoc(path) {
   useEffect(() => { if (!path) { setV(null); return; } return watchDoc(path, setV, () => setV(null)); }, [path]);
   return v;
 }
-function useWatchCol(path) {
+function useWatchCol(path, filtro) {
   const [v, setV] = useState(undefined);
-  useEffect(() => { if (!path) { setV(undefined); return; } return watchCollection(path, setV, () => setV([])); }, [path]);
+  const clave = filtro ? filtro.join("=") : "";
+  useEffect(() => { if (!path) { setV(undefined); return; } return watchCollection(path, setV, () => setV([]), { filtro }); }, [path, clave]);
   return v;
 }
 
@@ -42,7 +43,10 @@ export function JuegoProvider({ children }) {
 
   const equiposRows = useWatchCol(L("juegoEquipos"));
   const fichajesRows = useWatchCol(L("juegoFichajes"));
-  const pujasRows = useWatchCol(L("juegoPujas"));
+  // Quién soy en esta liga (para leer solo mi saldo y mis pujas, que nadie más puede ver).
+  const yo = Object.entries(liga?.miembros || {}).find(([, m]) => (m.uids || []).includes(uid))?.[0] || null;
+  const miSaldo = useWatchDoc(yo ? L("juegoSaldos/" + yo) : null);
+  const pujasRows = useWatchCol(yo ? L("juegoPujas") : null, yo ? ["member", yo] : null);
   const ofertasRows = useWatchCol(L("juegoOfertas"));
   const cesionesRows = useWatchCol(L("juegoCesiones"));
   const ventasRows = useWatchCol(L("juegoVentas"));
@@ -67,7 +71,7 @@ export function JuegoProvider({ children }) {
     const c = cfg(config);
     const plantillaDe = m => Object.values(fichajes).filter(f => f.dueno === m || (f.cesion?.a === m)).map(f => ({ ...porId[f.id], ...f, id: f.id, valor: valorDe(f.id), clausula: clausulaDe(f, valorDe(f.id)), cedidoA: f.cesion?.a || null, cedidoPor: f.cesion?.a === m ? f.dueno : null }));
     const valorPlantilla = m => Object.values(fichajes).filter(f => f.dueno === m).reduce((a, f) => a + valorDe(f.id), 0);
-    const miEquipo = me ? equipos[me] || null : null;
+    const miEquipo = me && equipos[me] ? { ...equipos[me], saldo: miSaldo?.saldo ?? 0 } : null;
     // Mercado tal y como lo verás en unos minutos: tus ventas pedidas (juegoVentas) ya aparecen,
     // las que has quitado desaparecen y tu respuesta a la oferta de la liga se ve al momento.
     const ventas = Object.fromEntries((ventasRows || []).map(v => [String(v.id), v]));
@@ -80,7 +84,7 @@ export function JuegoProvider({ children }) {
       for (const v of ventasRows || []) if (!ya.has(String(v.id)) && fichajes[v.id]?.dueno === v.vendedor) items.push({ id: fichajes[v.id].id ?? v.id, desde: v.desde, hasta: null, vendedor: v.vendedor, pendiente: true });
       return { ...mercado, items };
     })() : mercado;
-    const ready = uid != null && usuario !== undefined && pool !== undefined && (!codigo || (liga !== undefined && config !== undefined && (!me || (equiposRows !== undefined && fichajesRows !== undefined))));
+    const ready = uid != null && usuario !== undefined && pool !== undefined && (!codigo || (liga !== undefined && config !== undefined && (!me || (equiposRows !== undefined && fichajesRows !== undefined && miSaldo !== undefined))));
     return {
       ready, uid, authError, me, miembros, codigo, liga, cambiarLiga, irAPortada, portada, misLigas: usuario?.ligas || [],
       esAdmin: !!(me && miembrosLiga[me]?.admin), config: c, configRaw: config, mercado: merc, pool: jugadores, porId, valorDe,
@@ -103,7 +107,7 @@ export function JuegoProvider({ children }) {
         [m.visitante, { rival: m.local, casa: false, ts: m.ts, estado: m.estado }]
       ]))
     };
-  }, [uid, authError, codigo, liga, usuario, config, mercado, valores, pool, actual, laliga, arbitro, equiposRows, fichajesRows, pujasRows, ofertasRows, cesionesRows, ventasRows, jornadaJuego, notas, fotos, portada]);
+  }, [uid, authError, codigo, liga, usuario, config, mercado, valores, pool, actual, laliga, arbitro, equiposRows, fichajesRows, pujasRows, ofertasRows, cesionesRows, ventasRows, jornadaJuego, notas, fotos, portada, miSaldo]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
