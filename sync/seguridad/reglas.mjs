@@ -5,6 +5,7 @@
 // No imprime credenciales.
 import { readFileSync } from "node:fs";
 import admin from "firebase-admin";
+import { valorJuego } from "../../shared/reglas.js";
 
 const PROYECTO = "clausulas-mister";
 const modo = process.argv[2] || "ver";
@@ -29,12 +30,29 @@ if (modo === "ver") {
 
 if (modo === "migrar" || modo === "publicar") {
   const ligas = await db.collection("ligas").get();
+  const pool = (await db.doc("pool/actual").get()).data()?.jugadores || [];
   for (const d of ligas.docs) {
-    const uids = [...new Set(Object.values(d.data().miembros || {}).flatMap(m => m.uids || []))];
+    const miembros = d.data().miembros || {};
+    const uids = [...new Set(Object.values(miembros).flatMap(m => m.uids || []))];
+    const admins = Object.entries(miembros).filter(([, m]) => m.admin).map(([n]) => n);
     const antes = d.data().uids || [];
-    if (uids.length !== antes.length || uids.some(u => !antes.includes(u))) {
-      await d.ref.update({ uids });
-      console.log(`Liga ${d.id}: ${uids.length} móviles apuntados`);
+    if (uids.length !== antes.length || uids.some(u => !antes.includes(u)) || JSON.stringify(admins) !== JSON.stringify(d.data().admins || [])) {
+      await d.ref.update({ uids, admins });
+      console.log(`Liga ${d.id}: ${uids.length} móviles, admins ${admins.join(", ")}`);
+    }
+    // Valor publicado de cada jugador (lo usan las reglas para comprobar precios).
+    const vRef = d.ref.collection("juego").doc("valores");
+    const ajuste = (await vRef.get()).data()?.ajuste || {};
+    await vRef.set({ valor: Object.fromEntries(pool.map(p => [String(p.id), valorJuego(p.v, ajuste[p.id])])), valorFecha: Date.now() }, { merge: true });
+    // Jugadores puestos en venta con la versión anterior: pasan a juegoVentas.
+    const merc = (await d.ref.collection("juego").doc("mercado").get()).data();
+    for (const i of merc?.items || []) {
+      if (!i.vendedor) continue;
+      const v = d.ref.collection("juegoVentas").doc(String(i.id));
+      if ((await v.get()).exists) continue;
+      const r = i.oferta && i.oferta.estado !== "pendiente" ? { respuesta: { estado: i.oferta.estado, ts: i.oferta.resuelta || Date.now() } } : {};
+      await v.set({ vendedor: i.vendedor, desde: i.desde || Date.now(), ...r });
+      console.log(`Liga ${d.id}: venta de ${i.id} (${i.vendedor}) pasada a juegoVentas`);
     }
   }
   console.log(`${ligas.size} ligas revisadas`);

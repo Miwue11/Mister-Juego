@@ -55,6 +55,16 @@ export const OPCIONES = {
   pujaExtraPct: { label: "% extra para pujar sobre el saldo", tipo: "num", min: 0, max: 100 }
 };
 
+// Valor permitido para una opción de la liga (votaciones y ajustes): si no encaja, null.
+export function opcionValida(clave, valor) {
+  const o = OPCIONES[clave];
+  if (!o) return null;
+  if (o.tipo === "bool") return typeof valor === "boolean" ? valor : null;
+  if (o.tipo === "sel") return Object.hasOwn(o.valores, valor) ? valor : null;
+  const n = +valor;
+  return Number.isFinite(n) ? Math.max(o.min, Math.min(o.max, Math.round(n))) : null;
+}
+
 // Plantilla inicial y formaciones, como en Mister.
 export const PLANTILLA_INICIAL = { 1: 2, 2: 4, 3: 6, 4: 3 };
 export const FORMACIONES = ["3-4-3", "3-5-2", "4-3-3", "4-4-2", "4-5-1", "5-2-3", "5-3-2", "5-4-1"];
@@ -233,6 +243,28 @@ export function validarAlineacion(al, plantilla) {
   if ((al.banquillo || []).some(id => (al.titulares || []).includes(id))) return "Un jugador no puede ser titular y suplente";
   if (al.capitan && !(al.titulares || []).includes(al.capitan)) return "El capitán tiene que ser titular";
   return null;
+}
+
+// Plantilla aleatoria del principio: 15 jugadores libres baratos (2 PT, 4 DF, 6 MC, 3 DL) que no pasen
+// del 70 % del saldo inicial, con un once 4-4-2 de los de mejor media. La sortea el árbitro, no el móvil.
+export function plantillaAleatoria(pool, ocupados, valorDe, saldoInicial, azar = Math.random) {
+  const barajar = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(azar() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  let elegidos = [];
+  for (let intento = 0; intento < 20; intento++) {
+    elegidos = [];
+    for (const [pos, n] of Object.entries(PLANTILLA_INICIAL)) {
+      elegidos.push(...barajar(pool.filter(p => p.pos === +pos && !ocupados.has(String(p.id)) && p.v >= 3e5 && p.v <= 4e6)).slice(0, n));
+    }
+    if (elegidos.length === 15 && elegidos.reduce((a, p) => a + valorDe(p.id), 0) <= saldoInicial * 0.7) break;
+  }
+  if (elegidos.length !== 15) return null;
+  const total = elegidos.reduce((a, p) => a + valorDe(p.id), 0);
+  const by = pos => elegidos.filter(p => p.pos === pos).sort((a, b) => (b.avg || 0) - (a.avg || 0));
+  const need = { 1: 1, 2: 4, 3: 4, 4: 2 };
+  const titulares = [];
+  for (const pos of [1, 2, 3, 4]) titulares.push(...by(pos).slice(0, need[pos]).map(p => p.id));
+  const banquillo = elegidos.filter(p => !titulares.includes(p.id)).slice(0, 5).map(p => p.id);
+  return { elegidos, total, alineacion: { formacion: "4-4-2", titulares, banquillo, capitan: titulares[titulares.length - 1] || null } };
 }
 
 // Deja una alineación en algo válido pase lo que pase: formación conocida, sin repetidos,

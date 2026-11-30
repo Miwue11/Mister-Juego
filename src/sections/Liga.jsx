@@ -117,7 +117,7 @@ export function OpcionesLiga({ j }) {
   const actual = activa ? j.config : { ...CONFIG_INICIAL, ...(j.configRaw?.opciones || {}) };
   const claves = ["ofertaMaquina", "suplentes", "onceAuto", "capitanAuto", "capitan", "salarios", "salarioPct", "ventaInmediata", "ventaPct"].filter(k => !(activa && SOLO_INICIO.includes(k)));
   const guardar = (k, v) => run(
-    () => setDoc(doc(db, "juego/config"), activa ? { [k]: v } : { opciones: { [k]: v } }, { merge: true }),
+    () => setDoc(doc(db, "juego/config"), activa ? { [k]: v, cambiadaPor: j.me } : { opciones: { [k]: v }, cambiadaPor: j.me }, { merge: true }),
     "Opción guardada"
   );
   return (

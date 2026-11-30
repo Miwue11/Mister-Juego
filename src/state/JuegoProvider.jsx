@@ -43,6 +43,7 @@ export function JuegoProvider({ children }) {
   const pujasRows = useWatchCol(L("juegoPujas"));
   const ofertasRows = useWatchCol(L("juegoOfertas"));
   const cesionesRows = useWatchCol(L("juegoCesiones"));
+  const ventasRows = useWatchCol(L("juegoVentas"));
   const n = actual?.numero;
   const jornadaJuego = useWatchDoc(n ? L("juegoJornadas/" + n) : null);
   const pesos = pesosDe(config);
@@ -57,27 +58,40 @@ export function JuegoProvider({ children }) {
     const ajuste = valores?.ajuste || {};
     const jugadores = pool?.jugadores || [];
     const porId = Object.fromEntries(jugadores.map(p => [p.id, p]));
-    const valorDe = id => valorJuego(porId[id]?.v, ajuste[id]);
+    // El valor que publica el árbitro es el que comprueban las reglas de la base de datos al cobrar y pagar.
+    const valorDe = id => valores?.valor?.[String(id)] ?? valorJuego(porId[id]?.v, ajuste[id]);
     const fichajes = Object.fromEntries((fichajesRows || []).map(f => [f.id, f]));
     const equipos = Object.fromEntries((equiposRows || []).map(e => [e.id, e]));
     const c = cfg(config);
     const plantillaDe = m => Object.values(fichajes).filter(f => f.dueno === m || (f.cesion?.a === m)).map(f => ({ ...porId[f.id], ...f, id: f.id, valor: valorDe(f.id), clausula: clausulaDe(f, valorDe(f.id)), cedidoA: f.cesion?.a || null, cedidoPor: f.cesion?.a === m ? f.dueno : null }));
     const valorPlantilla = m => Object.values(fichajes).filter(f => f.dueno === m).reduce((a, f) => a + valorDe(f.id), 0);
     const miEquipo = me ? equipos[me] || null : null;
+    // Mercado tal y como lo verás en unos minutos: tus ventas pedidas (juegoVentas) ya aparecen,
+    // las que has quitado desaparecen y tu respuesta a la oferta de la liga se ve al momento.
+    const ventas = Object.fromEntries((ventasRows || []).map(v => [String(v.id), v]));
+    const merc = mercado ? (() => {
+      const items = (mercado.items || []).filter(i => !i.vendedor || ventas[String(i.id)]?.vendedor === i.vendedor).map(i => {
+        const r = i.vendedor && ventas[String(i.id)]?.respuesta;
+        return r && i.oferta?.estado === "pendiente" && r.ts >= (i.oferta.ts || 0) ? { ...i, oferta: { ...i.oferta, estado: r.estado } } : i;
+      });
+      const ya = new Set(items.map(i => String(i.id)));
+      for (const v of ventasRows || []) if (!ya.has(String(v.id)) && fichajes[v.id]?.dueno === v.vendedor) items.push({ id: fichajes[v.id].id ?? v.id, desde: v.desde, hasta: null, vendedor: v.vendedor, pendiente: true });
+      return { ...mercado, items };
+    })() : mercado;
     const ready = uid != null && usuario !== undefined && pool !== undefined && (!codigo || (liga !== undefined && config !== undefined && (!me || (equiposRows !== undefined && fichajesRows !== undefined))));
     return {
       ready, uid, authError, me, miembros, codigo, liga, cambiarLiga, misLigas: usuario?.ligas || [],
-      esAdmin: !!(me && miembrosLiga[me]?.admin), config: c, configRaw: config, mercado, pool: jugadores, porId, valorDe,
+      esAdmin: !!(me && miembrosLiga[me]?.admin), config: c, configRaw: config, mercado: merc, pool: jugadores, porId, valorDe,
       fichajes, equipos, miEquipo, plantillaDe, valorPlantilla, laliga, actual, jornadaJuego, arbitro,
       misPujas: (pujasRows || []).filter(p => p.member === me),
-      misVentas: (mercado?.items || []).filter(i => me && i.vendedor === me),
+      misVentas: (merc?.items || []).filter(i => me && i.vendedor === me),
       ofertas: ofertasRows || [], cesiones: cesionesRows || [],
       ofertasRecibidas: me ? [...(ofertasRows || []), ...(cesionesRows || [])].filter(o => o.estado === "pendiente" && o.a === me).length
-        + (mercado?.items || []).filter(i => i.vendedor === me && i.oferta?.estado === "pendiente").length : 0,
+        + (merc?.items || []).filter(i => i.vendedor === me && i.oferta?.estado === "pendiente").length : 0,
       pujaMax: me && miEquipo ? pujaMaxima(miEquipo.saldo, valorPlantilla(me), c) : 0,
       // Saldo futuro (como Mister): lo que tendrás al cierre si se cumplen tus pujas y las ventas aceptadas.
       saldoFuturo: me && miEquipo ? (miEquipo.saldo || 0) - (pujasRows || []).filter(p => p.member === me).reduce((a, p) => a + p.cantidad, 0)
-        + (mercado?.items || []).filter(i => i.vendedor === me && i.oferta?.estado === "aceptada").reduce((a, i) => a + i.oferta.cantidad, 0) : 0,
+        + (merc?.items || []).filter(i => i.vendedor === me && i.oferta?.estado === "aceptada").reduce((a, i) => a + i.oferta.cantidad, 0) : 0,
       fotos: fotos?.jugadores || {},
       puntosEnVivo: actual ? aplicarMezcla(mapaPuntos(actual.partidos), notas?.jugadores || {}, pesos) : {},
       pesos,
@@ -87,7 +101,7 @@ export function JuegoProvider({ children }) {
         [m.visitante, { rival: m.local, casa: false, ts: m.ts, estado: m.estado }]
       ]))
     };
-  }, [uid, authError, codigo, liga, usuario, config, mercado, valores, pool, actual, laliga, arbitro, equiposRows, fichajesRows, pujasRows, ofertasRows, cesionesRows, jornadaJuego, notas, fotos]);
+  }, [uid, authError, codigo, liga, usuario, config, mercado, valores, pool, actual, laliga, arbitro, equiposRows, fichajesRows, pujasRows, ofertasRows, cesionesRows, ventasRows, jornadaJuego, notas, fotos]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

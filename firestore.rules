@@ -2,11 +2,16 @@ rules_version = '2';
 // Reglas de Firestore del proyecto clausulas-mister (La Liguilla + app de cláusulas).
 // El árbitro y la sincronización (GitHub Actions) usan la cuenta de servicio y no pasan por aquí.
 // Se prueban en el emulador con sync/seguridad/reglas.test.mjs antes de publicarse.
+//
+// Dinero: el saldo de un equipo solo cambia (desde el móvil) si en la misma transacción hay un
+// parte en juegoOps/{jugador} que pasa estas reglas: precio calculado aquí con los datos de la
+// base de datos (cláusula, valor publicado por el árbitro, ofertas aceptadas…) y saldo exacto.
 service cloud.firestore {
   match /databases/{database}/documents {
 
     function signed() { return request.auth != null; }
     function uid() { return request.auth.uid; }
+    function ruta(c, p) { return path('/databases/' + database + '/documents/ligas/' + c + '/' + p); }
     function ligaRef(c) { return /databases/$(database)/documents/ligas/$(c); }
     // Miembro de la liga, mirando la liga tal y como queda tras la escritura
     // (así funciona también al crearla en la misma transacción).
@@ -16,9 +21,110 @@ service cloud.firestore {
     // El nombre n de la liga c es mío (un mismo jugador puede tener varios móviles).
     function soy(c, n) {
       let m = getAfter(ligaRef(c)).data.get('miembros', {});
-      return signed() && n in m && uid() in m[n].get('uids', []);
+      return signed() && n is string && n in m && uid() in m[n].get('uids', []);
     }
+    function admin(c, n) { return soy(c, n) && n in getAfter(ligaRef(c)).data.get('admins', []); }
     function cambia(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+
+    // ---------- Dinero ----------
+    function conf(c) { return get(ruta(c, 'juego/config')).data; }
+    function valor(c, id) { return get(ruta(c, 'juego/valores')).data.valor[id]; }
+    function mayor(a, b) { return a > b ? a : b; }
+    function costeSubida(base, n) { return math.round(0.05 * base * math.pow(2, n)); }
+    function clausula(f, v) {
+      return mayor(f.clausulaBase, math.round(v * 1.5)) + f.get('subidas', 0) * math.round(0.2 * f.clausulaBase);
+    }
+    function eqAntes(c, n) { return get(ruta(c, 'juegoEquipos/' + n)).data; }
+    function eqDespues(c, n) { return getAfter(ruta(c, 'juegoEquipos/' + n)).data; }
+    // El saldo de n cambia exactamente d (y si paga, no se queda en negativo).
+    function paga(c, n, d) {
+      return eqDespues(c, n).saldo == eqAntes(c, n).saldo + d && (d >= 0 || eqDespues(c, n).saldo >= 0);
+    }
+    // Parte hecho en esta misma escritura sobre el jugador id.
+    function parteAhora(c, id) {
+      return existsAfter(ruta(c, 'juegoOps/' + id)) && getAfter(ruta(c, 'juegoOps/' + id)).data.cuando == request.time;
+    }
+    function enParte(c, id, n) { return n in getAfter(ruta(c, 'juegoOps/' + id)).data.delta; }
+    // Fichaje nuevo tras una compra (clausulazo u oferta aceptada).
+    function fichajeNuevo(fa, dueno, precio, v) {
+      return fa.dueno == dueno && fa.compra == precio && fa.get('subidas', 0) == 0 && fa.get('invertido', 0) == 0
+        && fa.get('cesion', null) == null && fa.clausulaBase == math.round(mayor(precio, v) * 1.5)
+        && fa.get('blindadoHasta', 0) <= request.time.toMillis() + 7 * 86400000;
+    }
+    function solo1(o) { return o.delta.keys().hasOnly([o.autor]) && o.delta.size() == 1; }
+    function solo2(o) { return o.otro is string && o.otro != o.autor && o.delta.keys().hasOnly([o.autor, o.otro]) && o.delta.size() == 2; }
+    function oferta(c, o) { return get(ruta(c, 'juegoOfertas/' + o.ref)).data; }
+    function cesion(c, o) { return get(ruta(c, 'juegoCesiones/' + o.ref)).data; }
+    function parteValido(c, id) {
+      let o = request.resource.data;
+      let fRef = ruta(c, 'juegoFichajes/' + id);
+      let f = get(fRef).data;
+      return o.cuando == request.time && o.jugador == id && soy(c, o.autor) && o.precio is int && o.precio >= 0
+        && exists(fRef) && f.get('cesion', null) == null && (
+        // Subir la cláusula de un jugador tuyo.
+        (o.tipo == 'subida' && f.dueno == o.autor && o.precio == costeSubida(f.clausulaBase, f.get('subidas', 0))
+          && solo1(o) && o.delta[o.autor] == -o.precio && paga(c, o.autor, -o.precio)
+          && getAfter(fRef).data.diff(f).affectedKeys().hasOnly(['subidas', 'invertido'])
+          && getAfter(fRef).data.subidas == f.get('subidas', 0) + 1
+          && getAfter(fRef).data.invertido == f.get('invertido', 0) + o.precio)
+        // Bajarla: recuperas la mitad del último escalón.
+        || (o.tipo == 'bajada' && f.dueno == o.autor && f.get('subidas', 0) > 0
+          && o.precio == math.round(costeSubida(f.clausulaBase, f.subidas - 1) / 2)
+          && solo1(o) && o.delta[o.autor] == o.precio && paga(c, o.autor, o.precio)
+          && getAfter(fRef).data.diff(f).affectedKeys().hasOnly(['subidas', 'invertido'])
+          && getAfter(fRef).data.subidas == f.subidas - 1
+          && getAfter(fRef).data.invertido == mayor(0, f.get('invertido', 0) - costeSubida(f.clausulaBase, f.subidas - 1)))
+        // Venta inmediata a la máquina, al % de la liga sobre el valor publicado.
+        || (o.tipo == 'venta' && f.dueno == o.autor && conf(c).get('ventaInmediata', true) == true
+          && o.precio == math.round(valor(c, id) * conf(c).get('ventaPct', 80) / 100)
+          && solo1(o) && o.delta[o.autor] == o.precio && paga(c, o.autor, o.precio)
+          && !existsAfter(fRef))
+        // Clausulazo: pagas su cláusula al dueño.
+        || (o.tipo == 'clausulazo' && solo2(o) && f.dueno == o.otro && f.get('blindadoHasta', 0) <= request.time.toMillis()
+          && o.precio == clausula(f, valor(c, id))
+          && o.delta[o.autor] == -o.precio && o.delta[o.otro] == o.precio
+          && paga(c, o.autor, -o.precio) && paga(c, o.otro, o.precio)
+          && fichajeNuevo(getAfter(fRef).data, o.autor, o.precio, valor(c, id)))
+        // Oferta de otro aceptada por el dueño: el que ofreció paga lo que ofreció.
+        || (o.tipo == 'oferta' && solo2(o) && f.dueno == o.autor && o.ref is string
+          && oferta(c, o).estado == 'pendiente' && oferta(c, o).a == o.autor && oferta(c, o).de == o.otro
+          && string(oferta(c, o).playerId) == id && oferta(c, o).cantidad == o.precio
+          && getAfter(ruta(c, 'juegoOfertas/' + o.ref)).data.estado == 'aceptada'
+          && o.delta[o.autor] == o.precio && o.delta[o.otro] == -o.precio
+          && paga(c, o.autor, o.precio) && paga(c, o.otro, -o.precio)
+          && fichajeNuevo(getAfter(fRef).data, o.otro, o.precio, valor(c, id)))
+        // Cesión aceptada: el que la recibe paga el precio pactado.
+        || (o.tipo == 'cesion' && solo2(o) && f.dueno == o.otro && o.ref is string
+          && cesion(c, o).estado == 'pendiente' && cesion(c, o).a == o.autor && cesion(c, o).de == o.otro
+          && string(cesion(c, o).playerId) == id && cesion(c, o).precio == o.precio
+          && getAfter(ruta(c, 'juegoCesiones/' + o.ref)).data.estado == 'aceptada'
+          && o.delta[o.autor] == -o.precio && o.delta[o.otro] == o.precio
+          && paga(c, o.autor, -o.precio) && paga(c, o.otro, o.precio)
+          && getAfter(fRef).data.diff(f).affectedKeys().hasOnly(['cesion'])
+          && getAfter(fRef).data.cesion.a == o.autor)
+      );
+    }
+
+    // ---------- Opciones de la liga ----------
+    function num(m, k, lo, hi) { return !(k in m) || (m[k] is number && m[k] >= lo && m[k] <= hi); }
+    function bool(m, k) { return !(k in m) || m[k] is bool; }
+    function opcionesOk(m) {
+      return m.keys().hasOnly(['capitan', 'suplentes', 'onceAuto', 'capitanAuto', 'salarios', 'salarioPct', 'ofertaMaquina',
+          'ventaInmediata', 'ventaPct', 'maxPlantilla', 'tamMercado', 'blindajeHoras', 'pujaExtraPct', 'puntuacion'])
+        && bool(m, 'capitan') && bool(m, 'suplentes') && bool(m, 'onceAuto') && bool(m, 'capitanAuto') && bool(m, 'salarios')
+        && bool(m, 'ventaInmediata') && num(m, 'salarioPct', 1, 10) && num(m, 'ventaPct', 50, 100) && num(m, 'maxPlantilla', 15, 30)
+        && num(m, 'tamMercado', 6, 40) && num(m, 'blindajeHoras', 0, 168) && num(m, 'pujaExtraPct', 0, 100)
+        && (!('ofertaMaquina' in m) || m.ofertaMaquina in ['valor', 'mister'])
+        && (!('puntuacion' in m) || m.puntuacion is map);
+    }
+    // Con la liga en marcha solo se tocan las opciones que no mueven dinero de nadie.
+    function opcionesEnJuegoOk(d) {
+      return opcionesOk({
+        'capitan': d.get('capitan', true), 'onceAuto': d.get('onceAuto', true), 'capitanAuto': d.get('capitanAuto', true),
+        'salarios': d.get('salarios', false), 'salarioPct': d.get('salarioPct', 3),
+        'ofertaMaquina': d.get('ofertaMaquina', 'mister'), 'puntuacion': d.get('puntuacion', {})
+      });
+    }
 
     // ---------- Datos comunes: solo los escribe el árbitro ----------
     match /pool/{d} { allow read: if signed(); }
@@ -53,31 +159,81 @@ service cloud.firestore {
       allow create: if signed() && c.matches('[A-Z0-9]{6}')
         && request.resource.data.codigo == c
         && request.resource.data.uids == [uid()]
+        && request.resource.data.admins == [request.resource.data.creador]
         && request.resource.data.miembros.size() == 1
         && uid() in request.resource.data.miembros[request.resource.data.creador].uids;
-      allow update: if signed() && request.resource.data.codigo == resource.data.codigo && (
-        // Los miembros pueden salir o cambiar cosas de la liga.
-        uid() in resource.data.get('uids', [])
-        // Unirse (o entrar desde otro móvil): solo añadirse uno mismo.
-        || (cambia(['miembros', 'uids'])
-            && request.resource.data.uids.hasAll(resource.data.get('uids', []))
-            && request.resource.data.uids.size() == resource.data.get('uids', []).size() + 1
-            && uid() in request.resource.data.uids
-            && request.resource.data.miembros.diff(resource.data.miembros).affectedKeys().size() == 1
-            && request.resource.data.miembros.keys().hasAll(resource.data.miembros.keys()))
-      );
+      allow update: if signed() && cambia(['miembros', 'uids', 'invitacion'])
+        // Nadie borra a otro miembro ni mete móviles ajenos: como mucho se añade o se quita a sí mismo.
+        && request.resource.data.miembros.keys().hasAll(resource.data.miembros.keys())
+        && resource.data.get('uids', []).concat([uid()]).hasAll(request.resource.data.uids)
+        && request.resource.data.uids.hasAll(resource.data.get('uids', []).removeAll([uid()]))
+        && (uid() in resource.data.get('uids', [])
+          // Unirse (o entrar desde otro móvil): una sola entrada nueva o cambiada.
+          || (uid() in request.resource.data.uids
+            && request.resource.data.miembros.diff(resource.data.miembros).affectedKeys().size() == 1));
 
-      // Estado de la liga: config, mercado, valores, árbitro.
+      // Config: arrancar y cerrar (admin), opciones (admin) con valores dentro de rango.
+      match /juego/config {
+        allow read: if lee(c);
+        allow create: if miembro(c) && request.resource.data.keys().hasOnly(['estado', 'desde']) && request.resource.data.estado == 'espera';
+        allow update: if
+          (admin(c, request.resource.data.arrancadaPor) && cambia(['estado', 'arrancadaPor', 'pedido'])
+            && resource.data.estado == 'espera' && request.resource.data.estado == 'arrancar')
+          || (admin(c, request.resource.data.cerradaPor) && cambia(['estado', 'cerrada', 'cerradaPor'])
+            && request.resource.data.estado == 'espera')
+          || (admin(c, request.resource.data.cambiadaPor) && resource.data.estado != 'activa'
+            && cambia(['opciones', 'cambiadaPor']) && opcionesOk(request.resource.data.opciones))
+          || (admin(c, request.resource.data.cambiadaPor) && resource.data.estado == 'activa'
+            && cambia(['ofertaMaquina', 'onceAuto', 'capitanAuto', 'capitan', 'salarios', 'salarioPct', 'puntuacion', 'cambiadaPor'])
+            && opcionesEnJuegoOk(request.resource.data));
+      }
+      // Mercado, valores y estado del árbitro: solo los escribe el árbitro.
       match /juego/{d} {
         allow read: if lee(c);
-        allow create, update: if miembro(c);
       }
-      // Tu equipo es tuyo. De otro equipo solo se toca el saldo y la alineación
-      // (cobros y pagos de traspasos, y quitar al jugador vendido de su once).
+      // Ponerse a la venta: lo pide el dueño y el árbitro lo pasa al mercado.
+      match /juegoVentas/{id} {
+        allow read: if lee(c);
+        allow create: if soy(c, request.resource.data.vendedor)
+          && request.resource.data.keys().hasOnly(['vendedor', 'desde']) && request.resource.data.desde is int
+          && get(ruta(c, 'juegoFichajes/' + id)).data.dueno == request.resource.data.vendedor
+          && get(ruta(c, 'juegoFichajes/' + id)).data.get('cesion', null) == null;
+        allow update: if soy(c, resource.data.vendedor) && cambia(['respuesta'])
+          && request.resource.data.respuesta.keys().hasOnly(['estado', 'ts'])
+          && request.resource.data.respuesta.estado in ['aceptada', 'rechazada'];
+        allow delete: if soy(c, resource.data.vendedor) || parteAhora(c, id);
+      }
+      // Partes de las operaciones con dinero (ver arriba).
+      match /juegoOps/{id} {
+        allow read: if lee(c);
+        allow create, update: if miembro(c) && parteValido(c, id);
+      }
+      // Equipos: se crean con el saldo inicial; el saldo solo cambia con un parte; tu once es tuyo
+      // y el de otro solo se toca (quitando al jugador traspasado) con un parte en el que participe.
       match /juegoEquipos/{n} {
         allow read: if lee(c);
-        allow create: if soy(c, n);
-        allow update: if soy(c, n) || (miembro(c) && cambia(['saldo', 'alineacion']));
+        allow create: if soy(c, n)
+          && request.resource.data.keys().hasOnly(['saldo', 'inicio', 'pideAleatorio', 'creado', 'total', 'jornadas', 'cambiosUsados', 'alineacion'])
+          && request.resource.data.saldo == conf(c).get('saldoInicial', 50000000)
+          && request.resource.data.total == 0 && request.resource.data.jornadas == 0 && request.resource.data.cambiosUsados == 0
+          && request.resource.data.inicio in ['vacio', 'aleatorio']
+          && request.resource.data.pideAleatorio == (request.resource.data.inicio == 'aleatorio')
+          && request.resource.data.alineacion.titulares.size() == 0;
+        allow update: if miembro(c)
+          && (request.resource.data.saldo == resource.data.saldo
+            || (request.resource.data.op is string && parteAhora(c, request.resource.data.op) && enParte(c, request.resource.data.op, n)))
+          && ((soy(c, n) && cambia(['saldo', 'alineacion', 'op', 'cambiosUsados', 'cambio'])
+                && (request.resource.data.get('cambiosUsados', 0) == resource.data.get('cambiosUsados', 0)
+                  || (resource.data.get('cambiosUsados', 0) == 0 && request.resource.data.cambiosUsados == 1)))
+            || (cambia(['saldo', 'alineacion', 'op']) && request.resource.data.op is string
+              && parteAhora(c, request.resource.data.op) && enParte(c, request.resource.data.op, n)
+              && resource.data.alineacion.get('titulares', []).hasAll(request.resource.data.alineacion.get('titulares', []))
+              && resource.data.alineacion.get('banquillo', []).hasAll(request.resource.data.alineacion.get('banquillo', []))));
+      }
+      // Fichajes: solo cambian con un parte de esta misma escritura (que ya comprueba cómo quedan).
+      match /juegoFichajes/{id} {
+        allow read: if lee(c);
+        allow create, update, delete: if miembro(c) && parteAhora(c, id);
       }
       // Pujas: cada uno las suyas.
       match /juegoPujas/{id} {
@@ -96,22 +252,39 @@ service cloud.firestore {
         allow read: if lee(c);
         allow create: if miembro(c);
       }
-      // Fichajes, cesiones, ofertas, votaciones y jornadas.
-      match /juegoFichajes/{id} {
-        allow read: if lee(c);
-        allow create, update: if miembro(c);
-      }
-      match /juegoCesiones/{id} {
-        allow read: if lee(c);
-        allow create, update: if miembro(c);
-      }
+      // Ofertas entre jugadores: la hace el comprador, la rechaza el dueño, la cancela quien la hizo
+      // y solo se acepta junto con su parte (que mueve el dinero y el jugador).
       match /juegoOfertas/{id} {
         allow read: if lee(c);
-        allow create, update: if miembro(c);
+        allow create: if soy(c, request.resource.data.de) && request.resource.data.estado == 'pendiente'
+          && request.resource.data.cantidad is int && request.resource.data.cantidad > 0
+          && request.resource.data.a != request.resource.data.de
+          && get(ruta(c, 'juegoFichajes/' + string(request.resource.data.playerId))).data.dueno == request.resource.data.a;
+        allow update: if resource.data.estado == 'pendiente' && cambia(['estado', 'resuelta']) && (
+          (soy(c, resource.data.a) && request.resource.data.estado == 'rechazada')
+          || (soy(c, resource.data.de) && request.resource.data.estado == 'cancelada')
+          || (request.resource.data.estado == 'aceptada' && parteAhora(c, string(resource.data.playerId))));
       }
+      // Cesiones: igual que las ofertas, pero la propone el dueño.
+      match /juegoCesiones/{id} {
+        allow read: if lee(c);
+        allow create: if soy(c, request.resource.data.de) && request.resource.data.estado == 'pendiente'
+          && request.resource.data.precio is int && request.resource.data.precio >= 0
+          && request.resource.data.dias in [3, 7, 14, 28] && request.resource.data.a != request.resource.data.de
+          && get(ruta(c, 'juegoFichajes/' + string(request.resource.data.playerId))).data.dueno == request.resource.data.de;
+        allow update: if resource.data.estado == 'pendiente' && cambia(['estado', 'resuelta']) && (
+          (soy(c, resource.data.a) && request.resource.data.estado == 'rechazada')
+          || (request.resource.data.estado == 'aceptada' && parteAhora(c, string(resource.data.playerId))));
+      }
+      // Votaciones: cada uno solo su voto.
       match /juegoPropuestas/{id} {
         allow read: if lee(c);
-        allow create, update: if miembro(c);
+        allow create: if soy(c, request.resource.data.autor) && request.resource.data.estado == 'abierta'
+          && request.resource.data.votos.keys().hasOnly([request.resource.data.autor]);
+        allow update: if soy(c, request.resource.data.ultimoVoto) && resource.data.estado == 'abierta'
+          && cambia(['votos', 'ultimoVoto'])
+          && request.resource.data.votos.diff(resource.data.votos).affectedKeys().hasOnly([request.resource.data.ultimoVoto])
+          && request.resource.data.votos[request.resource.data.ultimoVoto] is bool;
       }
       // Jornada en marcha: cada uno solo toca su propia alineación (el comodín).
       // El árbitro la compara con la copia fijada y solo acepta un cambio válido.

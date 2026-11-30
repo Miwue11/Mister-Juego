@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { assertFails, assertSucceeds, initializeTestEnvironment } from "@firebase/rules-unit-testing";
 import {
-  arrayRemove, arrayUnion, collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc, writeBatch
+  arrayRemove, arrayUnion, collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, updateDoc, writeBatch
 } from "firebase/firestore";
 
 const env = await initializeTestEnvironment({
@@ -13,22 +13,32 @@ const env = await initializeTestEnvironment({
 });
 
 const L = "ABC234";
+const P = p => `ligas/${L}/${p}`;
+const F7 = { id: 7, dueno: "Ana", compra: 1000000, fecha: 1, clausulaBase: 1500000, subidas: 0, invertido: 0, blindadoHasta: 0, cesion: null };
+const F9 = { id: 9, dueno: "Beto", compra: 2000000, fecha: 1, clausulaBase: 3000000, subidas: 1, invertido: 150000, blindadoHasta: 0, cesion: null };
 const sembrar = async () => {
   await env.clearFirestore();
   await env.withSecurityRulesDisabled(async ctx => {
     const db = ctx.firestore();
     await setDoc(doc(db, "ligas", L), {
-      nombre: "Prueba", codigo: L, creador: "Ana", uids: ["ana", "ana2", "beto"],
-      miembros: { Ana: { uids: ["ana", "ana2"], admin: true }, Beto: { uids: ["beto"], admin: false } }
+      nombre: "Prueba", codigo: L, creador: "Ana", admins: ["Ana"], uids: ["ana", "ana2", "beto", "ceci"],
+      miembros: { Ana: { uids: ["ana", "ana2"], admin: true }, Beto: { uids: ["beto"], admin: false }, Ceci: { uids: ["ceci"], admin: false } }
     });
-    await setDoc(doc(db, `ligas/${L}/juego/config`), { estado: "activa" });
-    await setDoc(doc(db, `ligas/${L}/juego/mercado`), { items: [] });
-    await setDoc(doc(db, `ligas/${L}/juegoEquipos/Ana`), { saldo: 50e6, plantilla: [1, 2], alineacion: { titulares: [1] } });
-    await setDoc(doc(db, `ligas/${L}/juegoEquipos/Beto`), { saldo: 50e6, plantilla: [3], alineacion: { titulares: [3] } });
-    await setDoc(doc(db, `ligas/${L}/juegoEventos/e1`), { tipo: "fichaje", ts: 1 });
-    await setDoc(doc(db, `ligas/${L}/juegoMovs/m1`), { member: "Ana", cantidad: -5, ts: 1 });
-    await setDoc(doc(db, `ligas/${L}/juegoPujas/Ana__7`), { member: "Ana", playerId: 7, cantidad: 1000000 });
-    await setDoc(doc(db, `ligas/${L}/juegoJornadas/5`), { alineaciones: { Ana: { titulares: [1] }, Beto: { titulares: [3] } }, fijas: { Ana: { titulares: [1] }, Beto: { titulares: [3] } }, cerrada: false });
+    await setDoc(doc(db, P("juego/config")), { estado: "activa", saldoInicial: 50000000, ventaInmediata: true, ventaPct: 80, onceAuto: true });
+    await setDoc(doc(db, P("juego/mercado")), { items: [] });
+    await setDoc(doc(db, P("juego/valores")), { valor: { "7": 1000000, "9": 2000000 } });
+    await setDoc(doc(db, P("juegoEquipos/Ana")), { saldo: 50000000, inicio: "vacio", cambiosUsados: 0, alineacion: { titulares: [7], banquillo: [] } });
+    await setDoc(doc(db, P("juegoEquipos/Beto")), { saldo: 50000000, inicio: "vacio", cambiosUsados: 0, alineacion: { titulares: [9], banquillo: [] } });
+    await setDoc(doc(db, P("juegoFichajes/7")), F7);
+    await setDoc(doc(db, P("juegoFichajes/9")), F9);
+    await setDoc(doc(db, P("juegoEventos/e1")), { tipo: "fichaje", ts: 1 });
+    await setDoc(doc(db, P("juegoMovs/m1")), { member: "Ana", cantidad: -5, ts: 1 });
+    await setDoc(doc(db, P("juegoPujas/Ana__5")), { member: "Ana", playerId: 5, cantidad: 1000000 });
+    await setDoc(doc(db, P("juegoOfertas/o1")), { de: "Beto", a: "Ana", playerId: 7, cantidad: 3000000, estado: "pendiente", ts: 1 });
+    await setDoc(doc(db, P("juegoCesiones/c1")), { de: "Ana", a: "Beto", playerId: 7, dias: 7, precio: 500000, estado: "pendiente", ts: 1 });
+    await setDoc(doc(db, P("juegoPropuestas/p1")), { autor: "Ana", estado: "abierta", votos: { Ana: true } });
+    await setDoc(doc(db, P("juegoJornadas/5")), { alineaciones: { Ana: { titulares: [7] }, Beto: { titulares: [9] } }, fijas: { Ana: { titulares: [7] }, Beto: { titulares: [9] } }, cerrada: false });
+    await setDoc(doc(db, P("juegoVentas/9")), { vendedor: "Beto", desde: 1 });
     await setDoc(doc(db, "pool/actual"), { jugadores: [] });
     await setDoc(doc(db, "usuarios/ana"), { ligas: [L] });
     await setDoc(doc(db, "jugadores/x"), { nombre: "x" });
@@ -36,6 +46,7 @@ const sembrar = async () => {
 };
 
 const como = uid => (uid ? env.authenticatedContext(uid) : env.unauthenticatedContext()).firestore();
+const X = () => como("extrano"), A = () => como("ana"), B = () => como("beto"), C = () => como("ceci");
 let ok = 0, mal = 0;
 async function prueba(nombre, debe, fn) {
   await sembrar();
@@ -46,70 +57,198 @@ async function prueba(nombre, debe, fn) {
     mal++; console.log(`  ✗ ${nombre}  →  ${String(e.message || e).split("\n")[0]}`);
   }
 }
+// Una operación con dinero tal y como la hace la app: parte + equipos + fichaje en un lote.
+function lote(db, f) { const b = writeBatch(db); f(b, p => doc(db, P(p))); return b.commit(); }
+const parte = (d, id, datos) => [d("juegoOps/" + id), { ...datos, jugador: String(id), cuando: serverTimestamp() }];
+
+// ---- operaciones legítimas (las mismas cuentas que la app) ----
+const subida = (db, precio = 75000, saldo = 50000000 - 75000) => lote(db, (b, d) => {
+  b.update(d("juegoFichajes/7"), { subidas: 1, invertido: precio });
+  b.update(d("juegoEquipos/Ana"), { saldo, op: "7" });
+  b.set(...parte(d, 7, { tipo: "subida", autor: "Ana", precio, delta: { Ana: -precio } }));
+});
+const venta = (db, precio = 800000) => lote(db, (b, d) => {
+  b.delete(d("juegoFichajes/7"));
+  b.update(d("juegoEquipos/Ana"), { saldo: 50000000 + precio, alineacion: { titulares: [], banquillo: [] }, op: "7" });
+  b.set(...parte(d, 7, { tipo: "venta", autor: "Ana", precio, delta: { Ana: precio } }));
+});
+const clausulazo = (db, precio = 1500000) => lote(db, (b, d) => {
+  b.set(d("juegoFichajes/7"), { id: 7, dueno: "Beto", compra: precio, fecha: 2, clausulaBase: Math.round(Math.max(precio, 1000000) * 1.5), subidas: 0, invertido: 0, blindadoHasta: Date.now() + 864e5, cesion: null, origen: "clausulazo" });
+  b.update(d("juegoEquipos/Beto"), { saldo: 50000000 - precio, op: "7" });
+  b.update(d("juegoEquipos/Ana"), { saldo: 50000000 + precio, alineacion: { titulares: [], banquillo: [] }, op: "7" });
+  b.set(...parte(d, 7, { tipo: "clausulazo", autor: "Beto", otro: "Ana", precio, delta: { Beto: -precio, Ana: precio } }));
+});
 
 console.log("\nAtaques que deben fallar");
-const X = () => como("extrano"), B = () => como("beto"), A = () => como("ana");
 await prueba("sin sesión no se lee nada", "fallar", () => getDoc(doc(como(null), "ligas", L)));
-await prueba("un extraño no lee los equipos de una liga ajena", "fallar", () => getDoc(doc(X(), `ligas/${L}/juegoEquipos/Ana`)));
-await prueba("un extraño no lee el mercado de una liga ajena", "fallar", () => getDoc(doc(X(), `ligas/${L}/juego/mercado`)));
-await prueba("un extraño no se da dinero en una liga ajena", "fallar", () => updateDoc(doc(X(), `ligas/${L}/juegoEquipos/Ana`), { saldo: 999e6 }));
-await prueba("un extraño no cambia las reglas de una liga ajena", "fallar", () => setDoc(doc(X(), `ligas/${L}/juego/config`), { estado: "espera" }, { merge: true }));
+await prueba("un extraño no lee los equipos de una liga ajena", "fallar", () => getDoc(doc(X(), P("juegoEquipos/Ana"))));
+await prueba("un extraño no lee el mercado de una liga ajena", "fallar", () => getDoc(doc(X(), P("juego/mercado"))));
+await prueba("un extraño no se da dinero en una liga ajena", "fallar", () => updateDoc(doc(X(), P("juegoEquipos/Ana")), { saldo: 999e6 }));
 await prueba("nadie puede listar todas las ligas", "fallar", () => getDocs(collection(X(), "ligas")));
 await prueba("nadie escribe los datos comunes (pool)", "fallar", () => setDoc(doc(A(), "pool/actual"), { jugadores: [] }));
 await prueba("nadie escribe las notas de jornada", "fallar", () => setDoc(doc(A(), "notas/j1"), { x: 1 }));
 await prueba("un móvil no lee las ligas de otro", "fallar", () => getDoc(doc(X(), "usuarios/ana")));
-await prueba("al unirse no se puede meter a otra persona", "fallar", () => updateDoc(doc(X(), "ligas", L), {
-  "miembros.Ceci": { uids: ["otro"] }, uids: arrayUnion("otro") }));
-await prueba("al unirse no se pueden meter dos a la vez", "fallar", () => updateDoc(doc(X(), "ligas", L), {
-  "miembros.Ceci": { uids: ["extrano"] }, uids: arrayUnion("extrano", "otro") }));
-await prueba("al unirse no se puede borrar a otro miembro", "fallar", () => setDoc(doc(X(), "ligas", L), {
-  codigo: L, uids: ["extrano"], miembros: { Ceci: { uids: ["extrano"] } } }));
-await prueba("al unirse no se cambia el nombre de la liga", "fallar", () => updateDoc(doc(X(), "ligas", L), {
-  nombre: "Hackeada", "miembros.Ceci": { uids: ["extrano"] }, uids: arrayUnion("extrano") }));
-await prueba("crear una liga metiendo a otro móvil", "fallar", () => setDoc(doc(X(), "ligas", "ZZZ999"), {
-  codigo: "ZZZ999", creador: "Yo", uids: ["extrano", "otro"], miembros: { Yo: { uids: ["extrano", "otro"] } } }));
-await prueba("un rival no cambia la plantilla de otro", "fallar", () => updateDoc(doc(B(), `ligas/${L}/juegoEquipos/Ana`), { plantilla: [] }));
-await prueba("un rival no crea el equipo de otro", "fallar", () => setDoc(doc(B(), `ligas/${L}/juegoEquipos/Ceci`), { saldo: 1 }));
-await prueba("un rival no puja en nombre de otro", "fallar", () => setDoc(doc(B(), `ligas/${L}/juegoPujas/Ana__9`), { member: "Ana", playerId: 9, cantidad: 1 }));
-await prueba("un rival no borra la puja de otro", "fallar", () => deleteDoc(doc(B(), `ligas/${L}/juegoPujas/Ana__7`)));
-await prueba("una puja no puede ser negativa", "fallar", () => setDoc(doc(B(), `ligas/${L}/juegoPujas/Beto__9`), { member: "Beto", playerId: 9, cantidad: -5 }));
-await prueba("no se borran eventos del tablón", "fallar", () => deleteDoc(doc(B(), `ligas/${L}/juegoEventos/e1`)));
-await prueba("no se cambian movimientos de dinero", "fallar", () => updateDoc(doc(A(), `ligas/${L}/juegoMovs/m1`), { cantidad: 5e6 }));
+await prueba("al unirse no se puede meter a otra persona", "fallar", () => updateDoc(doc(X(), "ligas", L), { "miembros.Dani": { uids: ["otro"] }, uids: arrayUnion("otro") }));
+await prueba("al unirse no se pueden meter dos a la vez", "fallar", () => updateDoc(doc(X(), "ligas", L), { "miembros.Dani": { uids: ["extrano"] }, uids: arrayUnion("extrano", "otro") }));
+await prueba("un miembro no echa a otro de la liga", "fallar", () => updateDoc(doc(B(), "ligas", L), { "miembros.Ana": { uids: [] }, uids: arrayRemove("ana", "ana2") }));
+await prueba("un miembro no se hace admin", "fallar", () => updateDoc(doc(B(), "ligas", L), { admins: arrayUnion("Beto") }));
+await prueba("al unirse no se cambia el nombre de la liga", "fallar", () => updateDoc(doc(X(), "ligas", L), { nombre: "Hackeada", "miembros.Dani": { uids: ["extrano"] }, uids: arrayUnion("extrano") }));
+await prueba("crear una liga metiendo a otro móvil", "fallar", () => setDoc(doc(X(), "ligas", "ZZZ999"), { codigo: "ZZZ999", creador: "Yo", admins: ["Yo"], uids: ["extrano", "otro"], miembros: { Yo: { uids: ["extrano", "otro"] } } }));
+
+console.log("\nTrampas con el dinero");
+await prueba("darte dinero editando tu saldo", "fallar", () => updateDoc(doc(A(), P("juegoEquipos/Ana")), { saldo: 60000000 }));
+await prueba("darte dinero con un parte inventado", "fallar", () => lote(A(), (b, d) => {
+  b.update(d("juegoEquipos/Ana"), { saldo: 60000000, op: "7" });
+  b.set(...parte(d, 7, { tipo: "regalo", autor: "Ana", precio: 10000000, delta: { Ana: 10000000 } }));
+}));
+await prueba("vender a la máquina por más de lo que toca", "fallar", () => venta(A(), 5000000));
+await prueba("vender a la máquina sin soltar al jugador", "fallar", () => lote(A(), (b, d) => {
+  b.update(d("juegoEquipos/Ana"), { saldo: 50800000, op: "7" });
+  b.set(...parte(d, 7, { tipo: "venta", autor: "Ana", precio: 800000, delta: { Ana: 800000 } }));
+}));
+await prueba("vender a la máquina un jugador de otro", "fallar", () => lote(B(), (b, d) => {
+  b.delete(d("juegoFichajes/7"));
+  b.update(d("juegoEquipos/Beto"), { saldo: 50800000, op: "7" });
+  b.set(...parte(d, 7, { tipo: "venta", autor: "Beto", precio: 800000, delta: { Beto: 800000 } }));
+}));
+await prueba("subir la cláusula pagando menos", "fallar", () => subida(A(), 1000, 50000000 - 1000));
+await prueba("subir la cláusula sin pagar", "fallar", () => lote(A(), (b, d) => {
+  b.update(d("juegoFichajes/7"), { subidas: 1, invertido: 75000 });
+  b.set(...parte(d, 7, { tipo: "subida", autor: "Ana", precio: 75000, delta: { Ana: -75000 } }));
+}));
+await prueba("subir la cláusula sin saldo (quedar en negativo)", "fallar", async () => {
+  await env.withSecurityRulesDisabled(ctx => updateDoc(doc(ctx.firestore(), P("juegoEquipos/Ana")), { saldo: 1000 }));
+  return subida(A(), 75000, 1000 - 75000);
+});
+await prueba("bajar una cláusula sin subidas", "fallar", () => lote(A(), (b, d) => {
+  b.update(d("juegoFichajes/7"), { subidas: -1 });
+  b.update(d("juegoEquipos/Ana"), { saldo: 50037500, op: "7" });
+  b.set(...parte(d, 7, { tipo: "bajada", autor: "Ana", precio: 37500, delta: { Ana: 37500 } }));
+}));
+await prueba("clausulazo pagando menos de la cláusula", "fallar", () => clausulazo(B(), 100000));
+await prueba("clausulazo a un jugador blindado", "fallar", async () => {
+  await env.withSecurityRulesDisabled(ctx => updateDoc(doc(ctx.firestore(), P("juegoFichajes/7")), { blindadoHasta: Date.now() + 864e5 }));
+  return clausulazo(B());
+});
+await prueba("clausulazo en nombre de otro", "fallar", () => clausulazo(C()));
+await prueba("quitarle dinero a un rival", "fallar", () => lote(B(), (b, d) => {
+  b.update(d("juegoEquipos/Ana"), { saldo: 1, op: "9" });
+  b.set(...parte(d, 9, { tipo: "subida", autor: "Beto", precio: 600000, delta: { Beto: -600000 } }));
+}));
+await prueba("cambiar el dueño de un jugador sin parte", "fallar", () => updateDoc(doc(B(), P("juegoFichajes/7")), { dueno: "Beto" }));
+await prueba("tocar el once de un rival sin parte", "fallar", () => updateDoc(doc(B(), P("juegoEquipos/Ana")), { alineacion: { titulares: [], banquillo: [] } }));
+await prueba("aceptar una oferta sin pagar", "fallar", () => updateDoc(doc(A(), P("juegoOfertas/o1")), { estado: "aceptada", resuelta: 2 }));
+await prueba("aceptar una oferta cobrando más", "fallar", () => lote(A(), (b, d) => {
+  b.set(d("juegoFichajes/7"), { ...F7, dueno: "Beto", compra: 3000000, clausulaBase: 4500000, blindadoHasta: Date.now() });
+  b.update(d("juegoEquipos/Ana"), { saldo: 60000000, op: "7" });
+  b.update(d("juegoEquipos/Beto"), { saldo: 47000000, op: "7" });
+  b.update(d("juegoOfertas/o1"), { estado: "aceptada", resuelta: 2 });
+  b.set(...parte(d, 7, { tipo: "oferta", autor: "Ana", otro: "Beto", precio: 10000000, ref: "o1", delta: { Ana: 10000000, Beto: -3000000 } }));
+}));
+await prueba("aceptar tú la oferta que hiciste", "fallar", () => updateDoc(doc(B(), P("juegoOfertas/o1")), { estado: "rechazada", resuelta: 2 }));
+await prueba("hacer una oferta en nombre de otro", "fallar", () => setDoc(doc(B(), P("juegoOfertas/o2")), { de: "Ceci", a: "Ana", playerId: 7, cantidad: 1, estado: "pendiente" }));
+await prueba("crear tu equipo con más dinero", "fallar", () => setDoc(doc(C(), P("juegoEquipos/Ceci")), { saldo: 100000000, inicio: "vacio", pideAleatorio: false, creado: 1, total: 0, jornadas: 0, cambiosUsados: 0, alineacion: { titulares: [], banquillo: [] } }));
+await prueba("crear tu equipo con jugadores ya puestos", "fallar", () => setDoc(doc(C(), P("juegoEquipos/Ceci")), { saldo: 50000000, inicio: "vacio", pideAleatorio: false, creado: 1, total: 0, jornadas: 0, cambiosUsados: 0, alineacion: { titulares: [7], banquillo: [] } }));
+await prueba("darte puntos o jornadas", "fallar", () => updateDoc(doc(A(), P("juegoEquipos/Ana")), { total: 999 }));
+await prueba("recuperar el comodín gastado", "fallar", async () => {
+  await env.withSecurityRulesDisabled(ctx => updateDoc(doc(ctx.firestore(), P("juegoEquipos/Ana")), { cambiosUsados: 1 }));
+  return updateDoc(doc(A(), P("juegoEquipos/Ana")), { cambiosUsados: 0 });
+});
+await prueba("poner en venta un jugador de otro", "fallar", () => setDoc(doc(B(), P("juegoVentas/7")), { vendedor: "Ana", desde: 1 }));
+await prueba("escribir el mercado a mano", "fallar", () => setDoc(doc(A(), P("juego/mercado")), { items: [] }));
+await prueba("cambiar los valores de los jugadores", "fallar", () => setDoc(doc(A(), P("juego/valores")), { valor: { "7": 99e6 } }));
+await prueba("subir el % de venta inmediata con la liga en marcha", "fallar", () => setDoc(doc(A(), P("juego/config")), { ventaPct: 100, cambiadaPor: "Ana" }, { merge: true }));
+await prueba("cambiar el saldo inicial", "fallar", () => setDoc(doc(A(), P("juego/config")), { saldoInicial: 999e6, cambiadaPor: "Ana" }, { merge: true }));
+await prueba("cambiar opciones sin ser admin", "fallar", () => setDoc(doc(B(), P("juego/config")), { onceAuto: false, cambiadaPor: "Beto" }, { merge: true }));
+await prueba("cambiar opciones diciendo ser el admin", "fallar", () => setDoc(doc(B(), P("juego/config")), { onceAuto: false, cambiadaPor: "Ana" }, { merge: true }));
+await prueba("cerrar la liga sin ser admin", "fallar", () => setDoc(doc(B(), P("juego/config")), { estado: "espera", cerrada: 1, cerradaPor: "Beto" }, { merge: true }));
+
+console.log("\nOtras trampas");
+await prueba("un rival no cambia tu once con la jornada en marcha", "fallar", () => updateDoc(doc(B(), P("juegoJornadas/5")), { "alineaciones.Ana": { titulares: [] }, ultimoCambio: "Beto" }));
+await prueba("nadie toca la copia fijada de la jornada", "fallar", () => updateDoc(doc(A(), P("juegoJornadas/5")), { "fijas.Ana": { titulares: [2] }, ultimoCambio: "Ana" }));
+await prueba("votar en nombre de otro", "fallar", () => updateDoc(doc(B(), P("juegoPropuestas/p1")), { "votos.Ceci": true, ultimoVoto: "Beto" }));
+await prueba("cambiar el voto de otro", "fallar", () => updateDoc(doc(B(), P("juegoPropuestas/p1")), { "votos.Ana": false, ultimoVoto: "Beto" }));
+await prueba("un rival no puja en nombre de otro", "fallar", () => setDoc(doc(B(), P("juegoPujas/Ana__9")), { member: "Ana", playerId: 9, cantidad: 1 }));
+await prueba("un rival no borra la puja de otro", "fallar", () => deleteDoc(doc(B(), P("juegoPujas/Ana__5"))));
+await prueba("una puja no puede ser negativa", "fallar", () => setDoc(doc(B(), P("juegoPujas/Beto__5")), { member: "Beto", playerId: 5, cantidad: -5 }));
+await prueba("no se borran eventos del tablón", "fallar", () => deleteDoc(doc(B(), P("juegoEventos/e1"))));
+await prueba("no se cambian movimientos de dinero", "fallar", () => updateDoc(doc(A(), P("juegoMovs/m1")), { cantidad: 5e6 }));
 await prueba("un extraño no crea invitaciones de una liga ajena", "fallar", () => setDoc(doc(X(), "invitaciones/abcdefghijklmnop1234"), { codigo: L, creada: 1 }));
 await prueba("pedir ficha con datos raros", "fallar", () => setDoc(doc(X(), "fichasPedidas/123"), { ts: 1, hack: true }));
-await prueba("un rival no cambia tu once con la jornada en marcha", "fallar", () => updateDoc(doc(B(), `ligas/${L}/juegoJornadas/5`), { "alineaciones.Ana": { titulares: [] }, ultimoCambio: "Beto" }));
-await prueba("nadie toca la copia fijada de la jornada", "fallar", () => updateDoc(doc(A(), `ligas/${L}/juegoJornadas/5`), { "fijas.Ana": { titulares: [2] }, ultimoCambio: "Ana" }));
-await prueba("nadie reabre o cierra una jornada", "fallar", () => updateDoc(doc(A(), `ligas/${L}/juegoJornadas/5`), { cerrada: true }));
 await prueba("colecciones desconocidas cerradas", "fallar", () => setDoc(doc(A(), "cualquiera/x"), { a: 1 }));
 
 console.log("\nJuego normal que debe funcionar");
 await prueba("leer el pool de jugadores", "pasar", () => getDoc(doc(X(), "pool/actual")));
 await prueba("crear una liga con su config", "pasar", () => {
   const db = X(), b = writeBatch(db);
-  b.set(doc(db, "ligas", "QWE789"), { nombre: "Nueva", codigo: "QWE789", creador: "Yo", uids: ["extrano"], miembros: { Yo: { uids: ["extrano"], admin: true } } });
-  b.set(doc(db, "ligas/QWE789/juego/config"), { estado: "espera" });
+  b.set(doc(db, "ligas", "QWE789"), { nombre: "Nueva", codigo: "QWE789", creador: "Yo", admins: ["Yo"], uids: ["extrano"], miembros: { Yo: { uids: ["extrano"], admin: true } } });
+  b.set(doc(db, "ligas/QWE789/juego/config"), { estado: "espera", desde: 1 });
   return b.commit();
 });
 await prueba("ver una liga sabiendo el código", "pasar", () => getDoc(doc(X(), "ligas", L)));
-await prueba("unirse a una liga", "pasar", () => updateDoc(doc(X(), "ligas", L), { "miembros.Ceci": { uids: ["extrano"], admin: false }, uids: arrayUnion("extrano") }));
+await prueba("unirse a una liga", "pasar", () => updateDoc(doc(X(), "ligas", L), { "miembros.Dani": { uids: ["extrano"], admin: false }, uids: arrayUnion("extrano") }));
 await prueba("entrar desde otro móvil con tu nombre", "pasar", () => updateDoc(doc(X(), "ligas", L), { "miembros.Beto.uids": arrayUnion("extrano"), uids: arrayUnion("extrano") }));
 await prueba("salir de la liga", "pasar", () => setDoc(doc(como("ana2"), "ligas", L), { miembros: { Ana: { uids: arrayRemove("ana2") } }, uids: arrayRemove("ana2") }, { merge: true }));
-await prueba("ver tu equipo y el de los rivales", "pasar", () => getDoc(doc(B(), `ligas/${L}/juegoEquipos/Ana`)));
-await prueba("cambiar tu alineación", "pasar", () => updateDoc(doc(como("ana2"), `ligas/${L}/juegoEquipos/Ana`), { alineacion: { titulares: [2] } }));
-await prueba("cobrar/pagar a un rival en un traspaso", "pasar", () => updateDoc(doc(B(), `ligas/${L}/juegoEquipos/Ana`), { saldo: 60e6, alineacion: { titulares: [] } }));
+await prueba("guardar la invitación de tu liga", "pasar", () => setDoc(doc(B(), "ligas", L), { invitacion: "abcdefghijklmnop1234" }, { merge: true }));
+await prueba("empezar con plantilla vacía", "pasar", () => setDoc(doc(C(), P("juegoEquipos/Ceci")), { saldo: 50000000, inicio: "vacio", pideAleatorio: false, creado: 1, total: 0, jornadas: 0, cambiosUsados: 0, alineacion: { formacion: "4-4-2", titulares: [], banquillo: [], capitan: null } }));
+await prueba("pedir plantilla aleatoria", "pasar", () => setDoc(doc(C(), P("juegoEquipos/Ceci")), { saldo: 50000000, inicio: "aleatorio", pideAleatorio: true, creado: 1, total: 0, jornadas: 0, cambiosUsados: 0, alineacion: { formacion: "4-4-2", titulares: [], banquillo: [], capitan: null } }));
+await prueba("ver tu equipo y el de los rivales", "pasar", () => getDoc(doc(B(), P("juegoEquipos/Ana"))));
+await prueba("cambiar tu alineación", "pasar", () => updateDoc(doc(como("ana2"), P("juegoEquipos/Ana")), { alineacion: { titulares: [], banquillo: [7] } }));
+await prueba("subir la cláusula", "pasar", () => subida(A()));
+await prueba("bajar la cláusula", "pasar", () => lote(B(), (b, d) => {
+  b.update(d("juegoFichajes/9"), { subidas: 0, invertido: 0 });
+  b.update(d("juegoEquipos/Beto"), { saldo: 50000000 + 75000, op: "9" });
+  b.set(...parte(d, 9, { tipo: "bajada", autor: "Beto", precio: 75000, delta: { Beto: 75000 } }));
+}));
+await prueba("vender a la máquina", "pasar", () => venta(A()));
+await prueba("clausulazo", "pasar", () => clausulazo(B()));
+await prueba("aceptar una oferta", "pasar", () => lote(A(), (b, d) => {
+  b.set(d("juegoFichajes/7"), { ...F7, dueno: "Beto", compra: 3000000, clausulaBase: 4500000, blindadoHasta: Date.now() + 864e5, origen: "oferta" });
+  b.update(d("juegoEquipos/Ana"), { saldo: 53000000, alineacion: { titulares: [], banquillo: [] }, op: "7" });
+  b.update(d("juegoEquipos/Beto"), { saldo: 47000000, op: "7" });
+  b.update(d("juegoOfertas/o1"), { estado: "aceptada", resuelta: 2 });
+  b.set(...parte(d, 7, { tipo: "oferta", autor: "Ana", otro: "Beto", precio: 3000000, ref: "o1", delta: { Ana: 3000000, Beto: -3000000 } }));
+}));
+await prueba("aceptar una cesión", "pasar", () => lote(B(), (b, d) => {
+  b.update(d("juegoFichajes/7"), { cesion: { a: "Beto", desde: 1, hasta: 2 } });
+  b.update(d("juegoEquipos/Beto"), { saldo: 49500000, op: "7" });
+  b.update(d("juegoEquipos/Ana"), { saldo: 50500000, alineacion: { titulares: [], banquillo: [] }, op: "7" });
+  b.update(d("juegoCesiones/c1"), { estado: "aceptada", resuelta: 2 });
+  b.set(...parte(d, 7, { tipo: "cesion", autor: "Beto", otro: "Ana", precio: 500000, ref: "c1", delta: { Beto: -500000, Ana: 500000 } }));
+}));
+await prueba("hacer, rechazar y cancelar ofertas", "pasar", async () => {
+  await setDoc(doc(C(), P("juegoOfertas/o3")), { de: "Ceci", a: "Ana", playerId: 7, cantidad: 2000000, estado: "pendiente", ts: 1 });
+  await updateDoc(doc(A(), P("juegoOfertas/o3")), { estado: "rechazada", resuelta: 2 });
+  await updateDoc(doc(B(), P("juegoOfertas/o1")), { estado: "cancelada", resuelta: 2 });
+});
+await prueba("poner en venta, responder a la liga y quitarlo", "pasar", async () => {
+  await setDoc(doc(A(), P("juegoVentas/7")), { vendedor: "Ana", desde: 1 });
+  await updateDoc(doc(A(), P("juegoVentas/7")), { respuesta: { estado: "aceptada", ts: 2 } });
+  await deleteDoc(doc(A(), P("juegoVentas/7")));
+});
 await prueba("pujar y quitar tu puja", "pasar", async () => {
-  await setDoc(doc(B(), `ligas/${L}/juegoPujas/Beto__9`), { member: "Beto", playerId: 9, cantidad: 2000000, ts: 1 });
-  await deleteDoc(doc(B(), `ligas/${L}/juegoPujas/Beto__9`));
+  await setDoc(doc(B(), P("juegoPujas/Beto__5")), { member: "Beto", playerId: 5, cantidad: 2000000, ts: 1 });
+  await deleteDoc(doc(B(), P("juegoPujas/Beto__5")));
 });
 await prueba("apuntar un movimiento y un evento", "pasar", async () => {
-  await setDoc(doc(B(), `ligas/${L}/juegoMovs/m2`), { member: "Beto", cantidad: -1, ts: 2 });
-  await setDoc(doc(B(), `ligas/${L}/juegoEventos/e2`), { tipo: "x", ts: 2 });
+  await setDoc(doc(B(), P("juegoMovs/m2")), { member: "Beto", cantidad: -1, ts: 2 });
+  await setDoc(doc(B(), P("juegoEventos/e2")), { tipo: "x", ts: 2 });
 });
+await prueba("votar y proponer", "pasar", async () => {
+  await updateDoc(doc(B(), P("juegoPropuestas/p1")), { "votos.Beto": false, ultimoVoto: "Beto" });
+  await setDoc(doc(C(), P("juegoPropuestas/p2")), { autor: "Ceci", titulo: "x", estado: "abierta", votos: { Ceci: true }, creada: 1, plazo: 2 });
+});
+await prueba("el admin cambia opciones de juego", "pasar", () => setDoc(doc(A(), P("juego/config")), { onceAuto: false, cambiadaPor: "Ana" }, { merge: true }));
+await prueba("el admin cierra la liga y la vuelve a arrancar", "pasar", async () => {
+  await setDoc(doc(A(), P("juego/config")), { estado: "espera", cerrada: 1, cerradaPor: "Ana" }, { merge: true });
+  await setDoc(doc(A(), P("juego/config")), { opciones: { ventaPct: 90 }, cambiadaPor: "Ana" }, { merge: true });
+  await setDoc(doc(A(), P("juego/config")), { estado: "arrancar", arrancadaPor: "Ana", pedido: 2 }, { merge: true });
+});
+await prueba("usar tu comodín en la jornada", "pasar", () => updateDoc(doc(A(), P("juegoJornadas/5")), { "alineaciones.Ana": { titulares: [2] }, ultimoCambio: "Ana" }));
 await prueba("crear una invitación de tu liga y que otro la lea", "pasar", async () => {
   await setDoc(doc(B(), "invitaciones/abcdefghijklmnop1234"), { codigo: L, creada: 1 });
   await getDoc(doc(X(), "invitaciones/abcdefghijklmnop1234"));
 });
-await prueba("usar tu comodín en la jornada", "pasar", () => updateDoc(doc(A(), `ligas/${L}/juegoJornadas/5`), { "alineaciones.Ana": { titulares: [2] }, ultimoCambio: "Ana" }));
 await prueba("guardar tus avisos del móvil", "pasar", () => setDoc(doc(X(), "usuarios/extrano"), { tokens: ["t"] }, { merge: true }));
 await prueba("pedir la ficha de un jugador", "pasar", () => setDoc(doc(X(), "fichasPedidas/123"), { ts: 1 }));
 await prueba("app de cláusulas sigue funcionando", "pasar", () => setDoc(doc(A(), "jugadores/x"), { nombre: "y" }));

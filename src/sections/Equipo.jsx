@@ -24,13 +24,18 @@ export function Equipo({ goTo }) {
   const j = useJuego();
   if (!j.me) return <Empty>Vincúlate en <button className="btn ghost sm" onClick={() => goTo("liga")}>Liga</button></Empty>;
   if (!j.miEquipo?.inicio) return <Empezar j={j} />;
+  if (j.miEquipo.pideAleatorio) return (
+    <Card title="Sorteando tu plantilla">
+      <p className="note">El árbitro sortea tus 15 jugadores en su próxima pasada (unos minutos). Te avisamos cuando estén.</p>
+    </Card>
+  );
   return <MiEquipo j={j} goTo={goTo} />;
 }
 
 function Empezar({ j }) {
   const run = useAccion();
   const [busy, setBusy] = useState(false);
-  const go = modo => { setBusy(true); run(() => empezar(j.me, modo, j), "¡Equipo creado!", null).finally(() => setBusy(false)); };
+  const go = modo => { setBusy(true); run(() => empezar(j.me, modo, j), modo === "aleatorio" ? "Plantilla pedida: llega en unos minutos" : "¡Equipo creado!", null).finally(() => setBusy(false)); };
   return (
     <>
       <Card title="Plantilla vacía">

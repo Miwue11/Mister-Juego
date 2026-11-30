@@ -19,7 +19,7 @@ export async function crearLiga(uid, nombreLiga, nombre) {
     const ok = await runTransaction(db, async t => {
       const ref = doc(db, "ligas", codigo);
       if ((await t.get(ref)).exists()) return false;
-      t.set(ref, { nombre: nl, codigo, creada: Date.now(), creador: n, uids: [uid], miembros: { [n]: { uids: [uid], color: COLORES[0], admin: true, unido: Date.now() } } });
+      t.set(ref, { nombre: nl, codigo, creada: Date.now(), creador: n, admins: [n], uids: [uid], miembros: { [n]: { uids: [uid], color: COLORES[0], admin: true, unido: Date.now() } } });
       t.set(doc(db, "ligas", codigo, "juego", "config"), { estado: "espera", desde: Date.now() });
       t.set(usuario(uid), { ligas: arrayUnion(codigo) }, { merge: true });
       return true;
