@@ -10,7 +10,7 @@ const PASOS = [
   ["🛒", "El mercado", "Cada día cierra a las 17:00. Pujas sin que nadie vea tu puja y se lo lleva la más alta. Si no ganas, no pagas."],
   ["💶", "Tu dinero", "Abajo ves tu saldo, cómo quedará si ganas tus pujas y lo máximo que puedes pujar. En rojo es que estás en negativo."],
   ["🏆", "Las jornadas", "Tus jugadores suman los puntos que les da Mister. Los mejores de cada jornada ganan dinero para fichar."],
-  ["🔔", "Avisos", "Activa los avisos en Más → Liga. Te avisamos antes de cada jornada, si tienes un lesionado y de las ofertas."]
+  ["🔔", "Avisos", "Activa los avisos en el menú ☰ de arriba a la izquierda → Liga. Ahí también están el Tablón y las votaciones. Te avisamos antes de cada jornada, si tienes un lesionado y de las ofertas."]
 ];
 
 export const tutorialVisto = () => { try { return localStorage.getItem(CLAVE) === "1"; } catch { return true; } };

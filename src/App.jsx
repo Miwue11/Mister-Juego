@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Empty } from "./components/Card.jsx";
-import { Nav } from "./components/Nav.jsx";
+import { MenuLiga, Nav } from "./components/Nav.jsx";
 import { Esqueleto } from "./components/Esqueleto.jsx";
 import { BotonAyuda, Tutorial, tutorialVisto } from "./components/Ayuda.jsx";
 import { displayName, formatMillions } from "./lib/format.js";
@@ -50,6 +50,8 @@ export function App() {
     <div className={`wrap ${activa ? "con-nav" : ""}`} key={j.codigo || "sin-liga"}>
       {tirando > 0 && <div className="pull" style={{ height: tirando }}>{tirando >= 70 ? "Suelta para recargar" : "Tira para recargar"}</div>}
       <header className="app-header">
+        {activa && j.ready && <MenuLiga tab={tab} setTab={t => goTo(t)} avisos={pendientes} nombre={j.liga?.nombre} />}
+        <img className="logo-cab" src="cantal-c-192.png" alt="" width="30" height="30" />
         <h1>{activa && j.liga?.nombre ? j.liga.nombre : "Cantal League"}</h1>
         {activa && <BotonAyuda tab={tab} />}
         {j.me && <span className="chip" style={memberStyle(j.me)}>{displayName(j.me)}{j.miEquipo && <> · <b>{formatMillions(j.miEquipo.saldo)}</b></>}</span>}

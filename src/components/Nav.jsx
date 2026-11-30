@@ -1,5 +1,5 @@
-// Barra de pestañas abajo (zona del pulgar). Lo menos usado va en «Más».
-import { useState } from "react";
+// Barra de pestañas abajo (zona del pulgar). Tablón, Votos y Liga van en el menú hamburguesa de arriba.
+import { useEffect, useState } from "react";
 
 const I = {
   mercado: "M3 7h18l-2 12H5L3 7Zm4 0a5 5 0 0 1 10 0",
@@ -13,32 +13,58 @@ const Icono = ({ d }) => <svg viewBox="0 0 24 24" width="22" height="22" fill="n
 export const PRINCIPALES = [["mercado", "Mercado"], ["equipo", "Equipo"], ["jornada", "Jornada"], ["jugadores", "Jugadores"]];
 export const MAS = [["muro", "Tablón"], ["votos", "Votos"], ["liga", "Liga"]];
 
-export function Nav({ tab, setTab, avisos = {} }) {
-  const [mas, setMas] = useState(false);
-  const enMas = MAS.some(([id]) => id === tab);
+const IM = {
+  muro: "M4 5h16v11H8l-4 4V5Zm4 4h8m-8 3h5",
+  votos: "M9 11l3 3 8-8M20 12v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h11",
+  liga: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14.5 3h-5l-.4 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2l.4 2.6h5l.4-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2Z"
+};
+
+// Menú hamburguesa (arriba a la izquierda): Tablón, Votos y Liga.
+export function MenuLiga({ tab, setTab, avisos = {}, nombre }) {
+  const [abierto, setAbierto] = useState(false);
+  useEffect(() => {
+    if (!abierto) return;
+    const k = e => e.key === "Escape" && setAbierto(false);
+    window.addEventListener("keydown", k);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { window.removeEventListener("keydown", k); document.body.style.overflow = prev; };
+  }, [abierto]);
+  const ir = id => { setTab(id); setAbierto(false); };
   return (
     <>
-      {mas && (
-        <div className="mas-bg" onClick={() => setMas(false)}>
-          <div className="mas" role="menu" onClick={e => e.stopPropagation()}>
+      <button className="hamburguesa" aria-label="Menú de la liga" aria-expanded={abierto} onClick={() => setAbierto(true)}>
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+        {MAS.some(([id]) => avisos[id]) ? <span className="punto" /> : null}
+      </button>
+      {abierto && (
+        <div className="cajon-bg" onClick={() => setAbierto(false)}>
+          <nav className="cajon" aria-label="Menú de la liga" onClick={e => e.stopPropagation()}>
+            <div className="cajon-cab">
+              <img src="cantal-c-192.png" alt="" width="40" height="40" />
+              <div><b>{nombre || "Cantal League"}</b><small>Cantal League</small></div>
+            </div>
             {MAS.map(([id, l]) => (
-              <button key={id} role="menuitem" className={tab === id ? "on" : ""} onClick={() => { setTab(id); setMas(false); }}>
-                {l}{avisos[id] ? <span className="punto" aria-label="novedades" /> : null}
+              <button key={id} className={tab === id ? "on" : ""} aria-current={tab === id ? "page" : undefined} onClick={() => ir(id)}>
+                <Icono d={IM[id]} /><span>{l}</span>{avisos[id] ? <span className="punto" aria-label="novedades" /> : null}
               </button>
             ))}
-          </div>
+            <button className="cajon-cerrar" onClick={() => setAbierto(false)}>Cerrar</button>
+          </nav>
         </div>
       )}
-      <nav className="bnav" aria-label="Secciones">
-        {PRINCIPALES.map(([id, l]) => (
-          <button key={id} className={tab === id ? "on" : ""} aria-current={tab === id ? "page" : undefined} onClick={() => { setTab(id); setMas(false); }}>
-            <Icono d={I[id]} /><span>{l}</span>{avisos[id] ? <span className="punto" /> : null}
-          </button>
-        ))}
-        <button className={enMas || mas ? "on" : ""} aria-expanded={mas} onClick={() => setMas(m => !m)}>
-          <Icono d={I.mas} /><span>Más</span>{MAS.some(([id]) => avisos[id]) ? <span className="punto" /> : null}
-        </button>
-      </nav>
     </>
+  );
+}
+
+export function Nav({ tab, setTab, avisos = {} }) {
+  return (
+    <nav className="bnav cuatro" aria-label="Secciones">
+      {PRINCIPALES.map(([id, l]) => (
+        <button key={id} className={tab === id ? "on" : ""} aria-current={tab === id ? "page" : undefined} onClick={() => setTab(id)}>
+          <Icono d={I[id]} /><span>{l}</span>{avisos[id] ? <span className="punto" /> : null}
+        </button>
+      ))}
+    </nav>
   );
 }
