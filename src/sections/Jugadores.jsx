@@ -26,7 +26,7 @@ export function Jugadores() {
         return { ...p, valor, dueno: f?.dueno || null, f, clausula: f ? clausulaDe(f, valor) : null, item: enMercado.get(p.id) };
       })
       .filter(p => (!pos || p.pos === pos) && (!t || sinTilde(p.n).includes(t)))
-      .filter(p => filtro === "todos" || (filtro === "libres" && !p.dueno) || (filtro === "mercado" && p.item) || (filtro === "rivales" && p.dueno && p.dueno !== j.me) || (filtro === "mios" && p.dueno === j.me))
+      .filter(p => filtro === "todos" || (filtro === "libres" && !p.dueno) || (filtro === "mercado" && p.item) || (filtro === "rivales" && !!p.dueno && p.dueno !== j.me) || (filtro === "mios" && !!j.me && p.dueno === j.me))
       .sort((a, b) => ORDEN[orden][1](b) - ORDEN[orden][1](a))
       .slice(0, 80);
   }, [j.pool, j.fichajes, j.valorDe, j.me, enMercado, q, pos, filtro, orden]);
@@ -64,7 +64,7 @@ export function Jugadores() {
           ? <HojaClausula j={j} p={j.plantillaDe(sel.dueno).find(x => x.id === sel.id) || sel} onClose={cerrar} />
           : <Hoja title={sel.n} onClose={cerrar}>
               <Ficha p={sel} valor={sel.valor} />
-              <p className="note">{sel.dueno === j.me ? "Es tuyo: gestiónalo en Mi equipo." : sel.item ? "Lo vende un jugador: puja en el Mercado." : "Libre: puede salir en el mercado cualquier día."}</p>
+              <p className="note">{sel.dueno && sel.dueno === j.me ? "Es tuyo: gestiónalo en Mi equipo." : sel.item ? "Lo vende un jugador: puja en el Mercado." : "Libre: puede salir en el mercado cualquier día."}</p>
             </Hoja>)}
     </>
   );

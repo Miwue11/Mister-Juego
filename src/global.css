@@ -477,3 +477,4 @@ html[data-theme="dark"] .campo{background:repeating-linear-gradient(180deg,#123a
 .chips{display:flex;gap:6px;overflow-x:auto}
 .chip-f{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:4px 12px;font:600 13px Barlow;cursor:pointer;flex:none}
 .chip-f.on{background:var(--band);color:var(--band-ink);border-color:var(--band)}
+.chip-f.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
