@@ -51,7 +51,8 @@ const sembrar = async () => {
   });
 };
 
-const como = uid => (uid ? env.authenticatedContext(uid) : env.unauthenticatedContext()).firestore();
+const dbs = new Map();
+const como = uid => dbs.get(uid) || dbs.set(uid, (uid ? env.authenticatedContext(uid) : env.unauthenticatedContext()).firestore()).get(uid);
 const X = () => como("extrano"), A = () => como("ana"), B = () => como("beto"), C = () => como("ceci");
 let ok = 0, mal = 0;
 async function prueba(nombre, debe, fn) {
