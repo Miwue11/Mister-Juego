@@ -141,7 +141,7 @@ export function pesosDe(c) {
   const p = c?.puntuacion;
   let grupos = Array.isArray(p?.grupos) ? p.grupos : null;
   if (!grupos && p) grupos = Object.keys(FUENTES).filter(k => +p[k] > 0).map(k => ({ peso: +p[k], fuentes: { [k]: 100 } }));
-  grupos = (grupos || []).map(g => ({ peso: +g.peso || 0, fuentes: Object.fromEntries(Object.entries(g.fuentes || {}).filter(([k, v]) => FUENTES[k] && +v > 0).map(([k, v]) => [k, +v])) }))
+  grupos = (grupos || []).map(g => ({ peso: +g.peso || 0, fuentes: Object.fromEntries(Object.keys(FUENTES).filter(k => +(g.fuentes || {})[k] > 0).map(k => [k, +g.fuentes[k]])) }))
     .filter(g => g.peso > 0 && Object.keys(g.fuentes).length);
   return grupos.length ? { grupos } : POR_DEFECTO;
 }
