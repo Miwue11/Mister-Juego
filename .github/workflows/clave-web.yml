@@ -1,0 +1,27 @@
+name: Limitar la clave web de Firebase
+on:
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: "ver = enseñar límites · limitar = solo las webs de la liga"
+        required: true
+        default: ver
+        type: choice
+        options: [ver, limitar]
+permissions:
+  contents: read
+jobs:
+  clave:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - working-directory: sync
+        run: npm install --no-audit --no-fund
+      - working-directory: sync
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          MODO: ${{ inputs.modo }}
+        run: node diag/clave-web.mjs "$MODO"
