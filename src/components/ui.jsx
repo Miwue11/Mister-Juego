@@ -127,7 +127,7 @@ export function Ficha({ p, valor }) {
       )}
       {ficha?.jornadas?.length ? <PuntosJornadas jornadas={ficha.jornadas} /> : p.r?.length > 0 && <div className="ficha-racha"><span className="k">Últimas jornadas</span><Racha r={p.r} numeros /></div>}
       {ficha?.valores?.length > 1 && <ValorGrafica valores={ficha.valores} />}
-      {ficha === null && <p className="note">El historial completo aparece en la próxima lectura de Mister (cada 3 h).</p>}
+      {ficha === null && <p className="note">Pidiendo el historial a Mister: aparece en unos minutos.</p>}
     </div>
   );
 }
