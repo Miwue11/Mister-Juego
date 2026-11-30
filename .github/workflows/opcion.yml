@@ -1,0 +1,35 @@
+name: Cambiar opción de liga
+
+on:
+  workflow_dispatch:
+    inputs:
+      liga:
+        description: "Código de la liga (6 letras)"
+        required: true
+      clave:
+        description: "Opción (p. ej. suplentes, capitan, ofertaMaquina)"
+        required: true
+      valor:
+        description: "Valor (si / no, número u opción)"
+        required: true
+
+jobs:
+  opcion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Instalar dependencias
+        working-directory: sync
+        run: npm install --no-audit --no-fund
+      - name: Cambiar
+        working-directory: sync
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          LIGA: ${{ inputs.liga }}
+          CLAVE: ${{ inputs.clave }}
+          VALOR: ${{ inputs.valor }}
+        run: node opcion.mjs "$LIGA" "$CLAVE" "$VALOR"
