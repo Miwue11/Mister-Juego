@@ -11,11 +11,12 @@ import { Jugadores } from "./sections/Jugadores.jsx";
 import { Landing } from "./sections/Landing.jsx";
 import { Liga, PonerPin } from "./sections/Liga.jsx";
 import { Mercado } from "./sections/Mercado.jsx";
+import { MisLigas } from "./sections/MisLigas.jsx";
 import { Muro } from "./sections/Muro.jsx";
 import { Votos } from "./sections/Votos.jsx";
 import { useJuego } from "./state/JuegoProvider.jsx";
 
-const SECTIONS = { mercado: Mercado, equipo: Equipo, jugadores: Jugadores, jornada: Jornada, muro: Muro, votos: Votos, liga: Liga };
+const SECTIONS = { mercado: Mercado, equipo: Equipo, jugadores: Jugadores, jornada: Jornada, muro: Muro, votos: Votos, liga: Liga, ligas: MisLigas };
 
 // Tirar hacia abajo desde arriba del todo recarga la app.
 function usePullRefresh() {

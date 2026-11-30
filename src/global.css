@@ -732,3 +732,8 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-conten
 .inst-ok{background:rgba(61,220,132,.14);border-radius:10px;padding:10px 12px;margin:0 0 10px}
 .cajon .cajon-instalar{margin-top:8px;border-top:1px solid rgba(127,127,127,.18)!important;padding-top:16px!important}
 .inst,.inst-tabs{text-align:left}.inst .muted{text-align:left}
+.liga-fila .liga-der{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.liga-fila.actual{cursor:default}
+.liga-fila.actual b{color:var(--ok)}
+.liga-fila.fuera{opacity:.7}
+.liga-fila:disabled{opacity:1}

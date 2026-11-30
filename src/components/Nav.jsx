@@ -12,15 +12,16 @@ const I = {
 const Icono = ({ d }) => <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
 
 export const PRINCIPALES = [["mercado", "Mercado"], ["equipo", "Equipo"], ["jornada", "Jornada"], ["jugadores", "Jugadores"]];
-export const MAS = [["muro", "Tablón"], ["votos", "Votos"], ["liga", "Liga"]];
+export const MAS = [["ligas", "Mis ligas"], ["muro", "Tablón"], ["votos", "Votos"], ["liga", "Liga"]];
 
 const IM = {
+  ligas: "M8 7h12M8 12h12M8 17h12M4 7h.01M4 12h.01M4 17h.01",
   muro: "M4 5h16v11H8l-4 4V5Zm4 4h8m-8 3h5",
   votos: "M9 11l3 3 8-8M20 12v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h11",
   liga: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14.5 3h-5l-.4 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2l.4 2.6h5l.4-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2Z"
 };
 
-// Menú hamburguesa (arriba a la izquierda): Tablón, Votos y Liga.
+// Menú hamburguesa (arriba a la izquierda): Mis ligas, Tablón, Votos y Liga.
 export function MenuLiga({ tab, setTab, avisos = {}, nombre }) {
   const [abierto, setAbierto] = useState(false);
   const [instalar, setInstalar] = useState(false);

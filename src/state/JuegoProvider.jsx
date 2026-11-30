@@ -25,7 +25,9 @@ export function JuegoProvider({ children }) {
   useEffect(() => watchSession(setUid, e => setAuthError(e.message)), []);
 
   const [codigo, setCodigoState] = useState(getLiga());
+  const [portada, setPortada] = useState(null); // al salir a la portada, ¿abrir «Crear» o «Unirse»?
   const cambiarLiga = c => { setLiga(c); setCodigoState(c || null); };
+  const irAPortada = modo => { setPortada(modo || null); cambiarLiga(null); };
   const liga = useWatchDoc(uid && codigo ? `ligas/${codigo}` : null);
   const usuario = useWatchDoc(uid ? `usuarios/${uid}` : null);
   const L = p => (uid && codigo ? `ligas/${codigo}/${p}` : null);
@@ -80,7 +82,7 @@ export function JuegoProvider({ children }) {
     })() : mercado;
     const ready = uid != null && usuario !== undefined && pool !== undefined && (!codigo || (liga !== undefined && config !== undefined && (!me || (equiposRows !== undefined && fichajesRows !== undefined))));
     return {
-      ready, uid, authError, me, miembros, codigo, liga, cambiarLiga, misLigas: usuario?.ligas || [],
+      ready, uid, authError, me, miembros, codigo, liga, cambiarLiga, irAPortada, portada, misLigas: usuario?.ligas || [],
       esAdmin: !!(me && miembrosLiga[me]?.admin), config: c, configRaw: config, mercado: merc, pool: jugadores, porId, valorDe,
       fichajes, equipos, miEquipo, plantillaDe, valorPlantilla, laliga, actual, jornadaJuego, arbitro,
       misPujas: (pujasRows || []).filter(p => p.member === me),
@@ -101,7 +103,7 @@ export function JuegoProvider({ children }) {
         [m.visitante, { rival: m.local, casa: false, ts: m.ts, estado: m.estado }]
       ]))
     };
-  }, [uid, authError, codigo, liga, usuario, config, mercado, valores, pool, actual, laliga, arbitro, equiposRows, fichajesRows, pujasRows, ofertasRows, cesionesRows, ventasRows, jornadaJuego, notas, fotos]);
+  }, [uid, authError, codigo, liga, usuario, config, mercado, valores, pool, actual, laliga, arbitro, equiposRows, fichajesRows, pujasRows, ofertasRows, cesionesRows, ventasRows, jornadaJuego, notas, fotos, portada]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

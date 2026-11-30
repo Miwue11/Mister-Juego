@@ -16,11 +16,11 @@ import { disablePush, enablePush, probarAviso, pushStatus } from "../services/pu
 import { APP_CLAUSULAS } from "../config/constants.js";
 import { CONFIG_INICIAL, CORTO, FUENTES, OPCIONES, PRESETS_PUNTUACION, pesosDe, textoPuntuacion } from "../../shared/reglas.js";
 
-export function Liga() {
+export function Liga({ goTo }) {
   const j = useJuego();
   return (
     <>
-      <TuLiga j={j} />
+      <TuLiga j={j} goTo={goTo} />
       <Movimientos j={j} />
       <TuPin j={j} />
       <Avisos j={j} />
@@ -38,7 +38,7 @@ export function Liga() {
 }
 
 // Tu liga: nombre, código para invitar, jugadores y cambiar o salir.
-function TuLiga({ j }) {
+function TuLiga({ j, goTo }) {
   const run = useAccion();
   const toast = useToast();
   // Prepara la invitación al abrir, para que «Invitar» comparta al momento.
@@ -57,7 +57,7 @@ function TuLiga({ j }) {
       <div className="miembros">{j.miembros.map(m => <span key={m} className="miembro" style={memberStyle(m)}><i />{displayName(m)}{m === j.me && <small> · tú</small>}</span>)}</div>
       <div className="btns">
         <button className="btn ok" onClick={compartir}>Invitar</button>
-        <button className="btn ghost" onClick={() => j.cambiarLiga(null)}>Cambiar de liga</button>
+        <button className="btn ghost" onClick={() => (goTo ? goTo("ligas") : j.irAPortada(null))}>Cambiar de liga</button>
         <button className="btn ghost" onClick={() => run(() => salirLiga(j.uid, j.codigo, j.me), "Has salido de la liga", () => j.cambiarLiga(null))}>Salir</button>
       </div>
     </Card>

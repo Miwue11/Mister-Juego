@@ -9,6 +9,7 @@ import { useJuego } from "../state/JuegoProvider.jsx";
 import { useToast } from "../state/ToastProvider.jsx";
 import { Avisos, OpcionesLiga } from "./Liga.jsx";
 import { BotonInstalar } from "../components/Instalar.jsx";
+import { ListaLigas } from "./MisLigas.jsx";
 
 const PUNTOS = [
   ["💰", "50 M", "para empezar"],
@@ -41,13 +42,12 @@ function Bienvenida({ j }) {
   const invit = normalizarCodigo(params.get("unirse"));
   const ficha = params.get("i");
   const [porEnlace, setPorEnlace] = useState(!!ficha);
-  const [modo, setModo] = useState(invit || ficha ? "unirse" : null);
+  const [modo, setModo] = useState(invit || ficha ? "unirse" : j.portada || null);
   const [nombreLiga, setNombreLiga] = useState("");
   const [nombre, setNombre] = useState(() => { try { return localStorage.getItem("miNombre") || ""; } catch { return ""; } });
   const [codigo, setCodigo] = useState(invit || "");
   const [previa, setPrevia] = useState(null);
   const [pin, setPin] = useState("");
-  const [ligas, setLigas] = useState([]);
 
   // Enlace de invitación (?i=…): se traduce a la liga sin enseñar el código y se limpia la barra de direcciones.
   useEffect(() => {
@@ -67,11 +67,6 @@ function Bienvenida({ j }) {
     infoLiga(c).then(l => vivo && setPrevia(l || false)).catch(() => vivo && setPrevia(false));
     return () => { vivo = false; };
   }, [codigo]);
-  useEffect(() => {
-    let vivo = true;
-    Promise.all((j.misLigas || []).map(c => infoLiga(c).then(l => l && { c, l }))).then(r => vivo && setLigas(r.filter(Boolean)));
-    return () => { vivo = false; };
-  }, [JSON.stringify(j.misLigas)]);
 
   const recordar = n => { try { localStorage.setItem("miNombre", n); } catch { /* nada */ } };
   const entrar = c => { if (window.location.search) window.history.replaceState(null, "", window.location.pathname); j.cambiarLiga(c); };
@@ -90,18 +85,10 @@ function Bienvenida({ j }) {
             <button className="entrada-btn" onClick={() => setModo("unirse")}><b>Unirse</b><small>Con el código de un amigo</small></button>
           </div>
           <div className="btns center"><BotonInstalar className="btn ghost sm inst-btn" /></div>
-          {ligas.length > 0 && (
+          {(j.misLigas || []).length > 0 && (
             <div className="card">
-              <h2>Tus ligas</h2>
-              {ligas.map(({ c, l }) => {
-                const yo = Object.entries(l.miembros || {}).find(([, m]) => (m.uids || []).includes(j.uid))?.[0];
-                return (
-                  <button key={c} className="liga-fila" onClick={() => entrar(c)}>
-                    <span><b>{l.nombre}</b><small>{Object.keys(l.miembros || {}).length} jugador{Object.keys(l.miembros || {}).length === 1 ? "" : "es"}{yo ? ` · eres ${yo}` : ""}</small></span>
-                    <span className="codigo-mini">{c}</span>
-                  </button>
-                );
-              })}
+              <h2>Mis ligas</h2>
+              <ListaLigas j={j} alElegir={entrar} />
             </div>
           )}
           <div className="feat">{PUNTOS.map(([ic, t, s]) => <div key={t}><span>{ic}</span><b>{t}</b><small>{s}</small></div>)}</div>
@@ -206,7 +193,7 @@ function Sala({ j }) {
         <p className="note center">Esperando a que {Object.keys(j.liga.miembros).find(m => j.liga.miembros[m].admin) || "el creador"} arranque la liga.</p>
       )}
       <div className="btns center">
-        <button className="btn ghost sm" onClick={() => j.cambiarLiga(null)}>Mis ligas</button>
+        <button className="btn ghost sm" onClick={() => j.irAPortada(null)}>Mis ligas</button>
         <BotonInstalar className="btn ghost sm" />
         <button className="btn ghost sm" onClick={() => run(() => salirLiga(j.uid, j.codigo, j.me), "Has salido de la liga", () => j.cambiarLiga(null))}>Salir de esta liga</button>
       </div>
