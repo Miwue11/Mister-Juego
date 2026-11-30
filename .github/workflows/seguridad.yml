@@ -28,7 +28,7 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Ataques y juego normal en el emulador
         working-directory: sync/seguridad
-        run: npx -y firebase-tools@13 emulators:exec --only firestore --project demo-liguilla "node reglas.test.mjs"
+        run: cp ../../firestore.rules . && npx -y firebase-tools@13 emulators:exec --only firestore --project demo-liguilla "node reglas.test.mjs"
   produccion:
     needs: pruebas
     if: always() && (inputs.modo == 'ver' || (inputs.modo == 'publicar' && needs.pruebas.result == 'success'))
