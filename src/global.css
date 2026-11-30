@@ -730,3 +730,4 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-conten
 .inst-ico{display:inline-block;min-width:1.2em;text-align:center;font-weight:700}
 .inst-ok{background:rgba(61,220,132,.14);border-radius:10px;padding:10px 12px;margin:0 0 10px}
 .cajon .cajon-instalar{margin-top:8px;border-top:1px solid rgba(127,127,127,.18)!important;padding-top:16px!important}
+.inst,.inst-tabs{text-align:left}.inst .muted{text-align:left}
