@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Card, Empty } from "../components/Card.jsx";
 import { MoneyInput } from "../components/MoneyInput.jsx";
 import { horaTanda } from "../lib/tanda.js";
-import { BarraSaldo, Confirmar, Dato, Ficha, Hoja, Jugador, M, Miembro } from "../components/ui.jsx";
+import { BarraSaldo, bloquearFondo, soltarFondo, Confirmar, Dato, Ficha, Hoja, Jugador, M, Miembro } from "../components/ui.jsx";
 import { Campo } from "../components/Campo.jsx";
 import { HojaCambio } from "./Jornada.jsx";
 import { useAccion } from "../hooks/useAccion.js";
@@ -22,7 +22,7 @@ export function useCesiones() {
 export function Equipo({ goTo }) {
   const j = useJuego();
   if (!j.me) return <Empty>Vincúlate en <button className="btn ghost sm" onClick={() => goTo("liga")}>Liga</button></Empty>;
-  if (!j.miEquipo?.inicio) return <Empezar j={j} />;
+  if (!j.miEquipo?.inicio) return <Empty>Elige cómo empiezas en el aviso de arriba.</Empty>;
   if (j.miEquipo.pideAleatorio) return (
     <Card title="Sorteando tu plantilla">
       <p className="note">El árbitro sortea tus 15 jugadores en menos de un minuto. Te avisamos cuando estén.</p>
@@ -31,21 +31,37 @@ export function Equipo({ goTo }) {
   return <MiEquipo j={j} goTo={goTo} />;
 }
 
-function Empezar({ j }) {
+// Lo primero al entrar en una liga: elegir cómo empiezas. Solo se elige una vez (la base de datos
+// no deja crear el equipo dos veces), así que no se puede cerrar sin decidir.
+export function ElegirInicio({ j }) {
   const run = useAccion();
   const [busy, setBusy] = useState(false);
-  const go = modo => { setBusy(true); run(() => j.acc.empezar(j.me, modo, j), modo === "aleatorio" ? "Plantilla pedida: llega en menos de un minuto" : "¡Equipo creado!", null).finally(() => setBusy(false)); };
+  const [modo, setModo] = useState(null);
+  const saldo = formatMillions(j.config.saldoInicial);
+  useEffect(() => { bloquearFondo(); return soltarFondo; }, []);
+  const go = () => { setBusy(true); run(() => j.acc.empezar(j.me, modo, j), modo === "aleatorio" ? "Plantilla pedida: llega en menos de un minuto" : "¡Equipo creado!", null).finally(() => setBusy(false)); };
+  const opciones = [
+    { v: "aleatorio", t: "Rellenar el equipo", d: `15 jugadores al azar (2 PT, 4 DF, 6 MC, 3 DL). Su valor se descuenta de los ${saldo} y juegas desde la primera jornada.`, off: !j.pool.length },
+    { v: "vacio", t: "Desde cero", d: `Empiezas con ${saldo} y la plantilla vacía: fichas todo tú en el mercado.` }
+  ];
   return (
-    <>
-      <Card title="Plantilla vacía">
-        <p className="note">Empiezas con {formatMillions(j.config.saldoInicial)} y fichas todo en el mercado.</p>
-        <div className="btns"><button className="btn ok" disabled={busy} onClick={() => go("vacio")}>Empezar vacío</button></div>
-      </Card>
-      <Card title="Plantilla aleatoria">
-        <p className="note">15 jugadores al azar (2 PT, 4 DF, 6 MC, 3 DL). Su valor se descuenta de los {formatMillions(j.config.saldoInicial)}.</p>
-        <div className="btns"><button className="btn" disabled={busy || !j.pool.length} onClick={() => go("aleatorio")}>Empezar aleatorio</button></div>
-      </Card>
-    </>
+    <div className="hoja-bg inicio-bg">
+      <div className="hoja inicio" role="dialog" aria-modal="true" aria-labelledby="inicio-t">
+        <h2 id="inicio-t">Bienvenido a {j.liga?.nombre || "la liga"}</h2>
+        <p className="note">Antes de nada, decide cómo empiezas. <b>Solo se elige una vez</b>: después no se puede cambiar.</p>
+        <div className="inicio-ops" role="radiogroup">
+          {opciones.map(o => (
+            <button key={o.v} type="button" role="radio" aria-checked={modo === o.v} disabled={busy || o.off}
+              className={`inicio-op ${modo === o.v ? "on" : ""}`} onClick={() => setModo(o.v)}>
+              <b>{o.t}</b><span>{o.d}</span>
+            </button>
+          ))}
+        </div>
+        <button className="btn ok cta" disabled={!modo || busy} onClick={go}>
+          {!modo ? "Elige una opción" : modo === "aleatorio" ? "Rellenar mi equipo" : `Empezar con ${saldo}`}
+        </button>
+      </div>
+    </div>
   );
 }
 

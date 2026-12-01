@@ -155,12 +155,12 @@ export function Ficha({ p, valor }) {
 
 // Mientras haya una hoja abierta, la página de detrás no se mueve (también en iPhone).
 let hojasAbiertas = 0, scrollGuardado = 0;
-function bloquearFondo() {
+export function bloquearFondo() {
   if (hojasAbiertas++ > 0) return;
   scrollGuardado = window.scrollY;
   Object.assign(document.body.style, { position: "fixed", top: `-${scrollGuardado}px`, left: "0", right: "0", overflow: "hidden" });
 }
-function soltarFondo() {
+export function soltarFondo() {
   if (--hojasAbiertas > 0) return;
   Object.assign(document.body.style, { position: "", top: "", left: "", right: "", overflow: "" });
   window.scrollTo(0, scrollGuardado);
