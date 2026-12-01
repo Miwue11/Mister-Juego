@@ -868,3 +868,4 @@ button.gpt:focus-visible{outline:2px solid var(--ok);border-radius:6px}
 .vivo-dot{width:6px;height:6px;border-radius:50%;background:var(--live);display:inline-block;animation:latido 1.4s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.vivo-dot{animation:none}}
 @keyframes latido{50%{opacity:.35}}
+button.fila-partido .res{align-self:center;justify-content:center}

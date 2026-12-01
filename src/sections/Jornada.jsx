@@ -7,7 +7,7 @@ import { displayName, formatMillions, formatWhen } from "../lib/format.js";
 import { memberStyle } from "../lib/members.js";
 import { useJuego } from "../state/JuegoProvider.jsx";
 import { puntosDe, useJornadaVista } from "../state/jornadaVista.js";
-import { Partidos, PuntosJugador, TiraJornadas } from "./jornada/Partidos.jsx";
+import { Partidos, PuntosJugador, TiraJornadas, enDirecto } from "./jornada/Partidos.jsx";
 import { bloqueJornada, estadoEquipos, primerPartido, premiosJornada, puntuar, yaEmpezado } from "../../shared/reglas.js";
 
 const usePuntos = puntosDe;
@@ -18,7 +18,7 @@ const esAdelantada = (ps = []) => bloqueJornada(ps).adelantados.length > 0 && !(
 function jornadaPorDefecto(j0) {
   const cand = [j0.actual, ...(j0.enCurso || [])].filter(x => x?.numero);
   const ahora = Date.now();
-  const vivo = cand.find(x => (x.partidos || []).some(p => p.estado && !["played", "fixture"].includes(p.estado)));
+  const vivo = cand.find(x => (x.partidos || []).some(enDirecto));
   if (vivo) return vivo.numero;
   const prox = cand.map(x => ({ n: x.numero, t: Math.min(...(x.partidos || []).map(p => p.ts).filter(t => t > ahora)) })).filter(x => Number.isFinite(x.t)).sort((a, b) => a.t - b.t)[0];
   return prox?.n ?? j0.actual?.numero;

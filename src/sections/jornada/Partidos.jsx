@@ -46,6 +46,9 @@ export function Partidos({ j, pts }) {
   );
 }
 
+// En directo: empezado, sin acabar y de hoy (un aplazado o suspendido de hace semanas no cuenta).
+export const enDirecto = p => p.estado && !"played fixture postponed suspended cancelled".split(" ").includes(p.estado) && p.ts > Date.now() - 5 * 36e5 && p.ts < Date.now() + 6e5;
+
 // Tira de jornadas (J1…J38) para elegir cuál ver: la elegida resaltada, ✓ si ya se jugó, la fecha si está
 // por jugar, punto rojo si hay algún partido en directo y borde amarillo si empieza con partidos adelantados.
 const diaCorto = ts => new Date(ts).toLocaleDateString("es-ES", { weekday: "short", day: "numeric", timeZone: "Europe/Madrid" }).replace(",", "");
@@ -61,8 +64,8 @@ export function TiraJornadas({ cal, sel, onSel, actual }) {
       {nums.map(n => {
         const ps = cal?.[n]?.partidos || [];
         const ts = ps.map(p => p.ts).filter(t => t > 0);
-        const jugada = ps.length && ps.every(p => p.estado === "played");
-        const vivo = ps.some(p => p.estado && !["played", "fixture"].includes(p.estado));
+        const jugada = ps.length && ps.every(p => p.estado === "played" || !(p.ts > ahora - 30 * 864e5) && p.estado !== "fixture");
+        const vivo = ps.some(enDirecto);
         const b = bloqueJornada(ps);
         const adl = b.adelantados.length > 0 && b.principal.some(p => p.ts > ahora);
         const sub = vivo ? "en juego" : jugada ? "✓" : ts.length ? diaCorto(Math.min(...ts)) : "";
