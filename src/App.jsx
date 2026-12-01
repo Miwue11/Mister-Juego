@@ -19,18 +19,42 @@ import { useJuego } from "./state/JuegoProvider.jsx";
 
 const SECTIONS = { mercado: Mercado, equipo: Equipo, jugadores: Jugadores, jornada: Jornada, muro: Muro, votos: Votos, liga: Liga, ligas: MisLigas };
 
-// Tirar hacia abajo desde arriba del todo recarga la app.
+// Tirar hacia abajo desde arriba del todo recarga la app. Solo con un gesto claramente vertical
+// y largo: no cuenta si empieza dentro de algo que se desliza en horizontal (tira de jornadas,
+// chips, gráficas…) ni si el dedo se mueve más de lado que hacia abajo.
+const UMBRAL = 110;
+function dentroDeScrollHorizontal(el) {
+  for (let n = el; n && n !== document.body; n = n.parentElement) {
+    if (n.scrollWidth > n.clientWidth + 2) {
+      const ox = getComputedStyle(n).overflowX;
+      if (ox === "auto" || ox === "scroll") return true;
+    }
+  }
+  return false;
+}
 function usePullRefresh() {
   const [tirando, setTirando] = useState(0);
-  const y0 = useRef(null);
+  const g = useRef(null);
   useEffect(() => {
-    const start = e => { y0.current = window.scrollY <= 0 && !document.querySelector(".hoja-bg") ? e.touches[0].clientY : null; };
-    const move = e => { if (y0.current != null) setTirando(Math.max(0, Math.min(90, e.touches[0].clientY - y0.current))); };
-    const end = () => { if (y0.current != null && tirando >= 70) window.location.reload(); y0.current = null; setTirando(0); };
+    const start = e => {
+      const t = e.touches[0];
+      g.current = e.touches.length === 1 && window.scrollY <= 0 && !document.querySelector(".hoja-bg") && !dentroDeScrollHorizontal(e.target)
+        ? { x: t.clientX, y: t.clientY, dir: null } : null;
+    };
+    const move = e => {
+      const s = g.current; if (!s) return;
+      const t = e.touches[0], dx = t.clientX - s.x, dy = t.clientY - s.y;
+      // Decide la dirección con los primeros 12 px: si es de lado (o hacia arriba), se descarta.
+      if (!s.dir) { if (Math.hypot(dx, dy) < 12) return; s.dir = dy > Math.abs(dx) * 1.5 ? "v" : "x"; }
+      if (s.dir !== "v" || window.scrollY > 0) { g.current = null; setTirando(0); return; }
+      setTirando(Math.max(0, Math.min(140, dy * 0.6)));
+    };
+    const end = () => { if (g.current?.dir === "v" && tirando >= UMBRAL * 0.6) window.location.reload(); g.current = null; setTirando(0); };
     window.addEventListener("touchstart", start, { passive: true });
     window.addEventListener("touchmove", move, { passive: true });
     window.addEventListener("touchend", end);
-    return () => { window.removeEventListener("touchstart", start); window.removeEventListener("touchmove", move); window.removeEventListener("touchend", end); };
+    window.addEventListener("touchcancel", end);
+    return () => { window.removeEventListener("touchstart", start); window.removeEventListener("touchmove", move); window.removeEventListener("touchend", end); window.removeEventListener("touchcancel", end); };
   }, [tirando]);
   return tirando;
 }
@@ -50,7 +74,7 @@ export function App() {
   const [tuto, setTuto] = useState(() => !tutorialVisto());
   return (
     <div className={`wrap ${activa ? "con-nav" : ""}`} key={j.codigo || "sin-liga"}>
-      {tirando > 0 && <div className="pull" style={{ height: tirando }}>{tirando >= 70 ? "Suelta para recargar" : "Tira para recargar"}</div>}
+      {tirando > 0 && <div className="pull" style={{ height: tirando }}>{tirando >= UMBRAL * 0.6 ? "Suelta para recargar" : "Tira para recargar"}</div>}
       <header className="app-header">
         {activa && j.ready && <MenuLiga tab={tab} setTab={t => goTo(t)} avisos={pendientes} nombre={j.liga?.nombre} />}
         <img className="logo-cab" src="liguilla-v2-192.png" alt="" width="30" height="30" />
