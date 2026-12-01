@@ -468,3 +468,6 @@ export function resultadoVoto(prop, ahora = Date.now(), total = 5) {
   if (ahora >= (prop.plazo || 0)) return si >= necesarios ? "aprobada" : "rechazada";
   return null;
 }
+
+// Escala de color de los puntos, como Comuniazo: rojo (negativo), naranja, amarillo, verde y azul (10 o más).
+export const nivelPts = x => (x == null || !Number.isFinite(+x) ? "nj" : +x < 0 ? "neg" : +x < 2 ? "mal" : +x < 5 ? "med" : +x < 10 ? "bien" : "top");

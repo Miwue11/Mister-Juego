@@ -3,10 +3,10 @@
 import { useState } from "react";
 import { Card, Empty } from "../../components/Card.jsx";
 import { Segmented } from "../../components/Segmented.jsx";
-import { Escudo, Foto, Hoja, PosTag } from "../../components/ui.jsx";
+import { Escudo, Foto, Hoja, PosTag, Pts } from "../../components/ui.jsx";
 import { displayName } from "../../lib/format.js";
 import { memberStyle } from "../../lib/members.js";
-import { CORTO, FUENTES, bloqueJornada, pesoFuentes, tipoPartido } from "../../../shared/reglas.js";
+import { CORTO, FUENTES, bloqueJornada, nivelPts, pesoFuentes, tipoPartido } from "../../../shared/reglas.js";
 
 const coma = v => String(v).replace(".", ",");
 const nombreEq = (j, eq) => j.laliga?.equipos?.[eq]?.nombre || "";
@@ -139,7 +139,7 @@ function MiLiga({ j, m, pts, onVer }) {
               <button key={d.quien} type="button" className="mini-j" onClick={() => onVer(d.quien)}>
                 <PosTag pos={p.pos ?? j.puntosEnVivo[d.quien]?.pos} />
                 <span className="pn">{p.n || d.quien}{d.cap && <span className="cap">C</span>}{d.quien !== d.id && <small> (entra)</small>}</span>
-                <b className={v == null ? "" : v < 0 ? "neg" : ""}>{v == null ? "–" : coma(d.cap ? v * 2 : v)}</b>
+                <Pts v={v == null ? null : d.cap ? v * 2 : v} />
               </button>
             );
           })}
@@ -185,7 +185,7 @@ function Todos({ j, m, onVer }) {
               <button key={p.id} type="button" className="mini-j col" onClick={() => onVer(p.id)} style={d ? memberStyle(d) : undefined}>
                 <PosTag pos={p.pos} />
                 <span className="pn"><span className="nom">{d && <span className="dueno" title={`De ${displayName(d)}`} />}{p.nombre || j.porId[p.id]?.n}</span><Eventos ev={p.eventos} /></span>
-                <b className={v == null ? "" : v < 0 ? "neg" : ""}>{v == null ? "–" : coma(v)}</b>
+                <Pts v={v} />
               </button>
             );
           })}
@@ -218,13 +218,13 @@ export function PuntosJugador({ j, id, onClose }) {
         </div>
       )}
       <div className="pj-mezcla">
-        <div className="pj-tit"><b>Puntuación</b><span className={`pj-total ${v?.jugado ? (v.pts < 0 ? "neg" : "") : "nada"}`}>{v?.jugado ? coma(v.pts) : "–"}</span></div>
+        <div className="pj-tit"><b>Puntuación</b><Pts v={v?.jugado ? v.pts : null} className="pj-total" /></div>
         {Object.entries(pesos).map(([k, w]) => {
           const x = v?.fuentes?.[k];
           return (
             <div key={k} className="pj-fila">
               <span>{FUENTES[k]} <small>({coma(w)} %)</small>{k === "sofascore" && v?.nota != null && <small className="nota"> nota {coma(v.nota)}</small>}</span>
-              <b>{x != null ? coma(x) : <small>{!v?.jugado ? "–" : vivo && k !== "sofascore" ? "al acabar" : "pendiente"}</small>}</b>
+              {x != null ? <Pts v={x} /> : <b><small>{!v?.jugado ? "–" : vivo && k !== "sofascore" ? "al acabar" : "pendiente"}</small></b>}
             </div>
           );
         })}

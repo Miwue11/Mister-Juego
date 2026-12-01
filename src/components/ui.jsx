@@ -1,7 +1,7 @@
 // Piezas pequeñas de interfaz del juego.
 import { useEffect, useState } from "react";
 import { MISTER_CDN } from "../config/constants.js";
-import { POS } from "../../shared/reglas.js";
+import { POS, nivelPts } from "../../shared/reglas.js";
 import { displayName, formatMillions } from "../lib/format.js";
 import { memberStyle } from "../lib/members.js";
 import { useJuego } from "../state/JuegoProvider.jsx";
@@ -41,6 +41,9 @@ export function Escudo({ eq, esc, size = 18 }) {
   return <img className="crest" alt="" width={size} height={size} src={url} onError={() => setBad(true)} />;
 }
 
+// Puntos en su caja de color (escala Comuniazo).
+export const Pts = ({ v, className = "" }) => <b className={`ptsc ${nivelPts(v)} ${className}`}>{v == null ? "–" : String(v).replace(".", ",")}</b>;
+
 export const PosTag = ({ pos }) => <span className={`tag pos p${pos}`}>{POS[pos] || "?"}</span>;
 export const Miembro = ({ m }) => m ? <span className="tag own" style={memberStyle(m)}>{displayName(m)}</span> : null;
 
@@ -50,7 +53,7 @@ export function Racha({ r, numeros }) {
   return (
     <span className={`racha ${numeros ? "num" : ""}`} aria-label={`Últimas jornadas: ${r.map(x => x ?? "–").join(", ")}`}>
       {r.map((x, i) => (
-        <i key={i} className={x == null ? "nj" : x >= 10 ? "top" : x >= 6 ? "bien" : x >= 2 ? "med" : "mal"}
+        <i key={i} className={nivelPts(x)}
           style={{ height: numeros ? undefined : `${x == null ? 3 : Math.max(3, Math.min(16, 3 + x))}px` }}>{numeros ? (x ?? "–") : null}</i>
       ))}
     </span>

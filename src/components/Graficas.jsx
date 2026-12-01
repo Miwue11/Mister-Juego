@@ -1,7 +1,7 @@
 // Gráficas de la ficha: puntos de cada jornada (barras) y evolución del valor (línea).
 import { formatMillions } from "../lib/format.js";
 
-const nivel = p => (p == null ? "nj" : p >= 10 ? "top" : p >= 6 ? "bien" : p >= 2 ? "med" : "mal");
+import { nivelPts as nivel } from "../../shared/reglas.js";
 
 export function PuntosJornadas({ jornadas }) {
   const rows = (jornadas || []).filter(j => j.n != null).sort((a, b) => a.n - b.n);

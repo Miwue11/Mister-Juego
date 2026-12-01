@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Card, Empty } from "../components/Card.jsx";
 import { Segmented } from "../components/Segmented.jsx";
-import { Hoja, Jugador, Miembro } from "../components/ui.jsx";
+import { Hoja, Jugador, Miembro, Pts } from "../components/ui.jsx";
 import { useAccion } from "../hooks/useAccion.js";
 import { displayName, formatMillions, formatWhen } from "../lib/format.js";
 import { memberStyle } from "../lib/members.js";
@@ -125,7 +125,7 @@ function Detalle({ j, r }) {
         const vp = j.puntosEnVivo[d.quien];
         return <Jugador key={d.id} p={p} onClick={() => setVer(d.quien)}
           sub={<>{d.cap && <span className="cap">C</span>}{d.quien !== d.id && <span className="tag v">Entra por {j.porId[d.id]?.n}</span>}{vp?.empezado && !vp?.acabado && <span className="tag a">En juego</span>}</>}
-          right={<span className="pts-mezcla"><b className="big">{vp?.empezado || d.pts ? String(d.pts).replace(".", ",") : "–"}</b>{vp?.fuentes && <Fuentes f={vp.fuentes} prov={vp.provisional} />}</span>} />;
+          right={<span className="pts-mezcla"><Pts v={vp?.empezado || d.pts ? d.pts : null} className="big" />{vp?.fuentes && <Fuentes f={vp.fuentes} prov={vp.provisional} />}</span>} />;
       })}
       {!r.detalle.length && <p className="note">Sin titulares</p>}
     </div>
