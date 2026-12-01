@@ -33,6 +33,8 @@ async function arbitrarLiga(db0, ligaDoc) {
     const ocup = new Set([...Object.keys(s.fichajes || {}), ...(s.mercado?.items || []).map(i => String(i.id))]);
     const libres = [1, 2, 3, 4].map(pos => s.pool.filter(p => +p.pos === pos && !ocup.has(String(p.id)) && p.v >= 3e5 && p.v <= 4e6).length);
     log(`Fichajes ${Object.keys(s.fichajes || {}).length}, mercado ${(s.mercado?.items || []).length}, libres baratos PT/DF/MC/DL ${libres.join("/")}, saldo inicial ${s.config?.saldoInicial ?? "def"}`);
+    const pt = s.pool.filter(p => +p.pos === 1 && !ocup.has(String(p.id)));
+    log(`Porteros libres: titulares (1–10 M) ${pt.filter(p => p.v > 1e6 && p.v < 1e7).length}, suplentes (≤200.000) ${pt.filter(p => p.v <= 2e5).length}`);
   }
   const pasos = [["valores", publicarValores], ["plantillas", plantillas], ["mercado", mercado], ["valores", publicarValores], ["cesiones", cesiones], ["saldo", cadaJornada(chequeoSaldo)], ["recordatorios", cadaJornada(recordatorios)], ["alineaciones", cadaJornada(fijarAlineaciones)], ["puntos", puntuarJornadas], ["votaciones", votaciones], ["ofertas", ofertas], ["avisos", d => avisarEventos(d, liga, codigo)]];
   let ok = true;

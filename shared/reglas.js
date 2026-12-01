@@ -286,30 +286,54 @@ export function validarAlineacion(al, plantilla) {
 
 // Plantilla aleatoria del principio: 15 jugadores libres baratos (2 PT, 4 DF, 6 MC, 3 DL) que no pasen
 // del 70 % del saldo inicial, con un once 4-4-2 de los de mejor media. La sortea el árbitro, no el móvil.
+// Plantilla aleatoria: 15 jugadores (2 PT, 4 DF, 6 MC, 3 DL) pagados con el saldo inicial.
+// Porteros: un titular al azar entre los que valen más de 1 M y menos de 10 M, y un suplente
+// de los más baratos (los de 160.000). Si ya no quedan de esos, el más parecido que esté libre.
+export const PORTERO_TITULAR = [1e6, 1e7];
+export const PORTERO_SUPLENTE_MAX = 2e5;
 export function plantillaAleatoria(pool, ocupados, valorDe, saldoInicial, azar = Math.random) {
   const barajar = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(azar() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  // Primero jugadores baratos (0,3–4 M) por un 70 % del saldo como mucho; si en la liga ya no quedan
-  // suficientes libres de algún puesto, se abre el rango y el tope hasta encontrar 15.
-  const rangos = [[3e5, 4e6, 0.7], [1e5, 6e6, 0.8], [0, 1e7, 0.9], [0, Infinity, 1]];
+  const libre = p => !ocupados.has(String(p.id));
+  const v = p => p.v || 0;
   const total = js => js.reduce((a, p) => a + valorDe(p.id), 0);
-  let elegidos = [];
+  const porteros = pool.filter(p => +p.pos === 1 && libre(p));
+
+  const elegirPorteros = () => {
+    const [min, max] = PORTERO_TITULAR;
+    const titular = barajar(porteros.filter(p => v(p) > min && v(p) < max))[0]
+      || porteros.filter(p => v(p) > min).sort((a, b) => v(a) - v(b))[0]
+      || [...porteros].sort((a, b) => v(b) - v(a))[0];
+    if (!titular) return null;
+    const resto = porteros.filter(p => p.id !== titular.id);
+    const suplente = barajar(resto.filter(p => v(p) <= PORTERO_SUPLENTE_MAX))[0] || [...resto].sort((a, b) => v(a) - v(b))[0];
+    return suplente ? { titular, suplente } : null;
+  };
+
+  // El resto: primero baratos (0,3–4 M) por un 70 % del saldo como mucho; si en la liga ya no quedan
+  // suficientes libres de algún puesto, se abre el rango y el tope hasta encontrar los 13.
+  const rangos = [[3e5, 4e6, 0.7], [1e5, 6e6, 0.8], [0, 1e7, 0.9], [0, Infinity, 1]];
+  let elegidos = [], pts = null;
   buscar: for (const [min, max, tope] of rangos) {
     for (let intento = 0; intento < 20; intento++) {
-      const prueba = [];
+      const pt = elegirPorteros();
+      if (!pt) return null;
+      const prueba = [pt.titular, pt.suplente];
       for (const [pos, n] of Object.entries(PLANTILLA_INICIAL)) {
-        prueba.push(...barajar(pool.filter(p => +p.pos === +pos && !ocupados.has(String(p.id)) && (p.v || 0) >= min && (p.v || 0) <= max)).slice(0, n));
+        if (+pos === 1) continue;
+        prueba.push(...barajar(pool.filter(p => +p.pos === +pos && libre(p) && v(p) >= min && v(p) <= max)).slice(0, n));
       }
-      if (prueba.length === 15 && (!elegidos.length || total(prueba) < total(elegidos))) elegidos = prueba;
-      if (prueba.length === 15 && total(prueba) <= saldoInicial * tope) { elegidos = prueba; break buscar; }
+      if (prueba.length !== 15) continue;
+      if (!elegidos.length || total(prueba) < total(elegidos)) { elegidos = prueba; pts = pt; }
+      if (total(prueba) <= saldoInicial * tope) { elegidos = prueba; pts = pt; break buscar; }
     }
   }
   if (elegidos.length !== 15 || total(elegidos) > saldoInicial) return null;
   const suma = total(elegidos);
-  const by = pos => elegidos.filter(p => p.pos === pos).sort((a, b) => (b.avg || 0) - (a.avg || 0));
-  const need = { 1: 1, 2: 4, 3: 4, 4: 2 };
-  const titulares = [];
-  for (const pos of [1, 2, 3, 4]) titulares.push(...by(pos).slice(0, need[pos]).map(p => p.id));
-  const banquillo = elegidos.filter(p => !titulares.includes(p.id)).slice(0, 5).map(p => p.id);
+  const by = pos => elegidos.filter(p => +p.pos === pos).sort((a, b) => (b.avg || 0) - (a.avg || 0));
+  const need = { 2: 4, 3: 4, 4: 2 };
+  const titulares = [pts.titular.id];
+  for (const pos of [2, 3, 4]) titulares.push(...by(pos).slice(0, need[pos]).map(p => p.id));
+  const banquillo = [pts.suplente.id, ...elegidos.filter(p => +p.pos !== 1 && !titulares.includes(p.id)).map(p => p.id)].slice(0, 5);
   return { elegidos, total: suma, alineacion: { formacion: "4-4-2", titulares, banquillo, capitan: titulares[titulares.length - 1] || null } };
 }
 

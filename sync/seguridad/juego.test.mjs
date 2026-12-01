@@ -152,3 +152,21 @@ test("plantilla aleatoria: si no quedan porteros baratos, abre el rango", () => 
   assert.equal(r.elegidos.filter(p => p.pos === 1).length, 2);
   assert.ok(r.total <= 5e7);
 });
+
+test("plantilla aleatoria: portero titular de 1 a 10 M y suplente de 160.000", () => {
+  const pool = []; let id = 0;
+  const add = (pos, v) => pool.push({ id: String(id++), pos, v, avg: 1 });
+  [16e4, 16e4, 5e5, 8e5, 2e6, 5e6, 9e6, 15e6].forEach(v => add(1, v));
+  for (const pos of [2, 3, 4]) for (let i = 0; i < 40; i++) add(pos, 5e5 + i * 5e4);
+  for (let k = 0; k < 30; k++) {
+    const r = R.plantillaAleatoria(pool, new Set(), x => pool[+x].v, 5e7);
+    const pt = r.elegidos.filter(p => p.pos === 1);
+    assert.equal(pt.length, 2);
+    const tit = pool[+r.alineacion.titulares[0]];
+    assert.equal(tit.pos, 1);
+    assert.ok(tit.v > 1e6 && tit.v < 1e7);
+    const sup = pt.find(p => p.id !== tit.id);
+    assert.equal(sup.v, 16e4);
+    assert.ok(r.alineacion.banquillo.includes(sup.id));
+  }
+});
