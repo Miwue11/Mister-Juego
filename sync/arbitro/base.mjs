@@ -1,0 +1,99 @@
+// Lo común del árbitro: hora de la pasada, carga de la liga, caja de escrituras y ayudas de valor.
+import admin from "firebase-admin";
+import {
+  MIEMBROS, OPCIONES, cfg, parseFormacion, aplicarMezcla, pesosDe, usaNotas, ofertaMaquinaDe, ultimaTandaOfertas, completarOnce, clausulaBaseDe, estadoEquipos, mapaPuntos, nuevoAjuste, premiosJornada, proximoCierre,
+  puntuar, pujaMaxima, sanearAlineacion, alineacionValida, opcionValida, plantillaAleatoria, resultadoVoto, valorJuego, CONFIG_INICIAL
+} from "../../shared/reglas.js";
+
+export const FV = admin.firestore.FieldValue;
+export const MERCADO_V = 3;
+export const now = Date.now();
+export const log = (...a) => console.log(...a);
+
+
+// El saldo antes iba dentro del equipo (y lo podía leer cualquiera de la liga). Ahora va en
+// juegoSaldos/{nombre}, que solo lee su dueño. Si queda saldo en un equipo, se pasa allí.
+export async function pasarSaldos(db) {
+  for (const d of (await db.collection("juegoEquipos").get()).docs) {
+    if (!("saldo" in d.data())) continue;
+    await db.raiz.runTransaction(async t => {
+      const e = await t.get(d.ref);
+      if (!e.exists || !("saldo" in e.data())) return;
+      const sr = db.doc("juegoSaldos/" + d.id);
+      const sv = await t.get(sr);
+      t.set(sr, { saldo: (sv.exists ? +sv.data().saldo || 0 : 0) + (+e.data().saldo || 0) }, { merge: true });
+      t.update(d.ref, { saldo: FV.delete() });
+    });
+    log("Un saldo pasado a privado");
+  }
+}
+
+export async function load(db) {
+  await pasarSaldos(db);
+  const saldosS = await db.collection("juegoSaldos").get();
+  const saldos = Object.fromEntries(saldosS.docs.map(d => [d.id, +d.data().saldo || 0]));
+  const [configS, poolS, mercadoS, valoresS, equiposS, fichajesS, actualS] = await Promise.all([
+    db.doc("juego/config").get(), db.doc("pool/actual").get(), db.doc("juego/mercado").get(), db.doc("juego/valores").get(),
+    db.collection("juegoEquipos").get(), db.collection("juegoFichajes").get(), db.doc("jornada/actual").get()
+  ]);
+  const ventasS = await db.collection("juegoVentas").get();
+  const pool = poolS.exists ? poolS.data().jugadores || [] : [];
+  return {
+    config: configS.exists ? configS.data() : null,
+    pool, poolById: Object.fromEntries(pool.map(p => [p.id, p])),
+    mercado: mercadoS.exists ? mercadoS.data() : null,
+    ajuste: valoresS.exists ? valoresS.data().ajuste || {} : {},
+    valores: valoresS.exists ? valoresS.data() : {},
+    equipos: Object.fromEntries(equiposS.docs.map(d => [d.id, { ...d.data(), saldo: saldos[d.id] ?? 0 }])),
+    fichajes: Object.fromEntries(fichajesS.docs.map(d => [d.id, d.data()])),
+    actual: actualS.exists ? actualS.data() : null,
+    ventas: Object.fromEntries(ventasS.docs.map(d => [d.id, d.data()]))
+  };
+}
+
+export const firstMatch = j => Math.min(...(j?.partidos || []).map(p => p.ts).filter(Boolean));
+
+export const fmtM = n => `${(n / 1e6).toLocaleString("es-ES", { maximumFractionDigits: 2 })} M`;
+
+export class Caja {
+  constructor(db) { this.db = db; this.batch = db.batch(); this.n = 0; }
+  async flush() { if (this.n) await this.batch.commit(); this.batch = this.db.batch(); this.n = 0; }
+  async op(fn) { fn(this.batch); if (++this.n >= 400) await this.flush(); }
+  mov(member, cantidad, concepto, tipo) {
+    return this.op(b => {
+      b.set(this.db.collection("juegoMovs").doc(), { member, cantidad: Math.round(cantidad), concepto, tipo, ts: now });
+      b.set(this.db.doc("juegoSaldos/" + member), { saldo: FV.increment(Math.round(cantidad)) }, { merge: true });
+    });
+  }
+  // Evento para el muro y, si lleva título, aviso al móvil de los de "para" (todos menos el autor si no se dice).
+  evento(e) {
+    return this.op(b => b.set(this.db.collection("juegoEventos").doc(), { publico: true, avisado: false, ts: now, ...e }));
+  }
+}
+
+// ---------- Mercado ----------
+export const valorDe = (s, id) => valorJuego(s.poolById[id]?.v, s.ajuste[id]);
+export const plantillaDe = (s, m) => Object.entries(s.fichajes).filter(([, f]) => f.dueno === m).map(([id]) => id);
+export const valorPlantilla = (s, m) => plantillaDe(s, m).reduce((a, id) => a + valorDe(s, id), 0);
+
+export async function quitarDeAlineacion(caja, s, m, id) {
+  const al = s.equipos[m]?.alineacion;
+  if (!al) return;
+  const limpia = { ...al, titulares: (al.titulares || []).filter(x => x !== id), banquillo: (al.banquillo || []).filter(x => x !== id), capitan: al.capitan === id ? null : al.capitan };
+  s.equipos[m].alineacion = limpia;
+  await caja.op(b => b.set(caja.db.doc("juegoEquipos/" + m), { alineacion: limpia }, { merge: true }));
+}
+
+// ---------- Jornada ----------
+export function disponibles(s, m) {
+  return Object.entries(s.fichajes)
+    .filter(([, f]) => (f.dueno === m && !f.cesion) || (f.cesion?.a === m && f.cesion.hasta > now))
+    .map(([id]) => id);
+}
+
+// Cada liga guarda sus cosas en ligas/{código}/...: se le pasa al árbitro una vista de Firestore
+// que antepone ese prefijo a todo lo que empieza por «juego» (lo común —pool, jornadas, avisos— no).
+export function vistaLiga(db, codigo) {
+  const ruta = p => (p.startsWith("juego") ? `ligas/${codigo}/${p}` : p);
+  return { collection: p => db.collection(ruta(p)), doc: p => db.doc(ruta(p)), batch: () => db.batch(), raiz: db };
+}

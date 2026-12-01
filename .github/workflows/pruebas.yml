@@ -1,0 +1,32 @@
+name: Pruebas
+# Las mismas pruebas para todo: antes de publicar la web, antes de publicar las reglas y en cada cambio.
+on:
+  workflow_call: {}
+  workflow_dispatch: {}
+  push:
+    branches-ignore: [main]   # en main ya las lanzan «Publicar el juego» y «Seguridad»
+permissions:
+  contents: read
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: La app compila
+        run: npm install --no-audit --no-fund && npm run build
+      - name: Sintaxis de los scripts del árbitro
+        run: for f in $(find sync -name '*.mjs' -not -path '*/node_modules/*'); do node --check "$f" || exit 1; done
+      - working-directory: sync
+        run: npm install --no-audit --no-fund
+      - name: Lógica del juego y del árbitro
+        run: node --test sync/seguridad/juego.test.mjs sync/seguridad/arbitro.test.mjs
+      - working-directory: sync/seguridad
+        run: npm install --no-audit --no-fund
+      - name: Ataques, juego normal y equivalencia app ↔ reglas en el emulador
+        working-directory: sync/seguridad
+        run: cp ../../firestore.rules . && npx -y firebase-tools@13 emulators:exec --only firestore --project demo-liguilla "node reglas.test.mjs && node paridad.test.mjs"

@@ -1,74 +1,10 @@
 // Pruebas de seguridad de las reglas de Firestore en el emulador.
 // Intentan ataques típicos (leer o cambiar ligas ajenas, darse dinero, suplantar a otro…)
 // y comprueban que el juego normal sigue funcionando.
-import { readFileSync } from "node:fs";
-import { createHash } from "node:crypto";
-import { assertFails, assertSucceeds, initializeTestEnvironment } from "@firebase/rules-unit-testing";
 import {
   arrayRemove, arrayUnion, collection, deleteDoc, doc, getDoc, getDocs, increment, query, serverTimestamp, setDoc, updateDoc, where, writeBatch
 } from "firebase/firestore";
-
-const env = await initializeTestEnvironment({
-  projectId: "demo-liguilla",
-  firestore: { rules: readFileSync(new URL("../../firestore.rules", import.meta.url), "utf8"), host: "127.0.0.1", port: 8080 }
-});
-
-const L = "ABC234";
-const sha = t => createHash("sha256").update(t).digest("hex");
-const pruebaPin = (c, n, pin) => sha(`liguilla|${c}|${n}|${pin}`);
-const huella = (c, n, pin) => sha(pruebaPin(c, n, pin));
-const P = p => `ligas/${L}/${p}`;
-const F7 = { id: 7, dueno: "Ana", compra: 1000000, fecha: 1, clausulaBase: 1500000, subidas: 0, invertido: 0, blindadoHasta: 0, cesion: null };
-const F9 = { id: 9, dueno: "Beto", compra: 2000000, fecha: 1, clausulaBase: 3000000, subidas: 1, invertido: 150000, blindadoHasta: 0, cesion: null };
-const sembrar = async () => {
-  await env.clearFirestore();
-  await env.withSecurityRulesDisabled(async ctx => {
-    const db = ctx.firestore();
-    await setDoc(doc(db, "ligas", L), {
-      nombre: "Prueba", codigo: L, creador: "Ana", admins: ["Ana"], uids: ["ana", "ana2", "beto", "ceci"],
-      miembros: { Ana: { uids: ["ana", "ana2"], admin: true, pin: true }, Beto: { uids: ["beto"], admin: false, pin: true }, Ceci: { uids: ["ceci"], admin: false } }
-    });
-    await setDoc(doc(db, P("claves/Ana")), { h: huella(L, "Ana", "1234"), creada: 1 });
-    await setDoc(doc(db, P("claves/Beto")), { h: huella(L, "Beto", "4321"), creada: 1 });
-    await setDoc(doc(db, P("juego/config")), { estado: "activa", saldoInicial: 50000000, ventaInmediata: true, ventaPct: 80, onceAuto: true });
-    await setDoc(doc(db, P("juego/mercado")), { items: [] });
-    await setDoc(doc(db, P("juego/valores")), { valor: { "7": 1000000, "9": 2000000 } });
-    await setDoc(doc(db, P("juegoEquipos/Ana")), { inicio: "vacio", cambiosUsados: 0, alineacion: { titulares: [7], banquillo: [] } });
-    await setDoc(doc(db, P("juegoSaldos/Ana")), { saldo: 50000000 });
-    await setDoc(doc(db, P("juegoEquipos/Beto")), { inicio: "vacio", cambiosUsados: 0, alineacion: { titulares: [9], banquillo: [] } });
-    await setDoc(doc(db, P("juegoSaldos/Beto")), { saldo: 50000000 });
-    await setDoc(doc(db, P("juegoFichajes/7")), F7);
-    await setDoc(doc(db, P("juegoFichajes/9")), F9);
-    await setDoc(doc(db, P("juegoEventos/e1")), { tipo: "fichaje", ts: 1 });
-    await setDoc(doc(db, P("juegoMovs/m1")), { member: "Ana", cantidad: -5, ts: 1 });
-    await setDoc(doc(db, P("juegoPujas/Ana__5")), { member: "Ana", playerId: 5, cantidad: 1000000 });
-    await setDoc(doc(db, P("juegoOfertas/o1")), { de: "Beto", a: "Ana", playerId: 7, cantidad: 3000000, estado: "pendiente", ts: 1 });
-    await setDoc(doc(db, P("juegoCesiones/c1")), { de: "Ana", a: "Beto", playerId: 7, dias: 7, precio: 500000, estado: "pendiente", ts: 1 });
-    await setDoc(doc(db, P("juegoPropuestas/p1")), { autor: "Ana", estado: "abierta", votos: { Ana: true } });
-    await setDoc(doc(db, P("juegoJornadas/5")), { alineaciones: { Ana: { titulares: [7] }, Beto: { titulares: [9] } }, fijas: { Ana: { titulares: [7] }, Beto: { titulares: [9] } }, cerrada: false });
-    await setDoc(doc(db, P("juegoVentas/9")), { vendedor: "Beto", desde: 1 });
-    await setDoc(doc(db, "pool/actual"), { jugadores: [] });
-    await setDoc(doc(db, "usuarios/ana"), { ligas: [L] });
-    await setDoc(doc(db, "jugadores/x"), { nombre: "x" });
-  });
-};
-
-const dbs = new Map();
-const como = uid => dbs.get(uid) || dbs.set(uid, (uid ? env.authenticatedContext(uid) : env.unauthenticatedContext()).firestore()).get(uid);
-const X = () => como("extrano"), A = () => como("ana"), B = () => como("beto"), C = () => como("ceci");
-let ok = 0, mal = 0;
-async function prueba(nombre, debe, fn) {
-  await sembrar();
-  try {
-    await (debe === "fallar" ? assertFails(fn()) : assertSucceeds(fn()));
-    ok++; console.log(`  ✓ ${nombre}`);
-  } catch (e) {
-    mal++; console.log(`  ✗ ${nombre}  →  ${String(e.message || e).split("\n")[0]}`);
-  }
-}
-// Una operación con dinero tal y como la hace la app: parte + equipos + fichaje en un lote.
-function lote(db, f) { const b = writeBatch(db); f(b, p => doc(db, P(p))); return b.commit(); }
-const parte = (d, id, datos) => [d("juegoOps/" + id), { ...datos, jugador: String(id), cuando: serverTimestamp() }];
+import { A, B, C, F7, F9, L, P, X, como, env, fin, huella, lote, parte, prueba, pruebaPin } from "./entorno.mjs";
 
 // ---- operaciones legítimas (las mismas cuentas que la app) ----
 const subida = (db, precio = 75000, saldo = 50000000 - 75000) => lote(db, (b, d) => {
@@ -437,6 +373,4 @@ await prueba("clausulazo pagándole menos al otro", "fallar", () => lote(B(), (b
   b.set(...parte(d, 7, { tipo: "clausulazo", autor: "Beto", otro: "Ana", precio: 1500000, delta: { Beto: -1500000, Ana: 1500000 } }));
 }));
 
-await env.cleanup();
-console.log(`\n${ok} bien, ${mal} mal`);
-process.exit(mal ? 1 : 0);
+await fin();

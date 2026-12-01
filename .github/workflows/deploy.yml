@@ -3,7 +3,7 @@ name: Publicar el juego
 on:
   push:
     branches: [main]
-    paths-ignore: ["sync/**", ".github/workflows/arbitro.yml"]
+    paths-ignore: ["sync/diag/**", ".github/workflows/arbitro.yml"]
   workflow_dispatch: {}
 
 permissions:
@@ -16,7 +16,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Si algo falla, no se publica: tus amigos siguen con la versión buena.
+  pruebas:
+    uses: ./.github/workflows/pruebas.yml
   build:
+    needs: pruebas
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

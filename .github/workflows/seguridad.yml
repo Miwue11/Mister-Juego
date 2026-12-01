@@ -10,7 +10,7 @@ on:
         options: [probar, ver, publicar]
   push:
     branches: [main]
-    paths: ["firestore.rules", "sync/seguridad/**", ".github/workflows/seguridad.yml"]
+    paths: ["firestore.rules", "shared/**", "sync/**", ".github/workflows/seguridad.yml", ".github/workflows/pruebas.yml"]
   schedule:
     - cron: "17 4 * * 1"
 permissions:
@@ -18,23 +18,7 @@ permissions:
 jobs:
   pruebas:
     if: inputs.modo != 'ver'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 20 }
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 21 }
-      - name: Lógica del juego con datos raros
-        run: node --test sync/seguridad/juego.test.mjs
-      - name: Sintaxis de los scripts del árbitro
-        run: for f in sync/*.mjs sync/lib/*.mjs sync/diag/*.mjs sync/seguridad/*.mjs; do node --check "$f" || exit 1; done
-      - working-directory: sync/seguridad
-        run: npm install --no-audit --no-fund
-      - name: Ataques y juego normal en el emulador
-        working-directory: sync/seguridad
-        run: cp ../../firestore.rules . && npx -y firebase-tools@13 emulators:exec --only firestore --project demo-liguilla "node reglas.test.mjs"
+    uses: ./.github/workflows/pruebas.yml
   produccion:
     needs: pruebas
     if: always() && (inputs.modo == 'ver' || (inputs.modo == 'publicar' && needs.pruebas.result == 'success'))
