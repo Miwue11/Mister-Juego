@@ -6,8 +6,9 @@ import { memberStyle } from "../lib/members.js";
 import { getThemePref, setThemePref } from "../lib/theme.js";
 import { watchCollection } from "../services/store.js";
 import { useJuego } from "../state/JuegoProvider.jsx";
+import { Invitar } from "../components/Invitar.jsx";
 import { useToast } from "../state/ToastProvider.jsx";
-import { cerrarLiga, enlaceInvitacion, salirLiga } from "../services/ligas.js";
+import { cerrarLiga, salirLiga } from "../services/ligas.js";
 import { pesosDe, textoPuntuacion } from "../../shared/reglas.js";
 import { M, OpcionesLiga } from "./liga/Opciones.jsx";
 import { Avisos } from "./liga/Avisos.jsx";
@@ -38,22 +39,12 @@ export function Liga({ goTo }) {
 function TuLiga({ j, goTo }) {
   const run = useAccion();
   const toast = useToast();
-  // Prepara la invitación al abrir, para que «Invitar» comparta al momento.
-  useEffect(() => { if (j.codigo && !j.liga?.invitacion) enlaceInvitacion(j.codigo, j.liga).catch(() => {}); }, [j.codigo, j.liga?.invitacion]);
-  const compartir = async () => {
-    const texto = `Únete a mi liga «${j.liga.nombre}» en La Liguilla`;
-    try {
-      const enlace = await enlaceInvitacion(j.codigo, j.liga);
-      if (navigator.share) await navigator.share({ title: "La Liguilla", text: texto, url: enlace });
-      else { await navigator.clipboard.writeText(`${texto}\n${enlace}`); toast("Invitación copiada"); }
-    } catch { /* cancelado */ }
-  };
   return (
     <Card title={j.liga.nombre}>
       <div className="row"><span className="sub">Código</span><b className="codigo-mini">{j.codigo}</b></div>
       <div className="miembros">{j.miembros.map(m => <span key={m} className="miembro" style={memberStyle(m)}><i />{displayName(m)}{m === j.me && <small> · tú</small>}</span>)}</div>
+      <Invitar j={j} />
       <div className="btns">
-        <button className="btn ok" onClick={compartir}>Invitar</button>
         <button className="btn ghost" onClick={() => (goTo ? goTo("ligas") : j.irAPortada(null))}>Cambiar de liga</button>
         <button className="btn ghost" onClick={() => run(() => salirLiga(j.uid, j.codigo, j.me), "Has salido de la liga", () => j.cambiarLiga(null))}>Salir</button>
       </div>

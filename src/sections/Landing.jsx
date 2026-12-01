@@ -3,9 +3,10 @@ import { useEffect, useState } from "react";
 import { useAccion } from "../hooks/useAccion.js";
 import { displayName } from "../lib/format.js";
 import { memberStyle } from "../lib/members.js";
-import { arrancarLiga, codigoDeInvitacion, crearLiga, enlaceInvitacion, infoLiga, normalizarCodigo, pinValido, salirLiga, unirseLiga } from "../services/ligas.js";
+import { arrancarLiga, codigoDeInvitacion, crearLiga, infoLiga, normalizarCodigo, pinValido, salirLiga, unirseLiga } from "../services/ligas.js";
 import { limpiarNombre } from "../../shared/reglas.js";
 import { useJuego } from "../state/JuegoProvider.jsx";
+import { Invitar } from "../components/Invitar.jsx";
 import { useToast } from "../state/ToastProvider.jsx";
 import { Avisos } from "./liga/Avisos.jsx";
 import { OpcionesLiga } from "./liga/Opciones.jsx";
@@ -139,16 +140,6 @@ function Sala({ j }) {
   const toast = useToast();
   const [seguro, setSeguro] = useState(false);
   const estado = j.configRaw?.estado;
-  // Prepara la invitación al abrir, para que «Invitar» comparta al momento.
-  useEffect(() => { if (j.codigo && !j.liga?.invitacion) enlaceInvitacion(j.codigo, j.liga).catch(() => {}); }, [j.codigo, j.liga?.invitacion]);
-  const compartir = async () => {
-    const texto = `Únete a mi liga «${j.liga.nombre}» en La Liguilla`;
-    try {
-      const enlace = await enlaceInvitacion(j.codigo, j.liga);
-      if (navigator.share) await navigator.share({ title: "La Liguilla", text: texto, url: enlace });
-      else { await navigator.clipboard.writeText(`${texto}\n${enlace}`); toast("Invitación copiada"); }
-    } catch { /* cancelado */ }
-  };
   const copiar = async () => { try { await navigator.clipboard.writeText(j.codigo); toast("Código copiado"); } catch { toast(j.codigo); } };
   const miembros = j.miembros;
   return (
@@ -157,7 +148,8 @@ function Sala({ j }) {
       <div className="codigo-card">
         <span className="k">Código de la liga</span>
         <button className="codigo" onClick={copiar} aria-label={`Copiar código ${j.codigo}`}>{j.codigo.split("").map((c, i) => <span key={i}>{c}</span>)}</button>
-        <button className="btn ok cta" onClick={compartir}>Invitar</button>
+        <span className="k">Invitar</span>
+        <Invitar j={j} className="btns invitar" />
       </div>
       <div className="card">
         <div className="row"><h2>Jugadores</h2><span className="sub">{miembros.length}</span></div>

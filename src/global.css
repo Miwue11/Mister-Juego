@@ -882,3 +882,8 @@ button.fila-partido .res{align-self:center;justify-content:center}
 .inicio-op:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
 .inicio-op:disabled{opacity:.5;cursor:default}
 .inicio .cta{width:100%}
+
+/* Invitar: WhatsApp directo, compartir y copiar */
+a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+a.btn.off{opacity:.5;pointer-events:none}
+.btns.invitar{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));width:100%}
