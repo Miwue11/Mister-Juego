@@ -127,7 +127,7 @@ function Puntuacion({ actual, guardar }) {
       <div className={`row pl total ${total === 100 ? "ok" : "bad"}`}><span>Total de los grupos</span><b>{total} %</b></div>
       {esquema.grupos.length > 0 && <p className="formula">Puntos = {textoPuntuacion(esquema)}</p>}
       {cambiado && <div className="btns"><button className="btn ok" disabled={!valido} onClick={() => guardar({ grupos: esquema.grupos })}>{valido ? "Guardar puntuación" : "Los % tienen que sumar 100"}</button><button className="btn ghost" onClick={() => setGrupos(inicial())}>Deshacer</button></div>}
-      <p className="note">Se leen de FutbolFantasy tras cada partido (los cronistas tardan unas horas). Si dentro de un grupo falta una nota, cuentan las que haya; en directo y si aún no hay ninguna, valen provisionalmente los puntos de Mister. La jornada se cierra cuando han puntuado todos (como mucho 3 días).</p>
+      <p className="note">Se leen de FutbolFantasy tras cada partido (los cronistas tardan unas horas). Si dentro de un grupo falta una nota, cuentan las que haya; en directo cuenta la nota de SofaScore y los cronistas se suman al acabar; si aún no hay ninguna, valen provisionalmente los puntos de Mister. Cada jugador puntúa en entero, como en Mister. La jornada se cierra cuando han puntuado todos (como mucho 3 días).</p>
     </div>
   );
 }

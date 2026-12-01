@@ -30,9 +30,13 @@ export function Foto({ p, grande = false }) {
   return <img className="ph" alt="" loading="lazy" src={url} onError={() => setFallos(f => f + 1)} />;
 }
 
+// Escudo del equipo: el de la tabla de LaLiga que guarda la app de cláusulas (jornada/laliga) y, si no, el del CDN de Mister.
 export function Escudo({ eq, esc, size = 18 }) {
+  const j = useJuego();
   const [bad, setBad] = useState(false);
-  const url = cdn(esc) || (eq ? `${MISTER_CDN}file/cdn-common/teams/${eq}.png` : null);
+  const tabla = j?.laliga?.equipos?.[eq]?.escudo;
+  const url = cdn(esc) || (typeof tabla === "string" && tabla.startsWith("https://") ? tabla : null) || (eq ? `${MISTER_CDN}file/cdn-common/teams/${eq}.png` : null);
+  useEffect(() => setBad(false), [url]);
   if (!url || bad) return null;
   return <img className="crest" alt="" width={size} height={size} src={url} onError={() => setBad(true)} />;
 }

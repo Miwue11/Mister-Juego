@@ -27,7 +27,7 @@ export function Jornada() {
   const pts = usePuntos(j);
   return (
     <>
-      <Segmented options={[{ value: "jornada", label: `Jornada ${j.actual?.numero ?? ""}` }, { value: "partidos", label: "Partidos" }, { value: "general", label: "General" }]} value={vista} onChange={setVista} />
+      <Segmented className="seg3" options={[{ value: "jornada", label: `Jornada ${j.actual?.numero ?? ""}` }, { value: "partidos", label: "Partidos" }, { value: "general", label: "General" }]} value={vista} onChange={setVista} />
       {vista === "jornada" ? <DeJornada j={j} pts={pts} /> : vista === "partidos" ? <Partidos j={j} pts={pts} /> : <General j={j} pts={pts} />}
     </>
   );
