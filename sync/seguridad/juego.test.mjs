@@ -140,3 +140,15 @@ test("clausulazos: cerrados con el bloque principal o con un adelantado en direc
   // Un partido viejo sin cerrar no bloquea para siempre.
   assert.equal(R.clausulasCerradas([j23, { partidos: [{ estado: "live", ts: ahora - 2 * d }] }], ahora), false);
 });
+
+test("plantilla aleatoria: si no quedan porteros baratos, abre el rango", () => {
+  const pool = []; let id = 0;
+  for (let i = 0; i < 3; i++) pool.push({ id: String(id++), pos: 1, v: 1e6 });
+  for (let i = 0; i < 20; i++) pool.push({ id: String(id++), pos: 1, v: 5e6 + i * 1e5 });
+  for (const pos of [2, 3, 4]) for (let i = 0; i < 40; i++) pool.push({ id: String(id++), pos, v: 5e5 + i * 5e4 });
+  const ocupados = new Set(["0", "1", "2"]);
+  const r = R.plantillaAleatoria(pool, ocupados, x => pool[+x].v, 5e7);
+  assert.equal(r?.elegidos.length, 15);
+  assert.equal(r.elegidos.filter(p => p.pos === 1).length, 2);
+  assert.ok(r.total <= 5e7);
+});
