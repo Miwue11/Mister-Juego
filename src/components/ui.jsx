@@ -9,6 +9,7 @@ import { doc, setDoc } from "firebase/firestore";
 import { db } from "../config/firebase.js";
 import { watchDoc } from "../services/store.js";
 import { PuntosJornadas, ValorGrafica } from "./Graficas.jsx";
+import { HojaPartido } from "../sections/jornada/Partidos.jsx";
 
 const cdn = u => (typeof u === "string" && u.startsWith(MISTER_CDN) ? u : null);
 
@@ -109,6 +110,7 @@ export function Jugador({ p, sub, right, onClick, className = "" }) {
 // existe, se pide a la app de cláusulas (fichasPedidas) y aparece en su siguiente lectura.
 export function Ficha({ p, valor }) {
   const j = useJuego();
+  const [verJ, setVerJ] = useState(null);
   const [ficha, setFicha] = useState(undefined);
   useEffect(() => {
     if (!p?.id) return;
@@ -143,7 +145,8 @@ export function Ficha({ p, valor }) {
           <span className="sub">{new Date(partido.ts).toLocaleString("es-ES", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" })}</span>
         </div>
       )}
-      {ficha?.jornadas?.length ? <PuntosJornadas jornadas={ficha.jornadas} /> : p.r?.length > 0 && <div className="ficha-racha"><span className="k">Últimas jornadas</span><Racha r={p.r} numeros /></div>}
+      {verJ && <HojaPartido n={verJ} jugador={p.id} eq={p.eq} onClose={() => setVerJ(null)} />}
+      {ficha?.jornadas?.length ? <PuntosJornadas jornadas={ficha.jornadas} onJornada={setVerJ} /> : p.r?.length > 0 && <div className="ficha-racha"><span className="k">Últimas jornadas</span><Racha r={p.r} numeros /></div>}
       {ficha?.valores?.length > 1 && <ValorGrafica valores={ficha.valores} />}
       {ficha === null && <p className="note">Pidiendo el historial a Mister: aparece en unos minutos.</p>}
     </div>

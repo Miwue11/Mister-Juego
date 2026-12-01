@@ -1,44 +1,23 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Card, Empty } from "../components/Card.jsx";
 import { Segmented } from "../components/Segmented.jsx";
 import { Hoja, Jugador, Miembro, Pts } from "../components/ui.jsx";
 import { useAccion } from "../hooks/useAccion.js";
 import { displayName, formatMillions, formatWhen } from "../lib/format.js";
 import { memberStyle } from "../lib/members.js";
-import { useJuego, useWatchDoc } from "../state/JuegoProvider.jsx";
+import { useJuego } from "../state/JuegoProvider.jsx";
+import { puntosDe, useJornadaVista } from "../state/jornadaVista.js";
 import { Partidos, PuntosJugador } from "./jornada/Partidos.jsx";
-import { aplicarMezcla, estadoEquipos, mapaPuntos, primerPartido, usaNotas, premiosJornada, puntuar, yaEmpezado } from "../../shared/reglas.js";
+import { bloqueJornada, estadoEquipos, primerPartido, premiosJornada, puntuar, yaEmpezado } from "../../shared/reglas.js";
 
-function usePuntos(j) {
-  const jj = j.jornadaJuego;
-  if (!jj?.alineaciones) return null;
-  const idealIds = new Set((j.actual?.ideal?.jugadores || []).map(p => p.id));
-  const out = {};
-  for (const [m, al] of Object.entries(jj.alineaciones)) {
-    const r = jj.cerrada ? { total: jj.puntos?.[m] ?? 0, detalle: jj.detalle?.[m] || [] } : puntuar(al, j.puntosEnVivo, { capitan: j.config.capitan, suplentes: j.config.suplentes, estados: estadoEquipos(j.actual?.partidos) });
-    out[m] = { ...r, total: al.cero ? 0 : r.total, cero: al.cero, al, ideal: r.detalle.filter(x => idealIds.has(x.quien)).length };
-  }
-  return out;
-}
-
-// Una jornada adelantada vista como si fuera la que toca: sus partidos (jornadas/{n}), el once fijado al
-// empezar su primer adelantado (juegoJornadas/{n}) y sus puntos con la fórmula de la liga.
-function useJornadaVista(j, n) {
-  const doc = useWatchDoc(n ? "jornadas/" + n : null);
-  const jj = useWatchDoc(n && j.codigo ? `ligas/${j.codigo}/juegoJornadas/${n}` : null);
-  const notas = useWatchDoc(n && usaNotas(j.pesos) ? "notas/j" + n : null);
-  return useMemo(() => {
-    if (!n) return j;
-    const actual = doc?.partidos?.length ? doc : { numero: n, partidos: j.calendario?.jornadas?.[n]?.partidos || [] };
-    return { ...j, actual, jornadaJuego: jj || null, adelantada: n, puntosEnVivo: aplicarMezcla(mapaPuntos(actual.partidos), notas?.jugadores || {}, j.pesos) };
-  }, [j, n, doc, jj, notas]);
-}
+const usePuntos = puntosDe;
+const esAdelantada = (ps = []) => bloqueJornada(ps).adelantados.length > 0 && !(primerPartido(bloqueJornada(ps).principal) <= Date.now());
 
 export function Jornada() {
   const j0 = useJuego();
   const [vista, setVista] = useState("jornada");
   const [sel, setSel] = useState("actual");
-  const extra = j0.adelantadas || [];
+  const extra = j0.enCurso || [];
   const n = sel !== "actual" && extra.some(x => String(x.numero) === sel) ? +sel : null;
   const j = useJornadaVista(j0, n);
   const pts = usePuntos(j);
@@ -46,7 +25,7 @@ export function Jornada() {
   return (
     <>
       {extra.length > 0 && (
-        <Segmented options={[{ value: "actual", label: `Jornada ${j0.actual?.numero ?? ""}` }, ...extra.map(x => ({ value: String(x.numero), label: `Jornada ${x.numero} · adelantada` }))]}
+        <Segmented className="segn" options={[{ value: "actual", label: `J${j0.actual?.numero ?? ""}${esAdelantada(j0.actual?.partidos) ? " (adelantada)" : ""}` }, ...extra.map(x => ({ value: String(x.numero), label: `J${x.numero}${x.adelantada ? " (adelantada)" : ""}` }))]}
           value={n ? String(n) : "actual"} onChange={setSel} />
       )}
       <Segmented className="seg3" options={[{ value: "jornada", label: `Jornada ${j.actual?.numero ?? ""}` }, { value: "partidos", label: "Partidos" }, { value: "general", label: "General" }]} value={vista} onChange={setVista} />
@@ -78,7 +57,7 @@ function DeJornada({ j, pts }) {
   const inicio = primerPartido(j.actual.partidos || []);
   if (!pts) return (
     <>
-      <Empty>Empieza {formatWhen(inicio)}. {j.adelantada ? `Es una jornada adelantada: el once que tengas al empezar su primer partido queda fijo para toda la jornada ${n}, también para los partidos que se juegan después.` : "Las alineaciones se fijan con el primer partido."}</Empty>
+      <Empty>Empieza {formatWhen(inicio)}. {esAdelantada(j.actual.partidos) ? `Empieza con partidos adelantados: el once que tengas al empezar el primero queda fijo para toda la jornada ${j.actual.numero}, también para los partidos que se juegan después.` : "Las alineaciones se fijan con el primer partido."}</Empty>
       {Number.isFinite(inicio) && <div className="btns center"><a className="btn ghost" href={icsJornada(n, inicio, j.liga?.nombre)} download={`jornada-${n}.ics`}>📅 Añadir al calendario</a></div>}
     </>
   );

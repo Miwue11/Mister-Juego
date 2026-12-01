@@ -5,7 +5,7 @@
 import { initDb } from "./lib/firebase.mjs";
 import { avisarEventos } from "./lib/avisos.mjs";
 import { actualizarNotas } from "./notas.mjs";
-import { jornadasAdelantadas, pesosDe, usaNotas } from "../shared/reglas.js";
+import { jornadasVivas, pesosDe, usaNotas } from "../shared/reglas.js";
 import { cesiones, ofertas, votaciones } from "./arbitro/acuerdos.mjs";
 import { chequeoSaldo, fijarAlineaciones, puntuarJornadas, recordatorios } from "./arbitro/jornada.mjs";
 import { iniciar } from "./arbitro/inicio.mjs";
@@ -53,7 +53,7 @@ async function main() {
     const n = (await db.doc("jornada/actual").get()).data()?.numero;
     // También las jornadas con partidos adelantados ya empezados (puntúan antes de que les toque).
     const cal = (await db.doc("jornada/calendario").get()).data()?.jornadas;
-    const extra = jornadasAdelantadas(cal, n || 0, Date.now()).filter(j => j.inicio <= Date.now()).map(j => j.numero);
+    const extra = jornadasVivas(cal, n || 0, Date.now()).filter(j => j.inicio <= Date.now()).map(j => j.numero);
     if (usan.length && n) log(`Notas: ${await actualizarNotas(db, [...new Set([n - 1, n, ...extra])].filter(x => x > 0))} partidos leídos (ligas: ${usan.join(", ")})`);
   } catch (e) { console.warn("Notas:", e.message); }
   log(`Ligas revisadas: ${ligas.length}`);

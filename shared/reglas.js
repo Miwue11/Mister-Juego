@@ -438,6 +438,30 @@ export function jornadasAdelantadas(cal = {}, actual = 0, ahora = Date.now(), an
   }
   return out.sort((a, b) => a.numero - b.numero);
 }
+// Jornadas «vivas» además de la que Mister da como actual: las que empiezan en los próximos días (también
+// por partidos adelantados) o se están jugando o acaban de terminar. Mister puede dar como actual una
+// jornada futura (p. ej. la de los adelantados) mientras se juega otra: el juego atiende a todas.
+export function jornadasVivas(cal = {}, actual = 0, ahora = Date.now(), antes = 4 * 864e5, despues = 2 * 864e5) {
+  const out = [];
+  for (const [k, c] of Object.entries(cal || {})) {
+    const n = +k;
+    if (!n || n === actual) continue;
+    const ps = c?.partidos || [];
+    const ts = ps.map(p => p.ts).filter(t => t > 0);
+    if (!ts.length) continue;
+    const ini = Math.min(...ts), fin = Math.max(...ts);
+    const pendientes = ps.some(p => p.estado !== "played");
+    if (ini > ahora + antes) continue;
+    if (!pendientes && fin < ahora - despues) continue;
+    // Un aplazado suelto (todo lo demás jugado hace días) no hace «viva» a la jornada entera.
+    const { principal } = bloqueJornada(ps);
+    if (principal.length && principal.every(p => p.estado === "played") && Math.max(...principal.map(p => p.ts)) < ahora - despues
+      && !ps.some(p => p.ts > ahora - despues && p.ts < ahora + antes)) continue;
+    out.push({ numero: n, partidos: ps, inicio: ini, adelantada: bloqueJornada(ps).adelantados.length > 0 && !(Math.min(...principal.map(p => p.ts)) <= ahora) });
+  }
+  return out.sort((a, b) => a.inicio - b.inicio);
+}
+
 // Primer partido de la jornada, adelantados incluidos: ahí se fija el once para toda la jornada.
 export const primerPartido = (partidos = []) => Math.min(...partidos.map(p => p.ts).filter(t => t > 0));
 

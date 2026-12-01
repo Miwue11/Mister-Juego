@@ -844,3 +844,11 @@ html:root .pitch{background:repeating-linear-gradient(180deg,#1f2919 0 46px,#1b2
 .ptsc.big{min-width:34px;height:30px;font-size:18px}
 .ptsc.pj-total{min-width:44px;height:34px;font-size:20px;padding:0 10px}
 .mini-j .ptsc{color:#fff}.mini-j .ptsc.med{color:#2a2104}.mini-j .ptsc.nj{color:var(--mut)}
+button.fila-partido{all:unset;box-sizing:border-box;width:100%;cursor:pointer;border-radius:8px}
+button.fila-partido:disabled{cursor:default}
+button.fila-partido:not(:disabled):hover{background:var(--panel2)}
+button.fila-partido:focus-visible{outline:2px solid var(--ok)}
+button.gpt{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer}
+button.gpt:disabled{cursor:default}
+button.gpt:focus-visible{outline:2px solid var(--ok);border-radius:6px}
+.seg.segn{overflow-x:auto}

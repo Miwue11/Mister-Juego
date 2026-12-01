@@ -1,6 +1,8 @@
 // Partidos de la jornada, como en Mister: marcador, quién juega de cada uno de la liga («Mi liga»)
 // y todos los jugadores de cada equipo («Todos»). Al tocar un jugador se ve de dónde salen sus puntos.
 import { useState } from "react";
+import { useJuego } from "../../state/JuegoProvider.jsx";
+import { puntosDe, useJornadaVista } from "../../state/jornadaVista.js";
 import { Card, Empty } from "../../components/Card.jsx";
 import { Segmented } from "../../components/Segmented.jsx";
 import { Escudo, Foto, Hoja, PosTag, Pts } from "../../components/ui.jsx";
@@ -31,6 +33,7 @@ export function Partidos({ j, pts }) {
   const [ver, setVer] = useState(null);
   const actual = j.actual?.numero;
   const [n, setN] = useState(actual);
+  const [otro, setOtro] = useState(null);
   const cal = j.calendario?.jornadas || {};
   const numeros = Object.keys(cal).map(Number).filter(Boolean);
   const max = Math.max(38, ...numeros);
@@ -52,19 +55,21 @@ export function Partidos({ j, pts }) {
       {otros.length > 0 && (
         <Card>
           <p className="note">Estos días también se juegan partidos adelantados de otras jornadas. Esa jornada empieza con ellos: el once que tengas al empezar el primero queda fijo para toda ella.</p>
-          {otros.map(m => <FilaPartido key={m.id} j={j} m={m} conDia etiqueta={`J${m.jornada} · ${m.tipo}`} />)}
+          {otros.map(m => <FilaPartido key={m.id} j={j} m={m} onAbrir={() => setOtro(m)} conDia etiqueta={`J${m.jornada} · ${m.tipo}`} />)}
         </Card>
       )}
       {esActual ? (
         partidos.length ? partidos.map(m => <Partido key={m.id} j={j} m={m} tipo={tipoPartido(m, partidos)} pts={pts} onVer={setVer} />) : <Empty>Aún no hay partidos de esta jornada.</Empty>
-      ) : <Calendario j={j} partidos={partidos} cargado={!!j.calendario} />}
+      ) : <Calendario j={j} n={n} partidos={partidos} cargado={!!j.calendario} />}
       {ver && <PuntosJugador j={j} id={ver} onClose={() => setVer(null)} />}
+      {otro && <HojaPartido n={otro.jornada} partido={otro} onClose={() => setOtro(null)} />}
     </>
   );
 }
 
 // Calendario de una jornada: partidos por día, con los adelantados y aplazados señalados.
-function Calendario({ j, partidos, cargado }) {
+function Calendario({ j, n, partidos, cargado }) {
+  const [abierto, setAbierto] = useState(null);
   if (!cargado) return <Empty>El calendario se está cargando de Mister; aparece en unos minutos.</Empty>;
   if (!partidos.length) return <Empty>Sin partidos para esta jornada.</Empty>;
   const b = bloqueJornada(partidos);
@@ -79,27 +84,28 @@ function Calendario({ j, partidos, cargado }) {
       {dias.map(({ d, ms }) => (
         <div key={d} className="cal-dia">
           <span className="quien">{d}</span>
-          {ms.map(m => <FilaPartido key={m.id} j={j} m={m} etiqueta={b.adelantados.includes(m) ? "adelantado" : b.aplazados.includes(m) ? "aplazado" : null} />)}
+          {ms.map(m => <FilaPartido key={m.id} j={j} m={m} onAbrir={() => setAbierto(m)} etiqueta={b.adelantados.includes(m) ? "adelantado" : b.aplazados.includes(m) ? "aplazado" : null} />)}
         </div>
       ))}
+      {abierto && <HojaPartido n={n} partido={abierto} onClose={() => setAbierto(null)} />}
     </Card>
   );
 }
 
-function FilaPartido({ j, m, etiqueta, conDia }) {
+function FilaPartido({ j, m, etiqueta, conDia, onAbrir }) {
   const empezado = m.estado && m.estado !== "fixture";
   return (
-    <div className="fila-partido">
+    <button type="button" className="fila-partido" onClick={onAbrir} disabled={!onAbrir || !empezado} aria-label={`${nombreEq(j, m.local)} contra ${nombreEq(j, m.visitante)}`}>
       <span className="eq l">{nombreEq(j, m.local)}<Escudo eq={m.local} size={20} /></span>
       <span className="res">{empezado ? `${m.golesLocal ?? 0} – ${m.golesVisitante ?? 0}` : m.ts ? (conDia ? fecha(m.ts) : new Date(m.ts).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" })) : "–"}
         {etiqueta && <small className="tag a">{etiqueta}</small>}</span>
       <span className="eq"><Escudo eq={m.visitante} size={20} />{nombreEq(j, m.visitante)}</span>
-    </div>
+    </button>
   );
 }
 
-function Partido({ j, m, tipo, pts, onVer }) {
-  const [vista, setVista] = useState("liga");
+export function Partido({ j, m, tipo, pts, onVer, inicial = "liga" }) {
+  const [vista, setVista] = useState(inicial);
   const empezado = m.estado !== "fixture";
   return (
     <Card>
@@ -235,6 +241,29 @@ export function PuntosJugador({ j, id, onClose }) {
         )}
         {!v?.jugado && <p className="note">{empezado ? "No ha jugado (todavía)." : "Su partido no ha empezado."}</p>}
       </div>
+    </Hoja>
+  );
+}
+
+// Un partido de cualquier jornada (jugada, en juego o del calendario) con lo mismo que la jornada en
+// vigor: marcador, quién juega de la liga, todos los jugadores con sus puntos y el desglose de cada uno.
+// Se abre desde el calendario y desde la gráfica de puntos de un jugador.
+export function HojaPartido({ n, partido, jugador, eq, onClose }) {
+  const j0 = useJuego();
+  const j = useJornadaVista(j0, n);
+  const pts = puntosDe(j);
+  const [ver, setVer] = useState(null);
+  const ps = j.actual?.partidos || [];
+  const m = (partido && ps.find(x => x.id === partido.id))
+    || (jugador && ps.find(x => Object.values(x.jugadores || {}).some(l => l.some(p => p.id === jugador))))
+    || (eq && ps.find(x => x.local === eq || x.visitante === eq))
+    || partido;
+  return (
+    <Hoja title={`Jornada ${n}`} onClose={onClose}>
+      {j.cargando ? <p className="note">Cargando…</p>
+        : !m ? <p className="note">No hay datos de este partido.</p>
+        : <Partido j={j} m={m} pts={pts} onVer={setVer} inicial="todos" />}
+      {ver && <PuntosJugador j={j} id={ver} onClose={() => setVer(null)} />}
     </Hoja>
   );
 }

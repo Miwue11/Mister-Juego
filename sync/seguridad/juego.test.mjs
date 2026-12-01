@@ -108,3 +108,17 @@ test("jornada adelantada: arranca con su primer adelantado y deja de serlo cuand
   assert.deepEqual(R.jornadasAdelantadas(cal, 20, F + 36e5).map(j => j.numero), []);
   assert.equal(R.primerPartido(J23.partidos), A);
 });
+
+test("jornadas vivas: con Mister en la J23 (adelantada) se atienden también la J15 que empieza y la J14 recién acabada", () => {
+  const d = 864e5, ahora = Date.UTC(2026, 11, 1, 12);
+  const mk = (base, est = "fixture") => [...Array(10)].map((_, i) => ({ ts: base + (i % 4) * d + i * 36e5, estado: est }));
+  const cal = {
+    14: { partidos: mk(Date.UTC(2026, 10, 27, 20), "played") },
+    15: { partidos: mk(Date.UTC(2026, 11, 4, 20)) },
+    16: { partidos: mk(Date.UTC(2026, 11, 11, 20)) },
+    23: { partidos: [{ ts: Date.UTC(2026, 11, 2, 18), estado: "fixture" }, { ts: Date.UTC(2026, 11, 2, 20, 30), estado: "fixture" }, ...mk(Date.UTC(2027, 1, 13, 15)).slice(0, 8)] }
+  };
+  const v = R.jornadasVivas(cal, 23, ahora);
+  assert.deepEqual(v.map(x => x.numero), [14, 15]);
+  assert.deepEqual(R.jornadasVivas(cal, 15, ahora).map(x => [x.numero, x.adelantada]), [[14, false], [23, true]]);
+});

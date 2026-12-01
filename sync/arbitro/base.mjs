@@ -2,7 +2,7 @@
 import admin from "firebase-admin";
 import {
   MIEMBROS, OPCIONES, cfg, parseFormacion, aplicarMezcla, pesosDe, usaNotas, ofertaMaquinaDe, ultimaTandaOfertas, completarOnce, clausulaBaseDe, estadoEquipos, mapaPuntos, nuevoAjuste, premiosJornada, proximoCierre,
-  puntuar, pujaMaxima, sanearAlineacion, alineacionValida, opcionValida, plantillaAleatoria, resultadoVoto, valorJuego, CONFIG_INICIAL, primerPartido, jornadasAdelantadas
+  puntuar, pujaMaxima, sanearAlineacion, alineacionValida, opcionValida, plantillaAleatoria, resultadoVoto, valorJuego, CONFIG_INICIAL, primerPartido, jornadasVivas
 } from "../../shared/reglas.js";
 
 export const FV = admin.firestore.FieldValue;
@@ -72,7 +72,7 @@ export function comprobarContrato(s) {
 // Inicio de la jornada: su primer partido, adelantados incluidos (ahí se fija el once para toda la jornada).
 export const firstMatch = j => primerPartido(j?.partidos || []);
 // La jornada actual y las que arrancan antes con partidos adelantados.
-export const jornadasEnCurso = s => [s.actual, ...jornadasAdelantadas(s.calendario?.jornadas, s.actual?.numero || 0, now)].filter(j => j?.numero);
+export const jornadasEnCurso = s => [s.actual, ...jornadasVivas(s.calendario?.jornadas, s.actual?.numero || 0, now)].filter(j => j?.numero);
 
 export const fmtM = n => `${(n / 1e6).toLocaleString("es-ES", { maximumFractionDigits: 2 })} M`;
 

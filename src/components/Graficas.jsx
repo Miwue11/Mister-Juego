@@ -3,7 +3,7 @@ import { formatMillions } from "../lib/format.js";
 
 import { nivelPts as nivel } from "../../shared/reglas.js";
 
-export function PuntosJornadas({ jornadas }) {
+export function PuntosJornadas({ jornadas, onJornada }) {
   const rows = (jornadas || []).filter(j => j.n != null).sort((a, b) => a.n - b.n);
   if (!rows.length) return null;
   const max = Math.max(6, ...rows.map(j => j.pts || 0));
@@ -14,11 +14,12 @@ export function PuntosJornadas({ jornadas }) {
       <div className="g-h"><span>Puntos por jornada</span><span>{jugadas.length} jugadas · {total} pts</span></div>
       <div className="gpts-row" ref={el => { if (el && !el.dataset.ini) { el.dataset.ini = "1"; el.scrollLeft = el.scrollWidth; } }}>
         {rows.map(j => (
-          <div key={j.n} className="gpt" title={`J${j.n}: ${j.pts ?? "no jugó"}`}>
+          <button type="button" key={j.n} className="gpt" title={`J${j.n}: ${j.pts ?? "no jugó"}`} aria-label={`Jornada ${j.n}: ${j.pts ?? "no jugó"}. Ver el partido`}
+            onClick={onJornada ? () => onJornada(j.n) : undefined} disabled={!onJornada}>
             <span className="v">{j.pts ?? "–"}</span>
             <i className={nivel(j.pts)} style={{ height: `${j.pts == null ? 3 : Math.max(3, (Math.max(0, j.pts) / max) * 56)}px` }} />
             <span className="n">{j.n}</span>
-          </div>
+          </button>
         ))}
       </div>
     </div>
