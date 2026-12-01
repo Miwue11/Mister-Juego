@@ -798,8 +798,19 @@ html:root .pitch{background:repeating-linear-gradient(180deg,#1f2919 0 46px,#1b2
 .mini-j b.neg{color:var(--bad)}
 .mini-j.dim{opacity:.5}
 .mini-j:focus-visible{outline:2px solid var(--ok);border-radius:6px}
-.todos{display:grid;grid-template-columns:1fr;gap:12px;margin-top:10px}
-@media (min-width:560px){.todos{grid-template-columns:1fr 1fr}}
+.todos{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;margin-top:10px}
+.todos .lado{min-width:0}
+.mini-j.col{align-items:flex-start;gap:6px;font-size:13.5px;padding:7px 0;border-top:1px solid var(--line)}
+.mini-j.col:first-child{border-top:0}
+.mini-j.col .pn{flex-direction:column;align-items:flex-start;gap:3px;white-space:normal}
+.mini-j.col .nom{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;font-weight:600}
+.mini-j.col b{padding-top:1px}
+.eventos{display:flex;gap:4px;align-items:center;min-height:12px}
+.ev{font-style:normal;font-size:11px;line-height:1}
+.ev.amarilla,.ev.roja{width:8px;height:11px;border-radius:2px;display:inline-block}
+.ev.amarilla{background:#f2c518}.ev.roja{background:var(--bad)}
+.ev.entra{color:var(--ok)}.ev.sale{color:var(--bad)}
+.dueno{width:8px;height:8px;border-radius:50%;background:var(--mc,var(--mut));display:inline-block;margin-right:5px;vertical-align:1px}
 .pj-cab{display:flex;align-items:center;justify-content:center;gap:14px;margin:4px 0 14px}
 .pj-partido{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:14px}
 .pj-partido span{display:flex;align-items:center;gap:6px}

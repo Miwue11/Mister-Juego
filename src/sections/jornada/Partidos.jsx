@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Card, Empty } from "../../components/Card.jsx";
 import { Segmented } from "../../components/Segmented.jsx";
-import { Escudo, Foto, Hoja, Miembro, PosTag } from "../../components/ui.jsx";
+import { Escudo, Foto, Hoja, PosTag } from "../../components/ui.jsx";
 import { displayName } from "../../lib/format.js";
 import { memberStyle } from "../../lib/members.js";
 import { CORTO, FUENTES, bloqueJornada, pesoFuentes, tipoPartido } from "../../../shared/reglas.js";
@@ -149,22 +149,42 @@ function MiLiga({ j, m, pts, onVer }) {
   );
 }
 
-// Todos los jugadores de cada equipo en este partido, con sus puntos y su dueño en la liga.
+// Todos los que juegan, como en Mister: cada equipo en su columna, debajo de su escudo, por puestos
+// (PT, DF, MC, DL) y con sus goles, tarjetas y cambios.
+const ORDEN_POS = { 1: 0, 2: 1, 3: 2, 4: 3 };
+function Eventos({ ev = [] }) {
+  const n = c => ev.filter(e => e.c === c).length;
+  const goles = n("goal"), pen = n("penalty"), amarilla = n("yellow"), roja = n("red") + n("second_yellow") + n("double");
+  const entra = n("sub_in"), sale = n("sub_out");
+  if (!goles && !pen && !amarilla && !roja && !entra && !sale) return null;
+  return (
+    <span className="eventos" aria-label="Eventos">
+      {goles + pen > 0 && <i className="ev gol" title={`${goles + pen} gol${goles + pen > 1 ? "es" : ""}`}>⚽{goles + pen > 1 ? `×${goles + pen}` : ""}</i>}
+      {amarilla > 0 && !roja && <i className="ev amarilla" title="Amarilla" />}
+      {roja > 0 && <i className="ev roja" title="Expulsado" />}
+      {entra > 0 && <i className="ev entra" title="Entró desde el banquillo">▶</i>}
+      {sale > 0 && <i className="ev sale" title="Fue cambiado">◀</i>}
+    </span>
+  );
+}
+
 function Todos({ j, m, onVer }) {
-  const lado = eq => (m.jugadores?.[eq] || []).slice()
-    .sort((a, b) => (b.jugado - a.jugado) || ((ptsDe(j, b.id) ?? -99) - (ptsDe(j, a.id) ?? -99)));
+  const lado = eq => (m.jugadores?.[eq] || []).filter(p => p.jugado || p.vivo)
+    .sort((a, b) => (ORDEN_POS[a.pos] ?? 9) - (ORDEN_POS[b.pos] ?? 9) || (ptsDe(j, b.id) ?? -99) - (ptsDe(j, a.id) ?? -99));
   const dueno = id => j.fichajes?.[id]?.dueno;
+  const empezado = m.estado !== "fixture";
+  if (!empezado) return <p className="note">Los jugadores salen cuando empiece el partido.</p>;
   return (
     <div className="todos">
       {[m.local, m.visitante].map(eq => (
         <div key={eq} className="lado">
-          <span className="quien"><Escudo eq={eq} size={16} />{nombreEq(j, eq)}</span>
           {lado(eq).map(p => {
             const v = ptsDe(j, p.id);
+            const d = dueno(p.id);
             return (
-              <button key={p.id} type="button" className={`mini-j ${p.jugado || p.vivo ? "" : "dim"}`} onClick={() => onVer(p.id)}>
+              <button key={p.id} type="button" className="mini-j col" onClick={() => onVer(p.id)} style={d ? memberStyle(d) : undefined}>
                 <PosTag pos={p.pos} />
-                <span className="pn">{j.porId[p.id]?.n || p.nombre}{dueno(p.id) && <Miembro m={dueno(p.id)} />}</span>
+                <span className="pn"><span className="nom">{d && <span className="dueno" title={`De ${displayName(d)}`} />}{p.nombre || j.porId[p.id]?.n}</span><Eventos ev={p.eventos} /></span>
                 <b className={v == null ? "" : v < 0 ? "neg" : ""}>{v == null ? "–" : coma(v)}</b>
               </button>
             );
