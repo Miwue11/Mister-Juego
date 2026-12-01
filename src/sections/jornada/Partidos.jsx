@@ -51,7 +51,7 @@ export function Partidos({ j, pts }) {
       {!esActual && <button type="button" className="btn ghost volver" onClick={() => setN(actual)}>Volver a la jornada {actual}</button>}
       {otros.length > 0 && (
         <Card>
-          <p className="note">Estos días también se juegan partidos de otras jornadas. Puntúan en su jornada, con el once que tengas cuando empiece el resto de esa jornada.</p>
+          <p className="note">Estos días también se juegan partidos adelantados de otras jornadas. Esa jornada empieza con ellos: el once que tengas al empezar el primero queda fijo para toda ella.</p>
           {otros.map(m => <FilaPartido key={m.id} j={j} m={m} conDia etiqueta={`J${m.jornada} · ${m.tipo}`} />)}
         </Card>
       )}
@@ -103,7 +103,7 @@ function Partido({ j, m, tipo, pts, onVer }) {
   const empezado = m.estado !== "fixture";
   return (
     <Card>
-      {tipo && <p className="note">{tipo === "adelantado" ? `Partido adelantado (${fecha(m.ts)}): puntúa en esta jornada con el once que tengas cuando empiece el resto.` : `Partido aplazado${m.ts ? ` al ${fecha(m.ts)}` : " sin fecha"}: puntúa en esta jornada cuando se juegue; los premios se reparten entonces.`}</p>}
+      {tipo && <p className="note">{tipo === "adelantado" ? `Partido adelantado (${fecha(m.ts)}): la jornada empezó con él y el once quedó fijo desde entonces.` : `Partido aplazado${m.ts ? ` al ${fecha(m.ts)}` : " sin fecha"}: puntúa en esta jornada cuando se juegue; los premios se reparten entonces.`}</p>}
       <div className="marcador">
         <span className="eq"><Escudo eq={m.local} size={40} /><b>{nombreEq(j, m.local)}</b></span>
         <span className="res">
