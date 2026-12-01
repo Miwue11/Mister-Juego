@@ -740,3 +740,42 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-conten
 .op-grupo{border-top:1px solid var(--line);margin-top:10px;padding-top:6px}
 .op-grupo:first-of-type{border-top:0;margin-top:0}
 .op-grupo h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:6px 0 2px}
+
+/* ===== Paleta «Oliva con grises» (en prueba: ?paleta=oliva) =====
+   Grises y negros por capas: cuanto más arriba está algo (tarjeta, campo, hoja, menú), más claro en
+   oscuro; en claro, cabecera y barra de abajo en grafito. El verde es salvia/oliva, no neón. */
+html[data-paleta="oliva"]{color-scheme:light;--bg:#eef0e7;--panel:#fafbf6;--panel2:#e6e9dc;--line:#d3d9c3;--ink:#1c2117;--mut:#5d6551;
+  --accent:#4e6b26;--accent-soft:#e1e9cf;--on-accent:#ffffff;--ok:#4e6b26;--bad:#ae3824;--gold:#7f5c0e;--live:#c2412f;--soft:#e3e7d6;
+  --mix-bg:#fafbf6;--mix-ink:#000;--band:#1a1d17;--band-ink:#eceee4;--band-mut:#a3aa96;--band-accent:#b8cf72;
+  --sunk:#e2e6d6;--scrim:rgba(20,23,17,.55);--sheet:#fafbf6;--stripe:rgba(30,40,20,.035)}
+html[data-paleta="oliva"][data-theme="dark"]{color-scheme:dark;--bg:#121510;--panel:#191d16;--panel2:#21261d;--line:#343b2e;--ink:#eceee4;--mut:#9aa18d;
+  --accent:#b8cf72;--accent-soft:#28301c;--on-accent:#1a2207;--ok:#b8cf72;--bad:#ee7b62;--gold:#e6c46a;--live:#ee7b62;--soft:#2a3025;
+  --mix-bg:#191d16;--mix-ink:#fff;--band:#0b0d0a;--band-ink:#eceee4;--band-mut:#9aa18d;--band-accent:#b8cf72;
+  --sunk:#0b0d0a;--scrim:rgba(4,5,3,.66);--sheet:#21261d;--stripe:rgba(255,255,255,.025)}
+/* Lo que va sobre la banda de grafito usa el verde claro, que se lee bien encima */
+html[data-paleta="oliva"] .app-header,html[data-paleta="oliva"] .ficha-band{border-bottom-color:var(--band-accent)}
+html[data-paleta="oliva"] .bnav{border-top-color:var(--band-accent)}
+html[data-paleta="oliva"] .bnav button.on svg,html[data-paleta="oliva"] .cajon>button.on svg,html[data-paleta="oliva"] .app-header .chip b{color:var(--band-accent)}
+html[data-paleta="oliva"] .tabs button.on{border-color:var(--band-accent)}
+html[data-paleta="oliva"] .bnav button:focus-visible{outline-color:var(--band-accent)}
+/* Capas: hundido (selector de pestañas, buscador), hojas y menú encima de un fondo atenuado */
+html[data-paleta="oliva"] .seg{background:var(--sunk)}
+html[data-paleta="oliva"] input[type="search"]{background:var(--sunk)}
+html[data-paleta="oliva"] .hoja-bg,html[data-paleta="oliva"] .cajon-bg{background:var(--scrim)}
+html[data-paleta="oliva"] .hoja{background:var(--sheet);box-shadow:0 -12px 32px rgba(0,0,0,.35);border-top:1px solid var(--line)}
+html[data-paleta="oliva"] .barra-saldo{border-color:rgba(255,255,255,.08)}
+/* Botones y etiquetas con los verdes de la paleta */
+html[data-paleta="oliva"] .btn,html[data-paleta="oliva"] .btn.ok,html[data-paleta="oliva"] .seg button.on{background:var(--accent);color:var(--on-accent)}
+html[data-paleta="oliva"] .tag.v{background:var(--accent-soft);color:var(--ok)}
+html[data-paleta="oliva"] .tag.a{background:color-mix(in srgb,var(--gold) 16%,var(--panel));color:var(--gold)}
+html[data-paleta="oliva"] .tag.b{background:color-mix(in srgb,var(--bad) 15%,var(--panel));color:var(--bad)}
+html[data-paleta="oliva"] .alert{background:color-mix(in srgb,var(--gold) 12%,var(--panel))}
+/* Campo en verde césped apagado */
+html[data-paleta="oliva"] .campo{background:repeating-linear-gradient(180deg,#6c8645 0 34px,#647e3e 34px 68px)}
+html[data-paleta="oliva"][data-theme="dark"] .campo{background:repeating-linear-gradient(180deg,#1f2919 0 34px,#1b2416 34px 68px)}
+html[data-paleta="oliva"] .delta.up{color:var(--ok);background:var(--accent-soft)}
+html[data-paleta="oliva"] .delta.down{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--panel))}
+html[data-paleta="oliva"] .puja-range{background:linear-gradient(90deg,#5d7a33 0,#b8cf72 var(--zona),#e6c46a var(--zona),#d98a3a 100%)}
+html[data-paleta="oliva"] .tuto-bg{background:var(--scrim)}
+html[data-paleta="oliva"] .inst-ok{background:var(--accent-soft)}
+html[data-paleta="oliva"] .pitch{background:repeating-linear-gradient(180deg,#1f2919 0 46px,#1b2416 46px 92px)}
