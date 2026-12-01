@@ -44,7 +44,7 @@ export function MenuLiga({ tab, setTab, avisos = {}, nombre }) {
         <div className="cajon-bg" onClick={() => setAbierto(false)}>
           <nav className="cajon" aria-label="Menú de la liga" onClick={e => e.stopPropagation()}>
             <div className="cajon-cab">
-              <img src="liguilla-oliva-192.png" alt="" width="40" height="40" />
+              <img src="liguilla-v2-192.png" alt="" width="40" height="40" />
               <div><b>{nombre || "La Liguilla"}</b><small>La Liguilla</small></div>
             </div>
             {MAS.map(([id, l]) => (

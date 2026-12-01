@@ -746,12 +746,12 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-conten
    Grises y negros por capas: cuanto más arriba está algo (tarjeta, campo, hoja, menú), más claro en
    oscuro; en claro, cabecera y barra de abajo en grafito. El verde es salvia/oliva, no neón. */
 html:root{color-scheme:light;--bg:#eef0e7;--panel:#fafbf6;--panel2:#e6e9dc;--line:#d3d9c3;--ink:#1c2117;--mut:#5d6551;
-  --accent:#4e6b26;--accent-soft:#e1e9cf;--on-accent:#ffffff;--ok:#4e6b26;--bad:#ae3824;--gold:#7f5c0e;--live:#c2412f;--soft:#e3e7d6;
-  --mix-bg:#fafbf6;--mix-ink:#000;--band:#1a1d17;--band-ink:#eceee4;--band-mut:#a3aa96;--band-accent:#b8cf72;
+  --accent:#567f22;--accent-soft:#e0ecc9;--on-accent:#ffffff;--ok:#567f22;--bad:#ae3824;--gold:#7f5c0e;--live:#c2412f;--soft:#e3e7d6;
+  --mix-bg:#fafbf6;--mix-ink:#000;--band:#1a1d17;--band-ink:#eceee4;--band-mut:#a3aa96;--band-accent:#9cc251;
   --sunk:#e2e6d6;--scrim:rgba(20,23,17,.55);--sheet:#fafbf6;--stripe:rgba(30,40,20,.035)}
 html:root[data-theme="dark"]{color-scheme:dark;--bg:#121510;--panel:#191d16;--panel2:#21261d;--line:#343b2e;--ink:#eceee4;--mut:#9aa18d;
-  --accent:#b8cf72;--accent-soft:#28301c;--on-accent:#1a2207;--ok:#b8cf72;--bad:#ee7b62;--gold:#e6c46a;--live:#ee7b62;--soft:#2a3025;
-  --mix-bg:#191d16;--mix-ink:#fff;--band:#0b0d0a;--band-ink:#eceee4;--band-mut:#9aa18d;--band-accent:#b8cf72;
+  --accent:#9cc251;--accent-soft:#263319;--on-accent:#14200a;--ok:#9cc251;--bad:#ee7b62;--gold:#e6c46a;--live:#ee7b62;--soft:#2a3025;
+  --mix-bg:#191d16;--mix-ink:#fff;--band:#0b0d0a;--band-ink:#eceee4;--band-mut:#9aa18d;--band-accent:#9cc251;
   --sunk:#0b0d0a;--scrim:rgba(4,5,3,.66);--sheet:#21261d;--stripe:rgba(255,255,255,.025)}
 /* Lo que va sobre la banda de grafito usa el verde claro, que se lee bien encima */
 html:root .app-header,html:root .ficha-band{border-bottom-color:var(--band-accent)}
@@ -776,7 +776,7 @@ html:root .campo{background:repeating-linear-gradient(180deg,#6c8645 0 34px,#647
 html:root[data-theme="dark"] .campo{background:repeating-linear-gradient(180deg,#1f2919 0 34px,#1b2416 34px 68px)}
 html:root .delta.up{color:var(--ok);background:var(--accent-soft)}
 html:root .delta.down{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--panel))}
-html:root .puja-range{background:linear-gradient(90deg,#5d7a33 0,#b8cf72 var(--zona),#e6c46a var(--zona),#d98a3a 100%)}
+html:root .puja-range{background:linear-gradient(90deg,#4f7a1f 0,#9cc251 var(--zona),#e6c46a var(--zona),#d98a3a 100%)}
 html:root .tuto-bg{background:var(--scrim)}
 html:root .inst-ok{background:var(--accent-soft)}
 html:root .pitch{background:repeating-linear-gradient(180deg,#1f2919 0 46px,#1b2416 46px 92px)}
