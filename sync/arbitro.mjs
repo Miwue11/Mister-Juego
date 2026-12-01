@@ -78,11 +78,13 @@ async function main() {
 // GUARDIA_MIN minutos (0 la desactiva); comprueba cada 30 s con una consulta por liga.
 async function guardia(db) {
   const fin = Date.now() + (Number(process.env.GUARDIA_MIN ?? 0) * 60e3);
-  const ligas = (await db.collection("ligas").get()).docs;
+  let ligas = (await db.collection("ligas").get()).docs;
   let vuelta = 0;
   while (Date.now() < fin) {
     await new Promise(r => setTimeout(r, 30e3));
     vuelta++;
+    // Cada 2 min: ligas nuevas (creadas durante la guardia) y ligas que alguien acaba de arrancar.
+    if (vuelta % 4 === 0) ligas = (await db.collection("ligas").get()).docs;
     for (const l of ligas) {
       try {
         const v = vistaLiga(db, l.id);
