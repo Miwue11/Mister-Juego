@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>La Liguilla</title>
   <link rel="manifest" href="./manifest.json">
-  <meta name="theme-color" content="#f3f6f1">
+  <meta name="theme-color" content="#1a1d17">
   <script>
     // Tema antes de pintar (evita el parpadeo): claro, oscuro o el del móvil.
     (function () {
@@ -13,12 +13,12 @@
       try { pref = localStorage.getItem("tema") || "auto"; } catch (e) {}
       var dark = pref === "dark" || (pref === "auto" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
       document.documentElement.dataset.theme = dark ? "dark" : "light";
-      var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = dark ? "#0b130e" : "#f3f6f1";
+      var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = dark ? "#0b0d0a" : "#1a1d17";
     })();
   </script>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="La Liguilla">
   <link rel="apple-touch-icon" href="./liguilla-180.png">
   <link rel="icon" href="./liguilla-192.png" type="image/png">
