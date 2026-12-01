@@ -53,6 +53,9 @@ export function accionesDe(codigo) {
     });
   }
 
+  // Arreglo del fallo de la plantilla aleatoria (1 dic 2026): volver a elegir una sola vez.
+  const reelegir = (me, aleatorio) => updateDoc(eqRef(me), aleatorio ? { inicio: "aleatorio", pideAleatorio: true, reelegido: true } : { reelegido: true });
+
   // ---------- Mercado ----------
   async function pujar(me, id, cantidad, j) {
     const item = (j.mercado?.items || []).find(i => i.id === id);
@@ -299,5 +302,5 @@ export function accionesDe(codigo) {
 
   const votar = (me, id, si) => updateDoc(doc(db, "juegoPropuestas", id), { [`votos.${me}`]: si, ultimoVoto: me });
 
-  return { empezar, pujar, quitarPuja, ponerEnVenta, responderOfertaMaquina, quitarDeVenta, ventaInmediata, subirClausula, bajarClausula, clausulazo, guardarAlineacion, cambioEnDirecto, ofrecerCesion, responderCesion, ofertar, cancelarOferta, responderOferta, proponer, votar };
+  return { empezar, reelegir, pujar, quitarPuja, ponerEnVenta, responderOfertaMaquina, quitarDeVenta, ventaInmediata, subirClausula, bajarClausula, clausulazo, guardarAlineacion, cambioEnDirecto, ofrecerCesion, responderCesion, ofertar, cancelarOferta, responderOferta, proponer, votar };
 }

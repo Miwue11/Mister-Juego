@@ -218,6 +218,15 @@ export async function plantillas(db, s) {
   const c = cfg(s.config);
   for (const [m, e] of Object.entries(s.equipos)) {
     if (!e.pideAleatorio) continue;
+    // Reelección por el arreglo del 1 dic: solo si sigue sin jugadores y con el saldo inicial intacto.
+    if (e.reelegido && (Object.values(s.fichajes).some(f => f.dueno === m) || e.saldo !== c.saldoInicial)) {
+      const caja = new Caja(db);
+      await caja.op(b => b.update(db.doc("juegoEquipos/" + m), { pideAleatorio: false, inicio: "vacio" }));
+      await caja.flush();
+      e.pideAleatorio = false;
+      log("Reelección rechazada: ya tenía jugadores o había gastado saldo");
+      continue;
+    }
     const ocupados = new Set([...Object.keys(s.fichajes), ...(s.mercado?.items || []).map(i => String(i.id))]);
     const r = plantillaAleatoria(s.pool, ocupados, id => valorDe(s, id), c.saldoInicial);
     const caja = new Caja(db);

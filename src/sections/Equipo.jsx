@@ -10,7 +10,7 @@ import { displayName, formatMillions, formatMoney, formatWhen, parseAmount } fro
 import { watchCollection } from "../services/store.js";
 import { useColeccion } from "../hooks/useColeccion.js";
 import { useJuego } from "../state/JuegoProvider.jsx";
-import { FORMACIONES, MAX_BANQUILLO, POS, SUBIDA_PCT, costeSubida, devolucionBajada, parseFormacion } from "../../shared/reglas.js";
+import { ARREGLO_PLANTILLA, FORMACIONES, MAX_BANQUILLO, POS, SUBIDA_PCT, costeSubida, devolucionBajada, parseFormacion } from "../../shared/reglas.js";
 
 export function useCesiones() {
   const { codigo } = useJuego();
@@ -60,6 +60,37 @@ export function ElegirInicio({ j }) {
         <button className="btn ok cta" disabled={!modo || busy} onClick={go}>
           {!modo ? "Elige una opción" : modo === "aleatorio" ? "Rellenar mi equipo" : `Empezar con ${saldo}`}
         </button>
+      </div>
+    </div>
+  );
+}
+
+// Una sola vez, para quien pidió plantilla aleatoria antes del arreglo y se quedó con el equipo vacío.
+export const puedeReelegir = j => {
+  const e = j.miEquipo;
+  return !!e && e.inicio === "vacio" && !e.reelegido && !e.pideAleatorio && (e.creado || 0) < ARREGLO_PLANTILLA
+    && e.saldo === j.config.saldoInicial && j.plantillaDe(j.me).length === 0;
+};
+
+export function Reelegir({ j }) {
+  const run = useAccion();
+  const [busy, setBusy] = useState(false);
+  const saldo = formatMillions(j.config.saldoInicial);
+  useEffect(() => { bloquearFondo(); return soltarFondo; }, []);
+  const go = aleatorio => { setBusy(true); run(() => j.acc.reelegir(j.me, aleatorio), aleatorio ? "Plantilla pedida: llega en menos de un minuto" : "Sigues desde cero", null).finally(() => setBusy(false)); };
+  return (
+    <div className="hoja-bg inicio-bg">
+      <div className="hoja inicio" role="dialog" aria-modal="true" aria-labelledby="reelegir-t">
+        <h2 id="reelegir-t">Arreglo de un fallo</h2>
+        <p className="note">Hubo un fallo al rellenar equipos automáticamente y algunos se quedaron vacíos. Ya está arreglado: <b>solo esta vez</b> puedes volver a elegir cómo empiezas.</p>
+        <div className="inicio-ops">
+          <button type="button" className="inicio-op" disabled={busy || !j.pool.length} onClick={() => go(true)}>
+            <b>Rellenar el equipo</b><span>{j.pool.length ? `15 jugadores al azar. Su valor se descuenta de tus ${saldo}.` : "Cargando la lista de jugadores…"}</span>
+          </button>
+          <button type="button" className="inicio-op" disabled={busy} onClick={() => go(false)}>
+            <b>Seguir desde cero</b><span>Te quedas con {saldo} y la plantilla vacía.</span>
+          </button>
+        </div>
       </div>
     </div>
   );

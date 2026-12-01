@@ -233,6 +233,14 @@ await prueba("pedir plantilla aleatoria", "pasar", () => {
   b.set(doc(db, P("juegoEquipos/Ceci")), { inicio: "aleatorio", pideAleatorio: true, creado: 1, total: 0, jornadas: 0, cambiosUsados: 0, alineacion: { formacion: "4-4-2", titulares: [], banquillo: [], capitan: null } });
   return b.commit();
 });
+await prueba("volver a elegir tras el fallo de la plantilla", "pasar", () => updateDoc(doc(A(), P("juegoEquipos/Ana")), { inicio: "aleatorio", pideAleatorio: true, reelegido: true }));
+await prueba("quedarte desde cero tras el fallo", "pasar", () => updateDoc(doc(A(), P("juegoEquipos/Ana")), { reelegido: true }));
+await prueba("volver a elegir dos veces", "fallar", async () => {
+  await updateDoc(doc(A(), P("juegoEquipos/Ana")), { reelegido: true });
+  return updateDoc(doc(A(), P("juegoEquipos/Ana")), { inicio: "aleatorio", pideAleatorio: true, reelegido: true });
+});
+await prueba("volver a elegir por otro", "fallar", () => updateDoc(doc(B(), P("juegoEquipos/Ana")), { inicio: "aleatorio", pideAleatorio: true, reelegido: true }));
+await prueba("pasar a aleatorio sin la marca del arreglo", "fallar", () => updateDoc(doc(A(), P("juegoEquipos/Ana")), { inicio: "aleatorio", pideAleatorio: true }));
 await prueba("ver tu equipo y el de los rivales", "pasar", () => getDoc(doc(B(), P("juegoEquipos/Ana"))));
 await prueba("cambiar tu alineación", "pasar", () => updateDoc(doc(como("ana2"), P("juegoEquipos/Ana")), { alineacion: { titulares: [], banquillo: [7] } }));
 await prueba("subir la cláusula", "pasar", () => subida(A()));

@@ -298,6 +298,17 @@ service cloud.firestore {
       }
       // Equipos: se crean junto con su saldo; tu once es tuyo y el de otro solo se toca
       // (quitando al jugador traspasado) con un parte en el que participe. El saldo ya no va aquí.
+      // Arreglo de un fallo (1 dic 2026): equipos creados antes de esa hora que pidieron plantilla
+      // aleatoria y se quedaron vacíos pueden volver a elegir una sola vez (marca «reelegido»).
+      // El árbitro comprueba además que no tengan jugadores y que conserven el saldo inicial.
+      function reeleccion(n) {
+        return cambia(['inicio', 'pideAleatorio', 'reelegido'])
+          && resource.data.inicio == 'vacio' && resource.data.get('reelegido', false) == false
+          && resource.data.get('creado', 0) < 1796161200000
+          && request.resource.data.reelegido == true
+          && ((request.resource.data.inicio == 'aleatorio' && request.resource.data.pideAleatorio == true)
+            || (request.resource.data.inicio == 'vacio' && request.resource.data.get('pideAleatorio', false) == false));
+      }
       match /juegoEquipos/{n} {
         allow read: if lee(c);
         allow create: if soy(c, n)
@@ -308,7 +319,8 @@ service cloud.firestore {
           && request.resource.data.pideAleatorio == (request.resource.data.inicio == 'aleatorio')
           && request.resource.data.alineacion.titulares.size() == 0;
         allow update: if miembro(c)
-          && ((soy(c, n) && cambia(['alineacion', 'op', 'cambiosUsados', 'cambio'])
+          && ((soy(c, n) && reeleccion(n))
+            || (soy(c, n) && cambia(['alineacion', 'op', 'cambiosUsados', 'cambio'])
                 && (request.resource.data.get('cambiosUsados', 0) == resource.data.get('cambiosUsados', 0)
                   || (request.resource.data.cambiosUsados == resource.data.get('cambiosUsados', 0) + 1
                     && request.resource.data.cambiosUsados <= conf(c).get('comodines', 1))))

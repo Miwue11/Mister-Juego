@@ -5,7 +5,7 @@ import { Esqueleto } from "./components/Esqueleto.jsx";
 import { BotonAyuda, Tutorial, tutorialVisto } from "./components/Ayuda.jsx";
 import { displayName, formatMillions } from "./lib/format.js";
 import { memberStyle } from "./lib/members.js";
-import { ElegirInicio, Equipo } from "./sections/Equipo.jsx";
+import { ElegirInicio, Equipo, Reelegir, puedeReelegir } from "./sections/Equipo.jsx";
 import { Jornada } from "./sections/Jornada.jsx";
 import { Jugadores } from "./sections/Jugadores.jsx";
 import { Landing } from "./sections/Landing.jsx";
@@ -63,6 +63,7 @@ export function App() {
         {j.authError ? <Empty>No se pudo conectar: {j.authError}</Empty> : !j.ready ? <Esqueleto /> : activa ? <Section goTo={goTo} params={params} /> : <Landing />}
       </main>
       {activa && j.ready && j.liga?.miembros?.[j.me] && !j.miEquipo?.inicio && <ElegirInicio j={j} />}
+      {activa && j.ready && puedeReelegir(j) && <Reelegir j={j} />}
       {activa && j.ready && j.miEquipo && tuto && <Tutorial onFin={() => setTuto(false)} />}
       {activa && j.ready && <Nav tab={tab} setTab={t => goTo(t)} avisos={pendientes} />}
     </div>
