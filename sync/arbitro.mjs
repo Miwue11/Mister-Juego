@@ -30,6 +30,9 @@ async function arbitrarLiga(db0, ligaDoc) {
     const n = k => eqs.filter(e => e.inicio === k).length;
     const sinJug = Object.keys(s.equipos || {}).filter(m => !Object.values(s.fichajes || {}).some(f => f.dueno === m)).length;
     log(`Equipos: ${eqs.length}/${s.miembros.length} (aleatorio ${n("aleatorio")}, vacío ${n("vacio")}, pendientes ${eqs.filter(e => e.pideAleatorio).length}, sin jugadores ${sinJug})`);
+    const ocup = new Set([...Object.keys(s.fichajes || {}), ...(s.mercado?.items || []).map(i => String(i.id))]);
+    const libres = [1, 2, 3, 4].map(pos => s.pool.filter(p => +p.pos === pos && !ocup.has(String(p.id)) && p.v >= 3e5 && p.v <= 4e6).length);
+    log(`Fichajes ${Object.keys(s.fichajes || {}).length}, mercado ${(s.mercado?.items || []).length}, libres baratos PT/DF/MC/DL ${libres.join("/")}, saldo inicial ${s.config?.saldoInicial ?? "def"}`);
   }
   const pasos = [["valores", publicarValores], ["plantillas", plantillas], ["mercado", mercado], ["valores", publicarValores], ["cesiones", cesiones], ["saldo", cadaJornada(chequeoSaldo)], ["recordatorios", cadaJornada(recordatorios)], ["alineaciones", cadaJornada(fijarAlineaciones)], ["puntos", puntuarJornadas], ["votaciones", votaciones], ["ofertas", ofertas], ["avisos", d => avisarEventos(d, liga, codigo)]];
   let ok = true;
