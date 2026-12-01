@@ -221,7 +221,13 @@ export async function plantillas(db, s) {
     const ocupados = new Set([...Object.keys(s.fichajes), ...(s.mercado?.items || []).map(i => String(i.id))]);
     const r = plantillaAleatoria(s.pool, ocupados, id => valorDe(s, id), c.saldoInicial);
     const caja = new Caja(db);
-    if (!r) { await caja.op(b => b.update(db.doc("juegoEquipos/" + m), { pideAleatorio: false, inicio: "vacio" })); await caja.flush(); continue; }
+    if (!r) {
+      const libres = [1, 2, 3, 4].map(pos => s.pool.filter(p => +p.pos === pos && !ocupados.has(String(p.id))).length);
+      console.warn(`Plantilla aleatoria imposible (libres por puesto PT/DF/MC/DL: ${libres.join("/")}, pool ${s.pool.length}): empieza vacío`);
+      await caja.op(b => b.update(db.doc("juegoEquipos/" + m), { pideAleatorio: false, inicio: "vacio" }));
+      await caja.evento({ tipo: "aviso", publico: false, titulo: "No se pudo rellenar tu equipo", texto: "No quedaban jugadores libres suficientes: empiezas con la plantilla vacía y todo tu saldo", para: [m], tab: "mercado" });
+      await caja.flush(); continue;
+    }
     for (const p of r.elegidos) {
       const v = valorDe(s, p.id);
       const f = { id: p.id, dueno: m, compra: v, fecha: now, clausulaBase: clausulaBaseDe(v, v, c), subidas: 0, invertido: 0, blindadoHasta: 0, cesion: null, origen: "inicial" };

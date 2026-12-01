@@ -24,6 +24,13 @@ async function arbitrarLiga(db0, ligaDoc) {
   s.miembros = Object.keys(liga.miembros || {});
   s.codigo = codigo;
   if (!(await iniciar(db, s))) return true;
+  // Resumen sin nombres (los registros de Actions son públicos): cómo han empezado los equipos.
+  {
+    const eqs = Object.values(s.equipos || {});
+    const n = k => eqs.filter(e => e.inicio === k).length;
+    const sinJug = Object.keys(s.equipos || {}).filter(m => !Object.values(s.fichajes || {}).some(f => f.dueno === m)).length;
+    log(`Equipos: ${eqs.length}/${s.miembros.length} (aleatorio ${n("aleatorio")}, vacío ${n("vacio")}, pendientes ${eqs.filter(e => e.pideAleatorio).length}, sin jugadores ${sinJug})`);
+  }
   const pasos = [["valores", publicarValores], ["plantillas", plantillas], ["mercado", mercado], ["valores", publicarValores], ["cesiones", cesiones], ["saldo", cadaJornada(chequeoSaldo)], ["recordatorios", cadaJornada(recordatorios)], ["alineaciones", cadaJornada(fijarAlineaciones)], ["puntos", puntuarJornadas], ["votaciones", votaciones], ["ofertas", ofertas], ["avisos", d => avisarEventos(d, liga, codigo)]];
   let ok = true;
   for (const [nombre, fn] of pasos) {
