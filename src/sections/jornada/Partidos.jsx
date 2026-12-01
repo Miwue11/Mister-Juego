@@ -6,7 +6,7 @@ import { Segmented } from "../../components/Segmented.jsx";
 import { Escudo, Foto, Hoja, Miembro, PosTag } from "../../components/ui.jsx";
 import { displayName } from "../../lib/format.js";
 import { memberStyle } from "../../lib/members.js";
-import { CORTO, FUENTES, pesoFuentes } from "../../../shared/reglas.js";
+import { CORTO, FUENTES, bloqueJornada, pesoFuentes, tipoPartido } from "../../../shared/reglas.js";
 
 const coma = v => String(v).replace(".", ",");
 const nombreEq = (j, eq) => j.laliga?.equipos?.[eq]?.nombre || "";
@@ -23,23 +23,86 @@ function ptsDe(j, id) {
   return v?.jugado ? v.pts : null;
 }
 
+const fecha = ts => new Date(ts).toLocaleString("es-ES", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" });
+const diaDe = ts => new Date(ts).toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Madrid" });
+
+// Partidos de la jornada en juego y, con las flechas, el calendario de cualquier otra jornada.
 export function Partidos({ j, pts }) {
   const [ver, setVer] = useState(null);
-  const partidos = j.actual?.partidos || [];
-  if (!partidos.length) return <Empty>Aún no hay partidos de esta jornada.</Empty>;
+  const actual = j.actual?.numero;
+  const [n, setN] = useState(actual);
+  const cal = j.calendario?.jornadas || {};
+  const numeros = Object.keys(cal).map(Number).filter(Boolean);
+  const max = Math.max(38, ...numeros);
+  const esActual = !n || n === actual;
+  const partidos = esActual ? j.actual?.partidos || [] : cal[n]?.partidos || [];
+  // Partidos de otras jornadas que se juegan estos días (adelantados o aplazados): puntúan en su jornada.
+  const ahora = Date.now();
+  const otros = esActual ? Object.entries(cal).filter(([k]) => +k !== actual).flatMap(([k, c]) => (c.partidos || [])
+    .filter(m => m.ts && m.ts > ahora - 864e5 && m.ts < ahora + 7 * 864e5).map(m => ({ ...m, jornada: +k, tipo: +k > actual ? "adelantado" : "aplazado" }))) : [];
   return (
     <>
-      {partidos.map(m => <Partido key={m.id} j={j} m={m} pts={pts} onVer={setVer} />)}
+      <div className="jnav">
+        <button type="button" className="btn ghost" aria-label="Jornada anterior" disabled={(n || actual) <= 1} onClick={() => setN((n || actual) - 1)}>‹</button>
+        <b>Jornada {n || actual}{esActual ? "" : <small> · calendario</small>}</b>
+        <button type="button" className="btn ghost" aria-label="Jornada siguiente" disabled={(n || actual) >= max} onClick={() => setN((n || actual) + 1)}>›</button>
+      </div>
+      {!esActual && <button type="button" className="btn ghost volver" onClick={() => setN(actual)}>Volver a la jornada {actual}</button>}
+      {otros.length > 0 && (
+        <Card>
+          <p className="note">Estos días también se juegan partidos de otras jornadas. Puntúan en su jornada, con el once que tengas cuando empiece el resto de esa jornada.</p>
+          {otros.map(m => <FilaPartido key={m.id} j={j} m={m} etiqueta={`J${m.jornada} · ${m.tipo}`} />)}
+        </Card>
+      )}
+      {esActual ? (
+        partidos.length ? partidos.map(m => <Partido key={m.id} j={j} m={m} tipo={tipoPartido(m, partidos)} pts={pts} onVer={setVer} />) : <Empty>Aún no hay partidos de esta jornada.</Empty>
+      ) : <Calendario j={j} partidos={partidos} cargado={!!j.calendario} />}
       {ver && <PuntosJugador j={j} id={ver} onClose={() => setVer(null)} />}
     </>
   );
 }
 
-function Partido({ j, m, pts, onVer }) {
+// Calendario de una jornada: partidos por día, con los adelantados y aplazados señalados.
+function Calendario({ j, partidos, cargado }) {
+  if (!cargado) return <Empty>El calendario se está cargando de Mister; aparece en unos minutos.</Empty>;
+  if (!partidos.length) return <Empty>Sin partidos para esta jornada.</Empty>;
+  const b = bloqueJornada(partidos);
+  const dias = [];
+  for (const m of partidos) {
+    const d = m.ts ? diaDe(m.ts) : "Sin fecha";
+    if (!dias.length || dias[dias.length - 1].d !== d) dias.push({ d, ms: [] });
+    dias[dias.length - 1].ms.push(m);
+  }
+  return (
+    <Card>
+      {dias.map(({ d, ms }) => (
+        <div key={d} className="cal-dia">
+          <span className="quien">{d}</span>
+          {ms.map(m => <FilaPartido key={m.id} j={j} m={m} etiqueta={b.adelantados.includes(m) ? "adelantado" : b.aplazados.includes(m) ? "aplazado" : null} />)}
+        </div>
+      ))}
+    </Card>
+  );
+}
+
+function FilaPartido({ j, m, etiqueta }) {
+  const empezado = m.estado && m.estado !== "fixture";
+  return (
+    <div className="fila-partido">
+      <span className="eq l">{nombreEq(j, m.local)}<Escudo eq={m.local} size={20} /></span>
+      <span className="res">{empezado ? `${m.golesLocal ?? 0} – ${m.golesVisitante ?? 0}` : m.ts ? new Date(m.ts).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" }) : "–"}
+        {etiqueta && <small className="tag a">{etiqueta}</small>}</span>
+      <span className="eq"><Escudo eq={m.visitante} size={20} />{nombreEq(j, m.visitante)}</span>
+    </div>
+  );
+}
+
+function Partido({ j, m, tipo, pts, onVer }) {
   const [vista, setVista] = useState("liga");
   const empezado = m.estado !== "fixture";
   return (
     <Card>
+      {tipo && <p className="note">{tipo === "adelantado" ? `Partido adelantado (${fecha(m.ts)}): puntúa en esta jornada con el once que tengas cuando empiece el resto.` : `Partido aplazado${m.ts ? ` al ${fecha(m.ts)}` : " sin fecha"}: puntúa en esta jornada cuando se juegue; los premios se reparten entonces.`}</p>}
       <div className="marcador">
         <span className="eq"><Escudo eq={m.local} size={40} /><b>{nombreEq(j, m.local)}</b></span>
         <span className="res">

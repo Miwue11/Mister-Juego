@@ -43,6 +43,8 @@ export function JuegoProvider({ children }) {
   const fotos = useWatchDoc("fotos/actual");
   const actual = useWatchDoc("jornada/actual");
   const laliga = useWatchDoc("jornada/laliga");
+  // Calendario de todas las jornadas (lo guarda la app de cláusulas leyendo Mister), con adelantados y aplazados.
+  const calendario = useWatchDoc("jornada/calendario");
   const arbitro = useWatchDoc(L("juego/arbitro"));
 
   const equiposRows = useWatchCol(L("juegoEquipos"));
@@ -92,7 +94,7 @@ export function JuegoProvider({ children }) {
     return {
       ready, uid, authError, me, miembros, codigo, liga, cambiarLiga, irAPortada, portada, acc, misLigas: usuario?.ligas || [],
       esAdmin: !!(me && miembrosLiga[me]?.admin), config: c, configRaw: config, mercado: merc, pool: jugadores, porId, valorDe,
-      fichajes, equipos, miEquipo, plantillaDe, valorPlantilla, laliga, actual, jornadaJuego, arbitro,
+      fichajes, equipos, miEquipo, plantillaDe, valorPlantilla, laliga, calendario, actual, jornadaJuego, arbitro,
       misPujas: (pujasRows || []).filter(p => p.member === me),
       misVentas: (merc?.items || []).filter(i => me && i.vendedor === me),
       ofertas: ofertasRows || [], cesiones: cesionesRows || [],
@@ -111,7 +113,7 @@ export function JuegoProvider({ children }) {
         [m.visitante, { rival: m.local, casa: false, ts: m.ts, estado: m.estado }]
       ]))
     };
-  }, [uid, authError, codigo, liga, usuario, config, mercado, valores, pool, actual, laliga, arbitro, equiposRows, fichajesRows, pujasRows, ofertasRows, cesionesRows, ventasRows, jornadaJuego, notas, fotos, portada, miSaldo, acc]);
+  }, [uid, authError, codigo, liga, usuario, config, mercado, valores, pool, actual, laliga, calendario, arbitro, equiposRows, fichajesRows, pujasRows, ofertasRows, cesionesRows, ventasRows, jornadaJuego, notas, fotos, portada, miSaldo, acc]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

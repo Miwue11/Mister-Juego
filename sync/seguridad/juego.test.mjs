@@ -82,3 +82,17 @@ test("tandas de ofertas a las 5:00 y 17:00", () => {
   assert.ok(R.proximaTandaOfertas(ahora) > ahora);
   assert.ok(R.ultimaTandaOfertas(ahora) <= ahora);
 });
+
+test("jornada con partidos adelantados: empieza con el bloque principal y no queda «en juego» semanas", () => {
+  const d = 864e5, F = Date.UTC(2027, 1, 13, 15);
+  const P = [{ ts: Date.UTC(2026, 11, 2, 19), estado: "played" }, { ts: Date.UTC(2026, 11, 2, 21), estado: "played" },
+    ...[0, 1, 1, 1, 2, 2, 2, 3].map((x, i) => ({ ts: F + x * d + i * 36e5, estado: "fixture" }))];
+  assert.equal(R.inicioJornada(P), F);
+  assert.equal(R.jornadaEnJuego(P), false);
+  assert.equal(R.tipoPartido(P[0], P), "adelantado");
+  assert.equal(R.jornadaEnJuego(P.map((p, i) => (i === 2 ? { ...p, estado: "played" } : p))), true);
+  // Un aplazado sin fecha no bloquea los clausulazos cuando el resto ya se ha jugado.
+  const A = [...P.slice(2).map(p => ({ ...p, estado: "played" })), { ts: 0, estado: "fixture" }];
+  assert.equal(R.jornadaEnJuego(A), false);
+  assert.equal(R.tipoPartido(A[A.length - 1], A), "aplazado");
+});

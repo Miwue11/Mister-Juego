@@ -405,9 +405,36 @@ export function estadoEquipos(partidos = []) {
 // ¿Ya ha empezado el partido de este jugador? (aunque Mister no lo liste)
 export const yaEmpezado = (id, pts, estados, eq) => !!(pts[id]?.empezado || estados?.[eq]?.empezado);
 
+// Partidos adelantados y aplazados: los que se juegan a más de 5 días del grueso de la jornada (o sin fecha).
+// Cuentan en su jornada (puntúan en ella), pero no marcan su inicio ni la tienen «en juego» semanas:
+// el once se fija cuando empieza el bloque principal, ya con los puntos de los adelantados conocidos.
+const FUERA = 5 * 864e5;
+export function bloqueJornada(partidos = []) {
+  const ts = partidos.map(p => p.ts).filter(t => t > 0).sort((a, b) => a - b);
+  if (!ts.length) return { principal: partidos, adelantados: [], aplazados: [] };
+  const med = ts[Math.floor((ts.length - 1) / 2)];
+  const principal = [], adelantados = [], aplazados = [];
+  for (const p of partidos) {
+    if (!(p.ts > 0) || p.ts > med + FUERA) aplazados.push(p);
+    else if (p.ts < med - FUERA) adelantados.push(p);
+    else principal.push(p);
+  }
+  return { principal, adelantados, aplazados };
+}
+// Hora de inicio de la jornada: el primer partido del bloque principal.
+export const inicioJornada = (partidos = []) => Math.min(...bloqueJornada(partidos).principal.map(p => p.ts).filter(t => t > 0));
+// ¿Adelantado (se juega antes) o aplazado (después) respecto a su jornada?
+export function tipoPartido(m, partidos = []) {
+  const b = bloqueJornada(partidos);
+  return b.adelantados.includes(m) ? "adelantado" : b.aplazados.includes(m) ? "aplazado" : null;
+}
+
 // Jornada en juego: desde que empieza el primer partido hasta que acaba el último (no se puede clausular).
-export const jornadaEnJuego = (partidos = []) =>
-  partidos.some(p => p.estado !== "fixture") && partidos.some(p => p.estado !== "played");
+// Solo cuenta el bloque principal: un adelantado o un aplazado no bloquea los clausulazos durante semanas.
+export const jornadaEnJuego = (partidos = []) => {
+  const { principal } = bloqueJornada(partidos);
+  return principal.some(p => p.estado !== "fixture") && principal.some(p => p.estado !== "played");
+};
 
 // Votación: decidida cuando ya no puede cambiar o se acaba el plazo.
 // Se aprueba con mayoría absoluta de los miembros de la liga.

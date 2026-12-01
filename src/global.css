@@ -811,3 +811,14 @@ html:root .pitch{background:repeating-linear-gradient(180deg,#1f2919 0 46px,#1b2
 .pj-fila{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
 .pj-fila small{color:var(--mut)}
 .pj-fila b{font-variant-numeric:tabular-nums}
+.jnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}
+.jnav b{font-size:16px}.jnav b small{color:var(--mut);font-weight:400}
+.jnav .btn{min-width:44px;font-size:20px;padding:4px 10px}
+.btn.volver{width:100%;margin-top:8px}
+.cal-dia{display:flex;flex-direction:column;gap:2px;padding:6px 0;border-top:1px solid var(--line)}
+.cal-dia:first-child{border-top:0}
+.fila-partido{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:6px 0;font-size:14px}
+.fila-partido .eq{display:flex;align-items:center;gap:6px;min-width:0}
+.fila-partido .eq.l{justify-content:flex-end;text-align:right}
+.fila-partido .res{display:flex;flex-direction:column;align-items:center;font-variant-numeric:tabular-nums;font-weight:600;min-width:64px}
+.fila-partido .res .tag{font-size:10px;font-weight:500;margin-top:2px}

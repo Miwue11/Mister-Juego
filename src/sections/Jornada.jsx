@@ -7,7 +7,7 @@ import { displayName, formatMillions, formatWhen } from "../lib/format.js";
 import { memberStyle } from "../lib/members.js";
 import { useJuego } from "../state/JuegoProvider.jsx";
 import { Partidos, PuntosJugador } from "./jornada/Partidos.jsx";
-import { estadoEquipos, premiosJornada, puntuar, yaEmpezado } from "../../shared/reglas.js";
+import { estadoEquipos, inicioJornada, premiosJornada, puntuar, yaEmpezado } from "../../shared/reglas.js";
 
 function usePuntos(j) {
   const jj = j.jornadaJuego;
@@ -53,7 +53,7 @@ function DeJornada({ j, pts }) {
   const n = j.actual?.numero;
   if (!n) return <Empty>Sin jornada.</Empty>;
   if (n < (j.configRaw?.desdeJornada || 0)) return <Empty>El juego puntúa desde la jornada {j.configRaw.desdeJornada}.</Empty>;
-  const inicio = Math.min(...(j.actual.partidos || []).map(p => p.ts).filter(Boolean));
+  const inicio = inicioJornada(j.actual.partidos || []);
   if (!pts) return (
     <>
       <Empty>Empieza {formatWhen(inicio)}. Las alineaciones se fijan con el primer partido.</Empty>
