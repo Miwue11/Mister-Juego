@@ -421,7 +421,27 @@ export function bloqueJornada(partidos = []) {
   }
   return { principal, adelantados, aplazados };
 }
-// Hora de inicio de la jornada: el primer partido del bloque principal.
+// Jornadas con partidos adelantados que empiezan pronto (o ya han empezado) antes de que les toque:
+// la jornada arranca con su primer adelantado y el once de ese momento queda fijo para toda ella.
+// Devuelve [{ numero, partidos, inicio }] hasta que empieza su bloque principal (entonces ya es la actual).
+export function jornadasAdelantadas(cal = {}, actual = 0, ahora = Date.now(), antes = 4 * 864e5) {
+  const out = [];
+  for (const [k, c] of Object.entries(cal || {})) {
+    const n = +k;
+    if (!(n > actual)) continue;
+    const ps = c?.partidos || [];
+    const { adelantados, principal } = bloqueJornada(ps);
+    if (!adelantados.length) continue;
+    const inicio = Math.min(...adelantados.map(p => p.ts));
+    const inicioP = Math.min(...principal.map(p => p.ts).filter(t => t > 0));
+    if (inicio <= ahora + antes && !(inicioP <= ahora)) out.push({ numero: n, partidos: ps, inicio });
+  }
+  return out.sort((a, b) => a.numero - b.numero);
+}
+// Primer partido de la jornada, adelantados incluidos: ahí se fija el once para toda la jornada.
+export const primerPartido = (partidos = []) => Math.min(...partidos.map(p => p.ts).filter(t => t > 0));
+
+// Hora de inicio del bloque principal de la jornada (sin adelantados ni aplazados).
 export const inicioJornada = (partidos = []) => Math.min(...bloqueJornada(partidos).principal.map(p => p.ts).filter(t => t > 0));
 // ¿Adelantado (se juega antes) o aplazado (después) respecto a su jornada?
 export function tipoPartido(m, partidos = []) {

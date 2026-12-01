@@ -2,7 +2,7 @@
 import admin from "firebase-admin";
 import {
   MIEMBROS, OPCIONES, cfg, parseFormacion, aplicarMezcla, pesosDe, usaNotas, ofertaMaquinaDe, ultimaTandaOfertas, completarOnce, clausulaBaseDe, estadoEquipos, mapaPuntos, nuevoAjuste, premiosJornada, proximoCierre,
-  puntuar, pujaMaxima, sanearAlineacion, alineacionValida, opcionValida, plantillaAleatoria, resultadoVoto, valorJuego, CONFIG_INICIAL, inicioJornada
+  puntuar, pujaMaxima, sanearAlineacion, alineacionValida, opcionValida, plantillaAleatoria, resultadoVoto, valorJuego, CONFIG_INICIAL, primerPartido, jornadasAdelantadas
 } from "../../shared/reglas.js";
 
 export const FV = admin.firestore.FieldValue;
@@ -36,6 +36,7 @@ export async function load(db) {
     db.doc("juego/config").get(), db.doc("pool/actual").get(), db.doc("juego/mercado").get(), db.doc("juego/valores").get(),
     db.collection("juegoEquipos").get(), db.collection("juegoFichajes").get(), db.doc("jornada/actual").get()
   ]);
+  const calendarioS = await db.doc("jornada/calendario").get();
   const ventasS = await db.collection("juegoVentas").get();
   const pool = poolS.exists ? poolS.data().jugadores || [] : [];
   return {
@@ -47,6 +48,7 @@ export async function load(db) {
     equipos: Object.fromEntries(equiposS.docs.map(d => [d.id, { ...d.data(), saldo: saldos[d.id] ?? 0 }])),
     fichajes: Object.fromEntries(fichajesS.docs.map(d => [d.id, d.data()])),
     actual: actualS.exists ? actualS.data() : null,
+    calendario: calendarioS.exists ? calendarioS.data() : null,
     ventas: Object.fromEntries(ventasS.docs.map(d => [d.id, d.data()]))
   };
 }
@@ -67,8 +69,10 @@ export function comprobarContrato(s) {
   return avisos;
 }
 
-// Inicio de la jornada: el primer partido del bloque principal (sin adelantados ni aplazados).
-export const firstMatch = j => inicioJornada(j?.partidos || []);
+// Inicio de la jornada: su primer partido, adelantados incluidos (ahí se fija el once para toda la jornada).
+export const firstMatch = j => primerPartido(j?.partidos || []);
+// La jornada actual y las que arrancan antes con partidos adelantados.
+export const jornadasEnCurso = s => [s.actual, ...jornadasAdelantadas(s.calendario?.jornadas, s.actual?.numero || 0, now)].filter(j => j?.numero);
 
 export const fmtM = n => `${(n / 1e6).toLocaleString("es-ES", { maximumFractionDigits: 2 })} M`;
 

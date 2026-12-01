@@ -96,3 +96,15 @@ test("jornada con partidos adelantados: empieza con el bloque principal y no que
   assert.equal(R.jornadaEnJuego(A), false);
   assert.equal(R.tipoPartido(A[A.length - 1], A), "aplazado");
 });
+
+test("jornada adelantada: arranca con su primer adelantado y deja de serlo cuando empieza su bloque principal", () => {
+  const d = 864e5, A = Date.UTC(2026, 11, 2, 18), F = Date.UTC(2027, 1, 13, 15);
+  const J23 = { partidos: [{ ts: A, estado: "fixture" }, { ts: A + 2.5 * 36e5, estado: "fixture" }, ...[0, 1, 1, 1, 2, 2, 2, 3].map((x, i) => ({ ts: F + x * d + i * 36e5, estado: "fixture" }))] };
+  const J15 = { partidos: [...Array(10)].map((_, i) => ({ ts: Date.UTC(2026, 11, 4, 20) + i * 36e5, estado: "fixture" })) };
+  const cal = { 15: J15, 23: J23 };
+  assert.deepEqual(R.jornadasAdelantadas(cal, 14, A - 5 * d).map(j => j.numero), []);
+  assert.deepEqual(R.jornadasAdelantadas(cal, 14, A - d).map(j => j.numero), [23]);
+  assert.equal(R.jornadasAdelantadas(cal, 14, A - d)[0].inicio, A);
+  assert.deepEqual(R.jornadasAdelantadas(cal, 20, F + 36e5).map(j => j.numero), []);
+  assert.equal(R.primerPartido(J23.partidos), A);
+});

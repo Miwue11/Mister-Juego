@@ -7,9 +7,9 @@ import { Caja, FV, disponibles, firstMatch, log, now, valorDe, valorPlantilla } 
 
 // Saldo: hay que estar en positivo 1 h antes del primer partido. Se avisa 3 h antes a quien esté en negativo
 // y a la hora justa se apunta quién empieza en negativo (esa jornada puntúa 0).
-export async function chequeoSaldo(db, s) {
+export async function chequeoSaldo(db, s, j = s.actual) {
   if (!cfg(s.config).negativoCero) return; // la liga ha quitado esta regla
-  const j = s.actual, n = j?.numero;
+  const n = j?.numero;
   if (!n || n < (s.config.desdeJornada || 0)) return;
   const inicio = firstMatch(j);
   if (!(now >= inicio - 3 * 36e5) || now >= inicio) return;
@@ -52,8 +52,9 @@ export function textoProblemas(s, p, c) {
   return partes.join(" · ");
 }
 
-export async function recordatorios(db, s) {
-  const j = s.actual, n = j?.numero;
+export async function recordatorios(db, s, j = s.actual) {
+  const n = j?.numero;
+  const adelantada = j !== s.actual;
   if (!n || n < (s.config.desdeJornada || 0)) return;
   const inicio = firstMatch(j);
   if (!Number.isFinite(inicio) || now >= inicio || now < inicio - 4 * 864e5) return;
@@ -71,8 +72,9 @@ export async function recordatorios(db, s) {
       await caja.evento({ tipo: "aviso", publico: false, titulo, texto: t ? `${cabecera} Ojo: ${t}.` : `${cabecera} Tu once está listo.`, para: [m], tab: "equipo" });
     }
   };
-  if (!jj.recordado24 && now >= inicio - 24 * 36e5 && now < inicio - 3 * 36e5) await recordar("recordado24", `Jornada ${n} mañana`, `Empieza el ${cuando}.`);
-  if (!jj.recordado2 && now >= inicio - 2 * 36e5) await recordar("recordado2", `Jornada ${n} en 2 h`, "Se cierra tu once al empezar el primer partido.");
+  const nota = adelantada ? ` Empieza adelantada: el once que tengas entonces queda fijo para toda la jornada ${n}.` : "";
+  if (!jj.recordado24 && now >= inicio - 24 * 36e5 && now < inicio - 3 * 36e5) await recordar("recordado24", `Jornada ${n}${adelantada ? " (adelantada)" : ""} mañana`, `Empieza el ${cuando}.${nota}`);
+  if (!jj.recordado2 && now >= inicio - 2 * 36e5) await recordar("recordado2", `Jornada ${n}${adelantada ? " (adelantada)" : ""} en 2 h`, `Se cierra tu once al empezar el primer partido.${nota}`);
   // Lesionados nuevos en tu once.
   const avisados = jj.lesAvisados || {};
   let nuevos = false;
@@ -94,8 +96,7 @@ export async function recordatorios(db, s) {
   }
 }
 
-export async function fijarAlineaciones(db, s) {
-  const j = s.actual;
+export async function fijarAlineaciones(db, s, j = s.actual) {
   const n = j?.numero;
   if (!n || n < (s.config.desdeJornada || 0)) return;
   const inicio = firstMatch(j);

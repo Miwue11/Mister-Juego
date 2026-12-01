@@ -1,13 +1,13 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Card, Empty } from "../components/Card.jsx";
 import { Segmented } from "../components/Segmented.jsx";
 import { Hoja, Jugador, Miembro } from "../components/ui.jsx";
 import { useAccion } from "../hooks/useAccion.js";
 import { displayName, formatMillions, formatWhen } from "../lib/format.js";
 import { memberStyle } from "../lib/members.js";
-import { useJuego } from "../state/JuegoProvider.jsx";
+import { useJuego, useWatchDoc } from "../state/JuegoProvider.jsx";
 import { Partidos, PuntosJugador } from "./jornada/Partidos.jsx";
-import { estadoEquipos, inicioJornada, premiosJornada, puntuar, yaEmpezado } from "../../shared/reglas.js";
+import { aplicarMezcla, estadoEquipos, mapaPuntos, primerPartido, usaNotas, premiosJornada, puntuar, yaEmpezado } from "../../shared/reglas.js";
 
 function usePuntos(j) {
   const jj = j.jornadaJuego;
@@ -21,14 +21,36 @@ function usePuntos(j) {
   return out;
 }
 
+// Una jornada adelantada vista como si fuera la que toca: sus partidos (jornadas/{n}), el once fijado al
+// empezar su primer adelantado (juegoJornadas/{n}) y sus puntos con la fórmula de la liga.
+function useJornadaVista(j, n) {
+  const doc = useWatchDoc(n ? "jornadas/" + n : null);
+  const jj = useWatchDoc(n && j.codigo ? `ligas/${j.codigo}/juegoJornadas/${n}` : null);
+  const notas = useWatchDoc(n && usaNotas(j.pesos) ? "notas/j" + n : null);
+  return useMemo(() => {
+    if (!n) return j;
+    const actual = doc?.partidos?.length ? doc : { numero: n, partidos: j.calendario?.jornadas?.[n]?.partidos || [] };
+    return { ...j, actual, jornadaJuego: jj || null, adelantada: n, puntosEnVivo: aplicarMezcla(mapaPuntos(actual.partidos), notas?.jugadores || {}, j.pesos) };
+  }, [j, n, doc, jj, notas]);
+}
+
 export function Jornada() {
-  const j = useJuego();
+  const j0 = useJuego();
   const [vista, setVista] = useState("jornada");
+  const [sel, setSel] = useState("actual");
+  const extra = j0.adelantadas || [];
+  const n = sel !== "actual" && extra.some(x => String(x.numero) === sel) ? +sel : null;
+  const j = useJornadaVista(j0, n);
   const pts = usePuntos(j);
+  const ptsActual = usePuntos(j0);
   return (
     <>
+      {extra.length > 0 && (
+        <Segmented options={[{ value: "actual", label: `Jornada ${j0.actual?.numero ?? ""}` }, ...extra.map(x => ({ value: String(x.numero), label: `Jornada ${x.numero} · adelantada` }))]}
+          value={n ? String(n) : "actual"} onChange={setSel} />
+      )}
       <Segmented className="seg3" options={[{ value: "jornada", label: `Jornada ${j.actual?.numero ?? ""}` }, { value: "partidos", label: "Partidos" }, { value: "general", label: "General" }]} value={vista} onChange={setVista} />
-      {vista === "jornada" ? <DeJornada j={j} pts={pts} /> : vista === "partidos" ? <Partidos j={j} pts={pts} /> : <General j={j} pts={pts} />}
+      {vista === "jornada" ? <DeJornada j={j} pts={pts} /> : vista === "partidos" ? <Partidos key={j.actual?.numero} j={j} pts={pts} /> : <General j={j0} pts={ptsActual} />}
     </>
   );
 }
@@ -53,10 +75,10 @@ function DeJornada({ j, pts }) {
   const n = j.actual?.numero;
   if (!n) return <Empty>Sin jornada.</Empty>;
   if (n < (j.configRaw?.desdeJornada || 0)) return <Empty>El juego puntúa desde la jornada {j.configRaw.desdeJornada}.</Empty>;
-  const inicio = inicioJornada(j.actual.partidos || []);
+  const inicio = primerPartido(j.actual.partidos || []);
   if (!pts) return (
     <>
-      <Empty>Empieza {formatWhen(inicio)}. Las alineaciones se fijan con el primer partido.</Empty>
+      <Empty>Empieza {formatWhen(inicio)}. {j.adelantada ? `Es una jornada adelantada: el once que tengas al empezar su primer partido queda fijo para toda la jornada ${n}, también para los partidos que se juegan después.` : "Las alineaciones se fijan con el primer partido."}</Empty>
       {Number.isFinite(inicio) && <div className="btns center"><a className="btn ghost" href={icsJornada(n, inicio, j.liga?.nombre)} download={`jornada-${n}.ics`}>📅 Añadir al calendario</a></div>}
     </>
   );

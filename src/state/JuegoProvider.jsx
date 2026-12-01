@@ -1,6 +1,6 @@
 // Todo lo que la app necesita del juego, en tiempo real.
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
-import { aplicarMezcla, cfg, clausulaDe, mapaPuntos, pesosDe, pujaMaxima, usaNotas, valorJuego } from "../../shared/reglas.js";
+import { aplicarMezcla, cfg, clausulaDe, jornadasAdelantadas, mapaPuntos, pesosDe, pujaMaxima, usaNotas, valorJuego } from "../../shared/reglas.js";
 import { watchSession } from "../services/session.js";
 import { watchCollection, watchDoc } from "../services/store.js";
 import { getLiga, setLiga } from "../lib/liga.js";
@@ -9,7 +9,7 @@ import { setColores } from "../lib/members.js";
 
 const Ctx = createContext(null);
 
-function useWatchDoc(path) {
+export function useWatchDoc(path) {
   const [v, setV] = useState(undefined);
   useEffect(() => { if (!path) { setV(null); return; } return watchDoc(path, setV, () => setV(null)); }, [path]);
   return v;
@@ -107,6 +107,8 @@ export function JuegoProvider({ children }) {
       fotos: fotos?.jugadores || {},
       puntosEnVivo: actual ? aplicarMezcla(mapaPuntos(actual.partidos), notas?.jugadores || {}, pesos) : {},
       pesos,
+      // Jornadas que arrancan antes con partidos adelantados (se ven en Jornada con su número).
+      adelantadas: jornadasAdelantadas(calendario?.jornadas, actual?.numero || 0, Date.now()),
       // Próximo rival de cada equipo de LaLiga en la jornada actual: { idEquipo: { rival, casa, ts, estado } }
       rivales: Object.fromEntries((actual?.partidos || []).flatMap(m => [
         [m.local, { rival: m.visitante, casa: true, ts: m.ts, estado: m.estado }],

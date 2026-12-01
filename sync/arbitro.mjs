@@ -5,12 +5,15 @@
 import { initDb } from "./lib/firebase.mjs";
 import { avisarEventos } from "./lib/avisos.mjs";
 import { actualizarNotas } from "./notas.mjs";
-import { pesosDe, usaNotas } from "../shared/reglas.js";
+import { jornadasAdelantadas, pesosDe, usaNotas } from "../shared/reglas.js";
 import { cesiones, ofertas, votaciones } from "./arbitro/acuerdos.mjs";
 import { chequeoSaldo, fijarAlineaciones, puntuarJornadas, recordatorios } from "./arbitro/jornada.mjs";
 import { iniciar } from "./arbitro/inicio.mjs";
-import { comprobarContrato, load, log, now, vistaLiga } from "./arbitro/base.mjs";
+import { comprobarContrato, jornadasEnCurso, load, log, now, vistaLiga } from "./arbitro/base.mjs";
 import { mercado, plantillas, publicarValores } from "./arbitro/mercado.mjs";
+
+// La jornada actual y las que empiezan antes con partidos adelantados (con su once fijo desde entonces).
+const cadaJornada = fn => async (db, s) => { for (const j of jornadasEnCurso(s)) await fn(db, s, j); };
 
 async function arbitrarLiga(db0, ligaDoc) {
   const codigo = ligaDoc.id;
@@ -21,7 +24,7 @@ async function arbitrarLiga(db0, ligaDoc) {
   s.miembros = Object.keys(liga.miembros || {});
   s.codigo = codigo;
   if (!(await iniciar(db, s))) return true;
-  const pasos = [["valores", publicarValores], ["plantillas", plantillas], ["mercado", mercado], ["valores", publicarValores], ["cesiones", cesiones], ["saldo", chequeoSaldo], ["recordatorios", recordatorios], ["alineaciones", fijarAlineaciones], ["puntos", puntuarJornadas], ["votaciones", votaciones], ["ofertas", ofertas], ["avisos", d => avisarEventos(d, liga, codigo)]];
+  const pasos = [["valores", publicarValores], ["plantillas", plantillas], ["mercado", mercado], ["valores", publicarValores], ["cesiones", cesiones], ["saldo", cadaJornada(chequeoSaldo)], ["recordatorios", cadaJornada(recordatorios)], ["alineaciones", cadaJornada(fijarAlineaciones)], ["puntos", puntuarJornadas], ["votaciones", votaciones], ["ofertas", ofertas], ["avisos", d => avisarEventos(d, liga, codigo)]];
   let ok = true;
   for (const [nombre, fn] of pasos) {
     try { await fn(db, s); } catch (e) { ok = false; console.error(`[${codigo}] ERROR en ${nombre}:`, e.message); }
@@ -48,7 +51,10 @@ async function main() {
       if (c?.estado === "activa" && usaNotas(pesosDe(c))) usan.push(l.id);
     }
     const n = (await db.doc("jornada/actual").get()).data()?.numero;
-    if (usan.length && n) log(`Notas: ${await actualizarNotas(db, [n - 1, n].filter(x => x > 0))} partidos leídos (ligas: ${usan.join(", ")})`);
+    // También las jornadas con partidos adelantados ya empezados (puntúan antes de que les toque).
+    const cal = (await db.doc("jornada/calendario").get()).data()?.jornadas;
+    const extra = jornadasAdelantadas(cal, n || 0, Date.now()).filter(j => j.inicio <= Date.now()).map(j => j.numero);
+    if (usan.length && n) log(`Notas: ${await actualizarNotas(db, [...new Set([n - 1, n, ...extra])].filter(x => x > 0))} partidos leídos (ligas: ${usan.join(", ")})`);
   } catch (e) { console.warn("Notas:", e.message); }
   log(`Ligas revisadas: ${ligas.length}`);
   if (fallos) process.exitCode = 1;
