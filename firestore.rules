@@ -84,8 +84,8 @@ service cloud.firestore {
     // Cláusula con los % de la liga (por defecto 150 % del valor y +20 % por subida).
     function pctClausula(c) { return conf(c).get('clausulaPct', 150); }
     function clausula(c, f, v) {
-      return mayor(f.clausulaBase, math.round(v * pctClausula(c) / 100))
-        + f.get('subidas', 0) * math.round(f.clausulaBase * conf(c).get('subidaPct', 20) / 100);
+      return mayor(f.clausulaBase, math.round(v * pctClausula(c) / 100.0))
+        + f.get('subidas', 0) * math.round(f.clausulaBase * conf(c).get('subidaPct', 20) / 100.0);
     }
     function saldoAntes(c, n) { return get(ruta(c, 'juegoSaldos/' + n)).data.saldo; }
     function saldoDespues(c, n) { return getAfter(ruta(c, 'juegoSaldos/' + n)).data.saldo; }
@@ -101,7 +101,7 @@ service cloud.firestore {
     // Fichaje nuevo tras una compra (clausulazo u oferta aceptada).
     function fichajeNuevo(c, fa, dueno, precio, v) {
       return fa.dueno == dueno && fa.compra == precio && fa.get('subidas', 0) == 0 && fa.get('invertido', 0) == 0
-        && fa.get('cesion', null) == null && fa.clausulaBase == math.round(mayor(precio, v) * pctClausula(c) / 100)
+        && fa.get('cesion', null) == null && fa.clausulaBase == math.round(mayor(precio, v) * pctClausula(c) / 100.0)
         && fa.get('blindadoHasta', 0) <= request.time.toMillis() + 7 * 86400000;
     }
     function solo1(o) { return o.delta.keys().hasOnly([o.autor]) && o.delta.size() == 1; }
@@ -122,14 +122,14 @@ service cloud.firestore {
           && getAfter(fRef).data.invertido == f.get('invertido', 0) + o.precio)
         // Bajarla: recuperas la mitad del último escalón.
         || (o.tipo == 'bajada' && f.dueno == o.autor && f.get('subidas', 0) > 0
-          && o.precio == math.round(costeSubida(f.clausulaBase, f.subidas - 1) / 2)
+          && o.precio == math.round(costeSubida(f.clausulaBase, f.subidas - 1) / 2.0)
           && solo1(o) && o.delta[o.autor] == o.precio && paga(c, o.autor, o.precio)
           && getAfter(fRef).data.diff(f).affectedKeys().hasOnly(['subidas', 'invertido'])
           && getAfter(fRef).data.subidas == f.subidas - 1
           && getAfter(fRef).data.invertido == mayor(0, f.get('invertido', 0) - costeSubida(f.clausulaBase, f.subidas - 1)))
         // Venta inmediata a la máquina, al % de la liga sobre el valor publicado.
         || (o.tipo == 'venta' && f.dueno == o.autor && conf(c).get('ventaInmediata', true) == true
-          && o.precio == math.round(valor(c, id) * conf(c).get('ventaPct', 80) / 100)
+          && o.precio == math.round(valor(c, id) * conf(c).get('ventaPct', 80) / 100.0)
           && solo1(o) && o.delta[o.autor] == o.precio && paga(c, o.autor, o.precio)
           && !existsAfter(fRef))
         // Clausulazo: pagas su cláusula al dueño.

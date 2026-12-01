@@ -71,6 +71,24 @@ for (let i = 0; i < 12; i++) {
   }
 }
 
+console.log("\nVenta inmediata a la máquina");
+for (let i = 0; i < 15; i++) {
+  const pct = entre(50, 100);
+  const v = entre(1, 800) * 100000 + entre(0, 99999);
+  const precio = Math.round(v * pct / 100); // la misma cuenta que acciones.js (ventaInmediata)
+  const vende = p => async () => {
+    await preparar({ "juego/config": { ventaPct: pct, ventaInmediata: true }, "juego/valores": { valor: { "7": v } } });
+    await lote(A(), (b, d) => {
+      b.delete(d("juegoFichajes/7"));
+      b.set(d("juegoSaldos/Ana"), { saldo: increment(p), op: "7" }, { merge: true });
+      b.update(d("juegoEquipos/Ana"), { alineacion: { titulares: [], banquillo: [] }, op: "7" });
+      b.set(...parte(d, 7, { tipo: "venta", autor: "Ana", precio: p, delta: { Ana: p } }));
+    });
+  };
+  await prueba(`venta al ${pct} % de ${v}: precio de la app`, "pasar", vende(precio));
+  await prueba(`venta al ${pct} % de ${v}: un euro más`, "fallar", vende(precio + 1));
+}
+
 console.log("\nLímites de las opciones de la liga (los de la app = los de las reglas)");
 const enEspera = () => env.withSecurityRulesDisabled(ctx => updateDoc(doc(ctx.firestore(), P("juego/config")), { estado: "espera" }));
 const opcion = (k, v) => async () => { await enEspera(); await setDoc(doc(A(), P("juego/config")), { opciones: { [k]: v }, cambiadaPor: "Ana" }, { merge: true }); };
