@@ -6,6 +6,7 @@ import { useAccion } from "../hooks/useAccion.js";
 import { displayName, formatMillions, formatWhen } from "../lib/format.js";
 import { memberStyle } from "../lib/members.js";
 import { useJuego } from "../state/JuegoProvider.jsx";
+import { Partidos, PuntosJugador } from "./jornada/Partidos.jsx";
 import { estadoEquipos, premiosJornada, puntuar, yaEmpezado } from "../../shared/reglas.js";
 
 function usePuntos(j) {
@@ -26,8 +27,8 @@ export function Jornada() {
   const pts = usePuntos(j);
   return (
     <>
-      <Segmented options={[{ value: "jornada", label: `Jornada ${j.actual?.numero ?? ""}` }, { value: "general", label: "General" }]} value={vista} onChange={setVista} />
-      {vista === "jornada" ? <DeJornada j={j} pts={pts} /> : <General j={j} pts={pts} />}
+      <Segmented options={[{ value: "jornada", label: `Jornada ${j.actual?.numero ?? ""}` }, { value: "partidos", label: "Partidos" }, { value: "general", label: "General" }]} value={vista} onChange={setVista} />
+      {vista === "jornada" ? <DeJornada j={j} pts={pts} /> : vista === "partidos" ? <Partidos j={j} pts={pts} /> : <General j={j} pts={pts} />}
     </>
   );
 }
@@ -93,12 +94,14 @@ function Fuentes({ f, prov }) {
 }
 
 function Detalle({ j, r }) {
+  const [ver, setVer] = useState(null);
   return (
     <div className="stack" style={{ padding: "0 0 10px 32px" }}>
+      {ver && <PuntosJugador j={j} id={ver} onClose={() => setVer(null)} />}
       {r.detalle.map(d => {
         const p = { ...j.porId[d.quien], id: d.quien };
         const vp = j.puntosEnVivo[d.quien];
-        return <Jugador key={d.id} p={p}
+        return <Jugador key={d.id} p={p} onClick={() => setVer(d.quien)}
           sub={<>{d.cap && <span className="cap">C</span>}{d.quien !== d.id && <span className="tag v">Entra por {j.porId[d.id]?.n}</span>}{vp?.empezado && !vp?.acabado && <span className="tag a">En juego</span>}</>}
           right={<span className="pts-mezcla"><b className="big">{vp?.empezado || d.pts ? String(d.pts).replace(".", ",") : "–"}</b>{vp?.fuentes && <Fuentes f={vp.fuentes} prov={vp.provisional} />}</span>} />;
       })}

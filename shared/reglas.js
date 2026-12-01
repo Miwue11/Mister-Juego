@@ -184,6 +184,17 @@ export function pesosDe(c) {
     .filter(g => g.peso > 0 && Object.keys(g.fuentes).length);
   return grupos.length ? { grupos } : POR_DEFECTO;
 }
+// Peso de cada fuente sobre el total de la fórmula, en %: { marca: 17, as: 16,5, … }.
+export function pesoFuentes(esquema = POR_DEFECTO) {
+  const grupos = esquema?.grupos || POR_DEFECTO.grupos;
+  const tot = grupos.reduce((a, g) => a + g.peso, 0) || 1;
+  const out = {};
+  for (const g of grupos) {
+    const dentro = Object.values(g.fuentes).reduce((a, b) => a + b, 0) || 1;
+    for (const [k, v] of Object.entries(g.fuentes)) out[k] = (out[k] || 0) + Math.round((g.peso / tot) * (v / dentro) * 1000) / 10;
+  }
+  return out;
+}
 export const usaNotas = esquema => (esquema?.grupos || []).length > 0;
 const pct = v => String(Math.round(v * 10) / 10).replace(".", ",");
 export function textoPuntuacion(esquema) {
@@ -194,7 +205,7 @@ export function textoPuntuacion(esquema) {
   }).join(" + ");
 }
 
-// Cambia los puntos de cada jugador por la fórmula de la liga. Si a un grupo le falta alguna nota se reparte
+// Cambia los puntos de cada jugador por la fórmula de la liga y los redondea a entero, como Mister (7,5 → 8). Si a un grupo le falta alguna nota se reparte
 // entre las que haya; si falta un grupo entero, entre los demás grupos. Sin ninguna nota (los cronistas publican
 // horas después) se queda con los de Mister y lo marca como provisional.
 export function aplicarMezcla(map, notas = {}, esquema = POR_DEFECTO) {
@@ -202,7 +213,9 @@ export function aplicarMezcla(map, notas = {}, esquema = POR_DEFECTO) {
   const out = {};
   for (const [id, d] of Object.entries(map)) {
     if (!d.jugado) { out[id] = d; continue; }
-    const n = notas[id] || {};
+    // En directo los cronistas aún no han puntuado, pero SofaScore sí (nota en vivo → puntos con la tabla de
+    // Mister): vale como su fuente mientras FutbolFantasy no publique la suya.
+    const n = d.sofa != null && !Number.isFinite(+notas[id]?.sofascore) ? { ...(notas[id] || {}), sofascore: d.sofa } : (notas[id] || {});
     let total = 0, pesoTotal = 0, completo = true;
     const fuentes = {};
     for (const g of grupos) {
@@ -215,7 +228,7 @@ export function aplicarMezcla(map, notas = {}, esquema = POR_DEFECTO) {
       if (!w) continue;
       total += g.peso * (s / w); pesoTotal += g.peso;
     }
-    out[id] = pesoTotal ? { ...d, pts: Math.round((total / pesoTotal) * 10) / 10, mister: d.pts, fuentes, provisional: !completo }
+    out[id] = pesoTotal ? { ...d, pts: Math.round(total / pesoTotal), mister: d.pts, fuentes, provisional: !completo }
       : { ...d, provisional: true, mister: d.pts, fuentes: {} };
   }
   return out;
@@ -374,7 +387,8 @@ export function mapaPuntos(partidos = []) {
   for (const m of partidos) {
     const acabado = m.estado === "played";
     for (const lista of Object.values(m.jugadores || {}))
-      for (const p of lista || []) map[p.id] = { pts: p.pts ?? 0, jugado: !!p.jugado || !!p.vivo, acabado, empezado: m.estado !== "fixture", pos: p.pos };
+      for (const p of lista || []) map[p.id] = { pts: p.pts ?? 0, jugado: !!p.jugado || !!p.vivo, acabado, empezado: m.estado !== "fixture", pos: p.pos,
+        eq: p.equipo, vivo: !!p.vivo && !acabado, nota: p.nota ?? null, sofa: p.fuente === "sofascore" && !acabado ? p.pts : null };
   }
   return map;
 }
