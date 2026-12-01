@@ -215,8 +215,9 @@ export function aplicarMezcla(map, notas = {}, esquema = POR_DEFECTO) {
     if (!d.jugado) { out[id] = d; continue; }
     // En directo los cronistas aún no han puntuado, pero SofaScore sí (nota en vivo → puntos con la tabla de
     // Mister): vale como su fuente mientras FutbolFantasy no publique la suya.
-    const n = d.sofa != null && !Number.isFinite(+notas[id]?.sofascore) ? { ...(notas[id] || {}), sofascore: d.sofa } : (notas[id] || {});
-    let total = 0, pesoTotal = 0, completo = true;
+    const enVivo = d.sofa != null && !Number.isFinite(+notas[id]?.sofascore);
+    const n = enVivo ? { ...(notas[id] || {}), sofascore: d.sofa } : (notas[id] || {});
+    let total = 0, pesoTotal = 0, completo = !enVivo;
     const fuentes = {};
     for (const g of grupos) {
       let s = 0, w = 0;
