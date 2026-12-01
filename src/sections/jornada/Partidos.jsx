@@ -39,7 +39,8 @@ export function Partidos({ j, pts }) {
   // Partidos de otras jornadas que se juegan estos días (adelantados o aplazados): puntúan en su jornada.
   const ahora = Date.now();
   const otros = esActual ? Object.entries(cal).filter(([k]) => +k !== actual).flatMap(([k, c]) => (c.partidos || [])
-    .filter(m => m.ts && m.ts > ahora - 864e5 && m.ts < ahora + 7 * 864e5).map(m => ({ ...m, jornada: +k, tipo: +k > actual ? "adelantado" : "aplazado" }))) : [];
+    .filter(m => m.ts && m.ts > ahora - 864e5 && m.ts < ahora + 7 * 864e5)
+    .map(m => ({ ...m, jornada: +k, tipo: tipoPartido(m, c.partidos) })).filter(m => m.tipo)) : [];
   return (
     <>
       <div className="jnav">
@@ -51,7 +52,7 @@ export function Partidos({ j, pts }) {
       {otros.length > 0 && (
         <Card>
           <p className="note">Estos días también se juegan partidos de otras jornadas. Puntúan en su jornada, con el once que tengas cuando empiece el resto de esa jornada.</p>
-          {otros.map(m => <FilaPartido key={m.id} j={j} m={m} etiqueta={`J${m.jornada} · ${m.tipo}`} />)}
+          {otros.map(m => <FilaPartido key={m.id} j={j} m={m} conDia etiqueta={`J${m.jornada} · ${m.tipo}`} />)}
         </Card>
       )}
       {esActual ? (
@@ -85,12 +86,12 @@ function Calendario({ j, partidos, cargado }) {
   );
 }
 
-function FilaPartido({ j, m, etiqueta }) {
+function FilaPartido({ j, m, etiqueta, conDia }) {
   const empezado = m.estado && m.estado !== "fixture";
   return (
     <div className="fila-partido">
       <span className="eq l">{nombreEq(j, m.local)}<Escudo eq={m.local} size={20} /></span>
-      <span className="res">{empezado ? `${m.golesLocal ?? 0} – ${m.golesVisitante ?? 0}` : m.ts ? new Date(m.ts).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" }) : "–"}
+      <span className="res">{empezado ? `${m.golesLocal ?? 0} – ${m.golesVisitante ?? 0}` : m.ts ? (conDia ? fecha(m.ts) : new Date(m.ts).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" })) : "–"}
         {etiqueta && <small className="tag a">{etiqueta}</small>}</span>
       <span className="eq"><Escudo eq={m.visitante} size={20} />{nombreEq(j, m.visitante)}</span>
     </div>
