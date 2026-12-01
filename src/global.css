@@ -844,7 +844,9 @@ html:root .pitch{background:repeating-linear-gradient(180deg,#1f2919 0 46px,#1b2
 .ptsc.big{min-width:34px;height:30px;font-size:18px}
 .ptsc.pj-total{min-width:44px;height:34px;font-size:20px;padding:0 10px}
 .mini-j .ptsc{color:#fff}.mini-j .ptsc.med{color:#2a2104}.mini-j .ptsc.nj{color:var(--mut)}
-button.fila-partido{all:unset;box-sizing:border-box;width:100%;cursor:pointer;border-radius:8px}
+button.fila-partido{all:unset;box-sizing:border-box;width:100%;cursor:pointer;border-radius:8px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;padding:8px 4px;font-size:14px}
+button.fila-partido .eq{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden}
+button.fila-partido .eq.l{justify-content:flex-end;text-align:right}
 button.fila-partido:disabled{cursor:default}
 button.fila-partido:not(:disabled):hover{background:var(--panel2)}
 button.fila-partido:focus-visible{outline:2px solid var(--ok)}
