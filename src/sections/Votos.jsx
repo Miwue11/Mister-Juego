@@ -3,7 +3,6 @@ import { Card, Empty } from "../components/Card.jsx";
 import { Cuenta, Miembro } from "../components/ui.jsx";
 import { useAccion } from "../hooks/useAccion.js";
 import { displayName, formatWhen } from "../lib/format.js";
-import { proponer, votar } from "../services/acciones.js";
 import { watchCollection } from "../services/store.js";
 import { useJuego } from "../state/JuegoProvider.jsx";
 import { OPCIONES, mayoria } from "../../shared/reglas.js";
@@ -13,7 +12,7 @@ const valorTxt = (clave, v) => { const o = OPCIONES[clave]; return o?.tipo === "
 export function Votos() {
   const j = useJuego();
   const [rows, setRows] = useState([]);
-  useEffect(() => watchCollection("juegoPropuestas", setRows, () => setRows([])), []);
+  useEffect(() => watchCollection(`ligas/${j.codigo}/juegoPropuestas`, setRows, () => setRows([])), [j.codigo]);
   const abiertas = rows.filter(r => r.estado === "abierta").sort((a, b) => a.plazo - b.plazo);
   const cerradas = rows.filter(r => r.estado !== "abierta").sort((a, b) => (b.resuelta || 0) - (a.resuelta || 0)).slice(0, 15);
   return (
@@ -50,8 +49,8 @@ function Propuesta({ p, j }) {
       <div className="voto">{j.miembros.map(m => votos[m] !== undefined && <span key={m} className={votos[m] ? "" : "dim"}><Miembro m={m} /></span>)}</div>
       {j.me && (
         <div className="btns">
-          <button className={`btn ${mio === true ? "ok" : "ghost"}`} onClick={() => run(() => votar(j.me, p.id, true), "Votado sí")}>Sí</button>
-          <button className={`btn ${mio === false ? "bad" : "ghost"}`} onClick={() => run(() => votar(j.me, p.id, false), "Votado no")}>No</button>
+          <button className={`btn ${mio === true ? "ok" : "ghost"}`} onClick={() => run(() => j.acc.votar(j.me, p.id, true), "Votado sí")}>Sí</button>
+          <button className={`btn ${mio === false ? "bad" : "ghost"}`} onClick={() => run(() => j.acc.votar(j.me, p.id, false), "Votado no")}>No</button>
         </div>
       )}
     </Card>
@@ -86,7 +85,7 @@ function Nueva({ j }) {
         ? <select aria-label="Valor" value={valor} onChange={e => setValor(e.target.value)} style={{ marginTop: 8 }}>{Object.entries(op.valores).map(([x, t]) => <option key={x} value={x}>{t}</option>)}</select>
         : <input aria-label="Valor" inputMode="numeric" value={valor} onChange={e => setValor(e.target.value)} style={{ marginTop: 8 }} />)}
       <div className="btns">
-        <button className="btn ok" onClick={() => run(() => proponer(j.me, { titulo, texto, cambio }, j.config.votoHoras), "Propuesta abierta", reset)}>Proponer</button>
+        <button className="btn ok" onClick={() => run(() => j.acc.proponer(j.me, { titulo, texto, cambio }, j.config.votoHoras), "Propuesta abierta", reset)}>Proponer</button>
         <button className="btn ghost" onClick={reset}>Cancelar</button>
       </div>
       <p className="note">Votación abierta {j.config.votoHoras} h. Hasta {formatWhen(Date.now() + j.config.votoHoras * 36e5)}.</p>

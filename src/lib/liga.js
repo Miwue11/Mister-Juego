@@ -1,6 +1,5 @@
-// Liga actual: todo lo del juego vive en ligas/{código}/... Las rutas que empiezan por «juego»
-// se dirigen solas a la liga elegida; lo común (pool, jornadas, fichas, avisos) no cambia.
-import { collection as fcol, doc as fdoc } from "firebase/firestore";
+// Liga abierta en este móvil (se recuerda entre visitas). Solo guarda qué liga elegiste: las rutas de
+// Firestore se escriben completas (ligas/{código}/…) donde se usan, nunca se completan solas.
 
 const CLAVE = "ligaActual";
 // Un aviso abre la app con ?liga=CÓDIGO para ir directo a esa liga.
@@ -24,9 +23,3 @@ export function setLiga(c) {
   codigo = c || null;
   try { c ? localStorage.setItem(CLAVE, c) : localStorage.removeItem(CLAVE); } catch { /* sin almacenamiento */ }
 }
-export const ruta = p => (typeof p === "string" && p.startsWith("juego") && codigo ? `ligas/${codigo}/${p}` : p);
-
-// Igual que doc() y collection() de Firestore, pero dentro de la liga actual.
-// doc(collection(...)) sin más argumentos crea una referencia con id automático, como en Firestore.
-export const doc = (base, ...partes) => (base?.type === "collection" ? fdoc(base, ...partes) : fdoc(base, ruta(partes.join("/"))));
-export const collection = (db, p) => fcol(db, ruta(p));

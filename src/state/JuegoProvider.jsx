@@ -4,6 +4,7 @@ import { aplicarMezcla, cfg, clausulaDe, mapaPuntos, pesosDe, pujaMaxima, usaNot
 import { watchSession } from "../services/session.js";
 import { watchCollection, watchDoc } from "../services/store.js";
 import { getLiga, setLiga } from "../lib/liga.js";
+import { accionesDe } from "../services/acciones.js";
 import { setColores } from "../lib/members.js";
 
 const Ctx = createContext(null);
@@ -27,6 +28,9 @@ export function JuegoProvider({ children }) {
 
   const [codigo, setCodigoState] = useState(getLiga());
   const [portada, setPortada] = useState(null); // al salir a la portada, ¿abrir «Crear» o «Unirse»?
+  // Acciones atadas a la liga abierta: si cambias de liga, las nuevas van a la nueva y las que estaban
+  // en marcha terminan en la suya.
+  const acc = useMemo(() => (codigo ? accionesDe(codigo) : null), [codigo]);
   const cambiarLiga = c => { setLiga(c); setCodigoState(c || null); };
   const irAPortada = modo => { setPortada(modo || null); cambiarLiga(null); };
   const liga = useWatchDoc(uid && codigo ? `ligas/${codigo}` : null);
@@ -86,7 +90,7 @@ export function JuegoProvider({ children }) {
     })() : mercado;
     const ready = uid != null && usuario !== undefined && pool !== undefined && (!codigo || (liga !== undefined && config !== undefined && (!me || (equiposRows !== undefined && fichajesRows !== undefined && miSaldo !== undefined))));
     return {
-      ready, uid, authError, me, miembros, codigo, liga, cambiarLiga, irAPortada, portada, misLigas: usuario?.ligas || [],
+      ready, uid, authError, me, miembros, codigo, liga, cambiarLiga, irAPortada, portada, acc, misLigas: usuario?.ligas || [],
       esAdmin: !!(me && miembrosLiga[me]?.admin), config: c, configRaw: config, mercado: merc, pool: jugadores, porId, valorDe,
       fichajes, equipos, miEquipo, plantillaDe, valorPlantilla, laliga, actual, jornadaJuego, arbitro,
       misPujas: (pujasRows || []).filter(p => p.member === me),
@@ -107,7 +111,7 @@ export function JuegoProvider({ children }) {
         [m.visitante, { rival: m.local, casa: false, ts: m.ts, estado: m.estado }]
       ]))
     };
-  }, [uid, authError, codigo, liga, usuario, config, mercado, valores, pool, actual, laliga, arbitro, equiposRows, fichajesRows, pujasRows, ofertasRows, cesionesRows, ventasRows, jornadaJuego, notas, fotos, portada, miSaldo]);
+  }, [uid, authError, codigo, liga, usuario, config, mercado, valores, pool, actual, laliga, arbitro, equiposRows, fichajesRows, pujasRows, ofertasRows, cesionesRows, ventasRows, jornadaJuego, notas, fotos, portada, miSaldo, acc]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -31,7 +31,7 @@ function trayecto(e) {
 export function Muro() {
   const j = useJuego();
   const [filtro, setFiltro] = useState("todo");
-  const rows = useColeccion("juegoEventos", { order: { field: "ts", dir: "desc" }, max: 150 })
+  const rows = useColeccion(`ligas/${j.codigo}/juegoEventos`, { order: { field: "ts", dir: "desc" }, max: 150 })
     .filter(e => e.publico)
     .filter(e => filtro === "todo" || (filtro === "mercado" && DE_MERCADO.has(e.tipo)) || (filtro === "jornada" && e.tipo === "jornada")
       || (filtro === "mio" && (e.autor === j.me || e.otro === j.me || e.ranking?.some(r => r.m === j.me))))

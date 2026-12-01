@@ -6,7 +6,6 @@ import { horaTanda } from "../lib/tanda.js";
 import { BarraSaldo, Confirmar, Cuenta, Dato, Ficha, Hoja, Jugador, M, Miembro } from "../components/ui.jsx";
 import { useAccion } from "../hooks/useAccion.js";
 import { displayName, formatMillions, formatMoney, parseAmount, formatWhen } from "../lib/format.js";
-import { cancelarOferta, clausulazo, ofertar, pujar, quitarPuja, responderOferta, responderOfertaMaquina } from "../services/acciones.js";
 import { Campo } from "../components/Campo.jsx";
 import { useJuego } from "../state/JuegoProvider.jsx";
 import { memberStyle } from "../lib/members.js";
@@ -76,8 +75,8 @@ function OfertasRecibidas({ j, onClose }) {
                   <small className={o.cantidad >= p.valor ? "ok" : "warn"}>{o.cantidad >= p.valor ? "+" : ""}{(((o.cantidad / p.valor) - 1) * 100).toFixed(1).replace(".", ",")} % sobre su valor</small></div>
                 {o.estado === "pendiente" ? (
                   <div className="oferta-acc">
-                    <button className="btn ghost" aria-label="Rechazar" onClick={() => run(() => responderOfertaMaquina(j.me, i.id, false), "Oferta rechazada")}>✕</button>
-                    <button className="btn ok" aria-label="Aceptar" onClick={() => run(() => responderOfertaMaquina(j.me, i.id, true), `Aceptada: se cobra a las ${j.config.cierreHora}:00`, null, () => responderOfertaMaquina(j.me, i.id, false))}>✓</button>
+                    <button className="btn ghost" aria-label="Rechazar" onClick={() => run(() => j.acc.responderOfertaMaquina(j.me, i.id, false), "Oferta rechazada")}>✕</button>
+                    <button className="btn ok" aria-label="Aceptar" onClick={() => run(() => j.acc.responderOfertaMaquina(j.me, i.id, true), `Aceptada: se cobra a las ${j.config.cierreHora}:00`, null, () => j.acc.responderOfertaMaquina(j.me, i.id, false))}>✓</button>
                   </div>
                 ) : <span className={`tag ${o.estado === "aceptada" ? "v" : ""}`}>{o.estado === "aceptada" ? `Aceptada · cobras a las ${j.config.cierreHora}:00` : `Rechazada · nueva oferta a las ${horaTanda()}`}</span>}
               </div>
@@ -93,8 +92,8 @@ function OfertasRecibidas({ j, onClose }) {
             <div className="oferta-card">
               <div><span className="sub"><Miembro m={o.de} /> {hace(o.ts)}</span><b className="oferta-cant">{o.cantidad.toLocaleString("es-ES")}</b></div>
               <div className="oferta-acc">
-                <button className="btn ghost" aria-label="Rechazar" onClick={() => run(() => responderOferta(j.me, o, false, j), "Oferta rechazada")}>✕</button>
-                <button className="btn ok" aria-label="Aceptar" onClick={() => run(() => responderOferta(j.me, o, true, j), "Vendido")}>✓</button>
+                <button className="btn ghost" aria-label="Rechazar" onClick={() => run(() => j.acc.responderOferta(j.me, o, false, j), "Oferta rechazada")}>✕</button>
+                <button className="btn ok" aria-label="Aceptar" onClick={() => run(() => j.acc.responderOferta(j.me, o, true, j), "Vendido")}>✓</button>
               </div>
             </div>
           </div>
@@ -163,7 +162,7 @@ export function HojaPuja({ j, p, puja, onClose }) {
   const zonaSaldo = max > valor ? Math.max(0, Math.min(100, ((saldo - valor) / (max - valor)) * 100)) : 100;
   const fijar = v => setCant(Math.max(valor, Math.min(max, Math.round(v / PASO) * PASO)));
   const anterior = puja?.cantidad;
-  const deshacerPuja = anterior ? () => pujar(j.me, p.id, anterior, j) : () => quitarPuja(j.me, p.id);
+  const deshacerPuja = anterior ? () => j.acc.pujar(j.me, p.id, anterior, j) : () => j.acc.quitarPuja(j.me, p.id);
   return (
     <Hoja title={p.n} onClose={onClose}>
       {propio ? <p className="note">Lo vendes tú. Quítalo desde Mi equipo.</p> : !j.me ? <p className="note">Elige quién eres en Liga para pujar.</p> : !j.miEquipo ? <p className="note">Empieza tu equipo para pujar.</p> : (
@@ -192,10 +191,10 @@ export function HojaPuja({ j, p, puja, onClose }) {
             <span>Saldo tras puja <b className={tras < 0 ? "warn" : "ok"}>{formatMillions(tras)}</b></span>
           </div>
           {tras < 0 && <p className="note warn">Te endeudas: tendrás que vender antes de 1 h del primer partido o puntuarás 0.</p>}
-          <button className="btn ok cta" onClick={() => run(() => pujar(j.me, p.id, cant, j), puja ? "Puja cambiada" : "Puja hecha", onClose, deshacerPuja)}>
+          <button className="btn ok cta" onClick={() => run(() => j.acc.pujar(j.me, p.id, cant, j), puja ? "Puja cambiada" : "Puja hecha", onClose, deshacerPuja)}>
             {puja ? "Cambiar puja a" : "Pujar"} {formatMillions(cant)}
           </button>
-          {puja && <button className="btn ghost cta2" onClick={() => run(() => quitarPuja(j.me, p.id), "Puja retirada", onClose, () => pujar(j.me, p.id, puja.cantidad, j))}>Retirar puja de {formatMillions(puja.cantidad)}</button>}
+          {puja && <button className="btn ghost cta2" onClick={() => run(() => j.acc.quitarPuja(j.me, p.id), "Puja retirada", onClose, () => j.acc.pujar(j.me, p.id, puja.cantidad, j))}>Retirar puja de {formatMillions(puja.cantidad)}</button>}
           <p className="note">Pujas secretas · cierra a las {j.config.cierreHora}:00 · si empatan, gana quien pujó antes.</p>
         </div>
       )}
@@ -270,18 +269,18 @@ export function HojaClausula({ j, p, onClose }) {
           {paso === "clausula" ? (
             <Confirmar okLabel={`Pagar ${formatMillions(p.clausula)}`} onCancel={() => setPaso(null)}
               lineas={[["Pagas a " + displayName(p.dueno), formatMillions(p.clausula)], ["Saldo ahora", formatMillions(saldo)], ["Saldo después", formatMillions(saldo - p.clausula), saldo - p.clausula < 0 ? "warn" : "ok"], ["Blindado para ti", `${j.config.blindajeHoras} h`]]}
-              onOk={() => run(() => clausulazo(j.me, p.id, j), `¡${p.n} es tuyo!`, onClose)} />
+              onOk={() => run(() => j.acc.clausulazo(j.me, p.id, j), `¡${p.n} es tuyo!`, onClose)} />
           ) : paso === "oferta" ? (
             <Confirmar okLabel={`Ofrecer ${formatMillions(cantOferta)}`} onCancel={() => setPaso(null)}
               lineas={[["Ofreces a " + displayName(p.dueno), formatMillions(cantOferta)], ["Si acepta, tu saldo", formatMillions(saldo - cantOferta), saldo - cantOferta < 0 ? "warn" : "ok"], ["Caduca en", "72 h"]]}
-              onOk={() => run(() => ofertar(j.me, p.id, cantOferta, j), "Oferta enviada", () => setPaso(null))} />
+              onOk={() => run(() => j.acc.ofertar(j.me, p.id, cantOferta, j), "Oferta enviada", () => setPaso(null))} />
           ) : (
             <>
               {enJuego ? <p className="note warn">Jornada en juego: clausulazos cerrados hasta el último partido.</p>
                 : blind ? <p className="note">Blindado hasta {formatWhen(p.blindadoHasta)}.</p>
                 : <button className="btn ok cta" disabled={saldo < p.clausula} onClick={() => setPaso("clausula")}>{saldo < p.clausula ? `Te faltan ${formatMillions(p.clausula - saldo)}` : `Clausulazo · ${formatMillions(p.clausula)}`}</button>}
               {mia ? (
-                <div className="row oferta-mia"><span>Ofreces <M v={mia.cantidad} /></span><button className="btn ghost sm" onClick={() => run(() => cancelarOferta(mia.id), "Oferta retirada")}>Retirar</button></div>
+                <div className="row oferta-mia"><span>Ofreces <M v={mia.cantidad} /></span><button className="btn ghost sm" onClick={() => run(() => j.acc.cancelarOferta(mia.id), "Oferta retirada")}>Retirar</button></div>
               ) : (
                 <div className="oferta-fila">
                   <MoneyInput id="oferta" label={`Oferta a ${displayName(p.dueno)}`} value={oferta} onChange={setOferta} />

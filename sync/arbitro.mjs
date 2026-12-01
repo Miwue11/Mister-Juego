@@ -9,7 +9,7 @@ import { pesosDe, usaNotas } from "../shared/reglas.js";
 import { cesiones, ofertas, votaciones } from "./arbitro/acuerdos.mjs";
 import { chequeoSaldo, fijarAlineaciones, puntuarJornadas, recordatorios } from "./arbitro/jornada.mjs";
 import { iniciar } from "./arbitro/inicio.mjs";
-import { load, log, now, vistaLiga } from "./arbitro/base.mjs";
+import { comprobarContrato, load, log, now, vistaLiga } from "./arbitro/base.mjs";
 import { mercado, plantillas, publicarValores } from "./arbitro/mercado.mjs";
 
 async function arbitrarLiga(db0, ligaDoc) {
@@ -17,6 +17,7 @@ async function arbitrarLiga(db0, ligaDoc) {
   const liga = ligaDoc.data();
   const db = vistaLiga(db0, codigo);
   const s = await load(db);
+  comprobarContrato(s);
   s.miembros = Object.keys(liga.miembros || {});
   s.codigo = codigo;
   if (!(await iniciar(db, s))) return true;

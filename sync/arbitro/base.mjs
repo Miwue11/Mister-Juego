@@ -51,6 +51,22 @@ export async function load(db) {
   };
 }
 
+// Avisa en el registro si los datos de la app de cláusulas no tienen la forma que espera el juego
+// (ver docs/CONTRATO-DATOS.md). Solo avisa: no cambia nada de lo que hace el árbitro.
+export function comprobarContrato(s) {
+  const avisos = [];
+  const js = Array.isArray(s.pool) ? s.pool : s.pool?.jugadores; // en el estado del árbitro, pool ya es la lista
+  if (!Array.isArray(js) || !js.length) avisos.push("pool/actual sin jugadores");
+  else {
+    const p = js.find(x => x && x.id != null) || {};
+    for (const k of ["id", "n", "pos", "v"]) if (!(k in p)) avisos.push(`pool/actual: a los jugadores les falta «${k}»`);
+    if (typeof p.id !== "string") avisos.push(`pool/actual: el id de los jugadores no es texto (${typeof p.id})`);
+  }
+  if (s.actual && !Array.isArray(s.actual.partidos)) avisos.push("jornada/actual sin partidos");
+  for (const a of avisos) console.warn("AVISO datos de la app de cláusulas:", a);
+  return avisos;
+}
+
 export const firstMatch = j => Math.min(...(j?.partidos || []).map(p => p.ts).filter(Boolean));
 
 export const fmtM = n => `${(n / 1e6).toLocaleString("es-ES", { maximumFractionDigits: 2 })} M`;

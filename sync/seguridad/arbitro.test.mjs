@@ -102,3 +102,14 @@ test("ofertas de la liga: solo a jugadores en venta desde antes de la tanda", ()
   assert.equal(out[0].oferta.estado, "pendiente");
   assert.equal(out[1], items[1]);
 });
+
+test("contrato con la app de cláusulas: avisa si los datos no encajan, sin romper nada", async () => {
+  const { comprobarContrato } = await import("../arbitro/base.mjs");
+  const bien = { pool: [{ id: "1", n: "Uno", pos: 1, v: 1e6 }], actual: { numero: 3, partidos: [] } };
+  assert.deepEqual(comprobarContrato(bien), []);
+  const mal = { pool: { jugadores: [{ id: 1, n: "Uno", pos: 1 }] }, actual: { numero: 3 } };
+  const avisos = comprobarContrato(mal);
+  assert.ok(avisos.some(a => a.includes("«v»")));
+  assert.ok(avisos.some(a => a.includes("no es texto")));
+  assert.ok(avisos.some(a => a.includes("sin partidos")));
+});

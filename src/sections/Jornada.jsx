@@ -5,7 +5,6 @@ import { Hoja, Jugador, Miembro } from "../components/ui.jsx";
 import { useAccion } from "../hooks/useAccion.js";
 import { displayName, formatMillions, formatWhen } from "../lib/format.js";
 import { memberStyle } from "../lib/members.js";
-import { cambioEnDirecto } from "../services/acciones.js";
 import { useJuego } from "../state/JuegoProvider.jsx";
 import { estadoEquipos, premiosJornada, puntuar, yaEmpezado } from "../../shared/reglas.js";
 
@@ -118,7 +117,7 @@ export function HojaCambio({ j, al, onClose }) {
   return (
     <Hoja title={sale ? "¿Quién entra?" : "¿Quién sale?"} onClose={onClose}>
       {!sale ? al.titulares.filter(libre).map(id => <Jugador key={id} p={{ ...j.porId[id], id }} onClick={() => setSale(id)} />)
-        : candidatos.map(id => <Jugador key={id} p={{ ...j.porId[id], id }} onClick={() => run(() => cambioEnDirecto(j.me, j.actual.numero, sale, id, vp, j.config.comodines), "Comodín usado", onClose)} />)}
+        : candidatos.map(id => <Jugador key={id} p={{ ...j.porId[id], id }} onClick={() => run(() => j.acc.cambioEnDirecto(j.me, j.actual.numero, sale, id, vp, j.config.comodines), "Comodín usado", onClose)} />)}
       {sale && !candidatos.length && <p className="note">No hay nadie de su puesto sin jugar.</p>}
       {!sale && !al.titulares.some(libre) && <p className="note">Todos tus titulares ya han jugado o están jugando.</p>}
     </Hoja>
