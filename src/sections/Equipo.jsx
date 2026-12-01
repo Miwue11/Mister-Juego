@@ -25,7 +25,7 @@ export function Equipo({ goTo }) {
   if (!j.miEquipo?.inicio) return <Empezar j={j} />;
   if (j.miEquipo.pideAleatorio) return (
     <Card title="Sorteando tu plantilla">
-      <p className="note">El árbitro sortea tus 15 jugadores en su próxima pasada (unos minutos). Te avisamos cuando estén.</p>
+      <p className="note">El árbitro sortea tus 15 jugadores en menos de un minuto. Te avisamos cuando estén.</p>
     </Card>
   );
   return <MiEquipo j={j} goTo={goTo} />;
@@ -34,7 +34,7 @@ export function Equipo({ goTo }) {
 function Empezar({ j }) {
   const run = useAccion();
   const [busy, setBusy] = useState(false);
-  const go = modo => { setBusy(true); run(() => j.acc.empezar(j.me, modo, j), modo === "aleatorio" ? "Plantilla pedida: llega en unos minutos" : "¡Equipo creado!", null).finally(() => setBusy(false)); };
+  const go = modo => { setBusy(true); run(() => j.acc.empezar(j.me, modo, j), modo === "aleatorio" ? "Plantilla pedida: llega en menos de un minuto" : "¡Equipo creado!", null).finally(() => setBusy(false)); };
   return (
     <>
       <Card title="Plantilla vacía">

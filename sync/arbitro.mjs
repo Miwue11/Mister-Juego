@@ -9,7 +9,7 @@ import { jornadasVivas, pesosDe, usaNotas } from "../shared/reglas.js";
 import { cesiones, ofertas, votaciones } from "./arbitro/acuerdos.mjs";
 import { chequeoSaldo, fijarAlineaciones, puntuarJornadas, recordatorios } from "./arbitro/jornada.mjs";
 import { iniciar } from "./arbitro/inicio.mjs";
-import { comprobarContrato, jornadasEnCurso, load, log, now, vistaLiga } from "./arbitro/base.mjs";
+import { comprobarContrato, jornadasEnCurso, load, log, now, tick, vistaLiga } from "./arbitro/base.mjs";
 import { mercado, plantillas, publicarValores } from "./arbitro/mercado.mjs";
 
 // La jornada actual y las que empiezan antes con partidos adelantados (con su once fijo desde entonces).
@@ -58,6 +58,36 @@ async function main() {
   } catch (e) { console.warn("Notas:", e.message); }
   log(`Ligas revisadas: ${ligas.length}`);
   if (fallos) process.exitCode = 1;
+  await guardia(db);
+}
+
+// Guardia: GitHub lanza el árbitro cada 10-20 min, así que entre pasada y pasada se queda vigilando
+// las plantillas aleatorias pedidas (y las ligas recién arrancadas) y las atiende en segundos en vez de hacer esperar al jugador.
+// GUARDIA_MIN minutos (0 la desactiva); comprueba cada 30 s con una consulta por liga.
+async function guardia(db) {
+  const fin = Date.now() + (Number(process.env.GUARDIA_MIN ?? 0) * 60e3);
+  const ligas = (await db.collection("ligas").get()).docs;
+  let vuelta = 0;
+  while (Date.now() < fin) {
+    await new Promise(r => setTimeout(r, 30e3));
+    vuelta++;
+    for (const l of ligas) {
+      try {
+        const v = vistaLiga(db, l.id);
+        // Liga recién arrancada desde el móvil (se mira cada 2 min): se abre sin esperar a la siguiente pasada.
+        if (vuelta % 4 === 0 && (await v.doc("juego/config").get()).data()?.estado === "arrancar") { tick(); await arbitrarLiga(db, l); continue; }
+        const pide = await v.collection("juegoEquipos").where("pideAleatorio", "==", true).limit(1).get();
+        if (pide.empty) continue;
+        if ((await v.doc("juego/config").get()).data()?.estado !== "activa") continue;
+        tick();
+        const s = await load(v);
+        s.miembros = Object.keys(l.data().miembros || {});
+        s.codigo = l.id;
+        await plantillas(v, s);
+        await avisarEventos(v, l.data(), l.id);
+      } catch (e) { console.error(`[${l.id}] guardia:`, e.message); }
+    }
+  }
 }
 
 main();

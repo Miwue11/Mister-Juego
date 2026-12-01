@@ -14,7 +14,7 @@ permissions:
 jobs:
   arbitro:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 16
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,4 +27,6 @@ jobs:
         working-directory: sync
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          # Se queda vigilando plantillas aleatorias hasta la siguiente pasada (ver guardia en arbitro.mjs).
+          GUARDIA_MIN: ${{ github.event_name == 'schedule' && '11' || '0' }}
         run: node arbitro.mjs

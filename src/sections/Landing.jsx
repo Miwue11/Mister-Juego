@@ -168,7 +168,7 @@ function Sala({ j }) {
       <Avisos j={j} />
       {j.esAdmin && estado !== "arrancar" && <OpcionesLiga j={j} />}
       {estado === "arrancar" ? (
-        <div className="card empty"><b>Arrancando…</b><br /><span className="sub">En unos minutos se abre el mercado.</span></div>
+        <div className="card empty"><b>Arrancando…</b><br /><span className="sub">En menos de un minuto se abre el mercado.</span></div>
       ) : j.esAdmin ? (
         <div className="btns center">
           {!seguro

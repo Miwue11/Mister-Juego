@@ -7,7 +7,9 @@ import {
 
 export const FV = admin.firestore.FieldValue;
 export const MERCADO_V = 3;
-export const now = Date.now();
+export let now = Date.now();
+// La guardia del árbitro dura varios minutos: refresca la hora antes de cada vuelta.
+export const tick = () => (now = Date.now());
 export const log = (...a) => console.log(...a);
 
 
