@@ -9,7 +9,7 @@ import { displayName, formatMillions, formatMoney, parseAmount, formatWhen } fro
 import { Campo } from "../components/Campo.jsx";
 import { useJuego } from "../state/JuegoProvider.jsx";
 import { memberStyle } from "../lib/members.js";
-import { jornadaEnJuego } from "../../shared/reglas.js";
+import { clausulasCerradas } from "../../shared/reglas.js";
 
 export function Mercado({ params = {} }) {
   const j = useJuego();
@@ -254,7 +254,7 @@ export function HojaClausula({ j, p, onClose }) {
   const [oferta, setOferta] = useState(formatMoney(p.valor));
   const mia = j.ofertas.find(o => o.estado === "pendiente" && o.de === j.me && o.playerId === p.id);
   const blind = (p.blindadoHasta || 0) > Date.now();
-  const enJuego = !j.config.clausulasEnJornada && jornadaEnJuego(j.actual?.partidos);
+  const enJuego = !j.config.clausulasEnJornada && clausulasCerradas([j.actual, ...(j.enCurso || [])]);
   const saldo = j.miEquipo?.saldo || 0;
   const cantOferta = parseAmount(oferta) || 0;
   return (
@@ -276,7 +276,7 @@ export function HojaClausula({ j, p, onClose }) {
               onOk={() => run(() => j.acc.ofertar(j.me, p.id, cantOferta, j), "Oferta enviada", () => setPaso(null))} />
           ) : (
             <>
-              {enJuego ? <p className="note warn">Jornada en juego: clausulazos cerrados hasta el último partido.</p>
+              {enJuego ? <p className="note warn">Hay partidos en juego: clausulazos cerrados hasta que terminen. Las ofertas sí puedes hacerlas.</p>
                 : blind ? <p className="note">Blindado hasta {formatWhen(p.blindadoHasta)}.</p>
                 : <button className="btn ok cta" disabled={saldo < p.clausula} onClick={() => setPaso("clausula")}>{saldo < p.clausula ? `Te faltan ${formatMillions(p.clausula - saldo)}` : `Clausulazo · ${formatMillions(p.clausula)}`}</button>}
               {mia ? (

@@ -6,7 +6,7 @@ import { arrayRemove, arrayUnion, collection as fcol, deleteDoc, doc as fdoc, in
 import { db } from "../config/firebase.js";
 import { UserError } from "../lib/errors.js";
 import {
-  FORMACIONES, PLANTILLA_INICIAL, jornadaEnJuego, ofertaMaquinaDe, clausulaBaseDe, clausulaDe, costeSubida, devolucionBajada, validarAlineacion
+  FORMACIONES, PLANTILLA_INICIAL, clausulasCerradas, ofertaMaquinaDe, clausulaBaseDe, clausulaDe, costeSubida, devolucionBajada, validarAlineacion
 } from "../../shared/reglas.js";
 
 export function accionesDe(codigo) {
@@ -138,7 +138,7 @@ export function accionesDe(codigo) {
 
   async function clausulazo(me, id, j) {
     const nombre = j.porId[id]?.n || id;
-    if (!j.config.clausulasEnJornada && jornadaEnJuego(j.actual?.partidos)) throw new UserError("No se puede clausular con la jornada en juego");
+    if (!j.config.clausulasEnJornada && clausulasCerradas([j.actual, ...(j.enCurso || [])])) throw new UserError("No se puede clausular con partidos en juego");
     if (j.plantillaDe(me).filter(p => !p.cedidoPor).length >= j.config.maxPlantilla) throw new UserError("Tienes la plantilla llena");
     const valor = j.valorDe(id);
     let pagado = 0;

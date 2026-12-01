@@ -480,6 +480,14 @@ export const jornadaEnJuego = (partidos = []) => {
   return principal.some(p => p.estado !== "fixture") && principal.some(p => p.estado !== "played");
 };
 
+// ¿Clausulazos cerrados? Con el bloque principal de la jornada en juego, o mientras se juega
+// cualquier partido suelto (adelantado o aplazado) de las jornadas vivas.
+const FINAL = new Set(["played", "postponed", "suspended", "cancelled"]);
+export const partidoEnDirecto = (p, ahora = Date.now()) =>
+  !!p && p.estado !== "fixture" && !FINAL.has(p.estado) && p.ts > ahora - 5 * 36e5 && p.ts <= ahora + 6e5;
+export const clausulasCerradas = (jornadas = [], ahora = Date.now()) =>
+  jornadas.filter(Boolean).some((jn, i) => (i === 0 && jornadaEnJuego(jn.partidos)) || (jn.partidos || []).some(p => partidoEnDirecto(p, ahora)));
+
 // Votación: decidida cuando ya no puede cambiar o se acaba el plazo.
 // Se aprueba con mayoría absoluta de los miembros de la liga.
 export const mayoria = total => Math.floor(total / 2) + 1;
