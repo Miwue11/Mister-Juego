@@ -9,15 +9,32 @@ import { setColores } from "../lib/members.js";
 
 const Ctx = createContext(null);
 
+// Escucha un documento. Si falla (sin sesión todavía, red caída al volver de otra app…) reintenta
+// unas veces en vez de quedarse vacío hasta recargar: antes, un nuevo usuario que entraba desde
+// WhatsApp se quedaba sin la lista de jugadores (pool vacío) y no podía rellenar su equipo.
 export function useWatchDoc(path) {
   const [v, setV] = useState(undefined);
-  useEffect(() => { if (!path) { setV(null); return; } return watchDoc(path, setV, () => setV(null)); }, [path]);
+  const [intento, setIntento] = useState(0);
+  useEffect(() => { setIntento(0); if (path) setV(undefined); }, [path]);
+  useEffect(() => {
+    if (!path) { setV(null); return; }
+    let t;
+    const off = watchDoc(path, setV, () => { setV(x => (x === undefined ? null : x)); if (intento < 6) t = setTimeout(() => setIntento(i => i + 1), 2000 * (intento + 1)); });
+    return () => { clearTimeout(t); off(); };
+  }, [path, intento]);
   return v;
 }
 function useWatchCol(path, filtro) {
   const [v, setV] = useState(undefined);
+  const [intento, setIntento] = useState(0);
   const clave = filtro ? filtro.join("=") : "";
-  useEffect(() => { if (!path) { setV(undefined); return; } return watchCollection(path, setV, () => setV([]), { filtro }); }, [path, clave]);
+  useEffect(() => setIntento(0), [path, clave]);
+  useEffect(() => {
+    if (!path) { setV(undefined); return; }
+    let t;
+    const off = watchCollection(path, setV, () => { setV(x => x ?? []); if (intento < 6) t = setTimeout(() => setIntento(i => i + 1), 2000 * (intento + 1)); }, { filtro });
+    return () => { clearTimeout(t); off(); };
+  }, [path, clave, intento]);
   return v;
 }
 
@@ -39,12 +56,12 @@ export function JuegoProvider({ children }) {
   const config = useWatchDoc(L("juego/config"));
   const mercado = useWatchDoc(L("juego/mercado"));
   const valores = useWatchDoc(L("juego/valores"));
-  const pool = useWatchDoc("pool/actual");
-  const fotos = useWatchDoc("fotos/actual");
-  const actual = useWatchDoc("jornada/actual");
-  const laliga = useWatchDoc("jornada/laliga");
+  const pool = useWatchDoc(uid ? "pool/actual" : null);
+  const fotos = useWatchDoc(uid ? "fotos/actual" : null);
+  const actual = useWatchDoc(uid ? "jornada/actual" : null);
+  const laliga = useWatchDoc(uid ? "jornada/laliga" : null);
   // Calendario de todas las jornadas (lo guarda la app de cláusulas leyendo Mister), con adelantados y aplazados.
-  const calendario = useWatchDoc("jornada/calendario");
+  const calendario = useWatchDoc(uid ? "jornada/calendario" : null);
   const arbitro = useWatchDoc(L("juego/arbitro"));
 
   const equiposRows = useWatchCol(L("juegoEquipos"));
@@ -59,7 +76,7 @@ export function JuegoProvider({ children }) {
   const n = actual?.numero;
   const jornadaJuego = useWatchDoc(n ? L("juegoJornadas/" + n) : null);
   const pesos = pesosDe(config);
-  const notas = useWatchDoc(n && usaNotas(pesos) ? "notas/j" + n : null);
+  const notas = useWatchDoc(uid && n && usaNotas(pesos) ? "notas/j" + n : null);
 
   const value = useMemo(() => {
     // Quién soy en esta liga: el miembro que tiene el uid de este móvil.

@@ -41,7 +41,7 @@ export function ElegirInicio({ j }) {
   useEffect(() => { bloquearFondo(); return soltarFondo; }, []);
   const go = () => { setBusy(true); run(() => j.acc.empezar(j.me, modo, j), modo === "aleatorio" ? "Plantilla pedida: llega en menos de un minuto" : "¡Equipo creado!", null).finally(() => setBusy(false)); };
   const opciones = [
-    { v: "aleatorio", t: "Rellenar el equipo", d: `15 jugadores al azar (2 PT, 4 DF, 6 MC, 3 DL). Su valor se descuenta de los ${saldo} y juegas desde la primera jornada.`, off: !j.pool.length },
+    { v: "aleatorio", t: "Rellenar el equipo", d: `15 jugadores al azar (2 PT, 4 DF, 6 MC, 3 DL). Su valor se descuenta de los ${saldo} y juegas desde la primera jornada.`, off: !j.pool.length, espera: "Cargando la lista de jugadores…" },
     { v: "vacio", t: "Desde cero", d: `Empiezas con ${saldo} y la plantilla vacía: fichas todo tú en el mercado.` }
   ];
   return (
@@ -53,7 +53,7 @@ export function ElegirInicio({ j }) {
           {opciones.map(o => (
             <button key={o.v} type="button" role="radio" aria-checked={modo === o.v} disabled={busy || o.off}
               className={`inicio-op ${modo === o.v ? "on" : ""}`} onClick={() => setModo(o.v)}>
-              <b>{o.t}</b><span>{o.d}</span>
+              <b>{o.t}</b><span>{o.off && o.espera ? o.espera : o.d}</span>
             </button>
           ))}
         </div>
