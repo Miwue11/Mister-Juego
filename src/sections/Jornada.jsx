@@ -7,29 +7,36 @@ import { displayName, formatMillions, formatWhen } from "../lib/format.js";
 import { memberStyle } from "../lib/members.js";
 import { useJuego } from "../state/JuegoProvider.jsx";
 import { puntosDe, useJornadaVista } from "../state/jornadaVista.js";
-import { Partidos, PuntosJugador } from "./jornada/Partidos.jsx";
+import { Partidos, PuntosJugador, TiraJornadas } from "./jornada/Partidos.jsx";
 import { bloqueJornada, estadoEquipos, primerPartido, premiosJornada, puntuar, yaEmpezado } from "../../shared/reglas.js";
 
 const usePuntos = puntosDe;
 const esAdelantada = (ps = []) => bloqueJornada(ps).adelantados.length > 0 && !(primerPartido(bloqueJornada(ps).principal) <= Date.now());
 
+// Jornada «en vigor» al entrar: la que tiene partidos en directo; si no, la que empieza antes de las que
+// están por jugar (adelantadas incluidas); si no, la que da Mister.
+function jornadaPorDefecto(j0) {
+  const cand = [j0.actual, ...(j0.enCurso || [])].filter(x => x?.numero);
+  const ahora = Date.now();
+  const vivo = cand.find(x => (x.partidos || []).some(p => p.estado && !["played", "fixture"].includes(p.estado)));
+  if (vivo) return vivo.numero;
+  const prox = cand.map(x => ({ n: x.numero, t: Math.min(...(x.partidos || []).map(p => p.ts).filter(t => t > ahora)) })).filter(x => Number.isFinite(x.t)).sort((a, b) => a.t - b.t)[0];
+  return prox?.n ?? j0.actual?.numero;
+}
+
 export function Jornada() {
   const j0 = useJuego();
-  const [vista, setVista] = useState("jornada");
-  const [sel, setSel] = useState("actual");
-  const extra = j0.enCurso || [];
-  const n = sel !== "actual" && extra.some(x => String(x.numero) === sel) ? +sel : null;
+  const [vista, setVista] = useState("partidos");
+  const [sel, setSel] = useState(null);
+  const n = sel ?? jornadaPorDefecto(j0);
   const j = useJornadaVista(j0, n);
   const pts = usePuntos(j);
   const ptsActual = usePuntos(j0);
   return (
     <>
-      {extra.length > 0 && (
-        <Segmented className="segn" options={[{ value: "actual", label: `J${j0.actual?.numero ?? ""}${esAdelantada(j0.actual?.partidos) ? " (adelantada)" : ""}` }, ...extra.map(x => ({ value: String(x.numero), label: `J${x.numero}${x.adelantada ? " (adelantada)" : ""}` }))]}
-          value={n ? String(n) : "actual"} onChange={setSel} />
-      )}
-      <Segmented className="seg3" options={[{ value: "jornada", label: `Jornada ${j.actual?.numero ?? ""}` }, { value: "partidos", label: "Partidos" }, { value: "general", label: "General" }]} value={vista} onChange={setVista} />
-      {vista === "jornada" ? <DeJornada j={j} pts={pts} /> : vista === "partidos" ? <Partidos key={j.actual?.numero} j={j} pts={pts} /> : <General j={j0} pts={ptsActual} />}
+      <TiraJornadas cal={j0.calendario?.jornadas} sel={n} onSel={setSel} actual={j0.actual?.numero} />
+      <Segmented className="seg3" options={[{ value: "jornada", label: "Clasificación" }, { value: "partidos", label: "Partidos" }, { value: "general", label: "General" }]} value={vista} onChange={setVista} />
+      {vista === "jornada" ? <DeJornada j={j} pts={pts} /> : vista === "partidos" ? <Partidos key={n} j={j} pts={pts} /> : <General j={j0} pts={ptsActual} />}
     </>
   );
 }
