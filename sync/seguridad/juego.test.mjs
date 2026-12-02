@@ -123,27 +123,23 @@ test("jornadas vivas: con Mister en la J23 (adelantada) se atienden también la 
   assert.deepEqual(R.jornadasVivas(cal, 15, ahora).map(x => [x.numero, x.adelantada]), [[14, false], [23, true]]);
 });
 
-test("clausulazos: cerrados con el bloque principal o con un adelantado en directo", () => {
-  const ahora = Date.UTC(2026, 11, 2, 19, 30);
-  const d = 864e5, base = Date.UTC(2027, 1, 7, 19);
+test("clausulazos: cerrados solo las 24 h antes de que empiece cada jornada", () => {
+  const h = 36e5, base = Date.UTC(2027, 1, 7, 19);
   const pend = Array.from({ length: 8 }, (_, i) => ({ id: i, estado: "fixture", ts: base }));
   const adl = { id: 90, estado: "fixture", ts: Date.UTC(2026, 11, 2, 18) };
   const j23 = { numero: 23, partidos: [...pend, adl, { id: 91, estado: "fixture", ts: Date.UTC(2026, 11, 2, 20, 30) }] };
-  // Faltan menos de 24 h para un partido (aunque sea de una jornada adelantada): cerrados.
-  assert.equal(R.clausulasCerradas([j23], ahora), true);
+  // Jornada adelantada: 5 h antes de su primer partido, cerrados (aunque «la actual» sea otra).
+  assert.equal(R.clausulasCerradas([{ numero: 15, partidos: [] }, j23], adl.ts - 5 * h), true);
+  assert.equal(R.clausulasCerradas([j23], adl.ts - 25 * h), false);
+  // En cuanto empieza el primer partido, abiertos (también durante los partidos).
   adl.estado = "live";
-  assert.equal(R.clausulasCerradas([j23], ahora), true);
-  adl.estado = "played";
-  assert.equal(R.clausulasCerradas([j23], ahora), true); // el de las 20:30 aún no se ha jugado
-  const sinCerca = { numero: 23, partidos: [...pend, { ...adl, estado: "played" }] };
-  assert.equal(R.clausulasCerradas([sinCerca], ahora), false); // lo siguiente es en febrero: abiertos
-  assert.equal(R.clausulasCerradas([sinCerca], base - 23 * 36e5), true); // 23 h antes de febrero: cerrados
-  assert.equal(R.clausulasCerradas([sinCerca], base - 25 * 36e5), false);
-  // Un aplazado de otra jornada viva también cierra mientras se juega.
-  const j15 = { numero: 15, partidos: [{ id: 1, estado: "inprogress", ts: ahora - 36e5 }] };
-  assert.equal(R.clausulasCerradas([j23, j15], ahora), true);
-  // Un partido viejo sin cerrar no bloquea para siempre.
-  assert.equal(R.clausulasCerradas([sinCerca, { partidos: [{ estado: "live", ts: ahora - 2 * d }] }], ahora), false);
+  assert.equal(R.clausulasCerradas([j23], adl.ts + 60e3), false);
+  // El bloque principal también cierra 24 h antes y abre al empezar.
+  assert.equal(R.clausulasCerradas([j23], base - 23 * h), true);
+  assert.equal(R.clausulasCerradas([j23], base - 25 * h), false);
+  assert.equal(R.clausulasCerradas([j23], base + 60e3), false);
+  // Un aplazado sin fecha nueva no cierra nada.
+  assert.equal(R.clausulasCerradas([{ partidos: [{ estado: "postponed", ts: Date.now() + h }] }]), false);
 });
 
 test("plantilla aleatoria: si no quedan porteros baratos, abre el rango", () => {

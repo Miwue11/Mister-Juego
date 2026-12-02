@@ -142,8 +142,8 @@ export function JuegoProvider({ children }) {
       pesos,
       // Otras jornadas en juego, que empiezan pronto (también por adelantados) o acaban de terminar.
       enCurso: jornadasVivas(calendario?.jornadas, actual?.numero || 0, Date.now()),
-      // Para saber si los clausulazos están cerrados (24 h antes de cualquier partido o con partidos en juego).
-      jornadasClausulas: jornadasClausulas(actual, jornadasVivas(calendario?.jornadas, actual?.numero || 0, Date.now()), calendario?.jornadas),
+      // Para saber si los clausulazos están cerrados (las 24 h antes de que empiece cada jornada).
+      jornadasClausulas: jornadasClausulas(actual, calendario?.jornadas),
       // Próximo rival de cada equipo de LaLiga en la jornada actual: { idEquipo: { rival, casa, ts, estado } }
       rivales: Object.fromEntries((actual?.partidos || []).flatMap(m => [
         [m.local, { rival: m.visitante, casa: true, ts: m.ts, estado: m.estado }],

@@ -112,20 +112,21 @@ export const jornadaEnJuego = (partidos = []) => {
   return principal.some(p => p.estado !== "fixture") && principal.some(p => p.estado !== "played");
 };
 
-// ¿Clausulazos cerrados? Con el bloque principal de la jornada en juego, o mientras se juega
-// cualquier partido suelto (adelantado o aplazado) de las jornadas vivas.
-const FINAL = new Set(["played", "postponed", "suspended", "cancelled"]);
-export const partidoEnDirecto = (p, ahora = Date.now()) =>
-  !!p && p.estado !== "fixture" && !FINAL.has(p.estado) && p.ts > ahora - 5 * 36e5 && p.ts <= ahora + 6e5;
-// Además, se cierran 24 h antes de CUALQUIER partido por jugar (adelantado, aplazado o el bloque principal
-// de cualquier jornada): así una jornada adelantada cierra aunque «la actual» sea otra.
+// ¿Clausulazos cerrados? Solo las 24 h antes de que empiece cada jornada, para evitar clausulazos de
+// última hora antes de alinear. En cuanto empieza el primer partido se abren otra vez (también durante
+// los partidos). Cuenta tanto el primer partido de la jornada (un adelantado) como el arranque de su
+// bloque principal, para que una jornada adelantada no se salte el cierre.
 export const CIERRE_CLAUSULAS_MS = 24 * 36e5;
-// Partido que aún no ha terminado y empieza dentro de las próximas 24 h (o debía haber empezado hace poco).
-const partidoCerca = (p, ahora) => !!p?.ts && !FINAL.has(p.estado) && p.ts > ahora - 5 * 36e5 && p.ts <= ahora + CIERRE_CLAUSULAS_MS;
+// Momentos en que «empieza» una jornada: su primer partido y el inicio de su bloque principal.
+export function iniciosJornada(partidos = []) {
+  const vivos = partidos.filter(p => p?.ts > 0 && !["postponed", "suspended", "cancelled"].includes(p.estado));
+  const ts = vivos.map(p => p.ts), principal = bloqueJornada(vivos).principal.map(p => p.ts);
+  return [...new Set([Math.min(...ts), Math.min(...principal)].filter(Number.isFinite))];
+}
+// Cerrados si alguna jornada empieza dentro de las próximas 24 h (y aún no ha empezado).
 export const clausulasCerradas = (jornadas = [], ahora = Date.now()) =>
-  jornadas.filter(Boolean).some((jn, i) => (i === 0 && jornadaEnJuego(jn.partidos))
-    || (jn.partidos || []).some(p => partidoEnDirecto(p, ahora) || partidoCerca(p, ahora)));
-// Jornadas que mirar para cerrar los clausulazos: la actual primero, luego las vivas y todo el calendario.
-export const jornadasClausulas = (actual, enCurso = [], cal = {}) => [actual || null, ...enCurso, ...Object.values(cal || {})];
+  jornadas.filter(Boolean).some(jn => iniciosJornada(jn.partidos).some(t => ahora >= t - CIERRE_CLAUSULAS_MS && ahora < t));
+// Jornadas que mirar para cerrar los clausulazos: la actual y todo el calendario.
+export const jornadasClausulas = (actual, cal = {}) => [actual || null, ...Object.values(cal || {})];
 
 // Votación: decidida cuando ya no puede cambiar o se acaba el plazo.

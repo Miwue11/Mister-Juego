@@ -49,7 +49,7 @@ export function accionesClausulas(c) {
 
   async function clausulazo(me, id, j) {
     const nombre = j.porId[id]?.n || id;
-    if (!j.config.clausulasEnJornada && clausulasCerradas(j.jornadasClausulas)) throw new UserError("Clausulazos cerrados: desde 24 h antes de cada partido hasta que acaba");
+    if (!j.config.clausulasEnJornada && clausulasCerradas(j.jornadasClausulas)) throw new UserError("Clausulazos cerrados las 24 h antes de que empiece la jornada");
     if (j.plantillaDe(me).filter(p => !p.cedidoPor).length >= j.config.maxPlantilla) throw new UserError("Tienes la plantilla llena");
     const valor = j.valorDe(id);
     let pagado = 0;

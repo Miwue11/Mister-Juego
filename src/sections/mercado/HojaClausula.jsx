@@ -35,7 +35,7 @@ export function HojaClausula({ j, p, onClose }) {
               onOk={() => run(() => j.acc.ofertar(j.me, p.id, cantOferta, j), "Oferta enviada", () => setPaso(null))} />
           ) : (
             <>
-              {enJuego ? <p className="note warn">Clausulazos cerrados: desde 24 h antes de cada partido hasta que acaba. Las ofertas sí puedes hacerlas.</p>
+              {enJuego ? <p className="note warn">Clausulazos cerrados las 24 h antes de que empiece la jornada; se abren con el primer partido. Las ofertas sí puedes hacerlas.</p>
                 : blind ? <p className="note">Blindado hasta {formatWhen(p.blindadoHasta)}.</p>
                 : <button className="btn ok cta" disabled={saldo < p.clausula} onClick={() => setPaso("clausula")}>{saldo < p.clausula ? `Te faltan ${formatMillions(p.clausula - saldo)}` : `Clausulazo · ${formatMillions(p.clausula)}`}</button>}
               {mia ? (
