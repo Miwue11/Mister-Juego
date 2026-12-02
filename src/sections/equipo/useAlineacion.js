@@ -35,6 +35,14 @@ export function useAlineacion(j) {
     // Fuera de la convocatoria.
     fuera: id => set({ titulares: titulares.filter(x => x !== id), banquillo: banquillo.filter(x => x !== id), capitan: al.capitan === id ? null : al.capitan }),
     capitan: id => set({ capitan: id }),
+    // Intercambia los papeles de dos jugadores (titular, banquillo o fuera), cada uno en el sitio del otro.
+    // Si el capitán deja el once, la capitanía pasa al que entra por él.
+    intercambiar: (a, b) => {
+      const cambia = lista => lista.map(x => (x === a ? b : x === b ? a : x));
+      const t2 = cambia(titulares);
+      const capitan = al.capitan === a && !t2.includes(a) ? b : al.capitan === b && !t2.includes(b) ? a : al.capitan;
+      set({ titulares: t2, banquillo: cambia(banquillo), capitan: t2.includes(capitan) ? capitan : null });
+    },
     // Cambiar de formación: se quedan los titulares que caben en la nueva.
     formacion: f => {
       const n2 = parseFormacion(f), cuenta = {};
@@ -44,5 +52,8 @@ export function useAlineacion(j) {
     deshacer: () => setAl(guardada)
   };
 
-  return { plantilla, porId, guardada, al: { ...al, titulares, banquillo }, need, sucio, acciones };
+  // Papel de un jugador en la alineación en edición.
+  const rol = id => (titulares.includes(id) ? "titular" : banquillo.includes(id) ? "banquillo" : "fuera");
+
+  return { rol, plantilla, porId, guardada, al: { ...al, titulares, banquillo }, need, sucio, acciones };
 }

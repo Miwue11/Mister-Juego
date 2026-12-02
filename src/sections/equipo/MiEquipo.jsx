@@ -10,6 +10,7 @@ import { Alineacion } from "./Alineacion.jsx";
 import { AvisosEquipo } from "./AvisosEquipo.jsx";
 import { Cesion } from "./Cesion.jsx";
 import { ElegirTitular } from "./ElegirTitular.jsx";
+import { HojaIntercambio } from "./HojaIntercambio.jsx";
 import { HojaJugador } from "./HojaJugador.jsx";
 import { OfertasEquipo } from "./OfertasEquipo.jsx";
 import { useAlineacion } from "./useAlineacion.js";
@@ -21,6 +22,7 @@ export function MiEquipo({ j, goTo }) {
   const { plantilla, porId, al, need, guardada } = ed;
   const cesiones = j.cesiones.filter(c => c.estado === "pendiente" && (c.a === j.me || c.de === j.me));
   const [sel, setSel] = useState(null);        // jugador abierto en la ficha
+  const [cambio, setCambio] = useState(null);  // jugador tocado para cambiarlo por otro de su puesto
   const [elegir, setElegir] = useState(null);  // puesto del hueco que se está llenando
   const [comodin, setComodin] = useState(false);
 
@@ -28,6 +30,8 @@ export function MiEquipo({ j, goTo }) {
   // Con la jornada en juego manda la alineación fijada por el árbitro.
   const enJuego = j.jornadaJuego?.alineaciones && !j.jornadaJuego.cerrada;
   const fija = enJuego ? j.jornadaJuego.alineaciones[j.me] : null;
+  // Tocar un jugador: con la alineación editable, cambios de su puesto; bloqueada, su ficha.
+  const tocar = id => (fija || porId[id]?.cedidoA ? setSel(id) : setCambio(id));
   const guardar = () => run(() => j.acc.guardarAlineacion(j.me, al, plantilla), "Alineación guardada", null, () => j.acc.guardarAlineacion(j.me, guardada, plantilla));
 
   return (
@@ -40,7 +44,7 @@ export function MiEquipo({ j, goTo }) {
       <AvisosEquipo j={j} al={al} plantilla={plantilla} porId={porId} need={need} fija={fija} onCambiar={setSel} goTo={goTo} />
 
       <div className="equipo-cols">
-        <Alineacion j={j} ed={ed} fija={fija} enVenta={enVenta} onJugador={setSel} onHueco={setElegir} onComodin={() => setComodin(true)} onGuardar={guardar} />
+        <Alineacion j={j} ed={ed} fija={fija} enVenta={enVenta} onJugador={tocar} onHueco={setElegir} onComodin={() => setComodin(true)} onGuardar={guardar} />
         <div>
           {cesiones.map(c => <Cesion key={c.id} c={c} j={j} run={run} />)}
           <OfertasEquipo j={j} run={run} />
@@ -52,7 +56,8 @@ export function MiEquipo({ j, goTo }) {
         </div>
       </div>
 
-      {elegir && <ElegirTitular pos={elegir} plantilla={plantilla} titulares={al.titulares} onElegir={id => { ed.acciones.titular(id); setElegir(null); }} onClose={() => setElegir(null)} />}
+      {elegir && <ElegirTitular pos={elegir} plantilla={plantilla} rol={ed.rol} onElegir={id => { ed.acciones.titular(id); setElegir(null); }} onClose={() => setElegir(null)} />}
+      {cambio && porId[cambio] && <HojaIntercambio j={j} p={porId[cambio]} ed={ed} onFicha={() => { setSel(cambio); setCambio(null); }} onClose={() => setCambio(null)} />}
       {sel && porId[sel] && <HojaJugador j={j} p={porId[sel]} al={al} need={need} enVenta={enVenta.has(sel)} acciones={ed.acciones} bloqueada={!!fija} onClose={() => setSel(null)} />}
       {comodin && fija && <HojaCambio j={j} al={fija} onClose={() => setComodin(false)} />}
       <BarraSaldo />
