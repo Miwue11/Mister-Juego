@@ -1,5 +1,6 @@
 // Configuración pública del proyecto de Firebase (no es secreta).
 import { initializeApp } from "firebase/app";
+import { activarAppCheck } from "./appCheck.js";
 import { connectAuthEmulator, getAuth } from "firebase/auth";
 import { connectFirestoreEmulator, getFirestore } from "firebase/firestore";
 
@@ -16,6 +17,8 @@ const firebaseConfig = {
 };
 
 export const app = initializeApp(firebaseConfig);
+// Antes de usar la base de datos: si hay clave de App Check, las peticiones llevan su token.
+activarAppCheck(app, { emulador: EMULADOR });
 export const auth = getAuth(app);
 export const db = getFirestore(app);
 if (EMULADOR) {

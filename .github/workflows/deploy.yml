@@ -29,6 +29,9 @@ jobs:
           node-version: 20
       - run: npm install --no-audit --no-fund
       - run: npm run build
+        env:
+          # Clave pública de reCAPTCHA Enterprise para App Check (vacía = App Check apagado). Ver docs/APP-CHECK.md
+          VITE_APPCHECK_KEY: ${{ vars.APPCHECK_KEY }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
