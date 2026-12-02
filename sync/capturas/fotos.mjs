@@ -24,6 +24,7 @@ const navegador = await chromium.launch();
 const pagina = await (await navegador.newContext({ viewport: { width: 414, height: 896 }, deviceScaleFactor: 1 })).newPage();
 const errores = [];
 pagina.on("pageerror", e => errores.push(e.message));
+pagina.on("console", m => { if (m.type() === "error") errores.push("consola: " + m.text().slice(0, 200)); });
 await pagina.goto(URL);
 await pagina.waitForFunction(() => window.__uid, null, { timeout: 30000 });
 const uid = await pagina.evaluate(() => window.__uid);
@@ -52,9 +53,11 @@ for (const [nombre, [w, h]] of Object.entries(TAMAÑOS)) {
       const anchos = [...document.querySelectorAll("main *, .wrap *")].filter(e => e.getBoundingClientRect().right > window.innerWidth + 1 && getComputedStyle(e).position !== "fixed")
         .filter(e => !e.closest(".tira, .chips, .tabs, .hist-bars, .gpts-row, .seg, .paletas"))
         .slice(0, 3).map(e => `${e.tagName.toLowerCase()}.${[...e.classList].join(".")}`);
-      return { desborde: document.documentElement.scrollWidth - window.innerWidth, anchos, abajo: vis(".bnav"), lateral: vis(".rail"), hamburguesa: vis(".hamburguesa"), ancho: Math.round(document.querySelector(".wrap")?.getBoundingClientRect().width || 0) };
+      const texto = (document.querySelector("main")?.innerText || "").replace(/\s+/g, " ").slice(0, 140);
+      return { texto, desborde: document.documentElement.scrollWidth - window.innerWidth, anchos, abajo: vis(".bnav"), lateral: vis(".rail"), hamburguesa: vis(".hamburguesa"), ancho: Math.round(document.querySelector(".wrap")?.getBoundingClientRect().width || 0) };
     });
     console.log(`${nombre} ${p}: desborde ${r.desborde}px${r.anchos.length ? " (" + r.anchos.join(", ") + ")" : ""} · contenido ${r.ancho}px · barra abajo ${r.abajo ? "sí" : "no"} · lateral ${r.lateral ? "sí" : "no"} · hamburguesa ${r.hamburguesa ? "sí" : "no"}`);
+    if (nombre === "movil414") console.log("  pantalla:", r.texto);
     if (errores.length) { console.log("  errores:", errores.splice(0).join(" | ")); }
   }
 }
