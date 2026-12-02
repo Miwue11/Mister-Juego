@@ -67,6 +67,14 @@ const pruebas = [
   ["mercado", ".jrow"], ["equipo", ".jrow"], ["jugadores", ".jrow"], ["jornada", ".fila-partido:not([disabled]), .mini-j"],
   ["mercado", "text=Rivales"], ["equipo", ".tok"]
 ];
+// Recorridos de varios pasos: [pestaña, [selectores a pulsar en orden]]
+const recorridos = [
+  ["jornada", [".tj:has-text('22')", ".mini-j"]],
+  ["jornada", [".tj:has-text('22')", "text=Clasificación", ".rank, .jrow"]],
+  ["jornada", ["text=General"]],
+  ["mercado", ["text=Rivales", ".rivales-chips .chip-f >> nth=1", ".jrow"]],
+  ["liga", ["text=Grafito"]]
+];
 for (const [tab, sel] of pruebas) {
   await pagina.goto(`${URL}?liga=${LIGA}&tab=${tab}`);
   await pagina.waitForSelector(".bnav", { timeout: 20000 }).catch(() => {});
@@ -78,6 +86,20 @@ for (const [tab, sel] of pruebas) {
   const r = await pagina.evaluate(() => ({ hoja: document.querySelector(".hoja h2, .hoja .hoja-t, .hoja")?.innerText?.replace(/\s+/g, " ").slice(0, 90) || "", main: (document.querySelector("main")?.innerText || "").replace(/\s+/g, " ").slice(0, 60) }));
   console.log(`interacción ${tab} ${sel}: ${r.hoja ? "hoja «" + r.hoja + "»" : "sin hoja · " + r.main}${errores.length ? " · errores: " + errores.splice(0).join(" | ") : ""}`);
   await pagina.screenshot({ path: `${SALIDA}/interaccion-${tab}-${pruebas.findIndex(x => x[1] === sel)}.png` });
+}
+for (const [tab, pasos] of recorridos) {
+  await pagina.goto(`${URL}?liga=${LIGA}&tab=${tab}`);
+  await pagina.waitForSelector(".bnav", { timeout: 20000 }).catch(() => {});
+  await espera(2000);
+  let ok = true;
+  for (const sel of pasos) {
+    const el = pagina.locator(sel).first();
+    if (!(await el.count())) { console.log(`recorrido ${tab}: falta «${sel}»`); ok = false; break; }
+    await el.click({ timeout: 5000 }).catch(e => { console.log(`recorrido ${tab}: no se pudo pulsar «${sel}» (${e.message.slice(0, 60)})`); ok = false; });
+    await espera(1500);
+  }
+  const r = await pagina.evaluate(() => ({ hoja: document.querySelector(".hoja")?.innerText?.replace(/\s+/g, " ").slice(0, 90) || "", main: (document.querySelector("main")?.innerText || "").replace(/\s+/g, " ").slice(0, 90) }));
+  console.log(`recorrido ${tab} ${pasos.join(" → ")}: ${ok ? "ok" : "incompleto"} · ${r.hoja ? "hoja «" + r.hoja + "»" : r.main}${errores.length ? " · errores: " + errores.splice(0).join(" | ") : ""}`);
 }
 console.log(`Capturas hechas como ${yo === Object.keys(ligaDoc.miembros)[0] ? "el primer miembro" : ""}`);
 await navegador.close();

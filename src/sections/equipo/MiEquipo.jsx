@@ -13,14 +13,13 @@ import { ElegirTitular } from "./ElegirTitular.jsx";
 import { HojaJugador } from "./HojaJugador.jsx";
 import { OfertasEquipo } from "./OfertasEquipo.jsx";
 import { useAlineacion } from "./useAlineacion.js";
-import { useCesiones } from "./useCesiones.js";
 
 // Junta las piezas del equipo y las hojas que se abren desde él.
 export function MiEquipo({ j, goTo }) {
   const run = useAccion();
   const ed = useAlineacion(j);
   const { plantilla, porId, al, need, guardada } = ed;
-  const cesiones = useCesiones().filter(c => c.estado === "pendiente" && (c.a === j.me || c.de === j.me));
+  const cesiones = j.cesiones.filter(c => c.estado === "pendiente" && (c.a === j.me || c.de === j.me));
   const [sel, setSel] = useState(null);        // jugador abierto en la ficha
   const [elegir, setElegir] = useState(null);  // puesto del hueco que se está llenando
   const [comodin, setComodin] = useState(false);
