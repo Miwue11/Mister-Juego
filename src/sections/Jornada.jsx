@@ -7,7 +7,10 @@ import { displayName, formatMillions, formatWhen } from "../lib/format.js";
 import { memberStyle } from "../lib/members.js";
 import { useJuego } from "../state/JuegoProvider.jsx";
 import { puntosDe, useJornadaVista } from "../state/jornadaVista.js";
-import { Partidos, PuntosJugador, TiraJornadas, enDirecto } from "./jornada/Partidos.jsx";
+import { Partidos } from "./jornada/Partidos.jsx";
+import { PuntosJugador } from "./jornada/PuntosJugador.jsx";
+import { TiraJornadas } from "./jornada/TiraJornadas.jsx";
+import { enDirecto } from "./jornada/partidos-utils.js";
 import { bloqueJornada, estadoEquipos, primerPartido, premiosJornada, puntuar, yaEmpezado } from "../../shared/reglas.js";
 
 const usePuntos = puntosDe;

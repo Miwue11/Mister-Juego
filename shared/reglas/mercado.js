@@ -1,0 +1,37 @@
+// Mercado: jugadores en venta, pujas, oferta de la liga y cierre.
+import { cfg } from "./liga.js";
+
+// ---------- Mercado ----------
+// Oferta de la liga por un jugador que pones en venta: su valor, o al estilo Mister entre −5 % y +5 %.
+export function ofertaMaquinaDe(valor, modo = "mister", r = Math.random()) {
+  if (modo === "valor") return Math.round(valor);
+  return Math.max(100000, Math.round((valor * (0.95 + 0.1 * r)) / 100) * 100);
+}
+
+export const pujaMaxima = (saldo, valorPlantilla, c) => Math.floor((+saldo || 0) + (cfg(c).pujaExtraPct / 100) * (+valorPlantilla || 0));
+
+function madrid(ts) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"
+  }).formatToParts(new Date(ts)).map(p => [p.type, p.value]));
+  const asUtc = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute, +parts.second);
+  return { y: +parts.year, m: +parts.month, d: +parts.day, offset: asUtc - Math.floor(ts / 1000) * 1000 };
+}
+
+// Próximo cierre del mercado (17:00 en Madrid) después de ts.
+export function proximoCierre(ts = Date.now(), hora = 17) {
+  for (let add = 0; add < 3; add++) {
+    const p = madrid(ts + add * 864e5);
+    let t = Date.UTC(p.y, p.m - 1, p.d, hora, 0, 0) - p.offset;
+    const real = madrid(t);
+    t = Date.UTC(p.y, p.m - 1, p.d, hora, 0, 0) - real.offset;
+    if (t > ts) return t;
+  }
+  return ts + 864e5;
+}
+
+// La liga hace sus ofertas por los jugadores en venta dos veces al día, como Mister: a las 5:00 y a las 17:00.
+export const HORAS_OFERTA = [5, 17];
+export const proximaTandaOfertas = (ts = Date.now()) => Math.min(...HORAS_OFERTA.map(h => proximoCierre(ts, h)));
+export const ultimaTandaOfertas = (ts = Date.now()) => Math.max(...HORAS_OFERTA.map(h => proximoCierre(ts - 864e5, h)).filter(t => t <= ts));

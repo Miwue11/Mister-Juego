@@ -1,0 +1,104 @@
+// Tarjeta de un partido estilo Mister: marcador y, debajo, los jugadores de la liga (por miembro) o
+// todos los de cada equipo, con sus puntos y lo que hicieron (goles, tarjetas…).
+import { useState } from "react";
+import { Card } from "../../components/Card.jsx";
+import { Segmented } from "../../components/Segmented.jsx";
+import { Escudo, PosTag, Pts } from "../../components/ui.jsx";
+import { displayName } from "../../lib/format.js";
+import { memberStyle } from "../../lib/members.js";
+import { nombreEq, estadoTexto, ptsDe, fecha, ORDEN_POS } from "./partidos-utils.js";
+
+export function Partido({ j, m, tipo, pts, onVer, inicial = "liga" }) {
+  const [vista, setVista] = useState(inicial);
+  const empezado = m.estado !== "fixture";
+  return (
+    <Card>
+      {tipo && <p className="note">{tipo === "adelantado" ? `Partido adelantado (${fecha(m.ts)}): la jornada empezó con él y el once quedó fijo desde entonces.` : `Partido aplazado${m.ts ? ` al ${fecha(m.ts)}` : " sin fecha"}: puntúa en esta jornada cuando se juegue; los premios se reparten entonces.`}</p>}
+      <div className="marcador">
+        <span className="eq"><Escudo eq={m.local} size={40} /><b>{nombreEq(j, m.local)}</b></span>
+        <span className="res">
+          <b>{empezado ? `${m.golesLocal ?? 0} : ${m.golesVisitante ?? 0}` : "vs"}</b>
+          <small className={!empezado || m.estado === "played" ? "" : "vivo"}>{estadoTexto(m)}</small>
+        </span>
+        <span className="eq"><Escudo eq={m.visitante} size={40} /><b>{nombreEq(j, m.visitante)}</b></span>
+      </div>
+      <Segmented options={[{ value: "liga", label: "Mi liga" }, { value: "todos", label: "Todos" }]} value={vista} onChange={setVista} />
+      {vista === "liga" ? <MiLiga j={j} m={m} pts={pts} onVer={onVer} /> : <Todos j={j} m={m} onVer={onVer} />}
+    </Card>
+  );
+}
+
+// Quién juega de cada miembro en este partido (sus titulares, o el suplente que entra por uno).
+export function MiLiga({ j, m, pts, onVer }) {
+  if (!pts) return <p className="note">Las alineaciones de la liga se ven cuando empieza la jornada.</p>;
+  const eqDe = (al, id) => al.equipos?.[id] ?? j.porId[id]?.eq ?? j.puntosEnVivo[id]?.eq;
+  const juega = new Set([m.local, m.visitante]);
+  const cajas = Object.entries(pts).map(([mb, r]) => ({
+    mb, lista: r.detalle.filter(d => juega.has(eqDe(r.al, d.quien)))
+  })).filter(c => c.lista.length);
+  if (!cajas.length) return <p className="note">Nadie de la liga tiene titulares en este partido.</p>;
+  return (
+    <div className="cajas-liga">
+      {cajas.map(({ mb, lista }) => (
+        <div key={mb} className={`caja-liga ${mb === j.me ? "me" : ""}`} style={memberStyle(mb)}>
+          <span className="quien">{displayName(mb)}</span>
+          {lista.map(d => {
+            const p = j.porId[d.quien] || {};
+            const v = ptsDe(j, d.quien);
+            return (
+              <button key={d.quien} type="button" className="mini-j" onClick={() => onVer(d.quien)}>
+                <PosTag pos={p.pos ?? j.puntosEnVivo[d.quien]?.pos} />
+                <span className="pn">{p.n || d.quien}{d.cap && <span className="cap">C</span>}{d.quien !== d.id && <small> (entra)</small>}</span>
+                <Pts v={v == null ? null : d.cap ? v * 2 : v} />
+              </button>
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function Eventos({ ev = [] }) {
+  const n = c => ev.filter(e => e.c === c).length;
+  const goles = n("goal"), pen = n("penalty"), amarilla = n("yellow"), roja = n("red") + n("second_yellow") + n("double");
+  const entra = n("sub_in"), sale = n("sub_out");
+  if (!goles && !pen && !amarilla && !roja && !entra && !sale) return null;
+  return (
+    <span className="eventos" aria-label="Eventos">
+      {goles + pen > 0 && <i className="ev gol" title={`${goles + pen} gol${goles + pen > 1 ? "es" : ""}`}>⚽{goles + pen > 1 ? `×${goles + pen}` : ""}</i>}
+      {amarilla > 0 && !roja && <i className="ev amarilla" title="Amarilla" />}
+      {roja > 0 && <i className="ev roja" title="Expulsado" />}
+      {entra > 0 && <i className="ev entra" title="Entró desde el banquillo">▶</i>}
+      {sale > 0 && <i className="ev sale" title="Fue cambiado">◀</i>}
+    </span>
+  );
+}
+
+export function Todos({ j, m, onVer }) {
+  const lado = eq => (m.jugadores?.[eq] || []).filter(p => p.jugado || p.vivo)
+    .sort((a, b) => (ORDEN_POS[a.pos] ?? 9) - (ORDEN_POS[b.pos] ?? 9) || (ptsDe(j, b.id) ?? -99) - (ptsDe(j, a.id) ?? -99));
+  const dueno = id => j.fichajes?.[id]?.dueno;
+  const empezado = m.estado !== "fixture";
+  if (!empezado) return <p className="note">Los jugadores salen cuando empiece el partido.</p>;
+  return (
+    <div className="todos">
+      {[m.local, m.visitante].map(eq => (
+        <div key={eq} className="lado">
+          {lado(eq).map(p => {
+            const v = ptsDe(j, p.id);
+            const d = dueno(p.id);
+            return (
+              <button key={p.id} type="button" className="mini-j col" onClick={() => onVer(p.id)} style={d ? memberStyle(d) : undefined}>
+                <PosTag pos={p.pos} />
+                <span className="pn"><span className="nom">{d && <span className="dueno" title={`De ${displayName(d)}`} />}{p.nombre || j.porId[p.id]?.n}</span><Eventos ev={p.eventos} /></span>
+                <Pts v={v} />
+              </button>
+            );
+          })}
+          {!lado(eq).length && <p className="note">Sin datos todavía.</p>}
+        </div>
+      ))}
+    </div>
+  );
+}

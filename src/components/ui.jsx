@@ -9,7 +9,7 @@ import { doc, setDoc } from "firebase/firestore";
 import { db } from "../config/firebase.js";
 import { watchDoc } from "../services/store.js";
 import { PuntosJornadas, ValorGrafica } from "./Graficas.jsx";
-import { HojaPartido } from "../sections/jornada/Partidos.jsx";
+import { HojaPartido } from "../sections/jornada/HojaPartido.jsx";
 
 const cdn = u => (typeof u === "string" && u.startsWith(MISTER_CDN) ? u : null);
 

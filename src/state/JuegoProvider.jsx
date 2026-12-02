@@ -4,7 +4,7 @@ import { aplicarMezcla, cfg, clausulaDe, jornadasVivas, mapaPuntos, pesosDe, puj
 import { watchSession } from "../services/session.js";
 import { watchCollection, watchDoc } from "../services/store.js";
 import { getLiga, setLiga } from "../lib/liga.js";
-import { accionesDe } from "../services/acciones.js";
+import { accionesDe } from "../services/acciones/index.js";
 import { setColores } from "../lib/members.js";
 
 const Ctx = createContext(null);

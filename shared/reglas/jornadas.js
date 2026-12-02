@@ -1,0 +1,123 @@
+// Jornadas: premios, mapa de puntos, partidos adelantados y aplazados, inicio de cada jornada.
+import { cfg } from "./liga.js";
+
+// Premios por puesto (los empates a puntos los rompe el valor de la plantilla) + once ideal.
+export function premiosJornada(puntos, enIdeal = {}, valorPlantilla = {}, c) {
+  const k = cfg(c);
+  const orden = Object.keys(puntos).sort((a, b) => puntos[b] - puntos[a] || (valorPlantilla[b] || 0) - (valorPlantilla[a] || 0));
+  const out = {};
+  orden.forEach((m, i) => {
+    const base = Math.max(k.premioMin, k.premio1 - i * k.premioPaso);
+    const ideal = (enIdeal[m] || 0) * k.premioIdeal;
+    out[m] = { puesto: i + 1, base, ideal, idealN: enIdeal[m] || 0, total: base + ideal, pts: puntos[m] };
+  });
+  return out;
+}
+
+// Mapa de puntos de una jornada a partir de los partidos que guarda la app de cláusulas (jornadas/{n}).
+export function mapaPuntos(partidos = []) {
+  const map = {};
+  for (const m of partidos) {
+    const acabado = m.estado === "played";
+    for (const lista of Object.values(m.jugadores || {}))
+      for (const p of lista || []) map[p.id] = { pts: p.pts ?? 0, jugado: !!p.jugado || !!p.vivo, acabado, empezado: m.estado !== "fixture", pos: p.pos,
+        eq: p.equipo, vivo: !!p.vivo && !acabado, nota: p.nota ?? null, sofa: p.fuente === "sofascore" && !acabado ? p.pts : null };
+  }
+  return map;
+}
+
+// Estado del partido de cada equipo de LaLiga en la jornada: { idEquipo: { empezado, acabado } }.
+export function estadoEquipos(partidos = []) {
+  const out = {};
+  for (const m of partidos) for (const eq of [m.local, m.visitante]) if (eq != null)
+    out[eq] = { empezado: m.estado !== "fixture", acabado: m.estado === "played" };
+  return out;
+}
+
+// ¿Ya ha empezado el partido de este jugador? (aunque Mister no lo liste)
+export const yaEmpezado = (id, pts, estados, eq) => !!(pts[id]?.empezado || estados?.[eq]?.empezado);
+
+// Partidos adelantados y aplazados: los que se juegan a más de 5 días del grueso de la jornada (o sin fecha).
+// Cuentan en su jornada (puntúan en ella), pero no marcan su inicio ni la tienen «en juego» semanas:
+// el once se fija cuando empieza el bloque principal, ya con los puntos de los adelantados conocidos.
+const FUERA = 5 * 864e5;
+export function bloqueJornada(partidos = []) {
+  const ts = partidos.map(p => p.ts).filter(t => t > 0).sort((a, b) => a - b);
+  if (!ts.length) return { principal: partidos, adelantados: [], aplazados: [] };
+  const med = ts[Math.floor((ts.length - 1) / 2)];
+  const principal = [], adelantados = [], aplazados = [];
+  for (const p of partidos) {
+    if (!(p.ts > 0) || p.ts > med + FUERA) aplazados.push(p);
+    else if (p.ts < med - FUERA) adelantados.push(p);
+    else principal.push(p);
+  }
+  return { principal, adelantados, aplazados };
+}
+// Jornadas con partidos adelantados que empiezan pronto (o ya han empezado) antes de que les toque:
+// la jornada arranca con su primer adelantado y el once de ese momento queda fijo para toda ella.
+// Devuelve [{ numero, partidos, inicio }] hasta que empieza su bloque principal (entonces ya es la actual).
+export function jornadasAdelantadas(cal = {}, actual = 0, ahora = Date.now(), antes = 4 * 864e5) {
+  const out = [];
+  for (const [k, c] of Object.entries(cal || {})) {
+    const n = +k;
+    if (!(n > actual)) continue;
+    const ps = c?.partidos || [];
+    const { adelantados, principal } = bloqueJornada(ps);
+    if (!adelantados.length) continue;
+    const inicio = Math.min(...adelantados.map(p => p.ts));
+    const inicioP = Math.min(...principal.map(p => p.ts).filter(t => t > 0));
+    if (inicio <= ahora + antes && !(inicioP <= ahora)) out.push({ numero: n, partidos: ps, inicio });
+  }
+  return out.sort((a, b) => a.numero - b.numero);
+}
+// Jornadas «vivas» además de la que Mister da como actual: las que empiezan en los próximos días (también
+// por partidos adelantados) o se están jugando o acaban de terminar. Mister puede dar como actual una
+// jornada futura (p. ej. la de los adelantados) mientras se juega otra: el juego atiende a todas.
+export function jornadasVivas(cal = {}, actual = 0, ahora = Date.now(), antes = 4 * 864e5, despues = 2 * 864e5) {
+  const out = [];
+  for (const [k, c] of Object.entries(cal || {})) {
+    const n = +k;
+    if (!n || n === actual) continue;
+    const ps = c?.partidos || [];
+    const ts = ps.map(p => p.ts).filter(t => t > 0);
+    if (!ts.length) continue;
+    const ini = Math.min(...ts), fin = Math.max(...ts);
+    const pendientes = ps.some(p => p.estado !== "played");
+    if (ini > ahora + antes) continue;
+    if (!pendientes && fin < ahora - despues) continue;
+    // Un aplazado suelto (todo lo demás jugado hace días) no hace «viva» a la jornada entera.
+    const { principal } = bloqueJornada(ps);
+    if (principal.length && principal.every(p => p.estado === "played") && Math.max(...principal.map(p => p.ts)) < ahora - despues
+      && !ps.some(p => p.ts > ahora - despues && p.ts < ahora + antes)) continue;
+    out.push({ numero: n, partidos: ps, inicio: ini, adelantada: bloqueJornada(ps).adelantados.length > 0 && !(Math.min(...principal.map(p => p.ts)) <= ahora) });
+  }
+  return out.sort((a, b) => a.inicio - b.inicio);
+}
+
+// Primer partido de la jornada, adelantados incluidos: ahí se fija el once para toda la jornada.
+export const primerPartido = (partidos = []) => Math.min(...partidos.map(p => p.ts).filter(t => t > 0));
+
+// Hora de inicio del bloque principal de la jornada (sin adelantados ni aplazados).
+export const inicioJornada = (partidos = []) => Math.min(...bloqueJornada(partidos).principal.map(p => p.ts).filter(t => t > 0));
+// ¿Adelantado (se juega antes) o aplazado (después) respecto a su jornada?
+export function tipoPartido(m, partidos = []) {
+  const b = bloqueJornada(partidos);
+  return b.adelantados.includes(m) ? "adelantado" : b.aplazados.includes(m) ? "aplazado" : null;
+}
+
+// Jornada en juego: desde que empieza el primer partido hasta que acaba el último (no se puede clausular).
+// Solo cuenta el bloque principal: un adelantado o un aplazado no bloquea los clausulazos durante semanas.
+export const jornadaEnJuego = (partidos = []) => {
+  const { principal } = bloqueJornada(partidos);
+  return principal.some(p => p.estado !== "fixture") && principal.some(p => p.estado !== "played");
+};
+
+// ¿Clausulazos cerrados? Con el bloque principal de la jornada en juego, o mientras se juega
+// cualquier partido suelto (adelantado o aplazado) de las jornadas vivas.
+const FINAL = new Set(["played", "postponed", "suspended", "cancelled"]);
+export const partidoEnDirecto = (p, ahora = Date.now()) =>
+  !!p && p.estado !== "fixture" && !FINAL.has(p.estado) && p.ts > ahora - 5 * 36e5 && p.ts <= ahora + 6e5;
+export const clausulasCerradas = (jornadas = [], ahora = Date.now()) =>
+  jornadas.filter(Boolean).some((jn, i) => (i === 0 && jornadaEnJuego(jn.partidos)) || (jn.partidos || []).some(p => partidoEnDirecto(p, ahora)));
+
+// Votación: decidida cuando ya no puede cambiar o se acaba el plazo.

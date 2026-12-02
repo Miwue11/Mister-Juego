@@ -4,7 +4,8 @@ import { Card, Empty } from "../components/Card.jsx";
 import { Ficha, Hoja, Jugador, M, Miembro } from "../components/ui.jsx";
 import { clausulaDe } from "../../shared/reglas.js";
 import { useJuego } from "../state/JuegoProvider.jsx";
-import { HojaClausula, HojaPuja } from "./Mercado.jsx";
+import { HojaClausula } from "./mercado/HojaClausula.jsx";
+import { HojaPuja } from "./mercado/HojaPuja.jsx";
 
 const ORDEN = { valor: ["Valor", p => p.valor], pts: ["Puntos", p => p.pts || 0], avg: ["Media", p => p.avg || 0], racha: ["Racha", p => (p.r || []).reduce((a, x) => a + (+x || 0), 0)], sube: ["Sube hoy", p => (p.v || 0) - (p.vp || 0)] };
 const sinTilde = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();

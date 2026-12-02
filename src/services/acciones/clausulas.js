@@ -1,0 +1,70 @@
+// Cláusulas: subirla, bajarla y el clausulazo (pagar la cláusula de un rival).
+import { runTransaction } from "firebase/firestore";
+import { db } from "../../config/firebase.js";
+import { UserError } from "../../lib/errors.js";
+import { clausulasCerradas, clausulaBaseDe, clausulaDe, costeSubida, devolucionBajada } from "../../../shared/reglas.js";
+
+export function accionesClausulas(c) {
+  const { eqRef, sRef, cobra, saldoDe, fRef, vRef, parte, mov, evento, fmtM, sinJugador } = c;
+  async function subirClausula(me, id, j) {
+    const nombre = j.porId[id]?.n || id;
+    await runTransaction(db, async t => {
+      const f = await t.get(fRef(id)); const s = await t.get(sRef(me));
+      const d = f.data();
+      if (!d || d.dueno !== me) throw new UserError("No es tuyo");
+      if (d.cesion) throw new UserError("Está cedido");
+      const coste = costeSubida(d.clausulaBase, d.subidas || 0);
+      if (saldoDe(s) < coste) throw new UserError("No tienes saldo para esta subida");
+      t.update(fRef(id), { subidas: (d.subidas || 0) + 1, invertido: (d.invertido || 0) + coste });
+      cobra(t, me, -coste, id);
+      parte(t, id, { tipo: "subida", autor: me, precio: coste, delta: { [me]: -coste } });
+      mov(t, me, -coste, `Subida ${(d.subidas || 0) + 1} de la cláusula de ${nombre}`, "clausula");
+    });
+  }
+
+  async function bajarClausula(me, id, j) {
+    const nombre = j.porId[id]?.n || id;
+    await runTransaction(db, async t => {
+      const f = await t.get(fRef(id));
+      const d = f.data();
+      if (!d || d.dueno !== me || !(d.subidas > 0)) throw new UserError("No hay subidas que bajar");
+      const vuelve = devolucionBajada(d.clausulaBase, d.subidas);
+      t.update(fRef(id), { subidas: d.subidas - 1, invertido: Math.max(0, (d.invertido || 0) - costeSubida(d.clausulaBase, d.subidas - 1)) });
+      cobra(t, me, vuelve, id);
+      parte(t, id, { tipo: "bajada", autor: me, precio: vuelve, delta: { [me]: vuelve } });
+      mov(t, me, vuelve, `Bajada de la cláusula de ${nombre} (recuperas la mitad)`, "clausula");
+    });
+  }
+
+  async function clausulazo(me, id, j) {
+    const nombre = j.porId[id]?.n || id;
+    if (!j.config.clausulasEnJornada && clausulasCerradas([j.actual, ...(j.enCurso || [])])) throw new UserError("No se puede clausular con partidos en juego");
+    if (j.plantillaDe(me).filter(p => !p.cedidoPor).length >= j.config.maxPlantilla) throw new UserError("Tienes la plantilla llena");
+    const valor = j.valorDe(id);
+    let pagado = 0;
+    await runTransaction(db, async t => {
+      const f = await t.get(fRef(id));
+      const d = f.data();
+      if (!d || d.dueno === me) throw new UserError("No se puede");
+      if (d.cesion) throw new UserError("Está cedido");
+      if ((d.blindadoHasta || 0) > Date.now()) throw new UserError("Está blindado");
+      const yo = await t.get(sRef(me)); const el = await t.get(eqRef(d.dueno));
+      const v = await t.get(vRef(id));
+      const precio = clausulaDe(d, valor, j.config);
+      if (saldoDe(yo) < precio) throw new UserError("No tienes saldo para la cláusula");
+      pagado = precio;
+      t.set(fRef(id), { id: d.id ?? id, dueno: me, compra: precio, fecha: Date.now(), clausulaBase: clausulaBaseDe(precio, valor, j.config), subidas: 0, invertido: 0,
+        blindadoHasta: Date.now() + j.config.blindajeHoras * 36e5, cesion: null, origen: "clausulazo", anterior: d.dueno });
+      cobra(t, me, -precio, id);
+      cobra(t, d.dueno, precio, id);
+      t.update(eqRef(d.dueno), { alineacion: sinJugador(el.data()?.alineacion, id), op: String(id) });
+      if (v.exists()) t.delete(vRef(id));
+      parte(t, id, { tipo: "clausulazo", autor: me, otro: d.dueno, precio, delta: { [me]: -precio, [d.dueno]: precio } });
+      mov(t, me, -precio, `Clausulazo: ${nombre} a ${d.dueno}`, "clausulazo");
+      mov(t, d.dueno, precio, `${me} te ha clausulado a ${nombre}`, "clausulazo");
+      evento(t, { tipo: "clausulazo", jugador: id, autor: me, otro: d.dueno, cantidad: precio, texto: `${me} clausula a ${nombre} de ${d.dueno} por ${fmtM(precio)}`, titulo: "¡Clausulazo!", para: [d.dueno], tab: "equipo" });
+    });
+    return pagado;
+  }
+  return { subirClausula, bajarClausula, clausulazo };
+}
