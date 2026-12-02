@@ -1,0 +1,30 @@
+name: Borrar ligas
+
+on:
+  workflow_dispatch:
+    inputs:
+      ligas:
+        description: "Códigos de las ligas a borrar, separados por comas (no se puede deshacer)"
+        required: true
+
+permissions:
+  contents: read
+jobs:
+  borrar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency: arbitro
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Instalar dependencias
+        working-directory: sync
+        run: npm install --no-audit --no-fund
+      - name: Borrar
+        working-directory: sync
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          LIGAS: ${{ inputs.ligas }}
+        run: node borrar-ligas.mjs "$LIGAS"
