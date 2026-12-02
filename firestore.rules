@@ -104,6 +104,12 @@ service cloud.firestore {
         && fa.get('cesion', null) == null && fa.clausulaBase == math.round(mayor(precio, v) * pctClausula(c) / 100.0)
         && fa.get('blindadoHasta', 0) <= request.time.toMillis() + 7 * 86400000;
     }
+    // El parte solo mueve el dinero del otro (reservas y devoluciones de ofertas).
+    function soloOtro(o) { return o.otro is string && o.otro != o.autor && o.delta.keys().hasOnly([o.otro]) && o.delta.size() == 1; }
+    // Parte de esta misma escritura de ese tipo y para esa oferta.
+    function parteDeOferta(c, id, tipo, ref) {
+      return parteAhora(c, id) && getAfter(ruta(c, 'juegoOps/' + id)).data.tipo == tipo && getAfter(ruta(c, 'juegoOps/' + id)).data.ref == ref;
+    }
     function solo1(o) { return o.delta.keys().hasOnly([o.autor]) && o.delta.size() == 1; }
     function solo2(o) { return o.otro is string && o.otro != o.autor && o.delta.keys().hasOnly([o.autor, o.otro]) && o.delta.size() == 2; }
     function oferta(c, o) { return get(ruta(c, 'juegoOfertas/' + o.ref)).data; }
@@ -146,6 +152,19 @@ service cloud.firestore {
           && o.delta[o.autor] == o.precio && o.delta[o.otro] == -o.precio
           && paga(c, o.autor, o.precio) && paga(c, o.otro, -o.precio)
           && fichajeNuevo(c, getAfter(fRef).data, o.otro, o.precio, valor(c, id)))
+        // Oferta aceptada por el dueño: al que ofreció se le retira (reserva) el dinero hasta el cierre del mercado.
+        || (o.tipo == 'reserva' && soloOtro(o) && f.dueno == o.autor && o.ref is string
+          && oferta(c, o).estado == 'pendiente' && oferta(c, o).a == o.autor && oferta(c, o).de == o.otro
+          && string(oferta(c, o).playerId) == id && oferta(c, o).cantidad == o.precio
+          && getAfter(ruta(c, 'juegoOfertas/' + o.ref)).data.estado == 'acordada'
+          && o.delta[o.otro] == -o.precio && paga(c, o.otro, -o.precio))
+        // El dueño se echa atrás (o la rechaza) antes del cierre: el dinero reservado vuelve al que ofreció.
+        || (o.tipo == 'devolucion' && soloOtro(o) && o.ref is string
+          && oferta(c, o).estado == 'acordada' && oferta(c, o).a == o.autor && oferta(c, o).de == o.otro
+          && oferta(c, o).get('reservada', false) == true
+          && string(oferta(c, o).playerId) == id && oferta(c, o).cantidad == o.precio
+          && getAfter(ruta(c, 'juegoOfertas/' + o.ref)).data.estado in ['pendiente', 'rechazada']
+          && o.delta[o.otro] == o.precio && paga(c, o.otro, o.precio))
         // Cesión aceptada: el que la recibe paga el precio pactado.
         || (o.tipo == 'cesion' && solo2(o) && f.dueno == o.otro && o.ref is string
           && cesion(c, o).estado == 'pendiente' && cesion(c, o).a == o.autor && cesion(c, o).de == o.otro
@@ -376,9 +395,14 @@ service cloud.firestore {
           && get(ruta(c, 'juegoFichajes/' + string(request.resource.data.playerId))).data.dueno == request.resource.data.a;
         // El que la recibe la acepta («acordada»: se completa al cierre del mercado, lo hace el árbitro), la rechaza
         // o se echa atrás mientras no se haya completado. El que la hizo solo puede retirarla si aún no está aceptada.
-        allow update: if cambia(['estado', 'resuelta', 'acordada']) && (
-          (resource.data.estado == 'pendiente' && soy(c, resource.data.a) && request.resource.data.estado in ['rechazada', 'acordada'])
-          || (resource.data.estado == 'acordada' && soy(c, resource.data.a) && request.resource.data.estado in ['pendiente', 'rechazada'])
+        // Aceptarla retira el dinero al que ofreció (parte «reserva»); echarse atrás se lo devuelve («devolucion»).
+        allow update: if cambia(['estado', 'resuelta', 'acordada', 'reservada']) && (
+          (resource.data.estado == 'pendiente' && soy(c, resource.data.a) && request.resource.data.estado == 'rechazada')
+          || (resource.data.estado == 'pendiente' && soy(c, resource.data.a) && request.resource.data.estado == 'acordada'
+            && request.resource.data.reservada == true && parteDeOferta(c, string(resource.data.playerId), 'reserva', id))
+          || (resource.data.estado == 'acordada' && soy(c, resource.data.a) && request.resource.data.estado in ['pendiente', 'rechazada']
+            && request.resource.data.get('reservada', false) == false
+            && (resource.data.get('reservada', false) == false || parteDeOferta(c, string(resource.data.playerId), 'devolucion', id)))
           || (resource.data.estado == 'pendiente' && soy(c, resource.data.de) && request.resource.data.estado == 'cancelada'));
       }
       // Cesiones: igual que las ofertas, pero la propone el dueño.

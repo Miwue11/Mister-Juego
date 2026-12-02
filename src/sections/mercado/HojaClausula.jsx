@@ -31,7 +31,7 @@ export function HojaClausula({ j, p, onClose }) {
               onOk={() => run(() => j.acc.clausulazo(j.me, p.id, j), `¡${p.n} es tuyo!`, onClose)} />
           ) : paso === "oferta" ? (
             <Confirmar okLabel={`Ofrecer ${formatMillions(cantOferta)}`} onCancel={() => setPaso(null)}
-              lineas={[["Ofreces a " + displayName(p.dueno), formatMillions(cantOferta)], ["Si acepta, tu saldo", formatMillions(saldo - cantOferta), saldo - cantOferta < 0 ? "warn" : "ok"], ["Si la acepta", "se completa en el cierre del mercado"], ["Caduca en", `${j.config.ofertaHoras} h si no responde`]]}
+              lineas={[["Ofreces a " + displayName(p.dueno), formatMillions(cantOferta)], ["Si acepta, tu saldo", formatMillions(saldo - cantOferta), saldo - cantOferta < 0 ? "warn" : "ok"], ["Si la acepta", "se te retira el dinero; el jugador llega al cierre del mercado"], ["Caduca en", `${j.config.ofertaHoras} h si no responde`]]}
               onOk={() => run(() => j.acc.ofertar(j.me, p.id, cantOferta, j), "Oferta enviada", () => setPaso(null))} />
           ) : (
             <>

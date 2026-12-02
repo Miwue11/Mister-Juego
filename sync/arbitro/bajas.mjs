@@ -49,7 +49,15 @@ export async function bajas(db, s, ligaDoc) {
     b.delete(db.doc("juegoSaldos/" + n));
     await b.commit();
 
-    // 2. Lo que queda a su nombre: pujas, ventas, ofertas y cesiones.
+    // 2. Ofertas que él había aceptado: al que ofreció se le devuelve el dinero reservado.
+    const acordadas = (await db.collection("juegoOfertas").where("a", "==", n).where("estado", "==", "acordada").get()).docs.map(d => d.data());
+    for (const o of acordadas) {
+      if (!o.reservada || !quedan.includes(o.de)) continue;
+      await db.collection("juegoMovs").add({ member: o.de, cantidad: o.cantidad, concepto: "Devuelto: el vendedor dejó la liga", tipo: "oferta", ts: now });
+      await db.doc("juegoSaldos/" + o.de).set({ saldo: FieldValue.increment(o.cantidad) }, { merge: true });
+    }
+
+    // Lo que queda a su nombre: pujas, ventas, ofertas y cesiones.
     const q = (col, campo) => db.collection(col).where(campo, "==", n).get().then(r => r.docs);
     await borrarTodos([
       ...await q("juegoPujas", "member"), ...await q("juegoVentas", "vendedor"),

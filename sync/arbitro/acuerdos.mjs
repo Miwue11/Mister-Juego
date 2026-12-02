@@ -27,8 +27,9 @@ export async function ofertas(db, s) {
 
 // ---------- Ofertas aceptadas: se completan en el cierre del mercado ----------
 // Las ofertas que el dueño ha aceptado («acordadas») se ejecutan aquí, antes de resolver las pujas, por orden
-// de aceptación. Si el jugador ya no es del vendedor (o está cedido), al comprador no le llega el dinero o tiene
-// la plantilla llena, la oferta queda «fallida» y se avisa a los dos. Devuelve los ids traspasados.
+// de aceptación. Al comprador ya se le retiró el dinero al aceptarla («reservada»): aquí solo cobra el vendedor.
+// Si el jugador ya no es del vendedor (o está cedido) o el comprador tiene la plantilla llena, la oferta queda
+// «fallida», se le devuelve el dinero al comprador y se avisa a los dos. Devuelve los ids traspasados.
 export async function ofertasAcordadas(db, s, caja) {
   const c = cfg(s.config);
   const acordadas = (await db.collection("juegoOfertas").where("estado", "==", "acordada").get()).docs
@@ -38,10 +39,14 @@ export async function ofertasAcordadas(db, s, caja) {
     const id = String(o.playerId), f = s.fichajes[id], comprador = s.equipos[o.de];
     const nombre = s.poolById[id]?.n || id;
     const motivo = !f || f.dueno !== o.a ? "el jugador ya no es suyo" : f.cesion ? "el jugador está cedido"
-      : !comprador ? "el comprador ya no está en la liga" : (+comprador.saldo || 0) < o.cantidad ? "al comprador no le llega el dinero"
+      : !comprador ? "el comprador ya no está en la liga" : !o.reservada && (+comprador.saldo || 0) < o.cantidad ? "al comprador no le llega el dinero"
       : plantillaDe(s, o.de).length >= c.maxPlantilla ? "el comprador tiene la plantilla llena" : null;
     if (motivo) {
       await caja.op(b => b.update(o.ref, { estado: "fallida", motivo, resuelta: now }));
+      if (o.reservada && comprador) {
+        comprador.saldo = (+comprador.saldo || 0) + o.cantidad;
+        await caja.mov(o.de, o.cantidad, `Devuelto: no se completó la compra de ${nombre}`, "oferta");
+      }
       await caja.evento({ tipo: "oferta-no", publico: false, autor: o.a, titulo: "Oferta sin completar", texto: `La venta de ${nombre} no se ha completado: ${motivo}`, para: [o.a, o.de], tab: "equipo" });
       log(`Oferta ${o.id} fallida: ${motivo}`);
       continue;
@@ -50,10 +55,13 @@ export async function ofertasAcordadas(db, s, caja) {
     const nuevo = { id: f.id ?? id, dueno: o.de, compra: o.cantidad, fecha: now, clausulaBase: clausulaBaseDe(o.cantidad, valorDe(s, id), c),
       subidas: 0, invertido: 0, blindadoHasta: now + c.blindajeHoras * 36e5, cesion: null, origen: "oferta", anterior: o.a };
     s.fichajes[id] = nuevo;
-    comprador.saldo = (+comprador.saldo || 0) - o.cantidad;
     s.equipos[o.a].saldo = (+s.equipos[o.a]?.saldo || 0) + o.cantidad;
     await caja.op(b => b.set(db.doc("juegoFichajes/" + id), nuevo));
-    await caja.mov(o.de, -o.cantidad, `Compra de ${nombre} a ${o.a}`, "oferta");
+    // Ofertas aceptadas antes de la reserva (no se le retiró el dinero al aceptarlas): se cobra ahora.
+    if (!o.reservada) {
+      comprador.saldo = (+comprador.saldo || 0) - o.cantidad;
+      await caja.mov(o.de, -o.cantidad, `Compra de ${nombre} a ${o.a}`, "oferta");
+    }
     await caja.mov(o.a, o.cantidad, `Venta de ${nombre} a ${o.de}`, "oferta");
     await caja.op(b => b.update(o.ref, { estado: "aceptada", resuelta: now }));
     // Si estaba en venta, sale del mercado; y las demás ofertas por él ya no tienen sentido.

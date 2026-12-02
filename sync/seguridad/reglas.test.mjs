@@ -257,15 +257,31 @@ await prueba("bajar la cláusula", "pasar", () => lote(B(), (b, d) => {
 }));
 await prueba("vender a la máquina", "pasar", () => venta(A()));
 await prueba("clausulazo", "pasar", () => clausulazo(B()));
-// Aceptar una oferta solo la deja «acordada»: el traspaso lo hace el árbitro en el cierre del mercado.
-await prueba("aceptar una oferta (queda acordada)", "pasar", () => updateDoc(doc(A(), P("juegoOfertas/o1")), { estado: "acordada", acordada: 2 }));
+// Aceptar una oferta la deja «acordada» y le retira ya el dinero al que ofreció; el traspaso lo hace el
+// árbitro en el cierre del mercado. Echarse atrás se lo devuelve.
+const acordar = (b, d, saldo = 47000000, precio = 3000000) => {
+  b.update(d("juegoOfertas/o1"), { estado: "acordada", acordada: 2, reservada: true });
+  b.set(d("juegoSaldos/Beto"), { saldo, op: "7" }, { merge: true });
+  b.set(...parte(d, 7, { tipo: "reserva", autor: "Ana", otro: "Beto", precio, ref: "o1", delta: { Beto: -precio } }));
+};
+await prueba("aceptar una oferta retirando el dinero al que ofreció", "pasar", () => lote(A(), acordar));
+await prueba("aceptar una oferta sin retirarle el dinero", "fallar", () => updateDoc(doc(A(), P("juegoOfertas/o1")), { estado: "acordada", acordada: 2, reservada: true }));
+await prueba("aceptar una oferta retirándole menos", "fallar", () => lote(A(), (b, d) => acordar(b, d, 49000000, 1000000)));
 await prueba("retirar una oferta ya aceptada", "fallar", async () => {
-  await updateDoc(doc(A(), P("juegoOfertas/o1")), { estado: "acordada", acordada: 2 });
+  await lote(A(), acordar);
   await updateDoc(doc(B(), P("juegoOfertas/o1")), { estado: "cancelada", resuelta: 3 });
 });
-await prueba("echarse atrás de una oferta aceptada", "pasar", async () => {
-  await updateDoc(doc(A(), P("juegoOfertas/o1")), { estado: "acordada", acordada: 2 });
-  await updateDoc(doc(A(), P("juegoOfertas/o1")), { estado: "pendiente" });
+await prueba("echarse atrás devolviendo el dinero", "pasar", async () => {
+  await lote(A(), acordar);
+  await lote(A(), (b, d) => {
+    b.update(d("juegoOfertas/o1"), { estado: "pendiente", reservada: false });
+    b.set(d("juegoSaldos/Beto"), { saldo: 50000000, op: "7" }, { merge: true });
+    b.set(...parte(d, 7, { tipo: "devolucion", autor: "Ana", otro: "Beto", precio: 3000000, ref: "o1", delta: { Beto: 3000000 } }));
+  });
+});
+await prueba("echarse atrás sin devolver el dinero", "fallar", async () => {
+  await lote(A(), acordar);
+  await updateDoc(doc(A(), P("juegoOfertas/o1")), { estado: "pendiente", reservada: false });
 });
 await prueba("completar uno mismo el traspaso de una oferta", "fallar", () => updateDoc(doc(A(), P("juegoOfertas/o1")), { estado: "aceptada", resuelta: 2 }));
 await prueba("aceptar una cesión", "pasar", () => lote(B(), (b, d) => {
