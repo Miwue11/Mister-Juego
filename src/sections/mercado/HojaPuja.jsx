@@ -4,12 +4,14 @@ import { Ficha, Hoja, M } from "../../components/ui.jsx";
 import { useAccion } from "../../hooks/useAccion.js";
 import { formatMillions } from "../../lib/format.js";
 
-// Pujar: deslizador desde el valor hasta tu puja máxima, con la zona verde (te llega con tu saldo) y
-// la ámbar (te endeudas); chips de % sobre el valor y cifra editable. La acción va arriba y la ficha debajo.
+// Atajos de puja: % sobre el valor del jugador.
 export const PCTS = [0, 5, 10, 20, 30];
 
+// La puja sube y baja de 10.000 en 10.000.
 export const PASO = 10000;
 
+// Pujar: deslizador desde el valor hasta tu puja máxima, con la zona verde (te llega con tu saldo) y
+// la ámbar (te endeudas); chips de % sobre el valor y cifra editable. La acción va arriba y la ficha debajo.
 export function HojaPuja({ j, p, puja, onClose }) {
   const run = useAccion();
   const valor = p.valor;

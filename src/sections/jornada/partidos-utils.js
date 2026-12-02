@@ -1,5 +1,5 @@
 // Utilidades de los partidos: formato de fechas y puntos, estado del partido y si está en directo.
-import { Todos } from "./Partido.jsx";
+import { bloqueJornada, primerPartido } from "../../../shared/reglas.js";
 
 export const coma = v => String(v).replace(".", ",");
 
@@ -24,10 +24,11 @@ export const diaDe = ts => new Date(ts).toLocaleDateString("es-ES", { weekday: "
 // En directo: empezado, sin acabar y de hoy (un aplazado o suspendido de hace semanas no cuenta).
 export const enDirecto = p => p.estado && !"played fixture postponed suspended cancelled".split(" ").includes(p.estado) && p.ts > Date.now() - 5 * 36e5 && p.ts < Date.now() + 6e5;
 
-// Tira de jornadas (J1…J38) para elegir cuál ver: la elegida resaltada, ✓ si ya se jugó, la fecha si está
-// por jugar, punto rojo si hay algún partido en directo y borde amarillo si empieza con partidos adelantados.
+// Día corto para la tira de jornadas («mié 2»).
 export const diaCorto = ts => new Date(ts).toLocaleDateString("es-ES", { weekday: "short", day: "numeric", timeZone: "Europe/Madrid" }).replace(",", "");
 
-// Todos los que juegan, como en Mister: cada equipo en su columna, debajo de su escudo, por puestos
-// (PT, DF, MC, DL) y con sus goles, tarjetas y cambios.
+// Orden de los puestos en las listas: PT, DF, MC, DL.
 export const ORDEN_POS = { 1: 0, 2: 1, 3: 2, 4: 3 };
+
+// Jornada con partidos adelantados que aún no ha empezado su bloque principal.
+export const esAdelantada = (ps = []) => bloqueJornada(ps).adelantados.length > 0 && !(primerPartido(bloqueJornada(ps).principal) <= Date.now());

@@ -2,6 +2,8 @@
 import { bloqueJornada } from "../../../shared/reglas.js";
 import { enDirecto, diaCorto } from "./partidos-utils.js";
 
+// Tira de jornadas (J1…J38) para elegir cuál ver: la elegida resaltada, ✓ si ya se jugó, la fecha si está
+// por jugar, punto rojo si hay algún partido en directo y borde amarillo si empieza con partidos adelantados.
 export function TiraJornadas({ cal, sel, onSel, actual }) {
   const nums = [...new Set([...Object.keys(cal || {}).map(Number), actual].filter(Boolean))].sort((a, b) => a - b);
   const ahora = Date.now();

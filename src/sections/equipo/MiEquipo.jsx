@@ -5,7 +5,7 @@ import { Card } from "../../components/Card.jsx";
 import { BarraSaldo, Dato, Jugador, M } from "../../components/ui.jsx";
 import { useAccion } from "../../hooks/useAccion.js";
 import { formatMillions } from "../../lib/format.js";
-import { HojaCambio } from "../Jornada.jsx";
+import { HojaCambio } from "../jornada/HojaCambio.jsx";
 import { Alineacion } from "./Alineacion.jsx";
 import { AvisosEquipo } from "./AvisosEquipo.jsx";
 import { Cesion } from "./Cesion.jsx";

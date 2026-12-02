@@ -75,6 +75,8 @@ export function Eventos({ ev = [] }) {
   );
 }
 
+// Todos los que juegan, como en Mister: cada equipo en su columna, debajo de su escudo, por puestos
+// (PT, DF, MC, DL) y con sus goles, tarjetas y cambios.
 export function Todos({ j, m, onVer }) {
   const lado = eq => (m.jugadores?.[eq] || []).filter(p => p.jugado || p.vivo)
     .sort((a, b) => (ORDEN_POS[a.pos] ?? 9) - (ORDEN_POS[b.pos] ?? 9) || (ptsDe(j, b.id) ?? -99) - (ptsDe(j, a.id) ?? -99));
