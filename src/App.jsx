@@ -10,7 +10,7 @@ import { memberStyle } from "./lib/members.js";
 import { Equipo } from "./sections/equipo/Equipo.jsx";
 import { ElegirInicio, Reelegir, Sorteando, puedeReelegir } from "./sections/equipo/ElegirInicio.jsx";
 import { Jornada } from "./sections/jornada/Jornada.jsx";
-import { Inicio } from "./sections/Inicio.jsx";
+import { Inicio } from "./sections/inicio/Inicio.jsx";
 import { Jugadores } from "./sections/Jugadores.jsx";
 import { Landing } from "./sections/portada/Landing.jsx";
 import { Liga } from "./sections/liga/Liga.jsx";

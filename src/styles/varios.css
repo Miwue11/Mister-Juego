@@ -19,7 +19,6 @@
 .tuto-puntos i.on{background:var(--accent);width:22px;border-radius:4px}
 
 /* Menú hamburguesa y logo en la cabecera */
-.bnav.cuatro{grid-template-columns:repeat(4,1fr)}
 .app-header{gap:10px}
 .app-header h1{font-size:20px}
 .logo-cab{flex:none;width:30px;height:30px;border-radius:8px}

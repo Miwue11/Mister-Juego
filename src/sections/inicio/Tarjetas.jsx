@@ -1,115 +1,12 @@
-// Sección «Inicio», como la portada de Mister: tu marcador arriba y debajo la actividad de la liga
-// (novedades del mercado, fichajes, cláusulas, jornadas…), agrupada en tarjetas de la más nueva a la más vieja.
-import { useMemo, useState } from "react";
-import { Empty } from "../components/Card.jsx";
-import { Cuenta, Delta, Escudo, Foto, PosTag, Pts, Racha, Rival } from "../components/ui.jsx";
-import { useColeccion } from "../hooks/useColeccion.js";
-import { displayName, formatMillions, formatMoney } from "../lib/format.js";
-import { memberStyle } from "../lib/members.js";
-import { useJuego } from "../state/JuegoProvider.jsx";
-
-const TRANS = new Set(["fichaje", "clausulazo", "venta", "traspaso", "cesion"]);
-// Cada evento cae en un grupo; los seguidos del mismo grupo van en la misma tarjeta.
-const grupoDe = e => (TRANS.has(e.tipo) ? "trans" : e.tipo === "clausula" ? "clausula" : e.tipo + ":" + e.id);
-const HUECO = 12 * 36e5; // dos tandas separadas más de 12 h son tarjetas distintas
-
-// «5 min», «7h», «3d».
-export function hace(ts) {
-  const s = Math.max(0, (Date.now() - (ts || 0)) / 1000);
-  if (s < 3600) return `${Math.max(1, Math.round(s / 60))} min`;
-  if (s < 86400) return `${Math.round(s / 3600)}h`;
-  return `${Math.round(s / 86400)}d`;
-}
-
-// Junta los eventos seguidos del mismo tipo (como Mister: «Nuevas transacciones», «Fin de la jornada»…).
-function agrupar(eventos) {
-  const out = [];
-  for (const e of eventos) {
-    const g = grupoDe(e), ult = out[out.length - 1];
-    if (ult && ult.g === g && ult.items[ult.items.length - 1].ts - e.ts < HUECO) ult.items.push(e);
-    else out.push({ g, items: [e] });
-  }
-  return out;
-}
-
-// Sección «Inicio».
-export function Inicio({ goTo }) {
-  const j = useJuego();
-  const [cuantos, setCuantos] = useState(10);
-  const eventos = useColeccion(`ligas/${j.codigo}/juegoEventos`, { order: { field: "ts", dir: "desc" }, max: 150 });
-  const grupos = useMemo(() => agrupar(eventos.filter(e => e.publico && e.tipo !== "aviso")), [eventos]);
-  return (
-    <div className="act">
-      <Marcador j={j} goTo={goTo} />
-      <h2 className="act-titulo">Actividad</h2>
-      <NovedadesMercado j={j} goTo={goTo} />
-      {grupos.slice(0, cuantos).map(gr => <Grupo key={gr.items[0].id} gr={gr} j={j} goTo={goTo} />)}
-      {!grupos.length && <Empty>Aún no ha pasado nada en la liga.</Empty>}
-      {grupos.length > cuantos && <button className="act-mas-grande" onClick={() => setCuantos(c => c + 10)}>Ver más actividad</button>}
-    </div>
-  );
-}
-
-// Tu puesto, tus puntos y lo que falta para el cierre del mercado.
-function Marcador({ j, goTo }) {
-  const filas = Object.entries(j.equipos).filter(([, e]) => e.inicio)
-    .map(([m, e]) => ({ m, total: e.total || 0, valor: j.valorPlantilla(m) }))
-    .sort((a, b) => b.total - a.total || b.valor - a.valor);
-  const i = filas.findIndex(f => f.m === j.me);
-  const cierre = j.mercado?.cierre;
-  return (
-    <div className="act-marcador">
-      <button onClick={() => goTo("jornada")}><small>Puesto</small><b>{i >= 0 ? `${i + 1}º` : "–"}</b><span>de {filas.length || "–"}</span></button>
-      <button onClick={() => goTo("jornada")}><small>Puntos</small><b>{i >= 0 ? filas[i].total : "–"}</b><span>{j.actual?.numero ? `Jornada ${j.actual.numero}` : ""}</span></button>
-      <button onClick={() => goTo("mercado")}><small>Cierre</small><b className="act-cuenta">{cierre && cierre > Date.now() ? <Cuenta hasta={cierre} /> : "–"}</b><span>mercado</span></button>
-    </div>
-  );
-}
-
-// Jugadores que acaban de entrar al mercado (los de la última tanda y los que ponen a la venta los demás).
-function NovedadesMercado({ j, goTo }) {
-  const [todos, setTodos] = useState(false);
-  const items = j.mercado?.items || [];
-  const ultima = Math.max(0, ...items.filter(i => !i.vendedor).map(i => +i.desde || 0));
-  const nuevos = items.filter(i => i.vendedor ? i.vendedor !== j.me : (+i.desde || 0) >= ultima - 6e4)
-    .map(i => ({ ...j.porId[i.id], ...i, id: i.id, valor: j.valorDe(i.id) }))
-    .sort((a, b) => b.valor - a.valor);
-  if (!nuevos.length) return null;
-  const lista = todos ? nuevos : nuevos.slice(0, 3);
-  return (
-    <section className="act-card">
-      <header><span>Novedades mercado</span>{ultima ? <time>{hace(ultima)}</time> : null}</header>
-      {lista.map(p => (
-        <button key={p.id} className="act-fila act-merc" onClick={() => goTo("mercado")}>
-          <span className="act-lado"><Escudo eq={p.eq} esc={p.esc} size={26} /><PosTag pos={p.pos} /><span className="act-avg">{p.pts ?? "–"}</span></span>
-          <span className="act-foto"><Foto p={p} /></span>
-          <span className="act-info">
-            <b className="act-nombre">{p.n || "Jugador"}</b>
-            <span className="act-valor">{formatMoney(p.valor)}<Delta v={p.v} vp={p.vp} /></span>
-            <span className="act-stats"><Pts v={p.avg} /><Racha r={p.r} /><Rival eq={p.eq} />{p.vendedor && <Avatar m={p.vendedor} mini />}</span>
-          </span>
-        </button>
-      ))}
-      {nuevos.length > 3 && <button className="act-mas" onClick={() => (todos ? goTo("mercado") : setTodos(true))}>{todos ? "Ir al mercado" : "Ver más"}</button>}
-    </section>
-  );
-}
-
-// Círculo con la inicial y el color de un miembro; el mercado, la máquina y la liga llevan un icono.
-function Avatar({ m, mini = false }) {
-  if (!m || m === "mercado" || m === "maquina" || m === "liga") {
-    return (
-      <span className={`act-av sis ${mini ? "mini" : ""}`} title={m === "liga" ? "La liga" : "Mercado"}>
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 4h16v16H4zM4 12h16M12 4v16M9 4v4h6V4M9 20v-4h6v4" /></svg>
-      </span>
-    );
-  }
-  return <span className={`act-av ${mini ? "mini" : ""}`} style={memberStyle(m)} title={displayName(m)}>{displayName(m).charAt(0).toUpperCase()}</span>;
-}
-const nombreDe = m => (!m || m === "mercado" || m === "maquina" ? "Mercado" : m === "liga" ? "La liga" : displayName(m));
+// Tarjetas de la actividad: transacciones, cláusulas, fin de jornada y avisos sueltos.
+import { useState } from "react";
+import { Escudo, Foto, PosTag } from "../../components/ui.jsx";
+import { displayName, formatMillions, formatMoney } from "../../lib/format.js";
+import { hace } from "./actividad.js";
+import { Avatar, nombreDe } from "./Avatar.jsx";
 
 // Una tarjeta del inicio, según el tipo de grupo.
-function Grupo({ gr, j, goTo }) {
+export function Grupo({ gr, j, goTo }) {
   const [todos, setTodos] = useState(false);
   const e0 = gr.items[0];
   if (gr.g === "trans" || gr.g === "clausula") {
