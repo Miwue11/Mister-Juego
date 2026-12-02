@@ -7,11 +7,13 @@ import { Escudo, PosTag, Pts } from "../../components/ui.jsx";
 import { displayName } from "../../lib/format.js";
 import { memberStyle } from "../../lib/members.js";
 import { nombreEq, estadoTexto, ptsDe, fecha, ORDEN_POS } from "./partidos-utils.js";
+import { OnceEquipos } from "./OnceEquipos.jsx";
 
-// Marcador del partido y sus jugadores (Mi liga o Todos).
+// Marcador del partido y sus jugadores: Mi liga, Alineaciones (en el campo) o Todos.
+// Antes de empezar, si Mister ya da la alineación probable o confirmada, se abre en Alineaciones.
 export function Partido({ j, m, tipo, pts, onVer, inicial = "liga" }) {
-  const [vista, setVista] = useState(inicial);
   const empezado = m.estado !== "fixture";
+  const [vista, setVista] = useState(!empezado && m.once ? "once" : inicial);
   return (
     <Card>
       {tipo && <p className="note">{tipo === "adelantado" ? `Partido adelantado (${fecha(m.ts)}): la jornada empezó con él y el once quedó fijo desde entonces.` : `Partido aplazado${m.ts ? ` al ${fecha(m.ts)}` : " sin fecha"}: puntúa en esta jornada cuando se juegue; los premios se reparten entonces.`}</p>}
@@ -23,8 +25,8 @@ export function Partido({ j, m, tipo, pts, onVer, inicial = "liga" }) {
         </span>
         <span className="eq"><Escudo eq={m.visitante} size={40} /><b>{nombreEq(j, m.visitante)}</b></span>
       </div>
-      <Segmented options={[{ value: "liga", label: "Mi liga" }, { value: "todos", label: "Todos" }]} value={vista} onChange={setVista} />
-      {vista === "liga" ? <MiLiga j={j} m={m} pts={pts} onVer={onVer} /> : <Todos j={j} m={m} onVer={onVer} />}
+      <Segmented className="seg3" options={[{ value: "liga", label: "Mi liga" }, { value: "once", label: "Alineaciones" }, { value: "todos", label: "Todos" }]} value={vista} onChange={setVista} />
+      {vista === "liga" ? <MiLiga j={j} m={m} pts={pts} onVer={onVer} /> : vista === "once" ? <OnceEquipos j={j} m={m} onVer={onVer} /> : <Todos j={j} m={m} onVer={onVer} />}
     </Card>
   );
 }
@@ -84,7 +86,7 @@ export function Todos({ j, m, onVer }) {
     .sort((a, b) => (ORDEN_POS[a.pos] ?? 9) - (ORDEN_POS[b.pos] ?? 9) || (ptsDe(j, b.id) ?? -99) - (ptsDe(j, a.id) ?? -99));
   const dueno = id => j.fichajes?.[id]?.dueno;
   const empezado = m.estado !== "fixture";
-  if (!empezado) return <p className="note">Los jugadores salen cuando empiece el partido.</p>;
+  if (!empezado) return <p className="note">Los jugadores salen cuando empiece el partido. Mientras, mira la alineación probable en «Alineaciones».</p>;
   return (
     <div className="todos">
       {[m.local, m.visitante].map(eq => (

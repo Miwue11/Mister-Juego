@@ -86,3 +86,9 @@ button.gpt:focus-visible{outline:2px solid var(--ok);border-radius:6px}
 @media (prefers-reduced-motion:reduce){.vivo-dot{animation:none}}
 @keyframes latido{50%{opacity:.35}}
 button.fila-partido .res{align-self:center;justify-content:center}
+
+/* Alineaciones de un partido en el campo (probable, confirmada o titulares). */
+.onces .campo{margin-top:8px}
+.once-tipo{margin:10px 0 0;font-size:13px;font-weight:700;color:var(--mut)}
+.once-tipo.confirmada,.once-tipo.titulares{color:var(--ok)}
+.once-tipo.probable{color:var(--gold)}
