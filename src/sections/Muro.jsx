@@ -9,7 +9,7 @@ import { useJuego } from "../state/JuegoProvider.jsx";
 
 const TIPO = {
   fichaje: ["Fichaje", "🤝"], clausulazo: ["Clausulazo", "💥"], venta: ["Venta", "💸"], traspaso: ["Traspaso", "🔁"],
-  cesion: ["Cesión", "🔄"], cierre: ["Mercado", "🔔"], jornada: ["Jornada", "🏆"], propuesta: ["Votación", "🗳️"], voto: ["Votación", "🗳️"]
+  cesion: ["Cesión", "🔄"], cierre: ["Mercado", "🔔"], jornada: ["Jornada", "🏆"], propuesta: ["Votación", "🗳️"], voto: ["Votación", "🗳️"], baja: ["Baja", "👋"]
 };
 const FILTROS = [["todo", "Todo"], ["mercado", "Mercado"], ["jornada", "Jornadas"], ["mio", "Lo mío"]];
 const DE_MERCADO = new Set(["fichaje", "clausulazo", "venta", "traspaso", "cesion", "cierre"]);

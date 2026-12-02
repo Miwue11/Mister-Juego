@@ -143,6 +143,8 @@ export async function infoLiga(codigoRaw) {
 
 // El admin pulsa Jugar: el árbitro vacía lo anterior y abre el mercado.
 export const arrancarLiga = (codigo, quien) => setDoc(doc(db, "ligas", codigo, "juego", "config"), { estado: "arrancar", arrancadaPor: quien, pedido: Date.now() }, { merge: true });
+// Abandonar la liga: el árbitro devuelve tus jugadores al mercado, borra lo tuyo y te saca de la liga.
+export const abandonarLiga = (codigo, nombre) => setDoc(doc(db, "ligas", codigo, "juegoBajas", nombre), { ts: Date.now() });
 // El árbitro ve estado "borrar" y borra la liga entera (no se puede deshacer).
 export const borrarLiga = (codigo, quien) => setDoc(doc(db, "ligas", codigo, "juego", "config"), { estado: "borrar", borrar: Date.now(), borradaPor: quien }, { merge: true });
 // El admin cierra la liga: vuelve a la sala de espera.

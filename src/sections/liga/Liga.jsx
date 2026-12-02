@@ -3,6 +3,7 @@ import { Card } from "../../components/Card.jsx";
 import { formatWhen } from "../../lib/format.js";
 import { useJuego } from "../../state/JuegoProvider.jsx";
 import { BorrarLiga } from "../../components/BorrarLiga.jsx";
+import { AbandonarLiga } from "../../components/AbandonarLiga.jsx";
 import { OpcionesLiga } from "./Opciones.jsx";
 import { Avisos } from "./Avisos.jsx";
 import { TuPin } from "./Pin.jsx";
@@ -27,6 +28,7 @@ export function Liga({ goTo }) {
         <Tema />
       </Card>
       {j.esAdmin && <CerrarLiga j={j} />}
+      {j.me && <AbandonarLiga j={j} />}
       {j.esAdmin && <BorrarLiga j={j} />}
       <p className="note">
         Árbitro: {j.arbitro?.ultimaRevision ? `revisado ${formatWhen(j.arbitro.ultimaRevision)}` : "aún sin revisar"}

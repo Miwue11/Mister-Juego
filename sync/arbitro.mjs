@@ -12,6 +12,7 @@ import { chequeoSaldo, fijarAlineaciones, puntuarJornadas, recordatorios } from 
 import { iniciar } from "./arbitro/inicio.mjs";
 import { comprobarContrato, jornadasEnCurso, load, log, now, tick, vistaLiga } from "./arbitro/base.mjs";
 import { mercado, plantillas, publicarValores } from "./arbitro/mercado.mjs";
+import { bajas } from "./arbitro/bajas.mjs";
 
 // La jornada actual y las que empiezan antes con partidos adelantados (con su once fijo desde entonces).
 const cadaJornada = fn => async (db, s) => { for (const j of jornadasEnCurso(s)) await fn(db, s, j); };
@@ -25,6 +26,8 @@ async function arbitrarLiga(db0, ligaDoc) {
   s.miembros = Object.keys(liga.miembros || {});
   s.codigo = codigo;
   if (!(await iniciar(db, s))) return true;
+  // Bajas pedidas desde la app, antes de nada (sus jugadores entran en el mercado de hoy).
+  await bajas(db, s, ligaDoc).catch(e => console.error(`[${codigo}] ERROR en bajas:`, e.message));
   // Resumen sin nombres (los registros de Actions son públicos): cómo han empezado los equipos.
   {
     const eqs = Object.values(s.equipos || {});
@@ -105,6 +108,7 @@ async function guardia(db) {
           const s = await load(v);
           s.miembros = Object.keys(l.data().miembros || {});
           s.codigo = codigo;
+          await bajas(v, s, l);
           await plantillas(v, s);
           await avisarEventos(v, l.data(), codigo);
         } catch (e) { console.error(`[${codigo}] guardia:`, e.message); }
@@ -121,6 +125,7 @@ async function guardia(db) {
       vistas.add(l.id);
       const v = vistaLiga(db, l.id);
       offs.push(v.collection("juegoEquipos").where("pideAleatorio", "==", true).onSnapshot(r => { if (!r.empty) avisa(l.id); }, fallo));
+      offs.push(v.collection("juegoBajas").onSnapshot(r => { if (!r.empty) avisa(l.id); }, fallo));
       offs.push(v.doc("juego/config").onSnapshot(d => { if (["arrancar", "borrar"].includes(d.data()?.estado)) avisa(l.id); }, fallo));
     }
   }, fallo));

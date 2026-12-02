@@ -270,6 +270,12 @@ service cloud.firestore {
       match /juego/{d} {
         allow read: if lee(c);
       }
+      // Abandonar la liga: lo pide el propio miembro y el árbitro devuelve sus jugadores al mercado,
+      // borra lo suyo y lo saca de la liga.
+      match /juegoBajas/{n} {
+        allow read: if lee(c);
+        allow create: if soy(c, n) && request.resource.data.keys().hasOnly(['ts']) && request.resource.data.ts is int;
+      }
       // Ponerse a la venta: lo pide el dueño y el árbitro lo pasa al mercado.
       match /juegoVentas/{id} {
         allow read: if lee(c);
