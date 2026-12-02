@@ -117,7 +117,15 @@ export const jornadaEnJuego = (partidos = []) => {
 const FINAL = new Set(["played", "postponed", "suspended", "cancelled"]);
 export const partidoEnDirecto = (p, ahora = Date.now()) =>
   !!p && p.estado !== "fixture" && !FINAL.has(p.estado) && p.ts > ahora - 5 * 36e5 && p.ts <= ahora + 6e5;
+// Además, se cierran 24 h antes de CUALQUIER partido por jugar (adelantado, aplazado o el bloque principal
+// de cualquier jornada): así una jornada adelantada cierra aunque «la actual» sea otra.
+export const CIERRE_CLAUSULAS_MS = 24 * 36e5;
+// Partido que aún no ha terminado y empieza dentro de las próximas 24 h (o debía haber empezado hace poco).
+const partidoCerca = (p, ahora) => !!p?.ts && !FINAL.has(p.estado) && p.ts > ahora - 5 * 36e5 && p.ts <= ahora + CIERRE_CLAUSULAS_MS;
 export const clausulasCerradas = (jornadas = [], ahora = Date.now()) =>
-  jornadas.filter(Boolean).some((jn, i) => (i === 0 && jornadaEnJuego(jn.partidos)) || (jn.partidos || []).some(p => partidoEnDirecto(p, ahora)));
+  jornadas.filter(Boolean).some((jn, i) => (i === 0 && jornadaEnJuego(jn.partidos))
+    || (jn.partidos || []).some(p => partidoEnDirecto(p, ahora) || partidoCerca(p, ahora)));
+// Jornadas que mirar para cerrar los clausulazos: la actual primero, luego las vivas y todo el calendario.
+export const jornadasClausulas = (actual, enCurso = [], cal = {}) => [actual || null, ...enCurso, ...Object.values(cal || {})];
 
 // Votación: decidida cuando ya no puede cambiar o se acaba el plazo.

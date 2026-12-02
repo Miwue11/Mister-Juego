@@ -26,7 +26,7 @@ export function Reglas({ j }) {
     ["Saldo", c.negativoCero ? "en positivo 1 h antes del primer partido o 0 puntos" : "puedes jugar en negativo"],
     ["Alineación", "bloqueada con la jornada en juego"],
     ["Comodín", c.comodines ? `${c.comodines} cambio${c.comodines === 1 ? "" : "s"} por temporada en juego, solo en positivo` : "No"],
-    ["Clausulazos", c.clausulasEnJornada ? "también con la jornada en juego" : "cerrados con la jornada en juego"],
+    ["Clausulazos", c.clausulasEnJornada ? "también con la jornada en juego" : "cerrados desde 24 h antes de cada partido (adelantados incluidos) hasta que acaba"],
     ["Ofertas", `entre vosotros, caducan a las ${c.ofertaHoras} h`]
   ];
   return (

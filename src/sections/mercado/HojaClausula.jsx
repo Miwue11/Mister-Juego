@@ -13,7 +13,7 @@ export function HojaClausula({ j, p, onClose }) {
   const [oferta, setOferta] = useState(formatMoney(p.valor));
   const mia = j.ofertas.find(o => o.estado === "pendiente" && o.de === j.me && o.playerId === p.id);
   const blind = (p.blindadoHasta || 0) > Date.now();
-  const enJuego = !j.config.clausulasEnJornada && clausulasCerradas([j.actual, ...(j.enCurso || [])]);
+  const enJuego = !j.config.clausulasEnJornada && clausulasCerradas(j.jornadasClausulas);
   const saldo = j.miEquipo?.saldo || 0;
   const cantOferta = parseAmount(oferta) || 0;
   return (
@@ -35,7 +35,7 @@ export function HojaClausula({ j, p, onClose }) {
               onOk={() => run(() => j.acc.ofertar(j.me, p.id, cantOferta, j), "Oferta enviada", () => setPaso(null))} />
           ) : (
             <>
-              {enJuego ? <p className="note warn">Hay partidos en juego: clausulazos cerrados hasta que terminen. Las ofertas sí puedes hacerlas.</p>
+              {enJuego ? <p className="note warn">Clausulazos cerrados: desde 24 h antes de cada partido hasta que acaba. Las ofertas sí puedes hacerlas.</p>
                 : blind ? <p className="note">Blindado hasta {formatWhen(p.blindadoHasta)}.</p>
                 : <button className="btn ok cta" disabled={saldo < p.clausula} onClick={() => setPaso("clausula")}>{saldo < p.clausula ? `Te faltan ${formatMillions(p.clausula - saldo)}` : `Clausulazo · ${formatMillions(p.clausula)}`}</button>}
               {mia ? (
