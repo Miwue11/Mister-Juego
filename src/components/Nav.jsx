@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Instalar, yaInstalada } from "./Instalar.jsx";
 
 const I = {
+  inicio: "M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1v-9Z",
   mercado: "M3 7h18l-2 12H5L3 7Zm4 0a5 5 0 0 1 10 0",
   equipo: "M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6l7-3Z",
   jornada: "M4 5h16v14H4zM4 10h16M9 5v14",
@@ -11,7 +12,7 @@ const I = {
 };
 const Icono = ({ d }) => <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
 
-export const PRINCIPALES = [["mercado", "Mercado"], ["equipo", "Equipo"], ["jornada", "Jornada"], ["jugadores", "Jugadores"]];
+export const PRINCIPALES = [["inicio", "Inicio"], ["mercado", "Mercado"], ["equipo", "Equipo"], ["jornada", "Jornada"], ["jugadores", "Jugadores"]];
 export const MAS = [["ligas", "Mis ligas"], ["muro", "Tablón"], ["votos", "Votos"], ["liga", "Liga"]];
 
 const IM = {
@@ -66,10 +67,10 @@ export function MenuLiga({ tab, setTab, avisos = {}, nombre }) {
   );
 }
 
-// Barra de abajo en el móvil con las cuatro secciones principales.
+// Barra de abajo en el móvil con las cinco secciones principales.
 export function Nav({ tab, setTab, avisos = {} }) {
   return (
-    <nav className="bnav cuatro" aria-label="Secciones">
+    <nav className="bnav" aria-label="Secciones">
       {PRINCIPALES.map(([id, l]) => (
         <button key={id} className={tab === id ? "on" : ""} aria-current={tab === id ? "page" : undefined} onClick={() => setTab(id)}>
           <Icono d={I[id]} /><span>{l}</span>{avisos[id] ? <span className="punto" /> : null}

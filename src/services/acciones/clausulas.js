@@ -7,6 +7,14 @@ import { clausulasCerradas, clausulaBaseDe, clausulaDe, costeSubida, devolucionB
 // Acciones de cláusulas, con los ayudantes de la liga (c).
 export function accionesClausulas(c) {
   const { eqRef, sRef, cobra, saldoDe, fRef, vRef, parte, mov, evento, fmtM, sinJugador } = c;
+  // Lo que vale la cláusula antes y después del cambio (para el anuncio del inicio y el tablón).
+  const anuncio = (t, me, id, j, d, subidas, nombre) => {
+    const valor = j.valorDe ? j.valorDe(id) : 0;
+    const antes = clausulaDe(d, valor, j.config), despues = clausulaDe({ ...d, subidas }, valor, j.config);
+    evento(t, { tipo: "clausula", jugador: String(id), autor: me, antes, despues, para: [],
+      texto: `${me} ${despues >= antes ? "sube" : "baja"} la cláusula de ${nombre} a ${fmtM(despues)}` });
+  };
+
   async function subirClausula(me, id, j) {
     const nombre = j.porId[id]?.n || id;
     await runTransaction(db, async t => {
@@ -20,6 +28,7 @@ export function accionesClausulas(c) {
       cobra(t, me, -coste, id);
       parte(t, id, { tipo: "subida", autor: me, precio: coste, delta: { [me]: -coste } });
       mov(t, me, -coste, `Subida ${(d.subidas || 0) + 1} de la cláusula de ${nombre}`, "clausula");
+      anuncio(t, me, id, j, d, (d.subidas || 0) + 1, nombre);
     });
   }
 
@@ -34,6 +43,7 @@ export function accionesClausulas(c) {
       cobra(t, me, vuelve, id);
       parte(t, id, { tipo: "bajada", autor: me, precio: vuelve, delta: { [me]: vuelve } });
       mov(t, me, vuelve, `Bajada de la cláusula de ${nombre} (recuperas la mitad)`, "clausula");
+      anuncio(t, me, id, j, d, d.subidas - 1, nombre);
     });
   }
 

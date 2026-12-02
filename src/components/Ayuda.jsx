@@ -41,6 +41,7 @@ export function Tutorial({ onFin }) {
 }
 
 const TEXTOS = {
+  inicio: ["Inicio", "Lo último de la liga: jugadores nuevos en el mercado, fichajes, cláusulas y el final de cada jornada.", "Toca la flecha de un fichaje para ver cuánto pujó cada uno."],
   mercado: ["Mercado", "Toca un jugador para pujar. La puja es secreta y gana la más alta al cierre de las 17:00. Si no ganas, no pierdes el dinero.", "Arriba ves las ofertas que te hacen por tus jugadores en venta; abajo, tu dinero."],
   equipo: ["Tu equipo", "Toca un hueco del campo para poner un jugador. Cada hueco vacío resta 4 puntos, así que llena los 11.", "El punto de color de cada jugador: verde jugó la última jornada, ámbar no jugó, rojo está lesionado."],
   jornada: ["Jornada", "Aquí ves los puntos de todos en directo. Al acabar la jornada, los primeros ganan dinero.", "El comodín te deja cambiar un jugador con la jornada empezada, una sola vez en toda la temporada."],
