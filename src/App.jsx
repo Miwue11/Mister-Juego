@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Empty } from "./components/Card.jsx";
-import { MenuLiga, Nav } from "./components/Nav.jsx";
+import { MenuLiga, Nav, Rail } from "./components/Nav.jsx";
 import { Esqueleto } from "./components/Esqueleto.jsx";
 import { BotonAyuda, Tutorial, tutorialVisto } from "./components/Ayuda.jsx";
 import { displayName, formatMillions } from "./lib/format.js";
@@ -82,7 +82,7 @@ export function App() {
         {activa && <BotonAyuda tab={tab} />}
         {j.me && <span className="chip" style={memberStyle(j.me)}>{displayName(j.me)}{j.miEquipo && <> · <b>{formatMillions(j.miEquipo.saldo)}</b></>}</span>}
       </header>
-      <main>
+      <main className={activa ? `sec-${tab}` : "sec-portada"}>
         {j.ready && j.me && j.liga?.miembros?.[j.me] && !j.liga.miembros[j.me].pin && <PonerPin j={j} />}
         {j.authError ? <Empty>No se pudo conectar: {j.authError}</Empty> : !j.ready ? <Esqueleto /> : activa ? <Section goTo={goTo} params={params} /> : <Landing />}
       </main>
@@ -90,6 +90,7 @@ export function App() {
       {activa && j.ready && puedeReelegir(j) && <Reelegir j={j} />}
       {activa && j.ready && j.miEquipo && tuto && <Tutorial onFin={() => setTuto(false)} />}
       {activa && j.ready && <Nav tab={tab} setTab={t => goTo(t)} avisos={pendientes} />}
+      {activa && j.ready && <Rail tab={tab} setTab={t => goTo(t)} avisos={pendientes} nombre={j.liga?.nombre} />}
     </div>
   );
 }

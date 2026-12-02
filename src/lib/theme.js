@@ -2,7 +2,7 @@
 const KEY = "tema";
 const KEY_P = "colores";
 
-// Paletas de colores (los estilos están en global.css, con data-paleta). barra = color de la barra del
+// Paletas de colores (los estilos están en styles/paletas.css, con data-paleta). barra = color de la barra del
 // sistema en claro y en oscuro (el de la cabecera).
 export const PALETAS = [
   { id: "oliva", nombre: "Oliva", fondo: "#121510", acento: "#9cc251", barra: ["#1a1d17", "#0b0d0a"] },
