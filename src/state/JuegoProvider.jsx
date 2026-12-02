@@ -12,18 +12,25 @@ const Ctx = createContext(null);
 // Escucha un documento. Si falla (sin sesión todavía, red caída al volver de otra app…) reintenta
 // unas veces en vez de quedarse vacío hasta recargar: antes, un nuevo usuario que entraba desde
 // WhatsApp se quedaba sin la lista de jugadores (pool vacío) y no podía rellenar su equipo.
-export function useWatchDoc(path) {
-  const [v, setV] = useState(undefined);
+// El valor va unido a la ruta que lo dio: al cambiar de ruta (por ejemplo, al llegar la sesión) no se
+// ve nunca el valor de la ruta anterior. Devuelve undefined mientras carga, null si no existe.
+export function useWatchDocInfo(path) {
+  const [st, setSt] = useState({ p: null, v: undefined, existe: undefined, error: false });
   const [intento, setIntento] = useState(0);
-  useEffect(() => { setIntento(0); if (path) setV(undefined); }, [path]);
+  useEffect(() => setIntento(0), [path]);
   useEffect(() => {
-    if (!path) { setV(null); return; }
+    if (!path) return;
     let t;
-    const off = watchDoc(path, setV, () => { setV(x => (x === undefined ? null : x)); if (intento < 6) t = setTimeout(() => setIntento(i => i + 1), 2000 * (intento + 1)); });
+    const off = watchDoc(path, v => setSt({ p: path, v, existe: v !== null, error: false }), () => {
+      setSt(x => (x.p === path && x.v !== undefined ? { ...x, error: true } : { p: path, v: null, existe: undefined, error: true }));
+      if (intento < 6) t = setTimeout(() => setIntento(i => i + 1), 2000 * (intento + 1));
+    });
     return () => { clearTimeout(t); off(); };
   }, [path, intento]);
-  return v;
+  if (!path) return { v: null, existe: undefined, error: false };
+  return st.p === path ? st : { v: undefined, existe: undefined, error: false };
 }
+export const useWatchDoc = path => useWatchDocInfo(path).v;
 function useWatchCol(path, filtro) {
   const [v, setV] = useState(undefined);
   const [intento, setIntento] = useState(0);
@@ -50,9 +57,11 @@ export function JuegoProvider({ children }) {
   const acc = useMemo(() => (codigo ? accionesDe(codigo) : null), [codigo]);
   const cambiarLiga = c => { setLiga(c); setCodigoState(c || null); };
   const irAPortada = modo => { setPortada(modo || null); cambiarLiga(null); };
-  const liga = useWatchDoc(uid && codigo ? `ligas/${codigo}` : null);
-  // La liga ya no existe (la ha borrado el admin): de vuelta a «Mis ligas».
-  useEffect(() => { if (uid && codigo && liga === null) cambiarLiga(null); }, [uid, codigo, liga]);
+  const ligaInfo = useWatchDocInfo(uid && codigo ? `ligas/${codigo}` : null);
+  const liga = ligaInfo.v;
+  // La liga ya no existe (la ha borrado el admin): de vuelta a «Mis ligas». Solo si Firestore ha
+  // confirmado que no existe, nunca por un error de lectura (sin red, cuota…).
+  useEffect(() => { if (ligaInfo.existe === false && !ligaInfo.error) cambiarLiga(null); }, [ligaInfo.existe, ligaInfo.error]);
   const usuario = useWatchDoc(uid ? `usuarios/${uid}` : null);
   const L = p => (uid && codigo ? `ligas/${codigo}/${p}` : null);
   const config = useWatchDoc(L("juego/config"));
