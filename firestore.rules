@@ -257,6 +257,9 @@ service cloud.firestore {
             && resource.data.estado == 'espera' && request.resource.data.estado == 'arrancar')
           || (admin(c, request.resource.data.cerradaPor) && cambia(['estado', 'cerrada', 'cerradaPor'])
             && request.resource.data.estado == 'espera')
+          // Borrar la liga para siempre: lo pide el admin y el árbitro borra todo en segundos.
+          || (admin(c, request.resource.data.borradaPor) && cambia(['estado', 'borrar', 'borradaPor'])
+            && request.resource.data.estado == 'borrar' && request.resource.data.borrar is int)
           || (admin(c, request.resource.data.cambiadaPor) && resource.data.estado != 'activa'
             && cambia(['opciones', 'cambiadaPor']) && opcionesOk(request.resource.data.opciones))
           || (admin(c, request.resource.data.cambiadaPor) && resource.data.estado == 'activa'

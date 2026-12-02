@@ -136,6 +136,8 @@ export async function infoLiga(codigoRaw) {
 }
 
 export const arrancarLiga = (codigo, quien) => setDoc(doc(db, "ligas", codigo, "juego", "config"), { estado: "arrancar", arrancadaPor: quien, pedido: Date.now() }, { merge: true });
+// El árbitro ve estado "borrar" y borra la liga entera (no se puede deshacer).
+export const borrarLiga = (codigo, quien) => setDoc(doc(db, "ligas", codigo, "juego", "config"), { estado: "borrar", borrar: Date.now(), borradaPor: quien }, { merge: true });
 export const cerrarLiga = (codigo, quien) => setDoc(doc(db, "ligas", codigo, "juego", "config"), { estado: "espera", cerrada: Date.now(), cerradaPor: quien }, { merge: true });
 
 // Enlace de invitación sin el código a la vista: ?i=<ficha aleatoria> que apunta a la liga.

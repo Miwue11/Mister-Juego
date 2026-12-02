@@ -118,6 +118,9 @@ await prueba("subir el % de venta inmediata con la liga en marcha", "fallar", ()
 await prueba("cambiar el saldo inicial", "fallar", () => setDoc(doc(A(), P("juego/config")), { saldoInicial: 999e6, cambiadaPor: "Ana" }, { merge: true }));
 await prueba("cambiar opciones sin ser admin", "fallar", () => setDoc(doc(B(), P("juego/config")), { onceAuto: false, cambiadaPor: "Beto" }, { merge: true }));
 await prueba("cambiar opciones diciendo ser el admin", "fallar", () => setDoc(doc(B(), P("juego/config")), { onceAuto: false, cambiadaPor: "Ana" }, { merge: true }));
+await prueba("borrar la liga siendo admin", "pasar", () => setDoc(doc(A(), P("juego/config")), { estado: "borrar", borrar: 1, borradaPor: "Ana" }, { merge: true }));
+await prueba("borrar la liga sin ser admin", "fallar", () => setDoc(doc(B(), P("juego/config")), { estado: "borrar", borrar: 1, borradaPor: "Beto" }, { merge: true }));
+await prueba("borrar la liga haciéndose pasar por el admin", "fallar", () => setDoc(doc(B(), P("juego/config")), { estado: "borrar", borrar: 1, borradaPor: "Ana" }, { merge: true }));
 await prueba("cerrar la liga sin ser admin", "fallar", () => setDoc(doc(B(), P("juego/config")), { estado: "espera", cerrada: 1, cerradaPor: "Beto" }, { merge: true }));
 
 console.log("\nOtras trampas");

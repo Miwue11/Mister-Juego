@@ -7,6 +7,7 @@ import { PALETAS, getPaletaPref, getThemePref, setPaletaPref, setThemePref } fro
 import { watchCollection } from "../services/store.js";
 import { useJuego } from "../state/JuegoProvider.jsx";
 import { Invitar } from "../components/Invitar.jsx";
+import { BorrarLiga } from "../components/BorrarLiga.jsx";
 import { useToast } from "../state/ToastProvider.jsx";
 import { cerrarLiga, salirLiga } from "../services/ligas.js";
 import { pesosDe, textoPuntuacion } from "../../shared/reglas.js";
@@ -28,6 +29,7 @@ export function Liga({ goTo }) {
         <Tema />
       </Card>
       {j.esAdmin && <CerrarLiga j={j} />}
+      {j.esAdmin && <BorrarLiga j={j} />}
       <p className="note">
         Árbitro: {j.arbitro?.ultimaRevision ? `revisado ${formatWhen(j.arbitro.ultimaRevision)}` : "aún sin revisar"}
       </p>

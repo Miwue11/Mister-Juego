@@ -7,6 +7,7 @@ import { arrancarLiga, codigoDeInvitacion, crearLiga, infoLiga, normalizarCodigo
 import { limpiarNombre } from "../../shared/reglas.js";
 import { useJuego } from "../state/JuegoProvider.jsx";
 import { Invitar } from "../components/Invitar.jsx";
+import { BorrarLiga } from "../components/BorrarLiga.jsx";
 import { useToast } from "../state/ToastProvider.jsx";
 import { Avisos } from "./liga/Avisos.jsx";
 import { OpcionesLiga } from "./liga/Opciones.jsx";
@@ -170,6 +171,7 @@ function Sala({ j }) {
       ) : (
         <p className="note center">Esperando a que {Object.keys(j.liga.miembros).find(m => j.liga.miembros[m].admin) || "el creador"} arranque la liga.</p>
       )}
+      {j.esAdmin && estado !== "arrancar" && <BorrarLiga j={j} />}
       <div className="btns center">
         <button className="btn ghost sm" onClick={() => j.irAPortada(null)}>Mis ligas</button>
         <BotonInstalar className="btn ghost sm" />

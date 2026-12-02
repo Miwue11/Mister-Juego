@@ -3,6 +3,7 @@
 // cobra salarios, termina cesiones y cierra votaciones. Lee de Mister solo lo que ya copia la app
 // de cláusulas (pool/actual y jornadas/{n}); no necesita la sesión de Mister.
 import { initDb } from "./lib/firebase.mjs";
+import { borrarLiga } from "./arbitro/borrar.mjs";
 import { avisarEventos } from "./lib/avisos.mjs";
 import { actualizarNotas } from "./notas.mjs";
 import { jornadasVivas, pesosDe, usaNotas } from "../shared/reglas.js";
@@ -51,6 +52,7 @@ async function main() {
   let fallos = 0;
   for (const l of ligas) {
     const estado = (await db.doc(`ligas/${l.id}/juego/config`).get()).data()?.estado;
+    if (estado === "borrar") { await borrarLiga(db, l.id).then(() => log(`Liga ${l.id} borrada a petición del admin`), e => console.error(`[${l.id}] borrar:`, e.message)); continue; }
     if (!["arrancar", "activa"].includes(estado)) continue;
     log(`— Liga ${l.id} (${l.data().nombre || ""})`);
     if (!(await arbitrarLiga(db, l).catch(e => { console.error(e); return false; }))) fallos++;
@@ -97,6 +99,7 @@ async function guardia(db) {
           const v = vistaLiga(db, codigo);
           const estado = (await v.doc("juego/config").get()).data()?.estado;
           tick();
+          if (estado === "borrar") { await borrarLiga(db, codigo); log(`Liga ${codigo} borrada a petición del admin`); continue; }
           if (estado === "arrancar") { await arbitrarLiga(db, l); continue; }
           if (estado !== "activa") continue;
           const s = await load(v);
@@ -118,7 +121,7 @@ async function guardia(db) {
       vistas.add(l.id);
       const v = vistaLiga(db, l.id);
       offs.push(v.collection("juegoEquipos").where("pideAleatorio", "==", true).onSnapshot(r => { if (!r.empty) avisa(l.id); }, fallo));
-      offs.push(v.doc("juego/config").onSnapshot(d => { if (d.data()?.estado === "arrancar") avisa(l.id); }, fallo));
+      offs.push(v.doc("juego/config").onSnapshot(d => { if (["arrancar", "borrar"].includes(d.data()?.estado)) avisa(l.id); }, fallo));
     }
   }, fallo));
   await new Promise(r => setTimeout(r, ms));

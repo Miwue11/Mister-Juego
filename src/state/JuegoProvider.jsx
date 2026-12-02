@@ -51,6 +51,8 @@ export function JuegoProvider({ children }) {
   const cambiarLiga = c => { setLiga(c); setCodigoState(c || null); };
   const irAPortada = modo => { setPortada(modo || null); cambiarLiga(null); };
   const liga = useWatchDoc(uid && codigo ? `ligas/${codigo}` : null);
+  // La liga ya no existe (la ha borrado el admin): de vuelta a «Mis ligas».
+  useEffect(() => { if (uid && codigo && liga === null) cambiarLiga(null); }, [uid, codigo, liga]);
   const usuario = useWatchDoc(uid ? `usuarios/${uid}` : null);
   const L = p => (uid && codigo ? `ligas/${codigo}/${p}` : null);
   const config = useWatchDoc(L("juego/config"));

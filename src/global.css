@@ -908,3 +908,5 @@ html:root[data-paleta="oro"][data-theme="dark"]{--bg:#13120e;--panel:#1d1b15;--p
 .paleta{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px;border-radius:12px;border:2px solid var(--line);font-size:13px;text-align:center}
 .paleta.on{border-color:var(--accent)}.paleta:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .paleta i{display:flex;width:44px;height:26px;border-radius:999px;overflow:hidden;border:1px solid rgba(128,128,128,.3)}.paleta i span{flex:1}
+.campo-txt{display:grid;gap:6px;margin:8px 0}
+.campo-txt input{font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--sunk);color:var(--ink)}
