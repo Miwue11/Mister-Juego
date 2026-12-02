@@ -1,0 +1,49 @@
+name: Capturas de pantalla
+
+# Hace capturas de cada pantalla en varios tamaños con datos de prueba (emulador local de Firebase,
+# copia de una liga de prueba con los nombres cambiados). Sirve para revisar el diseño sin tocar nada real.
+on:
+  workflow_dispatch:
+    inputs:
+      liga:
+        description: "Código de la liga de prueba a copiar"
+        default: "K7KTZJ"
+
+permissions:
+  contents: read
+jobs:
+  capturas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Build de prueba (contra el emulador)
+        env:
+          VITE_EMULADOR: "1"
+        run: npm install --no-audit --no-fund && npm run build
+      - name: Dependencias de las capturas
+        working-directory: sync/capturas
+        run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: Copiar datos de prueba (solo lectura)
+        working-directory: sync/capturas
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          LIGA_PRUEBA: ${{ inputs.liga }}
+        run: node copiar.mjs datos.json
+      - name: Capturas
+        working-directory: sync/capturas
+        env:
+          LIGA_PRUEBA: ${{ inputs.liga }}
+        run: cp ../../firestore.rules . && npx -y firebase-tools@13 emulators:exec --only firestore,auth --project demo-liguilla "node fotos.mjs"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: capturas
+          path: sync/capturas/capturas/
+          retention-days: 3
