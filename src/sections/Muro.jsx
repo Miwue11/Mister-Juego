@@ -9,10 +9,11 @@ import { useJuego } from "../state/JuegoProvider.jsx";
 
 const TIPO = {
   fichaje: ["Fichaje", "🤝"], clausulazo: ["Clausulazo", "💥"], venta: ["Venta", "💸"], traspaso: ["Traspaso", "🔁"],
-  cesion: ["Cesión", "🔄"], cierre: ["Mercado", "🔔"], jornada: ["Jornada", "🏆"], propuesta: ["Votación", "🗳️"], voto: ["Votación", "🗳️"], baja: ["Baja", "👋"]
+  cesion: ["Cesión", "🔄"], cierre: ["Mercado", "🔔"], jornada: ["Jornada", "🏆"], propuesta: ["Votación", "🗳️"], voto: ["Votación", "🗳️"], baja: ["Baja", "👋"],
+  clausula: ["Cláusula", "🔒"]
 };
 const FILTROS = [["todo", "Todo"], ["mercado", "Mercado"], ["jornada", "Jornadas"], ["mio", "Lo mío"]];
-const DE_MERCADO = new Set(["fichaje", "clausulazo", "venta", "traspaso", "cesion", "cierre"]);
+const DE_MERCADO = new Set(["fichaje", "clausulazo", "venta", "traspaso", "cesion", "cierre", "clausula"]);
 
 const Quien = ({ m }) => (m === "liga" ? <span className="tag">La liga</span> : m === "mercado" ? <span className="tag">Mercado</span> : m === "maquina" ? <span className="tag">Máquina</span> : <Miembro m={m} />);
 
@@ -68,6 +69,7 @@ function Anuncio({ e, j }) {
           <div className="anuncio-info">
             <div className="anuncio-nombre">{p.pos ? <PosTag pos={p.pos} /> : null}<b>{p.n || "Jugador"}</b></div>
             {ruta && <div className="anuncio-ruta"><Quien m={ruta[0]} /><span aria-label="a">→</span><Quien m={ruta[1]} /></div>}
+            {e.tipo === "clausula" && <div className="anuncio-ruta"><Quien m={e.autor} /><span className="mono">{formatMillions(e.antes)} → {formatMillions(e.despues)}</span></div>}
           </div>
           {e.cantidad ? <b className="anuncio-cant">{Math.round(e.cantidad).toLocaleString("es-ES")}</b> : null}
         </div>
