@@ -71,37 +71,59 @@ async function main() {
   log(`Ligas revisadas: ${ligas.length}`);
   if (fallos) process.exitCode = 1;
   await guardia(db);
+  process.exit(process.exitCode ?? 0);
 }
 
 // Guardia: GitHub lanza el árbitro cada 10-20 min, así que entre pasada y pasada se queda vigilando
 // las plantillas aleatorias pedidas (y las ligas recién arrancadas) y las atiende en segundos en vez de hacer esperar al jugador.
-// GUARDIA_MIN minutos (0 la desactiva); comprueba cada 30 s con una consulta por liga.
+// GUARDIA_MIN minutos (0 la desactiva).
 async function guardia(db) {
-  const fin = Date.now() + (Number(process.env.GUARDIA_MIN ?? 0) * 60e3);
-  let ligas = (await db.collection("ligas").get()).docs;
-  let vuelta = 0;
-  while (Date.now() < fin) {
-    await new Promise(r => setTimeout(r, 30e3));
-    vuelta++;
-    // Cada 2 min: ligas nuevas (creadas durante la guardia) y ligas que alguien acaba de arrancar.
-    if (vuelta % 4 === 0) ligas = (await db.collection("ligas").get()).docs;
-    for (const l of ligas) {
-      try {
-        const v = vistaLiga(db, l.id);
-        // Liga recién arrancada desde el móvil (se mira cada 2 min): se abre sin esperar a la siguiente pasada.
-        if (vuelta % 4 === 0 && (await v.doc("juego/config").get()).data()?.estado === "arrancar") { tick(); await arbitrarLiga(db, l); continue; }
-        const pide = await v.collection("juegoEquipos").where("pideAleatorio", "==", true).limit(1).get();
-        if (pide.empty) continue;
-        if ((await v.doc("juego/config").get()).data()?.estado !== "activa") continue;
-        tick();
-        const s = await load(v);
-        s.miembros = Object.keys(l.data().miembros || {});
-        s.codigo = l.id;
-        await plantillas(v, s);
-        await avisarEventos(v, l.data(), l.id);
-      } catch (e) { console.error(`[${l.id}] guardia:`, e.message); }
+  const ms = Number(process.env.GUARDIA_MIN ?? 0) * 60e3;
+  if (!ms) return;
+  // Escuchas en tiempo real en vez de preguntar cada 30 s: Firestore solo cobra una lectura al
+  // empezar y otra por cada cambio. (Preguntar cada 30 s a cada liga agotó la cuota diaria gratis.)
+  const pendientes = new Set();
+  let ocupado = false;
+  const procesar = async () => {
+    if (ocupado) return;
+    ocupado = true;
+    try {
+      while (pendientes.size) {
+        const codigo = [...pendientes][0];
+        pendientes.delete(codigo);
+        try {
+          const l = await db.doc("ligas/" + codigo).get();
+          if (!l.exists) continue;
+          const v = vistaLiga(db, codigo);
+          const estado = (await v.doc("juego/config").get()).data()?.estado;
+          tick();
+          if (estado === "arrancar") { await arbitrarLiga(db, l); continue; }
+          if (estado !== "activa") continue;
+          const s = await load(v);
+          s.miembros = Object.keys(l.data().miembros || {});
+          s.codigo = codigo;
+          await plantillas(v, s);
+          await avisarEventos(v, l.data(), codigo);
+        } catch (e) { console.error(`[${codigo}] guardia:`, e.message); }
+      }
+    } finally { ocupado = false; }
+  };
+  const avisa = codigo => { pendientes.add(codigo); procesar(); };
+  const offs = [];
+  const vistas = new Set();
+  const fallo = e => console.error("guardia (escucha):", e.message);
+  offs.push(db.collection("ligas").onSnapshot(q => {
+    for (const l of q.docs) {
+      if (vistas.has(l.id)) continue;
+      vistas.add(l.id);
+      const v = vistaLiga(db, l.id);
+      offs.push(v.collection("juegoEquipos").where("pideAleatorio", "==", true).onSnapshot(r => { if (!r.empty) avisa(l.id); }, fallo));
+      offs.push(v.doc("juego/config").onSnapshot(d => { if (d.data()?.estado === "arrancar") avisa(l.id); }, fallo));
     }
-  }
+  }, fallo));
+  await new Promise(r => setTimeout(r, ms));
+  offs.forEach(off => off());
+  while (ocupado) await new Promise(r => setTimeout(r, 1000));
 }
 
 main();
