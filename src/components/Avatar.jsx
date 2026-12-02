@@ -1,6 +1,6 @@
 // Avatar de un miembro (inicial y su color) o del mercado/la liga, y su nombre para mostrar.
-import { displayName } from "../../lib/format.js";
-import { memberStyle } from "../../lib/members.js";
+import { displayName } from "../lib/format.js";
+import { memberStyle } from "../lib/members.js";
 
 // Círculo con la inicial y el color de un miembro; el mercado, la máquina y la liga llevan un icono.
 export function Avatar({ m, mini = false }) {

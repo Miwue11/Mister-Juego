@@ -1,6 +1,6 @@
 import { formatMoney, displayName } from "../../lib/format.js";
 import { hace } from "./actividad.js";
-import { Avatar } from "./Avatar.jsx";
+import { Avatar } from "../../components/Avatar.jsx";
 
 // «Fin de la jornada 14»: los puestos con el premio de cada uno y sus puntos.
 export function FinJornada({ e, j, goTo }) {
@@ -9,7 +9,7 @@ export function FinJornada({ e, j, goTo }) {
     <section className="act-card">
       <header><span>Fin de la <b>jornada {e.numero}</b></span><time>{hace(e.ts)}</time></header>
       {e.ranking.map(r => (
-        <button key={r.m} className={`act-fila act-rank ${r.m === j.me ? "mio" : ""}`} onClick={() => goTo("jornada")}>
+        <button key={r.m} className={`act-fila act-rank ${r.m === j.me ? "mio" : ""}`} onClick={() => goTo("tabla")}>
           <span className="act-puesto">{r.puesto}</span>
           <Avatar m={r.m} />
           <span className="act-info"><b className="act-nombre">{displayName(r.m)}</b><span className="act-premio">+{formatMoney(r.premio)}{r.ideal ? <small> · {r.ideal} en el once ideal</small> : null}</span></span>

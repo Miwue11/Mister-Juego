@@ -6,13 +6,15 @@ const I = {
   inicio: "M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1v-9Z",
   mercado: "M3 7h18l-2 12H5L3 7Zm4 0a5 5 0 0 1 10 0",
   equipo: "M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6l7-3Z",
-  jornada: "M4 5h16v14H4zM4 10h16M9 5v14",
+  tabla: "M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3",
   jugadores: "M10 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 11a7 7 0 0 1 14 0M21 21l-3-3m1-4a3 3 0 1 1-6 0 3 3 0 0 1 6 0",
   mas: "M5 12h.01M12 12h.01M19 12h.01"
 };
+// La sección Jornada se abre desde Clasificación: en las barras se marca Clasificación.
+const seccionDe = tab => (tab === "jornada" ? "tabla" : tab);
 const Icono = ({ d }) => <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
 
-export const PRINCIPALES = [["inicio", "Inicio"], ["mercado", "Mercado"], ["equipo", "Equipo"], ["jornada", "Jornada"], ["jugadores", "Jugadores"]];
+export const PRINCIPALES = [["inicio", "Inicio"], ["mercado", "Mercado"], ["equipo", "Equipo"], ["tabla", "Clasificación"], ["jugadores", "Jugadores"]];
 export const MAS = [["ligas", "Mis ligas"], ["muro", "Tablón"], ["votos", "Votos"], ["liga", "Liga"]];
 
 const IM = {
@@ -69,6 +71,7 @@ export function MenuLiga({ tab, setTab, avisos = {}, nombre }) {
 
 // Barra de abajo en el móvil con las cinco secciones principales.
 export function Nav({ tab, setTab, avisos = {} }) {
+  tab = seccionDe(tab);
   return (
     <nav className="bnav" aria-label="Secciones">
       {PRINCIPALES.map(([id, l]) => (
@@ -83,6 +86,7 @@ export function Nav({ tab, setTab, avisos = {} }) {
 // Menú lateral para portátil y escritorio (≥1024 px): todas las secciones a la vista, sin hamburguesa
 // ni barra de abajo. En móvil está oculto por CSS (styles/responsive.css).
 export function Rail({ tab, setTab, avisos = {}, nombre }) {
+  tab = seccionDe(tab);
   const boton = ([id, l], icono) => (
     <button key={id} className={tab === id ? "on" : ""} aria-current={tab === id ? "page" : undefined} onClick={() => setTab(id)}>
       <Icono d={icono} /><span>{l}</span>{avisos[id] ? <span className="punto" aria-label="novedades" /> : null}

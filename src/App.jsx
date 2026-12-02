@@ -10,6 +10,7 @@ import { memberStyle } from "./lib/members.js";
 import { Equipo } from "./sections/equipo/Equipo.jsx";
 import { ElegirInicio, Reelegir, Sorteando, puedeReelegir } from "./sections/equipo/ElegirInicio.jsx";
 import { Jornada } from "./sections/jornada/Jornada.jsx";
+import { Tabla } from "./sections/tabla/Tabla.jsx";
 import { Inicio } from "./sections/inicio/Inicio.jsx";
 import { Jugadores } from "./sections/Jugadores.jsx";
 import { Landing } from "./sections/portada/Landing.jsx";
@@ -21,7 +22,7 @@ import { Muro } from "./sections/Muro.jsx";
 import { Votos } from "./sections/Votos.jsx";
 import { useJuego } from "./state/JuegoProvider.jsx";
 
-const SECTIONS = { inicio: Inicio, mercado: Mercado, equipo: Equipo, jugadores: Jugadores, jornada: Jornada, muro: Muro, votos: Votos, liga: Liga, ligas: MisLigas };
+const SECTIONS = { inicio: Inicio, mercado: Mercado, equipo: Equipo, jugadores: Jugadores, jornada: Jornada, tabla: Tabla, muro: Muro, votos: Votos, liga: Liga, ligas: MisLigas };
 
 // Tirar hacia abajo desde arriba del todo recarga la app. Solo con un gesto claramente vertical
 // y largo: no cuenta si empieza dentro de algo que se desliza en horizontal (tira de jornadas,

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Card, Empty } from "../../components/Card.jsx";
 import { Jugador, M, Miembro } from "../../components/ui.jsx";
 import { displayName, formatMillions } from "../../lib/format.js";
-import { Campo } from "../../components/Campo.jsx";
+import { EquipoMiembro, repartoEquipo } from "../../components/EquipoMiembro.jsx";
 import { memberStyle } from "../../lib/members.js";
 import { Resumen } from "./Resumen.jsx";
 import { HojaClausula } from "./HojaClausula.jsx";
@@ -23,12 +23,7 @@ export function Rivales({ j }) {
         {rivales.map(m => <button key={m} type="button" className={`chip-f ${m === actual ? "on" : ""}`} style={memberStyle(m)} onClick={() => setVer(m)}>{displayName(m)}</button>)}
       </div>
       {[actual].map(m => {
-        const pl = j.plantillaDe(m).filter(p => p.dueno === m || p.cedidoPor).sort((a, b) => a.pos - b.pos || b.valor - a.valor);
-        const porId = Object.fromEntries(pl.map(p => [p.id, p]));
-        const al = j.equipos[m].alineacion || { formacion: "4-4-2", titulares: [], banquillo: [] };
-        const titulares = (al.titulares || []).filter(id => porId[id]);
-        const banquillo = (al.banquillo || []).filter(id => porId[id]);
-        const resto = pl.filter(p => !titulares.includes(p.id) && !banquillo.includes(p.id));
+        const { al } = repartoEquipo(j, m);
         const fila = p => {
           const blind = (p.blindadoHasta || 0) > ahora;
           return (
@@ -40,12 +35,7 @@ export function Rivales({ j }) {
         return (
           <Card key={m} className="lineas">
             <div className="row"><h2><Miembro m={m} /></h2><span className="sub">{al.formacion} · {formatMillions(j.valorPlantilla(m))}</span></div>
-            <Campo formacion={al.formacion} titulares={titulares} porId={porId} capitan={al.capitan} conCapitan={j.config.capitan}
-              onHueco={() => {}} onJugador={id => setSel(porId[id])} dato={p => `Cl. ${formatMillions(p.clausula)}`} soloVer />
-            {banquillo.length > 0 && <h3><span>Banquillo</span><span>{banquillo.length}</span></h3>}
-            {banquillo.map(id => fila(porId[id]))}
-            {resto.length > 0 && <h3><span>Fuera</span><span>{resto.length}</span></h3>}
-            {resto.map(fila)}
+            <EquipoMiembro j={j} m={m} fila={fila} onJugador={setSel} dato={p => `Cl. ${formatMillions(p.clausula)}`} />
           </Card>
         );
       })}

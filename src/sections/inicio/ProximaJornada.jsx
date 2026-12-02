@@ -16,11 +16,11 @@ export function ProximaJornada({ j, goTo }) {
   return (
     <section className="prox" aria-label={`Jornada ${j.actual.numero}`}>
       <small className="prox-num">Jornada {j.actual.numero}</small>
-      <button className={`prox-titulo ${estado.tipo}`} onClick={() => goTo("jornada")}>
+      <button className={`prox-titulo ${estado.tipo}`} onClick={() => goTo("jornada", { n: j.actual.numero })}>
         {estado.tipo === "directo" && <span className="prox-vivo" aria-hidden="true" />}{estado.texto}{FLECHA}
       </button>
       <div className="prox-tira">
-        {ordenTira(partidos).map(m => <PartidoMini key={m.id} j={j} m={m} ahora={ahora} onClick={() => goTo("jornada")} />)}
+        {ordenTira(partidos).map(m => <PartidoMini key={m.id} j={j} m={m} ahora={ahora} onClick={() => goTo("jornada", { n: j.actual.numero })} />)}
       </div>
     </section>
   );

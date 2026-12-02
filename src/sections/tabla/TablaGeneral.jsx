@@ -1,0 +1,22 @@
+// Clasificación general: puntos de la temporada (con la jornada en directo sumada) y lo que lleva cada uno en ella.
+import { Card, Empty } from "../../components/Card.jsx";
+import { formatMoney } from "../../lib/format.js";
+import { FilaTabla } from "./FilaTabla.jsx";
+
+// Lista general; tocar a alguien abre su equipo.
+export function TablaGeneral({ j, pts, onMiembro }) {
+  const vivo = pts && !j.jornadaJuego?.cerrada;
+  const filas = Object.entries(j.equipos).filter(([, e]) => e.inicio)
+    .map(([m, e]) => ({ m, total: (e.total || 0) + (vivo ? pts[m]?.total || 0 : 0), jornada: pts?.[m]?.total, valor: j.valorPlantilla(m), n: j.plantillaDe(m).filter(p => !p.cedidoA).length }))
+    .sort((a, b) => b.total - a.total || b.valor - a.valor);
+  if (!filas.length) return <Empty>Aún no hay equipos.</Empty>;
+  return (
+    <Card className="tabla">
+      {filas.map((f, i) => (
+        <FilaTabla key={f.m} puesto={i + 1} m={f.m} me={j.me} pts={f.total} extra={vivo ? f.jornada : null}
+          sub={`${f.n} jugadores · ${formatMoney(f.valor)}`} onClick={() => onMiembro(f.m)} />
+      ))}
+      {vivo && <p className="note">Incluye la jornada {j.actual?.numero} en directo (el número pequeño).</p>}
+    </Card>
+  );
+}

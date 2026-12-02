@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Delta, Escudo, Foto, PosTag, Pts, Racha, Rival } from "../../components/ui.jsx";
 import { formatMoney } from "../../lib/format.js";
 import { hace } from "./actividad.js";
-import { Avatar } from "./Avatar.jsx";
+import { Avatar } from "../../components/Avatar.jsx";
 
 // Jugadores que acaban de entrar al mercado (los de la última tanda y los que ponen a la venta los demás).
 export function NovedadesMercado({ j, goTo }) {

@@ -9,8 +9,8 @@ export function Marcador({ j, goTo }) {
   const cierre = j.mercado?.cierre;
   return (
     <div className="act-marcador">
-      <button onClick={() => goTo("jornada")}><small>Puesto</small><b>{i >= 0 ? `${i + 1}º` : "–"}</b><span>de {filas.length || "–"}</span></button>
-      <button onClick={() => goTo("jornada")}><small>Puntos</small><b>{i >= 0 ? filas[i].total : "–"}</b><span>{j.actual?.numero ? `Jornada ${j.actual.numero}` : ""}</span></button>
+      <button onClick={() => goTo("tabla")}><small>Puesto</small><b>{i >= 0 ? `${i + 1}º` : "–"}</b><span>de {filas.length || "–"}</span></button>
+      <button onClick={() => goTo("tabla")}><small>Puntos</small><b>{i >= 0 ? filas[i].total : "–"}</b><span>{j.actual?.numero ? `Jornada ${j.actual.numero}` : ""}</span></button>
       <button onClick={() => goTo("mercado")}><small>Cierre</small><b className="act-cuenta">{cierre && cierre > Date.now() ? <Cuenta hasta={cierre} /> : "–"}</b><span>mercado</span></button>
     </div>
   );

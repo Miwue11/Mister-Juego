@@ -1,4 +1,5 @@
-// Sección «Jornada»: tira de jornadas arriba y, debajo, Clasificación, Partidos o General de la elegida.
+// Sección «Jornada» (se entra desde Clasificación › Jornada y desde el inicio): tira de jornadas arriba y,
+// debajo, los Partidos o la Clasificación detallada (once de cada uno y comodín) de la elegida.
 import { useState } from "react";
 import { Segmented } from "../../components/Segmented.jsx";
 import { useJuego } from "../../state/JuegoProvider.jsx";
@@ -8,7 +9,6 @@ import { TiraJornadas } from "./TiraJornadas.jsx";
 import { enDirecto, esAdelantada } from "./partidos-utils.js";
 import { bloqueJornada, primerPartido } from "../../../shared/reglas.js";
 import { Clasificacion } from "./Clasificacion.jsx";
-import { General } from "./General.jsx";
 
 export const usePuntos = puntosDe;
 
@@ -23,20 +23,20 @@ export function jornadaPorDefecto(j0) {
   return prox?.n ?? j0.actual?.numero;
 }
 
-// Tira de jornadas y las tres pestañas de la elegida.
-export function Jornada() {
+// Tira de jornadas, volver a la clasificación y las dos pestañas de la elegida (params.n: jornada al entrar).
+export function Jornada({ goTo, params = {} }) {
   const j0 = useJuego();
   const [vista, setVista] = useState("partidos");
-  const [sel, setSel] = useState(null);
+  const [sel, setSel] = useState(params.n ?? null);
   const n = sel ?? jornadaPorDefecto(j0);
   const j = useJornadaVista(j0, n);
   const pts = usePuntos(j);
-  const ptsActual = usePuntos(j0);
   return (
     <>
+      <button className="jornada-volver" onClick={() => goTo("tabla")}>← Clasificación</button>
       <TiraJornadas cal={j0.calendario?.jornadas} sel={n} onSel={setSel} actual={j0.actual?.numero} />
-      <Segmented className="seg3" options={[{ value: "jornada", label: "Clasificación" }, { value: "partidos", label: "Partidos" }, { value: "general", label: "General" }]} value={vista} onChange={setVista} />
-      {vista === "jornada" ? <Clasificacion j={j} pts={pts} /> : vista === "partidos" ? <Partidos key={n} j={j} pts={pts} /> : <General j={j0} pts={ptsActual} />}
+      <Segmented options={[{ value: "partidos", label: "Partidos" }, { value: "jornada", label: "Puntos de cada uno" }]} value={vista} onChange={setVista} />
+      {vista === "jornada" ? <Clasificacion j={j} pts={pts} /> : <Partidos key={n} j={j} pts={pts} />}
     </>
   );
 }
