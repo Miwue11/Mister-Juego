@@ -22,7 +22,8 @@ await espera(4000);
 
 const navegador = await chromium.launch();
 const pagina = await (await navegador.newContext({ viewport: { width: 414, height: 896 }, deviceScaleFactor: 1 })).newPage();
-pagina.on("pageerror", e => console.log("Error en la página:", e.message));
+const errores = [];
+pagina.on("pageerror", e => errores.push(e.message));
 await pagina.goto(URL);
 await pagina.waitForFunction(() => window.__uid, null, { timeout: 30000 });
 const uid = await pagina.evaluate(() => window.__uid);
@@ -45,6 +46,16 @@ for (const [nombre, [w, h]] of Object.entries(TAMAÑOS)) {
     await pagina.waitForSelector("nav, .bnav, .rail", { timeout: 20000 }).catch(() => {});
     await espera(2500);
     await pagina.screenshot({ path: `${SALIDA}/${nombre}-${p}.png` });
+    // Comprobaciones que se leen en el registro: desbordes horizontales, qué navegación se ve y errores.
+    const r = await pagina.evaluate(() => {
+      const vis = sel => { const e = document.querySelector(sel); return !!e && getComputedStyle(e).display !== "none" && e.getBoundingClientRect().width > 0; };
+      const anchos = [...document.querySelectorAll("main *, .wrap *")].filter(e => e.getBoundingClientRect().right > window.innerWidth + 1 && getComputedStyle(e).position !== "fixed")
+        .filter(e => !e.closest(".tira, .chips, .tabs, .hist-bars, .gpts-row, .seg, .paletas"))
+        .slice(0, 3).map(e => `${e.tagName.toLowerCase()}.${[...e.classList].join(".")}`);
+      return { desborde: document.documentElement.scrollWidth - window.innerWidth, anchos, abajo: vis(".bnav"), lateral: vis(".rail"), hamburguesa: vis(".hamburguesa"), ancho: Math.round(document.querySelector(".wrap")?.getBoundingClientRect().width || 0) };
+    });
+    console.log(`${nombre} ${p}: desborde ${r.desborde}px${r.anchos.length ? " (" + r.anchos.join(", ") + ")" : ""} · contenido ${r.ancho}px · barra abajo ${r.abajo ? "sí" : "no"} · lateral ${r.lateral ? "sí" : "no"} · hamburguesa ${r.hamburguesa ? "sí" : "no"}`);
+    if (errores.length) { console.log("  errores:", errores.splice(0).join(" | ")); }
   }
 }
 console.log(`Capturas hechas como ${yo === Object.keys(ligaDoc.miembros)[0] ? "el primer miembro" : ""}`);
