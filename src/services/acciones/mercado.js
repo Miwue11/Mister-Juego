@@ -11,6 +11,7 @@ export function accionesMercado(c) {
     if (!item) throw new UserError("Ya no está en el mercado");
     if (item.vendedor === me) throw new UserError("Es tuyo");
     if (!j.miEquipo) throw new UserError("Primero empieza tu equipo");
+    if (j.miEquipo.pideAleatorio) throw new UserError("Espera a que llegue tu plantilla");
     const valor = j.valorDe(id);
     if (cantidad < valor) throw new UserError("La puja mínima es su valor");
     if (cantidad > j.pujaMax) throw new UserError("Supera tu puja máxima");

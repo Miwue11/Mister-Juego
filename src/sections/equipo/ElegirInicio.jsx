@@ -71,3 +71,18 @@ export function Reelegir({ j }) {
     </div>
   );
 }
+
+// Mientras el árbitro sortea tu plantilla aleatoria no se puede usar el juego (ni pujar con los 50 M
+// que aún no se han descontado): pantalla de espera que se quita sola cuando llegan los jugadores.
+export function Sorteando() {
+  useEffect(() => { bloquearFondo(); return soltarFondo; }, []);
+  return (
+    <div className="hoja-bg inicio-bg">
+      <div className="hoja inicio" role="dialog" aria-modal="true" aria-labelledby="sorteo-t" aria-busy="true">
+        <h2 id="sorteo-t">Sorteando tu plantilla…</h2>
+        <p className="note">El árbitro está eligiendo tus 15 jugadores. Suele tardar menos de un minuto; en cuanto lleguen, entras al juego.</p>
+        <div className="sorteo-barra" aria-hidden="true"><i /></div>
+      </div>
+    </div>
+  );
+}

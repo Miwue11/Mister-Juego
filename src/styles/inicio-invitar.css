@@ -19,3 +19,8 @@ a.btn.off{opacity:.5;pointer-events:none}
 
 /* Lo que se desliza en horizontal no arrastra la página ni dispara la recarga */
 .tira,.chips,.tabs,.hist-bars,.gpts-row,.seg.segn{overscroll-behavior-x:contain;touch-action:pan-x pan-y}
+/* Barra de espera mientras se sortea la plantilla */
+.sorteo-barra{height:6px;border-radius:999px;background:var(--sunk);overflow:hidden;margin-top:16px}
+.sorteo-barra i{display:block;height:100%;width:40%;border-radius:inherit;background:var(--accent);animation:sorteo 1.2s ease-in-out infinite}
+@keyframes sorteo{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+@media (prefers-reduced-motion:reduce){.sorteo-barra i{animation:none;width:100%;opacity:.5}}
