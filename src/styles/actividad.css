@@ -78,3 +78,14 @@ button.act-fila{cursor:pointer}
   .act-item .act-foto .ph{width:46px;height:46px}
   .act-av{width:34px;height:34px;font-size:16px}
 }
+
+/* Tablet y escritorio: marcador más ancho y las tarjetas en columnas (2 en tablet/portátil, 3 en pantallas grandes). */
+@media (min-width:768px){
+  .act-marcador{max-width:640px}
+  .act-lista{columns:2;column-gap:14px}
+  .act-card{break-inside:avoid;display:inline-block;width:100%}
+}
+@media (min-width:1440px){
+  .act-lista{columns:3}
+}
+

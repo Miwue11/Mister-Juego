@@ -13,4 +13,5 @@ export function Avatar({ m, mini = false }) {
   }
   return <span className={`act-av ${mini ? "mini" : ""}`} style={memberStyle(m)} title={displayName(m)}>{displayName(m).charAt(0).toUpperCase()}</span>;
 }
+// Nombre para mostrar de un miembro, o «Mercado» / «La liga».
 export const nombreDe = m => (!m || m === "mercado" || m === "maquina" ? "Mercado" : m === "liga" ? "La liga" : displayName(m));

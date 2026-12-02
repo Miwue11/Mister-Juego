@@ -1,0 +1,27 @@
+import { formatMoney, displayName } from "../../lib/format.js";
+import { hace } from "./actividad.js";
+import { Avatar } from "./Avatar.jsx";
+
+// «Fin de la jornada 14»: los puestos con el premio de cada uno y sus puntos.
+export function FinJornada({ e, j, goTo }) {
+  const mejor = e.mejor ? { ...j.porId[e.mejor.id], id: e.mejor.id } : null;
+  return (
+    <section className="act-card">
+      <header><span>Fin de la <b>jornada {e.numero}</b></span><time>{hace(e.ts)}</time></header>
+      {e.ranking.map(r => (
+        <button key={r.m} className={`act-fila act-rank ${r.m === j.me ? "mio" : ""}`} onClick={() => goTo("jornada")}>
+          <span className="act-puesto">{r.puesto}</span>
+          <Avatar m={r.m} />
+          <span className="act-info"><b className="act-nombre">{displayName(r.m)}</b><span className="act-premio">+{formatMoney(r.premio)}{r.ideal ? <small> · {r.ideal} en el once ideal</small> : null}</span></span>
+          <span className="act-pts"><b>{r.pts}</b> <small>PTS</small></span>
+        </button>
+      ))}
+      {(mejor || e.ultimo) && (
+        <div className="act-extra">
+          {mejor && <span>⭐ <b>{mejor.n || "—"}</b> {e.mejor.pts} pts <span className="sub">({displayName(e.mejor.m)})</span></span>}
+          {e.ultimo && <span>🏮 Farolillo rojo: <b>{displayName(e.ultimo)}</b></span>}
+        </div>
+      )}
+    </section>
+  );
+}

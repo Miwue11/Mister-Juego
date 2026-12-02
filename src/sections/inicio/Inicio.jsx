@@ -7,7 +7,7 @@ import { useJuego } from "../../state/JuegoProvider.jsx";
 import { agrupar } from "./actividad.js";
 import { Marcador } from "./Marcador.jsx";
 import { NovedadesMercado } from "./NovedadesMercado.jsx";
-import { Grupo } from "./Tarjetas.jsx";
+import { Grupo } from "./Grupo.jsx";
 
 // Sección «Inicio».
 export function Inicio({ goTo }) {
@@ -19,8 +19,10 @@ export function Inicio({ goTo }) {
     <div className="act">
       <Marcador j={j} goTo={goTo} />
       <h2 className="act-titulo">Actividad</h2>
-      <NovedadesMercado j={j} goTo={goTo} />
-      {grupos.slice(0, cuantos).map(gr => <Grupo key={gr.items[0].id} gr={gr} j={j} goTo={goTo} />)}
+      <div className="act-lista">
+        <NovedadesMercado j={j} goTo={goTo} />
+        {grupos.slice(0, cuantos).map(gr => <Grupo key={gr.items[0].id} gr={gr} j={j} goTo={goTo} />)}
+      </div>
       {!grupos.length && <Empty>Aún no ha pasado nada en la liga.</Empty>}
       {grupos.length > cuantos && <button className="act-mas-grande" onClick={() => setCuantos(c => c + 10)}>Ver más actividad</button>}
     </div>
