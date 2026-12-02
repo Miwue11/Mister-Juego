@@ -18,7 +18,10 @@ jobs:
   reiniciar:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    concurrency: arbitro
+    # Cola propia: no ocupa el turno del árbitro (en su cola, una acción en espera cancelaba su siguiente pasada).
+    concurrency:
+      group: acciones-manuales
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
