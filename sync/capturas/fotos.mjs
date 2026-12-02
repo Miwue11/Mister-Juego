@@ -61,6 +61,24 @@ for (const [nombre, [w, h]] of Object.entries(TAMAÑOS)) {
     if (errores.length) { console.log("  errores:", errores.splice(0).join(" | ")); }
   }
 }
+// Interacciones (solo en móvil): abrir la ficha o la hoja de cada pantalla y comprobar que sale sin errores.
+await pagina.setViewportSize({ width: 414, height: 896 });
+const pruebas = [
+  ["mercado", ".jrow"], ["equipo", ".jrow"], ["jugadores", ".jrow"], ["jornada", ".fila-partido:not([disabled]), .mini-j"],
+  ["mercado", "text=Rivales"], ["equipo", ".tok"]
+];
+for (const [tab, sel] of pruebas) {
+  await pagina.goto(`${URL}?liga=${LIGA}&tab=${tab}`);
+  await pagina.waitForSelector(".bnav", { timeout: 20000 }).catch(() => {});
+  await espera(2000);
+  const el = pagina.locator(sel).first();
+  if (!(await el.count())) { console.log(`interacción ${tab} ${sel}: no hay elemento`); continue; }
+  await el.click({ timeout: 5000 }).catch(e => console.log(`interacción ${tab}: no se pudo pulsar (${e.message.slice(0, 80)})`));
+  await espera(1500);
+  const r = await pagina.evaluate(() => ({ hoja: document.querySelector(".hoja h2, .hoja .hoja-t, .hoja")?.innerText?.replace(/\s+/g, " ").slice(0, 90) || "", main: (document.querySelector("main")?.innerText || "").replace(/\s+/g, " ").slice(0, 60) }));
+  console.log(`interacción ${tab} ${sel}: ${r.hoja ? "hoja «" + r.hoja + "»" : "sin hoja · " + r.main}${errores.length ? " · errores: " + errores.splice(0).join(" | ") : ""}`);
+  await pagina.screenshot({ path: `${SALIDA}/interaccion-${tab}-${pruebas.findIndex(x => x[1] === sel)}.png` });
+}
 console.log(`Capturas hechas como ${yo === Object.keys(ligaDoc.miembros)[0] ? "el primer miembro" : ""}`);
 await navegador.close();
 servidor.kill();
