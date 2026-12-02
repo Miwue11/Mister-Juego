@@ -22,7 +22,7 @@ jobs:
       - name: Ningún nombre sin definir en la app (variables o imports que falten)
         run: |
           shopt -s globstar
-          npx -y -p typescript@5 tsc --allowJs --checkJs --jsx react-jsx --noEmit --skipLibCheck --target es2022 --module esnext --moduleResolution bundler --noResolve src/**/*.jsx src/**/*.js shared/*.js > tsc.txt || true
+          npx -y -p typescript@5 tsc --allowJs --checkJs --jsx react-jsx --noEmit --skipLibCheck --target es2022 --module esnext --moduleResolution bundler --noResolve src/**/*.jsx src/**/*.js shared/*.js shared/**/*.js > tsc.txt || true
           if grep -E "TS2304|TS2552|TS2305|TS2724" tsc.txt; then echo "Hay nombres sin definir"; exit 1; fi
       - name: Sintaxis de los scripts del árbitro
         run: for f in $(find sync -name '*.mjs' -not -path '*/node_modules/*'); do node --check "$f" || exit 1; done
