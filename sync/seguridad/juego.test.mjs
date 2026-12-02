@@ -123,6 +123,15 @@ test("jornadas vivas: con Mister en la J23 (adelantada) se atienden también la 
   assert.deepEqual(R.jornadasVivas(cal, 15, ahora).map(x => [x.numero, x.adelantada]), [[14, false], [23, true]]);
 });
 
+test("jornada acabada: un aplazado la deja abierta; un cancelado no", () => {
+  const P = [{ estado: "played" }, { estado: "played" }];
+  assert.equal(R.jornadaAcabada(P), true);
+  assert.equal(R.jornadaAcabada([...P, { estado: "postponed" }]), false);
+  assert.equal(R.jornadaAcabada([...P, { estado: "fixture" }]), false);
+  assert.equal(R.jornadaAcabada([...P, { estado: "cancelled" }]), true);
+  assert.equal(R.jornadaAcabada([{ estado: "cancelled" }]), false);
+});
+
 test("clausulazos: cerrados solo las 24 h antes de que empiece cada jornada", () => {
   const h = 36e5, base = Date.UTC(2027, 1, 7, 19);
   const pend = Array.from({ length: 8 }, (_, i) => ({ id: i, estado: "fixture", ts: base }));

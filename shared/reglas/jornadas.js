@@ -105,6 +105,12 @@ export function tipoPartido(m, partidos = []) {
   return b.adelantados.includes(m) ? "adelantado" : b.aplazados.includes(m) ? "aplazado" : null;
 }
 
+// ¿Jornada terminada? Todos sus partidos jugados: un aplazado la deja abierta (sin premios ni salarios)
+// hasta que se juegue. Solo un partido cancelado oficialmente se da por cerrado sin jugarse.
+const CANCELADO = new Set(["cancelled", "canceled"]);
+export const jornadaAcabada = (partidos = []) =>
+  partidos.some(p => p.estado === "played") && partidos.every(p => p.estado === "played" || CANCELADO.has(p.estado));
+
 // Jornada en juego: desde que empieza el primer partido hasta que acaba el último (no se puede clausular).
 // Solo cuenta el bloque principal: un adelantado o un aplazado no bloquea los clausulazos durante semanas.
 export const jornadaEnJuego = (partidos = []) => {

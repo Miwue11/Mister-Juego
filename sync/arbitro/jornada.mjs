@@ -1,7 +1,7 @@
 // Jornada: chequeo de saldo, recordatorios, alineaciones fijas, puntos y premios.
 import {
   MIEMBROS, OPCIONES, cfg, parseFormacion, aplicarMezcla, pesosDe, usaNotas, ofertaMaquinaDe, ultimaTandaOfertas, completarOnce, clausulaBaseDe, estadoEquipos, mapaPuntos, nuevoAjuste, premiosJornada, proximoCierre,
-  puntuar, pujaMaxima, sanearAlineacion, alineacionValida, opcionValida, plantillaAleatoria, resultadoVoto, valorJuego, CONFIG_INICIAL
+  puntuar, jornadaAcabada, pujaMaxima, sanearAlineacion, alineacionValida, opcionValida, plantillaAleatoria, resultadoVoto, valorJuego, CONFIG_INICIAL
 } from "../../shared/reglas.js";
 import { Caja, FV, disponibles, firstMatch, log, now, valorDe, valorPlantilla } from "./base.mjs";
 
@@ -160,10 +160,11 @@ export async function puntuarJornadas(db, s) {
       enIdeal[m] = r.detalle.filter(x => idealIds.has(x.quien) && pts[x.quien]?.jugado).length;
       valor[m] = al.valor || 0;
     }
-    let acabada = (mj.partidos || []).length > 0 && (mj.partidos || []).every(p => p.estado === "played") && (mj.estado === "finished" || mj.cerrada || mj.premios);
+    // Aplazados: la jornada sigue abierta hasta que se jueguen (o se cancelen oficialmente).
+    let acabada = jornadaAcabada(mj.partidos || []) && (mj.estado === "finished" || mj.cerrada || mj.premios);
     // Con cronistas en la mezcla, se espera a que publiquen (o a 3 días del último partido).
     if (acabada && conNotas && !notasDoc?.completa) {
-      const ultimo = Math.max(...mj.partidos.map(p => p.ts || 0));
+      const ultimo = Math.max(...mj.partidos.filter(p => p.estado === "played").map(p => p.ts || 0));
       if (now - ultimo < 3 * 864e5) acabada = false;
     }
     if (!acabada) {
