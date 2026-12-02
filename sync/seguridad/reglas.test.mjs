@@ -257,14 +257,17 @@ await prueba("bajar la cláusula", "pasar", () => lote(B(), (b, d) => {
 }));
 await prueba("vender a la máquina", "pasar", () => venta(A()));
 await prueba("clausulazo", "pasar", () => clausulazo(B()));
-await prueba("aceptar una oferta", "pasar", () => lote(A(), (b, d) => {
-  b.set(d("juegoFichajes/7"), { ...F7, dueno: "Beto", compra: 3000000, clausulaBase: 4500000, blindadoHasta: Date.now() + 864e5, origen: "oferta" });
-  b.set(d("juegoSaldos/Ana"), { saldo: 53000000, op: "7" }, { merge: true });
-  b.update(d("juegoEquipos/Ana"), { alineacion: { titulares: [], banquillo: [] }, op: "7" });
-  b.set(d("juegoSaldos/Beto"), { saldo: 47000000, op: "7" }, { merge: true });
-  b.update(d("juegoOfertas/o1"), { estado: "aceptada", resuelta: 2 });
-  b.set(...parte(d, 7, { tipo: "oferta", autor: "Ana", otro: "Beto", precio: 3000000, ref: "o1", delta: { Ana: 3000000, Beto: -3000000 } }));
-}));
+// Aceptar una oferta solo la deja «acordada»: el traspaso lo hace el árbitro en el cierre del mercado.
+await prueba("aceptar una oferta (queda acordada)", "pasar", () => updateDoc(doc(A(), P("juegoOfertas/o1")), { estado: "acordada", acordada: 2 }));
+await prueba("retirar una oferta ya aceptada", "fallar", async () => {
+  await updateDoc(doc(A(), P("juegoOfertas/o1")), { estado: "acordada", acordada: 2 });
+  await updateDoc(doc(B(), P("juegoOfertas/o1")), { estado: "cancelada", resuelta: 3 });
+});
+await prueba("echarse atrás de una oferta aceptada", "pasar", async () => {
+  await updateDoc(doc(A(), P("juegoOfertas/o1")), { estado: "acordada", acordada: 2 });
+  await updateDoc(doc(A(), P("juegoOfertas/o1")), { estado: "pendiente" });
+});
+await prueba("completar uno mismo el traspaso de una oferta", "fallar", () => updateDoc(doc(A(), P("juegoOfertas/o1")), { estado: "aceptada", resuelta: 2 }));
 await prueba("aceptar una cesión", "pasar", () => lote(B(), (b, d) => {
   b.update(d("juegoFichajes/7"), { cesion: { a: "Beto", desde: 1, hasta: 2 } });
   b.set(d("juegoSaldos/Beto"), { saldo: 49500000, op: "7" }, { merge: true });

@@ -3,6 +3,7 @@ import {
   MIEMBROS, OPCIONES, cfg, parseFormacion, aplicarMezcla, pesosDe, usaNotas, ofertaMaquinaDe, ultimaTandaOfertas, completarOnce, clausulaBaseDe, estadoEquipos, mapaPuntos, nuevoAjuste, premiosJornada, proximoCierre,
   puntuar, pujaMaxima, sanearAlineacion, alineacionValida, opcionValida, plantillaAleatoria, resultadoVoto, valorJuego, CONFIG_INICIAL
 } from "../../shared/reglas.js";
+import { ofertasAcordadas } from "./acuerdos.mjs";
 import { Caja, MERCADO_V, firstMatch, fmtM, log, now, plantillaDe, quitarDeAlineacion, valorDe, valorPlantilla } from "./base.mjs";
 
 // Mercado equilibrado: cada día entran la mitad de los jugadores, con un reparto fijo por niveles
@@ -103,6 +104,9 @@ export async function mercado(db, s) {
   }
   const cierre = s.mercado.cierre;
   const caja = new Caja(db);
+  // Primero las ofertas entre jugadores ya aceptadas; si alguno estaba en venta, sale del mercado.
+  const traspasados = new Set(await ofertasAcordadas(db, s, caja));
+  s.mercado.items = (s.mercado.items || []).filter(i => !(i.vendedor && traspasados.has(String(i.id))));
   const pujasS = await db.collection("juegoPujas").get();
   const pujas = pujasS.docs.map(d => ({ ref: d.ref, ...d.data() }))
     .sort((a, b) => b.cantidad - a.cantidad || a.ts - b.ts);

@@ -1,12 +1,11 @@
-// Ofertas entre miembros: hacer, retirar y responder.
-import { runTransaction, updateDoc } from "firebase/firestore";
+// Ofertas entre miembros: hacer, retirar y responder. El traspaso lo hace el árbitro en el cierre del mercado.
+import { runTransaction } from "firebase/firestore";
 import { db } from "../../config/firebase.js";
 import { UserError } from "../../lib/errors.js";
-import { clausulaBaseDe } from "../../../shared/reglas.js";
 
 // Acciones de ofertas, con los ayudantes de la liga (c).
 export function accionesOfertas(c) {
-  const { doc, collection, eqRef, cobra, fRef, vRef, parte, mov, evento, fmtM, sinJugador } = c;
+  const { doc, collection, evento, fmtM } = c;
   async function ofertar(me, id, cantidad, j) {
     const f = j.fichajes[id];
     if (!f || f.dueno === me) throw new UserError("No se puede");
@@ -20,47 +19,41 @@ export function accionesOfertas(c) {
     });
   }
 
-  const cancelarOferta = id => updateDoc(doc(db, "juegoOfertas", id), { estado: "cancelada", resuelta: Date.now() });
+  // Retirar tu oferta: solo mientras el otro no la haya aceptado (las reglas lo comprueban también).
+  async function cancelarOferta(id) {
+    await runTransaction(db, async t => {
+      const o = await t.get(doc(db, "juegoOfertas", id));
+      if (o.data()?.estado !== "pendiente") throw new UserError("Ya la han aceptado: se completa al cierre del mercado y no se puede retirar");
+      t.update(o.ref, { estado: "cancelada", resuelta: Date.now() });
+    });
+  }
 
+  // Aceptar o rechazar una oferta recibida. Aceptarla no traspasa nada todavía: queda «acordada» y el árbitro
+  // la completa en el cierre del mercado (si el jugador sigue siendo tuyo y al otro le llega el dinero).
   async function responderOferta(me, of, acepta, j) {
     const ref = doc(db, "juegoOfertas", of.id);
     const nombre = j.porId[of.playerId]?.n || of.playerId;
-    if (!acepta) {
-      await runTransaction(db, async t => {
-        t.update(ref, { estado: "rechazada", resuelta: Date.now() });
-        evento(t, { tipo: "oferta-no", publico: false, autor: me, titulo: "Oferta rechazada", texto: `${me} no te vende a ${nombre}`, para: [of.de], tab: "mercado" });
-      });
-      return;
-    }
-    if (j.plantillaDe(of.de).filter(p => !p.cedidoPor).length >= j.config.maxPlantilla) throw new UserError(`${of.de} tiene la plantilla llena`);
-    const valor = j.valorDe(of.playerId);
-    try { await aceptarOferta(me, of, j, ref, nombre, valor); }
-    catch (e) {
-      // El saldo del que ofreció no se ve: si las reglas lo rechazan, casi seguro es que ya no le llega.
-      if (/permission|insufficient/i.test(String(e?.code || e?.message))) throw new UserError(`No se pudo: ${of.de} ya no tiene saldo para pagarlo`);
-      throw e;
-    }
-  }
-
-  async function aceptarOferta(me, of, j, ref, nombre, valor) {
+    if (acepta && j.plantillaDe(of.de).filter(p => !p.cedidoPor).length >= j.config.maxPlantilla) throw new UserError(`${of.de} tiene la plantilla llena`);
     await runTransaction(db, async t => {
-      const o = await t.get(ref); const f = await t.get(fRef(of.playerId));
-      const yo = await t.get(eqRef(me));
-      const v = await t.get(vRef(of.playerId));
+      const o = await t.get(ref);
       if (o.data()?.estado !== "pendiente") throw new UserError("Esta oferta ya no está");
-      if (f.data()?.dueno !== me || f.data().cesion) throw new UserError("El jugador ya no está disponible");
-      t.set(fRef(of.playerId), { id: f.data().id ?? of.playerId, dueno: of.de, compra: of.cantidad, fecha: Date.now(), clausulaBase: clausulaBaseDe(of.cantidad, valor, j.config), subidas: 0, invertido: 0,
-        blindadoHasta: Date.now() + j.config.blindajeHoras * 36e5, cesion: null, origen: "oferta", anterior: me });
-      t.update(eqRef(me), { alineacion: sinJugador(yo.data()?.alineacion, of.playerId), op: String(of.playerId) });
-      cobra(t, me, of.cantidad, of.playerId);
-      cobra(t, of.de, -of.cantidad, of.playerId);
-      if (v.exists()) t.delete(vRef(of.playerId));
-      t.update(ref, { estado: "aceptada", resuelta: Date.now() });
-      parte(t, of.playerId, { tipo: "oferta", autor: me, otro: of.de, precio: of.cantidad, ref: of.id, delta: { [me]: of.cantidad, [of.de]: -of.cantidad } });
-      mov(t, of.de, -of.cantidad, `Compra de ${nombre} a ${me}`, "oferta");
-      mov(t, me, of.cantidad, `Venta de ${nombre} a ${of.de}`, "oferta");
-      evento(t, { tipo: "traspaso", jugador: of.playerId, autor: me, otro: of.de, cantidad: of.cantidad, texto: `${me} vende a ${nombre} a ${of.de} por ${fmtM(of.cantidad)}`, titulo: "Oferta aceptada", para: [of.de], tab: "equipo" });
+      t.update(ref, acepta ? { estado: "acordada", acordada: Date.now() } : { estado: "rechazada", resuelta: Date.now() });
+      evento(t, acepta
+        ? { tipo: "oferta-si", publico: false, autor: me, titulo: "Oferta aceptada", texto: `${me} acepta tu oferta por ${nombre}: se completa en el cierre del mercado`, para: [of.de], tab: "equipo" }
+        : { tipo: "oferta-no", publico: false, autor: me, titulo: "Oferta rechazada", texto: `${me} no te vende a ${nombre}`, para: [of.de], tab: "mercado" });
     });
   }
-  return { ofertar, cancelarOferta, responderOferta };
+
+  // Echarse atrás de una oferta que habías aceptado, antes de que se complete en el cierre.
+  async function desacordarOferta(me, of, j) {
+    const ref = doc(db, "juegoOfertas", of.id);
+    const nombre = j.porId[of.playerId]?.n || of.playerId;
+    await runTransaction(db, async t => {
+      const o = await t.get(ref);
+      if (o.data()?.estado !== "acordada") throw new UserError("Esta oferta ya no está");
+      t.update(ref, { estado: "pendiente" });
+      evento(t, { tipo: "oferta-no", publico: false, autor: me, titulo: "Oferta en el aire", texto: `${me} ya no acepta tu oferta por ${nombre}; vuelve a estar pendiente`, para: [of.de], tab: "equipo" });
+    });
+  }
+  return { ofertar, cancelarOferta, responderOferta, desacordarOferta };
 }

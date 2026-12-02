@@ -86,7 +86,7 @@ export function JuegoProvider({ children }) {
   const pujasRows = useWatchCol(yo ? L("juegoPujas") : null, yo ? ["member", yo] : null);
   // Solo las pendientes: las aceptadas, rechazadas y caducadas no se enseñan en ningún sitio y, si se
   // leyeran todas, cada vez que alguien abre la app se pagaría una lectura por cada una del historial.
-  const ofertasRows = useWatchCol(L("juegoOfertas"), ["estado", "pendiente"]);
+  const ofertasRows = useWatchCol(L("juegoOfertas"), ["estado", ["pendiente", "acordada"]]);
   const cesionesRows = useWatchCol(L("juegoCesiones"), ["estado", "pendiente"]);
   const ventasRows = useWatchCol(L("juegoVentas"));
   const n = actual?.numero;

@@ -11,7 +11,7 @@ export function HojaClausula({ j, p, onClose }) {
   const run = useAccion();
   const [paso, setPaso] = useState(null);
   const [oferta, setOferta] = useState(formatMoney(p.valor));
-  const mia = j.ofertas.find(o => o.estado === "pendiente" && o.de === j.me && o.playerId === p.id);
+  const mia = j.ofertas.find(o => (o.estado === "pendiente" || o.estado === "acordada") && o.de === j.me && o.playerId === p.id);
   const blind = (p.blindadoHasta || 0) > Date.now();
   const enJuego = !j.config.clausulasEnJornada && clausulasCerradas(j.jornadasClausulas);
   const saldo = j.miEquipo?.saldo || 0;
@@ -31,7 +31,7 @@ export function HojaClausula({ j, p, onClose }) {
               onOk={() => run(() => j.acc.clausulazo(j.me, p.id, j), `¡${p.n} es tuyo!`, onClose)} />
           ) : paso === "oferta" ? (
             <Confirmar okLabel={`Ofrecer ${formatMillions(cantOferta)}`} onCancel={() => setPaso(null)}
-              lineas={[["Ofreces a " + displayName(p.dueno), formatMillions(cantOferta)], ["Si acepta, tu saldo", formatMillions(saldo - cantOferta), saldo - cantOferta < 0 ? "warn" : "ok"], ["Caduca en", "72 h"]]}
+              lineas={[["Ofreces a " + displayName(p.dueno), formatMillions(cantOferta)], ["Si acepta, tu saldo", formatMillions(saldo - cantOferta), saldo - cantOferta < 0 ? "warn" : "ok"], ["Si la acepta", "se completa en el cierre del mercado"], ["Caduca en", `${j.config.ofertaHoras} h si no responde`]]}
               onOk={() => run(() => j.acc.ofertar(j.me, p.id, cantOferta, j), "Oferta enviada", () => setPaso(null))} />
           ) : (
             <>
@@ -39,7 +39,9 @@ export function HojaClausula({ j, p, onClose }) {
                 : blind ? <p className="note">Blindado hasta {formatWhen(p.blindadoHasta)}.</p>
                 : <button className="btn ok cta" disabled={saldo < p.clausula} onClick={() => setPaso("clausula")}>{saldo < p.clausula ? `Te faltan ${formatMillions(p.clausula - saldo)}` : `Clausulazo · ${formatMillions(p.clausula)}`}</button>}
               {mia ? (
-                <div className="row oferta-mia"><span>Ofreces <M v={mia.cantidad} /></span><button className="btn ghost sm" onClick={() => run(() => j.acc.cancelarOferta(mia.id), "Oferta retirada")}>Retirar</button></div>
+                <div className="row oferta-mia"><span>Ofreces <M v={mia.cantidad} /></span>{mia.estado === "acordada"
+                  ? <span className="tag v">Aceptada · se completa al cierre</span>
+                  : <button className="btn ghost sm" onClick={() => run(() => j.acc.cancelarOferta(mia.id), "Oferta retirada")}>Retirar</button>}</div>
               ) : (
                 <div className="oferta-fila">
                   <MoneyInput id="oferta" label={`Oferta a ${displayName(p.dueno)}`} value={oferta} onChange={setOferta} />

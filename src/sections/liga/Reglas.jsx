@@ -27,7 +27,7 @@ export function Reglas({ j }) {
     ["Alineación", "bloqueada con la jornada en juego"],
     ["Comodín", c.comodines ? `${c.comodines} cambio${c.comodines === 1 ? "" : "s"} por temporada en juego, solo en positivo` : "No"],
     ["Clausulazos", c.clausulasEnJornada ? "abiertos siempre" : "cerrados las 24 h antes de que empiece cada jornada (también las adelantadas); con los partidos en juego, abiertos"],
-    ["Ofertas", `entre vosotros, caducan a las ${c.ofertaHoras} h`]
+    ["Ofertas", `entre vosotros; si se aceptan, el traspaso se hace en el cierre del mercado (ya no se pueden retirar); sin respuesta caducan a las ${c.ofertaHoras} h`]
   ];
   return (
     <Card title="Reglas">

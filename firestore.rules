@@ -374,10 +374,12 @@ service cloud.firestore {
           && request.resource.data.cantidad is int && request.resource.data.cantidad > 0
           && request.resource.data.a != request.resource.data.de
           && get(ruta(c, 'juegoFichajes/' + string(request.resource.data.playerId))).data.dueno == request.resource.data.a;
-        allow update: if resource.data.estado == 'pendiente' && cambia(['estado', 'resuelta']) && (
-          (soy(c, resource.data.a) && request.resource.data.estado == 'rechazada')
-          || (soy(c, resource.data.de) && request.resource.data.estado == 'cancelada')
-          || (request.resource.data.estado == 'aceptada' && parteAhora(c, string(resource.data.playerId))));
+        // El que la recibe la acepta («acordada»: se completa al cierre del mercado, lo hace el árbitro), la rechaza
+        // o se echa atrás mientras no se haya completado. El que la hizo solo puede retirarla si aún no está aceptada.
+        allow update: if cambia(['estado', 'resuelta', 'acordada']) && (
+          (resource.data.estado == 'pendiente' && soy(c, resource.data.a) && request.resource.data.estado in ['rechazada', 'acordada'])
+          || (resource.data.estado == 'acordada' && soy(c, resource.data.a) && request.resource.data.estado in ['pendiente', 'rechazada'])
+          || (resource.data.estado == 'pendiente' && soy(c, resource.data.de) && request.resource.data.estado == 'cancelada'));
       }
       // Cesiones: igual que las ofertas, pero la propone el dueño.
       match /juegoCesiones/{id} {
