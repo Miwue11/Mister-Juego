@@ -11,7 +11,9 @@ let codigo = (() => {
     const p = q.get("liga");
     if (p && /^[A-Z0-9]{6}$/.test(p)) {
       localStorage.setItem(CLAVE, p);
-      window.history.replaceState(null, "", window.location.pathname); // el código no se queda en la barra
+      // El código no se queda en la barra; el resto (por ejemplo ?tab=) sí, que lo usa la app al arrancar.
+      q.delete("liga");
+      window.history.replaceState(null, "", window.location.pathname + (q.toString() ? "?" + q : ""));
       return p;
     }
     return localStorage.getItem(CLAVE);
