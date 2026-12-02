@@ -1,3 +1,5 @@
+// Raíz de la app: cabecera, la sección elegida (o la portada), menús de navegación (abajo en móvil,
+// lateral en portátil) y los avisos que tapan la pantalla (elegir inicio, tutorial).
 import { useEffect, useRef, useState } from "react";
 import { Empty } from "./components/Card.jsx";
 import { MenuLiga, Nav, Rail } from "./components/Nav.jsx";
@@ -24,6 +26,7 @@ const SECTIONS = { mercado: Mercado, equipo: Equipo, jugadores: Jugadores, jorna
 // y largo: no cuenta si empieza dentro de algo que se desliza en horizontal (tira de jornadas,
 // chips, gráficas…) ni si el dedo se mueve más de lado que hacia abajo.
 const UMBRAL = 110;
+// ¿El dedo empieza dentro de algo que se desliza en horizontal (tira, chips, gráficas)?
 function dentroDeScrollHorizontal(el) {
   for (let n = el; n && n !== document.body; n = n.parentElement) {
     if (n.scrollWidth > n.clientWidth + 2) {
@@ -33,6 +36,7 @@ function dentroDeScrollHorizontal(el) {
   }
   return false;
 }
+// Tirar hacia abajo desde arriba del todo para recargar: devuelve cuánto se ha tirado (para la franja).
 function usePullRefresh() {
   const [tirando, setTirando] = useState(0);
   const g = useRef(null);
@@ -60,6 +64,7 @@ function usePullRefresh() {
   return tirando;
 }
 
+// La app: elige qué se ve según haya liga, esté en marcha o no, y la pestaña activa.
 export function App() {
   const j = useJuego();
   const [tab, setTabRaw] = useState(() => {

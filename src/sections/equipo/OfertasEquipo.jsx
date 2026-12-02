@@ -3,6 +3,7 @@ import { Card } from "../../components/Card.jsx";
 import { Jugador, M, Miembro } from "../../components/ui.jsx";
 import { useColeccion } from "../../hooks/useColeccion.js";
 
+// Ofertas pendientes: aceptar o rechazar las recibidas y retirar las tuyas.
 export function OfertasEquipo({ j, run }) {
   const ofertas = useColeccion(`ligas/${j.codigo}/juegoOfertas`).filter(o => o.estado === "pendiente" && (o.a === j.me || o.de === j.me));
   if (!ofertas.length) return null;

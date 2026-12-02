@@ -2,6 +2,7 @@
 import { Card } from "../../components/Card.jsx";
 import { Jugador, M, Miembro } from "../../components/ui.jsx";
 
+// Cesión pendiente con sus botones.
 export function Cesion({ c, j, run }) {
   const p = { ...j.porId[c.playerId], id: c.playerId };
   const mia = c.a === j.me;

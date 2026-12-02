@@ -8,6 +8,7 @@ import { BotonInstalar } from "../../components/Instalar.jsx";
 import { ListaLigas } from "../MisLigas.jsx";
 import { PUNTOS, Hero } from "./Hero.jsx";
 
+// Crear liga, unirse (con código o invitación) y tus ligas.
 export function Bienvenida({ j }) {
   const run = useAccion();
   const params = new URLSearchParams(window.location.search);

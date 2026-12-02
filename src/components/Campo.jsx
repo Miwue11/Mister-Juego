@@ -6,6 +6,7 @@ import { parseFormacion, POS } from "../../shared/reglas.js";
 
 const corto = n => { const p = String(n || "").trim().split(/\s+/); return p.length > 1 ? p.slice(1).join(" ") : p[0]; };
 
+// Campo con la formación: cada titular en su línea y huecos para llenar.
 export function Campo({ formacion, titulares, porId, capitan, conCapitan, onHueco, onJugador, dato, soloVer }) {
   const need = parseFormacion(formacion);
   return (

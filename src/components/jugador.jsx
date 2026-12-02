@@ -6,6 +6,7 @@ import { displayName, formatMillions } from "../lib/format.js";
 import { memberStyle } from "../lib/members.js";
 import { useJuego } from "../state/JuegoProvider.jsx";
 
+// Solo vale una URL de imagen del CDN de Mister (las demás se ignoran).
 export const cdn = u => (typeof u === "string" && u.startsWith(MISTER_CDN) ? u : null);
 
 // Foto del jugador: primero la de FutbolFantasy (la de esta temporada, con la camiseta actual);
@@ -40,8 +41,10 @@ export function Escudo({ eq, esc, size = 18 }) {
 // Puntos en su caja de color (escala Comuniazo).
 export const Pts = ({ v, className = "" }) => <b className={`ptsc ${nivelPts(v)} ${className}`}>{v == null ? "–" : String(v).replace(".", ",")}</b>;
 
+// Etiqueta del puesto (PT, DF, MC, DL) con su color.
 export const PosTag = ({ pos }) => <span className={`tag pos p${pos}`}>{POS[pos] || "?"}</span>;
 
+// Nombre de un miembro de la liga con su color.
 export const Miembro = ({ m }) => m ? <span className="tag own" style={memberStyle(m)}>{displayName(m)}</span> : null;
 
 // Barras de racha: últimas 5 jornadas (gris si no jugó).
@@ -65,6 +68,7 @@ export const Delta = ({ v, vp }) => {
   return <span className={`delta ${d > 0 ? "up" : "down"}`} aria-label={`${d > 0 ? "Sube" : "Baja"} ${txt} hoy`}><i aria-hidden="true">{d > 0 ? "▲" : "▼"}</i>{txt}</span>;
 };
 
+// Próximo rival del equipo del jugador («vs» en casa, «@» fuera).
 export function Rival({ eq }) {
   const j = useJuego();
   const r = j?.rivales?.[eq];
@@ -82,11 +86,13 @@ export function estadoJugador(p) {
   return r[r.length - 1] == null ? ["ambar", "No jugó la última jornada"] : ["verde", "Jugó la última jornada"];
 }
 
+// Punto de color con el estado del jugador (jugó, duda, lesionado, sancionado…).
 export function Semaforo({ p }) {
   const e = estadoJugador(p);
   return e ? <span className={`semaforo ${e[0]}`} role="img" aria-label={e[1]} title={e[1]} /> : null;
 }
 
+// Fila de jugador en una lista: foto, nombre, rival, racha, puntos y lo de la derecha.
 export function Jugador({ p, sub, right, onClick, className = "" }) {
   return (
     <button type="button" className={`jrow ${className}`} onClick={onClick}>

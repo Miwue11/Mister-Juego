@@ -16,8 +16,10 @@ const GRUPOS = [
   ["Premios", ["premio1", "premioPaso", "premioMin", "premioIdeal"]]
 ];
 const EN_JUEGO = ["ofertaMaquina", "onceAuto", "capitanAuto", "capitan", "salarios", "salarioPct"];
+// Millones para los campos de opciones (50 000 000 → «50»).
 export const M = n => (n / 1e6).toLocaleString("es-ES", { maximumFractionDigits: 1 });
 
+// Una opción de la liga con su control (sí/no, número o lista).
 function Opcion({ k, v, guardar }) {
   const o = OPCIONES[k];
   const id = `op-${k}`;
@@ -39,6 +41,7 @@ function Opcion({ k, v, guardar }) {
   return <div className="row pl opcion"><label htmlFor={id} className="sub">{o.label}</label>{control}</div>;
 }
 
+// Opciones de la liga para el admin (antes de jugar, todas; en marcha, las que se pueden cambiar).
 export function OpcionesLiga({ j }) {
   const run = useAccion();
   const activa = j.configRaw?.estado === "activa";
@@ -76,6 +79,7 @@ const igualar = claves => {
 };
 const copia = e => e.grupos.map(g => ({ peso: g.peso, fuentes: { ...g.fuentes } }));
 
+// Editor de la fórmula de puntos: grupos de fuentes con su peso.
 function Puntuacion({ actual, guardar }) {
   const inicial = () => copia(pesosDe(actual));
   const [grupos, setGrupos] = useState(inicial);

@@ -2,6 +2,7 @@
 import { Jugador, M } from "../../components/ui.jsx";
 import { displayName, formatMillions } from "../../lib/format.js";
 
+// Fila de un jugador tuyo con sus marcas.
 export function FilaPlantilla({ j, p, capitan, enVenta, onClick }) {
   return (
     <Jugador p={p} onClick={onClick}

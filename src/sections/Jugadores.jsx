@@ -10,6 +10,7 @@ import { HojaPuja } from "./mercado/HojaPuja.jsx";
 const ORDEN = { valor: ["Valor", p => p.valor], pts: ["Puntos", p => p.pts || 0], avg: ["Media", p => p.avg || 0], racha: ["Racha", p => (p.r || []).reduce((a, x) => a + (+x || 0), 0)], sube: ["Sube hoy", p => (p.v || 0) - (p.vp || 0)] };
 const sinTilde = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
+// Sección «Jugadores»: todos los de LaLiga con filtros (puesto, libres, en el mercado, de rivales, míos) y orden.
 export function Jugadores() {
   const j = useJuego();
   const [q, setQ] = useState("");

@@ -20,7 +20,9 @@ let codigo = (() => {
   } catch { return null; }
 })();
 
+// Código de la liga abierta en este móvil.
 export const getLiga = () => codigo;
+// Cambia la liga abierta y la recuerda.
 export function setLiga(c) {
   codigo = c || null;
   try { c ? localStorage.setItem(CLAVE, c) : localStorage.removeItem(CLAVE); } catch { /* sin almacenamiento */ }

@@ -35,6 +35,7 @@ async function resumen(codigo, uid) {
   return r;
 }
 
+// Tus ligas en este móvil, para abrir una.
 export function ListaLigas({ j, alElegir }) {
   const run = useAccion();
   const [filas, setFilas] = useState(null);

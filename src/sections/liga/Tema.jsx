@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { PALETAS, getPaletaPref, getThemePref, setPaletaPref, setThemePref } from "../../lib/theme.js";
 
+// Claro / Oscuro / Auto y las seis paletas de colores.
 export function Tema() {
   const [t, setT] = useState(getThemePref());
   const [pal, setPal] = useState(getPaletaPref());

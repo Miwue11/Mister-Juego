@@ -8,6 +8,7 @@ import { UserError } from "../lib/errors.js";
 import { COLORES, MAX_MIEMBROS, limpiarNombre, nuevoCodigo } from "../../shared/reglas.js";
 
 const usuario = uid => doc(db, "usuarios", uid);
+// Código de liga en mayúsculas y sin espacios ni símbolos (6 caracteres).
 export const normalizarCodigo = c => String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
 
 // ---------- PIN ----------
@@ -15,12 +16,15 @@ const hex = buf => Array.from(new Uint8Array(buf), b => b.toString(16).padStart(
 const sha = async t => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)));
 const prueba = (codigo, nombre, pin) => sha(`liguilla|${codigo}|${nombre}|${pin}`);
 const huella = async (codigo, nombre, pin) => sha(await prueba(codigo, nombre, pin));
+// Un PIN vale si tiene de 4 a 30 caracteres sin espacios.
 export const pinValido = p => /^\S{4,30}$/.test(String(p || ""));
+// Lanza un error claro si el PIN no vale.
 function exigirPin(pin) { if (!pinValido(pin)) throw new UserError("El PIN tiene que tener al menos 4 caracteres, sin espacios"); }
 const claveRef = (codigo, n) => doc(db, "ligas", codigo, "claves", n);
 const espera = ms => new Promise(r => setTimeout(r, ms));
 const denegado = e => /permission|insufficient/i.test(String(e?.code || e?.message || ""));
 
+// Crea una liga con un código nuevo y te pone como admin (con tu PIN).
 export async function crearLiga(uid, nombreLiga, nombre, pin) {
   const nl = String(nombreLiga || "").trim().slice(0, 30);
   const n = limpiarNombre(nombre);
@@ -125,19 +129,23 @@ export async function reiniciarJugador(codigo, admin, nombre, uidsDeEl) {
   });
 }
 
+// Sale de una liga en este móvil (tu nombre sigue en la liga).
 export async function salirLiga(uid, codigo, nombre) {
   if (nombre) await setDoc(doc(db, "ligas", codigo), { miembros: { [nombre]: { uids: arrayRemove(uid) } }, uids: arrayRemove(uid), acceso: nombre }, { merge: true });
   await setDoc(usuario(uid), { ligas: arrayRemove(codigo) }, { merge: true });
 }
 
+// Nombre y miembros de una liga a partir de su código (para unirse).
 export async function infoLiga(codigoRaw) {
   const s = await getDoc(doc(db, "ligas", normalizarCodigo(codigoRaw)));
   return s.exists() ? s.data() : null;
 }
 
+// El admin pulsa Jugar: el árbitro vacía lo anterior y abre el mercado.
 export const arrancarLiga = (codigo, quien) => setDoc(doc(db, "ligas", codigo, "juego", "config"), { estado: "arrancar", arrancadaPor: quien, pedido: Date.now() }, { merge: true });
 // El árbitro ve estado "borrar" y borra la liga entera (no se puede deshacer).
 export const borrarLiga = (codigo, quien) => setDoc(doc(db, "ligas", codigo, "juego", "config"), { estado: "borrar", borrar: Date.now(), borradaPor: quien }, { merge: true });
+// El admin cierra la liga: vuelve a la sala de espera.
 export const cerrarLiga = (codigo, quien) => setDoc(doc(db, "ligas", codigo, "juego", "config"), { estado: "espera", cerrada: Date.now(), cerradaPor: quien }, { merge: true });
 
 // Enlace de invitación sin el código a la vista: ?i=<ficha aleatoria> que apunta a la liga.
@@ -147,6 +155,7 @@ const fichaAleatoria = () => {
   crypto.getRandomValues(a);
   return Array.from(a, b => "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"[b % 62]).join("");
 };
+// Enlace de invitación de la liga (se crea la primera vez que se pide).
 export async function enlaceInvitacion(codigo, liga) {
   let tok = liga?.invitacion;
   if (!tok) {

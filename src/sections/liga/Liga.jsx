@@ -12,6 +12,7 @@ import { Reglas } from "./Reglas.jsx";
 import { CerrarLiga } from "./CerrarLiga.jsx";
 import { Tema } from "./Tema.jsx";
 
+// Todas las tarjetas de la sección Liga (las de admin solo para el admin).
 export function Liga({ goTo }) {
   const j = useJuego();
   return (

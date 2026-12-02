@@ -11,6 +11,7 @@ import { esAdelantada } from "./partidos-utils.js";
 import { icsJornada } from "./ics.js";
 import { HojaCambio } from "./HojaCambio.jsx";
 
+// Clasificación de la jornada elegida.
 export function Clasificacion({ j, pts }) {
   const [abierto, setAbierto] = useState(null);
   const [cambio, setCambio] = useState(false);
@@ -58,6 +59,7 @@ export function Fuentes({ f, prov }) {
   return <small className="fuentes">{e.map(([k, v]) => `${SIGLA[k]} ${String(v).replace(".", ",")}`).join(" · ")}{prov ? " · faltan" : ""}</small>;
 }
 
+// Once de un miembro en la jornada con los puntos de cada jugador.
 export function Detalle({ j, r }) {
   const [ver, setVer] = useState(null);
   return (

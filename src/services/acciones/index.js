@@ -11,6 +11,7 @@ import { accionesCesiones } from "./cesiones.js";
 import { accionesOfertas } from "./ofertas.js";
 import { accionesVotaciones } from "./votaciones.js";
 
+// Todas las acciones de la liga en un solo objeto.
 export function accionesDe(codigo) {
   const c = contextoLiga(codigo);
   return {

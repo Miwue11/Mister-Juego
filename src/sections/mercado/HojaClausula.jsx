@@ -6,6 +6,7 @@ import { useAccion } from "../../hooks/useAccion.js";
 import { displayName, formatMillions, formatMoney, parseAmount, formatWhen } from "../../lib/format.js";
 import { clausulasCerradas } from "../../../shared/reglas.js";
 
+// Ficha de un jugador de otro miembro: clausulazo u oferta.
 export function HojaClausula({ j, p, onClose }) {
   const run = useAccion();
   const [paso, setPaso] = useState(null);

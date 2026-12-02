@@ -5,6 +5,7 @@ import { Campo } from "../../components/Campo.jsx";
 import { FORMACIONES, MAX_BANQUILLO } from "../../../shared/reglas.js";
 import { FilaPlantilla } from "./FilaPlantilla.jsx";
 
+// La tarjeta de la alineación (editable o fijada por la jornada).
 export function Alineacion({ j, ed, fija, enVenta, onJugador, onHueco, onComodin, onGuardar }) {
   const { al, porId, plantilla, sucio, acciones } = ed;
   const vista = fija || al;

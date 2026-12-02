@@ -8,6 +8,7 @@ import { memberStyle } from "../../lib/members.js";
 import { Resumen } from "./Resumen.jsx";
 import { HojaClausula } from "./HojaClausula.jsx";
 
+// Chips con cada rival y su campo, banquillo y resto de jugadores.
 export function Rivales({ j }) {
   const [sel, setSel] = useState(null);
   const ahora = Date.now();

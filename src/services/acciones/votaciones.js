@@ -3,6 +3,7 @@ import { runTransaction, updateDoc } from "firebase/firestore";
 import { db } from "../../config/firebase.js";
 import { UserError } from "../../lib/errors.js";
 
+// Acciones de votaciones, con los ayudantes de la liga (c).
 export function accionesVotaciones(c) {
   const { doc, collection, evento } = c;
   async function proponer(me, { titulo, texto, cambio }, horas) {

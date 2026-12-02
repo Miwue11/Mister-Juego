@@ -4,6 +4,7 @@ import { db } from "../../config/firebase.js";
 import { UserError } from "../../lib/errors.js";
 import { FORMACIONES, validarAlineacion } from "../../../shared/reglas.js";
 
+// Acciones de alineación, con los ayudantes de la liga (c).
 export function accionesAlineacion(c) {
   const { doc, eqRef, sRef, saldoDe } = c;
   async function guardarAlineacion(me, al, plantilla, bloqueada) {

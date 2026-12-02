@@ -30,7 +30,9 @@ export function useWatchDocInfo(path) {
   if (!path) return { v: null, existe: undefined, error: false };
   return st.p === path ? st : { v: undefined, existe: undefined, error: false };
 }
+// Solo el valor del documento (undefined mientras carga, null si no existe).
 export const useWatchDoc = path => useWatchDocInfo(path).v;
+// Una colección en tiempo real, con reintentos si falla (undefined mientras carga).
 function useWatchCol(path, filtro) {
   const [v, setV] = useState(undefined);
   const [intento, setIntento] = useState(0);
@@ -45,6 +47,7 @@ function useWatchCol(path, filtro) {
   return v;
 }
 
+// Estado del juego para toda la app: sesión, liga elegida, sus datos en tiempo real y cálculos derivados.
 export function JuegoProvider({ children }) {
   const [uid, setUid] = useState(null);
   const [authError, setAuthError] = useState(null);
@@ -148,4 +151,5 @@ export function JuegoProvider({ children }) {
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
+// Acceso al estado del juego desde cualquier componente.
 export const useJuego = () => useContext(Ctx);

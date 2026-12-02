@@ -1,3 +1,4 @@
+// Punto de entrada: estilos, tema, service worker y la app dentro de sus proveedores de estado.
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./styles/index.css";

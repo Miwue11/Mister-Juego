@@ -1,3 +1,4 @@
+// Sección «Votos»: propuestas para cambiar las reglas de la liga y sus votaciones.
 import { useEffect, useState } from "react";
 import { Card, Empty } from "../components/Card.jsx";
 import { Cuenta, Miembro } from "../components/ui.jsx";
@@ -9,6 +10,7 @@ import { OPCIONES, mayoria } from "../../shared/reglas.js";
 
 const valorTxt = (clave, v) => { const o = OPCIONES[clave]; return o?.tipo === "bool" ? (v ? "Sí" : "No") : o?.tipo === "sel" ? (o.valores[v] || String(v)) : String(v); };
 
+// Lista de propuestas abiertas y cerradas, y el formulario para proponer.
 export function Votos() {
   const j = useJuego();
   const [rows, setRows] = useState([]);
@@ -34,6 +36,7 @@ export function Votos() {
   );
 }
 
+// Una propuesta con sus votos y los botones Sí / No.
 function Propuesta({ p, j }) {
   const run = useAccion();
   const votos = p.votos || {};
@@ -57,6 +60,7 @@ function Propuesta({ p, j }) {
   );
 }
 
+// Formulario para proponer cambiar una regla de la liga.
 function Nueva({ j }) {
   const run = useAccion();
   const [open, setOpen] = useState(false);

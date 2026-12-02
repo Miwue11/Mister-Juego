@@ -28,6 +28,7 @@ function trayecto(e) {
   }
 }
 
+// Sección «Tablón»: fichajes, ventas, clausulazos y jornadas de la liga.
 export function Muro() {
   const j = useJuego();
   const [filtro, setFiltro] = useState("todo");
@@ -46,6 +47,7 @@ export function Muro() {
   );
 }
 
+// Un anuncio del tablón (fichaje, venta, clausulazo…).
 function Anuncio({ e, j }) {
   const [abierto, setAbierto] = useState(false);
   const [label, icono] = TIPO[e.tipo] || ["Aviso", "•"];
@@ -90,6 +92,8 @@ function Anuncio({ e, j }) {
   );
 }
 
+// Un anuncio del tablón (fichaje, venta, clausulazo…).
+// Anuncio de fin de jornada: clasificación y premios.
 function AnuncioJornada({ e, j }) {
   const [abierto, setAbierto] = useState(false);
   const lista = abierto ? e.ranking : e.ranking.slice(0, 3);

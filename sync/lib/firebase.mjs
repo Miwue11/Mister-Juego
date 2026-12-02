@@ -1,3 +1,4 @@
+// Conexión del árbitro a Firestore con la cuenta de servicio (secreto FIREBASE_SERVICE_ACCOUNT).
 import admin from "firebase-admin";
 
 export function initDb() {

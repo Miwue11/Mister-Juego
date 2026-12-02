@@ -2,6 +2,7 @@
 import { onAuthStateChanged, signInAnonymously } from "firebase/auth";
 import { auth } from "../config/firebase.js";
 
+// Avisa con el id de la sesión; si no hay, entra como anónimo.
 export function watchSession(onUser, onError) {
   return onAuthStateChanged(auth, user => {
     if (user) {

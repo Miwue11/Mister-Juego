@@ -3,12 +3,14 @@ import { useEffect, useState } from "react";
 import { formatMillions } from "../lib/format.js";
 import { useJuego } from "../state/JuegoProvider.jsx";
 
+// Hora actual que se refresca cada «cada» ms (para cuentas atrás).
 export function useAhora(cada = 1000) {
   const [t, setT] = useState(Date.now());
   useEffect(() => { const i = setInterval(() => setT(Date.now()), cada); return () => clearInterval(i); }, [cada]);
   return t;
 }
 
+// Cuenta atrás hasta una hora («3 h 20 min»).
 export function Cuenta({ hasta }) {
   const ahora = useAhora();
   const s = Math.max(0, Math.round((hasta - ahora) / 1000));
@@ -18,8 +20,10 @@ export function Cuenta({ hasta }) {
   return <span className="mono">{h ? `${h} h ` : ""}{m} min{h ? "" : ` ${x} s`}</span>;
 }
 
+// Cantidad en millones con cifras tabulares («12,4 M»).
 export const M = ({ v }) => <b className="mono">{formatMillions(v)}</b>;
 
+// Dato suelto con su etiqueta encima (Saldo, Valor…).
 export function Dato({ k, v, cls = "" }) {
   return <div className={`dato ${cls}`}><span className="k">{k}</span><span className="n">{v}</span></div>;
 }
@@ -38,4 +42,5 @@ export function BarraSaldo() {
   );
 }
 
+// Euros con separador de miles («1.250.000»).
 export const fmtEuros = v => Math.round(+v || 0).toLocaleString("es-ES");

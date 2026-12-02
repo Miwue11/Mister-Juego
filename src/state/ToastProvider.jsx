@@ -5,6 +5,7 @@ const ToastContext = createContext(() => {});
 const TOAST_MS = 3800;
 const UNDO_MS = 5000;
 
+// Avisos breves abajo (con botón de deshacer si lo hay).
 export function ToastProvider({ children }) {
   const [t, setT] = useState(null);
   const timer = useRef(null);
@@ -27,4 +28,5 @@ export function ToastProvider({ children }) {
   );
 }
 
+// Para mostrar un aviso breve desde cualquier componente.
 export const useToast = () => useContext(ToastContext);

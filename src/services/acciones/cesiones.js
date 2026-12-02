@@ -3,6 +3,7 @@ import { runTransaction, updateDoc } from "firebase/firestore";
 import { db } from "../../config/firebase.js";
 import { UserError } from "../../lib/errors.js";
 
+// Acciones de cesiones, con los ayudantes de la liga (c).
 export function accionesCesiones(c) {
   const { doc, collection, eqRef, sRef, cobra, saldoDe, fRef, parte, mov, evento, fmtM, sinJugador } = c;
   async function ofrecerCesion(me, id, a, dias, precio) {

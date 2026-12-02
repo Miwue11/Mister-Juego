@@ -10,6 +10,7 @@ const TXT_AVISOS = {
   unsupported: "Este navegador no admite avisos.",
   denied: "Están bloqueados en los ajustes del navegador para esta web."
 };
+// Activar o desactivar los avisos al móvil.
 export function Avisos({ j }) {
   const run = useAccion();
   const [estado, setEstado] = useState(null);

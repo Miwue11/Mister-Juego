@@ -13,9 +13,12 @@ const PASOS = [
   ["🔔", "Avisos", "Activa los avisos en el menú ☰ de arriba a la izquierda → Liga. Ahí también están el Tablón y las votaciones. Te avisamos antes de cada jornada, si tienes un lesionado y de las ofertas."]
 ];
 
+// ¿Ya vio el tutorial en este móvil?
 export const tutorialVisto = () => { try { return localStorage.getItem(CLAVE) === "1"; } catch { return true; } };
+// Borra la marca para que el tutorial vuelva a salir.
 export const verTutorialOtraVez = () => { try { localStorage.removeItem(CLAVE); } catch { /* sin almacenamiento */ } };
 
+// Tutorial de bienvenida: unas pocas pantallas que se pasan con Siguiente.
 export function Tutorial({ onFin }) {
   const [i, setI] = useState(0);
   const fin = () => { try { localStorage.setItem(CLAVE, "1"); } catch { /* sin almacenamiento */ } onFin(); };
@@ -47,6 +50,7 @@ const TEXTOS = {
   liga: ["Liga", "Tus movimientos de dinero, los avisos al móvil y las reglas de la liga.", "Si eres admin, aquí cambias las opciones de la liga."]
 };
 
+// Botón «?» de la cabecera: abre la ayuda de la sección en la que estás.
 export function BotonAyuda({ tab }) {
   const [abierta, setAbierta] = useState(false);
   const t = TEXTOS[tab];

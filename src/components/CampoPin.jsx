@@ -1,3 +1,4 @@
+// Campo para escribir el PIN, con botón para verlo u ocultarlo.
 import { useState } from "react";
 
 // Campo del PIN: al crear o unirte lo eliges; desde otro móvil lo escribes (como una contraseña).

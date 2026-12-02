@@ -13,9 +13,11 @@ export const PALETAS = [
   { id: "oro", nombre: "Oro", fondo: "#13120e", acento: "#e6c46a", barra: ["#1d1b14", "#0b0a07"] },
 ];
 
+// Paleta guardada en este móvil (oliva si no hay).
 export function getPaletaPref() {
   try { const p = localStorage.getItem(KEY_P); return PALETAS.some(x => x.id === p) ? p : "oliva"; } catch { return "oliva"; }
 }
+// Guarda la paleta y la aplica.
 export function setPaletaPref(id) {
   try { localStorage.setItem(KEY_P, id); } catch {}
   applyTheme();
@@ -23,10 +25,12 @@ export function setPaletaPref(id) {
 
 const media = () => window.matchMedia?.("(prefers-color-scheme: dark)");
 
+// Tema guardado en este móvil (auto si no hay).
 export function getThemePref() {
   try { return localStorage.getItem(KEY) || "auto"; } catch { return "auto"; }
 }
 
+// Aplica tema y paleta a la página y a la barra del sistema.
 export function applyTheme(pref = getThemePref()) {
   const dark = pref === "dark" || (pref === "auto" && !!media()?.matches);
   const pal = PALETAS.find(x => x.id === getPaletaPref()) || PALETAS[0];
@@ -36,6 +40,7 @@ export function applyTheme(pref = getThemePref()) {
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", pal.barra[dark ? 1 : 0]);
 }
 
+// Guarda el tema y lo aplica.
 export function setThemePref(pref) {
   try { localStorage.setItem(KEY, pref); } catch {}
   applyTheme(pref);

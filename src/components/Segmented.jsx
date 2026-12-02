@@ -1,3 +1,4 @@
+// Selector de pestañas en una sola fila (por ejemplo Mercado | Rivales).
 export function Segmented({ options, value, onChange, className = "" }) {
   return (
     <div className={`seg ${className}`}>

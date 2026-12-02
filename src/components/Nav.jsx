@@ -66,6 +66,7 @@ export function MenuLiga({ tab, setTab, avisos = {}, nombre }) {
   );
 }
 
+// Barra de abajo en el móvil con las cuatro secciones principales.
 export function Nav({ tab, setTab, avisos = {} }) {
   return (
     <nav className="bnav cuatro" aria-label="Secciones">

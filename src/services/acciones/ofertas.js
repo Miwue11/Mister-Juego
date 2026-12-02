@@ -4,6 +4,7 @@ import { db } from "../../config/firebase.js";
 import { UserError } from "../../lib/errors.js";
 import { clausulaBaseDe } from "../../../shared/reglas.js";
 
+// Acciones de ofertas, con los ayudantes de la liga (c).
 export function accionesOfertas(c) {
   const { doc, collection, eqRef, cobra, fRef, vRef, parte, mov, evento, fmtM, sinJugador } = c;
   async function ofertar(me, id, cantidad, j) {

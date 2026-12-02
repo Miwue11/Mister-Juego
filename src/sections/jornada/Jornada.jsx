@@ -23,6 +23,7 @@ export function jornadaPorDefecto(j0) {
   return prox?.n ?? j0.actual?.numero;
 }
 
+// Tira de jornadas y las tres pestañas de la elegida.
 export function Jornada() {
   const j0 = useJuego();
   const [vista, setVista] = useState("partidos");

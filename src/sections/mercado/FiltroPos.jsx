@@ -1,6 +1,7 @@
 // Chips para filtrar por puesto (Todos, PT, DF, MC, DL) con cuántos hay de cada uno.
 
 
+// Chips de puesto con cuántos jugadores hay de cada uno.
 export function FiltroPos({ pos, setPos, cuenta }) {
   return (
     <div className="chips">

@@ -4,6 +4,7 @@ import { Card } from "../../components/Card.jsx";
 import { displayName, formatMillions, formatSigned, formatWhen } from "../../lib/format.js";
 import { watchCollection } from "../../services/store.js";
 
+// Lista de tus movimientos de dinero con su concepto e importe.
 export function Movimientos({ j }) {
   const [rows, setRows] = useState([]);
   // Solo tus movimientos: los de los demás no se pueden leer.

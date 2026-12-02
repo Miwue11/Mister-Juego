@@ -3,6 +3,7 @@
 import { collection as fcol, doc as fdoc, increment, serverTimestamp } from "firebase/firestore";
 import { db } from "../../config/firebase.js";
 
+// Ayudantes de las acciones atados a la liga «codigo».
 export function contextoLiga(codigo) {
   if (!codigo) throw new Error("accionesDe: falta la liga");
   const doc = (base, ...partes) => (base?.type === "collection" ? fdoc(base, ...partes) : fdoc(base, "ligas", codigo, ...partes.join("/").split("/")));

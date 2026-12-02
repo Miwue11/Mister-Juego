@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { watchCollection } from "../services/store.js";
 
+// Una colección de Firestore en tiempo real, como lista.
 export function useColeccion(path, opts) {
   const [rows, setRows] = useState([]);
   const key = JSON.stringify(opts || null);

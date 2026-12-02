@@ -4,6 +4,7 @@ import { Miembro } from "../../components/ui.jsx";
 import { formatMillions } from "../../lib/format.js";
 import { memberStyle } from "../../lib/members.js";
 
+// Clasificación general de la temporada.
 export function General({ j, pts }) {
   const vivo = pts && !j.jornadaJuego?.cerrada;
   const filas = Object.entries(j.equipos).filter(([, e]) => e.inicio)

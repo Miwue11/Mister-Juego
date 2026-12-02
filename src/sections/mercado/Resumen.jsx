@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Cuenta } from "../../components/ui.jsx";
 import { OfertasRecibidas } from "./OfertasRecibidas.jsx";
 
+// Cuenta atrás del cierre y aviso de ofertas recibidas.
 export function Resumen({ j }) {
   const [ver, setVer] = useState(false);
   const n = j.ofertasRecibidas;

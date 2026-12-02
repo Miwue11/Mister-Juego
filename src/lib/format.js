@@ -1,11 +1,14 @@
 // Formato de números, fechas y nombres. Funciones puras.
 export const displayName = name => (name === "Agustin" ? "Agustín" : name || "?");
 
+// Euros con puntos de miles.
 export const formatMoney = n => Math.round(+n || 0).toLocaleString("es-ES");
 
+// Número con coma decimal y los decimales indicados.
 export const formatDecimal = (n, digits = 1) =>
   (Math.round((+n || 0) * 10 ** digits) / 10 ** digits).toLocaleString("es-ES");
 
+// Número con coma decimal.
 export const formatRatio = n => String(n).replace(".", ",");
 
 // "1.000.000" → 1000000 ; "-5.000" → -5000 ; "" → 0
@@ -16,9 +19,11 @@ export function parseAmount(text) {
   return t.startsWith("-") ? -Number(digits) : Number(digits);
 }
 
+// Fecha y hora corta («1 dic, 21:09»).
 export const formatWhen = ts =>
   ts ? new Date(ts).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
 
+// «1 jugador» / «3 jugadores».
 export const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 // 8500000 → «8,5 M»

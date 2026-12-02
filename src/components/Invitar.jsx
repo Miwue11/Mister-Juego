@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { enlaceInvitacion } from "../services/ligas.js";
 import { useToast } from "../state/ToastProvider.jsx";
 
+// Botones WhatsApp, Compartir y Copiar con la invitación (enlace y código).
 export function Invitar({ j, className = "btns" }) {
   const toast = useToast();
   const [enlace, setEnlace] = useState(null);

@@ -47,6 +47,7 @@ export const puedeReelegir = j => {
     && e.saldo === j.config.saldoInicial && j.plantillaDe(j.me).length === 0;
 };
 
+// Aviso del arreglo: volver a elegir cómo empiezas (una sola vez).
 export function Reelegir({ j }) {
   const run = useAccion();
   const [busy, setBusy] = useState(false);

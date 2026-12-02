@@ -4,6 +4,7 @@ import { db } from "../../config/firebase.js";
 import { UserError } from "../../lib/errors.js";
 import { clausulasCerradas, clausulaBaseDe, clausulaDe, costeSubida, devolucionBajada } from "../../../shared/reglas.js";
 
+// Acciones de cláusulas, con los ayudantes de la liga (c).
 export function accionesClausulas(c) {
   const { eqRef, sRef, cobra, saldoDe, fRef, vRef, parte, mov, evento, fmtM, sinJugador } = c;
   async function subirClausula(me, id, j) {

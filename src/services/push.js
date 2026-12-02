@@ -19,6 +19,7 @@ export async function pushStatus() {
   return Notification.permission;
 }
 
+// Pide permiso de avisos y guarda el token de este móvil en tu usuario.
 export async function enablePush(uid) {
   if (!uid) throw new UserError("Aún no se ha conectado, prueba en unos segundos");
   const perm = await Notification.requestPermission();
@@ -32,6 +33,7 @@ export async function enablePush(uid) {
   reg.showNotification("Avisos activados", { body: "Te avisaremos de fichajes, clausulazos, ofertas y jornadas.", icon: "liguilla-v2-192.png", tag: "avisos-ok" });
 }
 
+// Quita el token de este móvil: deja de recibir avisos.
 export async function disablePush(uid) {
   const token = localStorage.getItem(KEY);
   if (token && uid) await setDoc(doc(db, "usuarios", uid), { tokens: arrayRemove(token) }, { merge: true });

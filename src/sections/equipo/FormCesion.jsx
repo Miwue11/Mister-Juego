@@ -4,6 +4,7 @@ import { MoneyInput } from "../../components/MoneyInput.jsx";
 import { useAccion } from "../../hooks/useAccion.js";
 import { displayName, formatMoney, parseAmount } from "../../lib/format.js";
 
+// Elegir rival, días y precio, y ofrecer la cesión.
 export function FormCesion({ j, p, onDone }) {
   const run = useAccion();
   const otros = j.miembros.filter(m => m !== j.me && j.equipos[m]?.inicio);

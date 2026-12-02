@@ -6,6 +6,7 @@ import { useJuego } from "../../state/JuegoProvider.jsx";
 import { ListaMercado } from "./ListaMercado.jsx";
 import { Rivales } from "./Rivales.jsx";
 
+// Pestañas Mercado y Rivales con la barra de saldo abajo.
 export function Mercado({ params = {} }) {
   const j = useJuego();
   const [vista, setVista] = useState(params.vista || "mercado");

@@ -10,6 +10,7 @@ export const PUNTOS = [
   ["🗳️", "Votos", "para cambiar reglas"]
 ];
 
+// Título grande con su texto debajo.
 export function Hero({ titulo, texto }) {
   return (
     <section className="hero">

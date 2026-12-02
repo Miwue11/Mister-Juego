@@ -52,6 +52,7 @@ export function Calendario({ j, n, partidos, cargado }) {
   );
 }
 
+// Un partido del calendario: local, hora o resultado, visitante.
 export function FilaPartido({ j, m, etiqueta, conDia, onAbrir }) {
   const empezado = m.estado && m.estado !== "fixture";
   return (

@@ -1,10 +1,13 @@
 // Utilidades de los partidos: formato de fechas y puntos, estado del partido y si está en directo.
 import { bloqueJornada, primerPartido } from "../../../shared/reglas.js";
 
+// Número con coma decimal.
 export const coma = v => String(v).replace(".", ",");
 
+// Nombre de un equipo de LaLiga.
 export const nombreEq = (j, eq) => j.laliga?.equipos?.[eq]?.nombre || "";
 
+// Texto del estado del partido (minuto, «Final», hora…).
 export function estadoTexto(m) {
   if (m.estado === "played") return "Fin";
   if (m.estado === "fixture") return m.ts ? new Date(m.ts).toLocaleString("es-ES", { weekday: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" }) : "";
@@ -17,8 +20,10 @@ export function ptsDe(j, id) {
   return v?.jugado ? v.pts : null;
 }
 
+// Fecha y hora corta en Madrid.
 export const fecha = ts => new Date(ts).toLocaleString("es-ES", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" });
 
+// Día largo en Madrid («miércoles, 2 de diciembre»).
 export const diaDe = ts => new Date(ts).toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Madrid" });
 
 // En directo: empezado, sin acabar y de hoy (un aplazado o suspendido de hace semanas no cuenta).

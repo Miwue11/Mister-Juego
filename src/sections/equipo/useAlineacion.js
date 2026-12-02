@@ -5,6 +5,7 @@ import { MAX_BANQUILLO, parseFormacion } from "../../../shared/reglas.js";
 
 const VACIA = { formacion: "4-4-2", titulares: [], banquillo: [], capitan: null };
 
+// Devuelve la alineación en edición y sus acciones.
 export function useAlineacion(j) {
   // Tu plantilla, ordenada por puesto y, dentro de cada puesto, de más a menos valor.
   const plantilla = useMemo(() => j.plantillaDe(j.me).sort((a, b) => a.pos - b.pos || b.valor - a.valor), [j]);

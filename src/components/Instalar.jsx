@@ -14,6 +14,7 @@ if (typeof window !== "undefined") {
   window.addEventListener("appinstalled", () => { aviso = null; oyentes.forEach(f => f()); });
 }
 
+// Qué tipo de móvil u ordenador es (para dar los pasos de instalación correctos).
 export function aparato() {
   const ua = navigator.userAgent || "";
   if (/android/i.test(ua)) return "android";
@@ -21,6 +22,7 @@ export function aparato() {
   return "pc";
 }
 
+// ¿La app ya está abierta como instalada (pantalla completa)?
 export function yaInstalada() {
   return window.matchMedia?.("(display-mode: standalone)").matches || navigator.standalone === true
     || document.referrer.startsWith("android-app://");
@@ -28,6 +30,7 @@ export function yaInstalada() {
 
 const NOMBRES = { android: "Android", iphone: "iPhone", pc: "Ordenador" };
 
+// Botón que instala directamente si el navegador lo permite o abre los pasos.
 export function BotonInstalar({ className = "", children, onClick }) {
   const [abierto, setAbierto] = useState(false);
   if (yaInstalada()) return null;
@@ -39,6 +42,7 @@ export function BotonInstalar({ className = "", children, onClick }) {
   );
 }
 
+// Hoja con los pasos para instalar la app en cada tipo de móvil.
 export function Instalar({ onClose }) {
   const [disp, setDisp] = useState(aparato);
   const [, refrescar] = useState(0);

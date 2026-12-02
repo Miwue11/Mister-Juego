@@ -4,6 +4,7 @@ import { Hoja, Jugador } from "../../components/ui.jsx";
 import { useAccion } from "../../hooks/useAccion.js";
 import { estadoEquipos, yaEmpezado } from "../../../shared/reglas.js";
 
+// Elegir el titular que sale y el que entra, y confirmar el cambio.
 export function HojaCambio({ j, al, onClose }) {
   const run = useAccion();
   const [sale, setSale] = useState(null);

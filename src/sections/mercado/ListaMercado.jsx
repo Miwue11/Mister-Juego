@@ -8,6 +8,7 @@ import { FiltroPos } from "./FiltroPos.jsx";
 import { Resumen } from "./Resumen.jsx";
 import { HojaPuja } from "./HojaPuja.jsx";
 
+// Jugadores a la venta: filtros, lista, tus pujas y el último cierre.
 export function ListaMercado({ j, posInicial }) {
   const [sel, setSel] = useState(null);
   const [pos, setPos] = useState(posInicial);

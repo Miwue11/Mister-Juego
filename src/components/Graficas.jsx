@@ -3,6 +3,7 @@ import { formatMillions } from "../lib/format.js";
 
 import { nivelPts as nivel } from "../../shared/reglas.js";
 
+// Barras de puntos por jornada (cada barra abre ese partido).
 export function PuntosJornadas({ jornadas, onJornada }) {
   const rows = (jornadas || []).filter(j => j.n != null).sort((a, b) => a.n - b.n);
   if (!rows.length) return null;
@@ -27,6 +28,7 @@ export function PuntosJornadas({ jornadas, onJornada }) {
 }
 
 const W = 320, H = 96, PAD = 4;
+// Línea del valor del jugador en los últimos días.
 export function ValorGrafica({ valores }) {
   const pts = (valores || []).filter(v => v.v != null);
   if (pts.length < 2) return null;

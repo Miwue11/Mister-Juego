@@ -3,6 +3,7 @@ import { deleteDoc, runTransaction, setDoc, updateDoc } from "firebase/firestore
 import { db } from "../../config/firebase.js";
 import { UserError } from "../../lib/errors.js";
 
+// Acciones del mercado, con los ayudantes de la liga (c).
 export function accionesMercado(c) {
   const { doc, eqRef, cobra, fRef, vRef, parte, mov, evento, fmtM, sinJugador } = c;
   async function pujar(me, id, cantidad, j) {

@@ -4,6 +4,7 @@ import { Card, Empty } from "../../components/Card.jsx";
 import { useJuego } from "../../state/JuegoProvider.jsx";
 import { MiEquipo } from "./MiEquipo.jsx";
 
+// Qué enseñar en Equipo según tu situación en la liga.
 export function Equipo({ goTo }) {
   const j = useJuego();
   if (!j.me) return <Empty>Vincúlate en <button className="btn ghost sm" onClick={() => goTo("liga")}>Liga</button></Empty>;

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { borrarLiga } from "../services/ligas.js";
 import { useAccion } from "../hooks/useAccion.js";
 
+// Tarjeta para borrar la liga; pide escribir su nombre antes de dejar borrar.
 export function BorrarLiga({ j }) {
   const run = useAccion();
   const [abierto, setAbierto] = useState(false);

@@ -5,6 +5,7 @@
 const ACTUAL = typeof __VERSION__ === "string" ? __VERSION__ : "dev";
 let mirando = false;
 
+// ¿Hay una versión nueva publicada? Si la hay, recarga.
 async function comprobar() {
   if (mirando || ACTUAL === "dev" || document.visibilityState !== "visible") return;
   mirando = true;
@@ -16,6 +17,7 @@ async function comprobar() {
   } catch { /* sin red: ya se mirará */ } finally { mirando = false; }
 }
 
+// Comprueba si hay versión nueva al volver a la app y cada cierto tiempo.
 export function vigilarActualizaciones() {
   document.addEventListener("visibilitychange", comprobar);
   window.addEventListener("focus", comprobar);

@@ -15,6 +15,7 @@ import { OfertasEquipo } from "./OfertasEquipo.jsx";
 import { useAlineacion } from "./useAlineacion.js";
 import { useCesiones } from "./useCesiones.js";
 
+// Junta las piezas del equipo y las hojas que se abren desde él.
 export function MiEquipo({ j, goTo }) {
   const run = useAccion();
   const ed = useAlineacion(j);

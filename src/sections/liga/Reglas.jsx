@@ -4,6 +4,7 @@ import { formatMillions } from "../../lib/format.js";
 import { pesosDe, textoPuntuacion } from "../../../shared/reglas.js";
 import { M } from "./Opciones.jsx";
 
+// Tabla con las reglas actuales de la liga.
 export function Reglas({ j }) {
   const c = j.config;
   const items = [

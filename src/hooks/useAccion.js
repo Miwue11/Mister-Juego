@@ -3,8 +3,10 @@ import { useCallback } from "react";
 import { friendlyError } from "../lib/errors.js";
 import { useToast } from "../state/ToastProvider.jsx";
 
+// Vibración corta al confirmar algo (si el móvil la tiene).
 export const vibrar = (ms = 15) => { try { navigator.vibrate?.(ms); } catch { /* sin vibración */ } };
 
+// Ejecuta una acción con aviso de éxito o error y, si se puede, botón de deshacer.
 export function useAccion() {
   const toast = useToast();
   return useCallback(async (fn, ok, after, deshacer) => {

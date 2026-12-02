@@ -1,6 +1,7 @@
 // Avisos encima del equipo: saldo en negativo, titulares lesionados y huecos que faltan en el once.
 import { POS } from "../../../shared/reglas.js";
 
+// Avisos con acción para arreglarlos.
 export function AvisosEquipo({ j, al, plantilla, porId, need, fija, onCambiar, goTo }) {
   // Puestos en los que no tienes jugadores suficientes para la formación elegida.
   const faltan = fija ? [] : [1, 2, 3, 4]

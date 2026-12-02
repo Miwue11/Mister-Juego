@@ -2,6 +2,7 @@
 import { Hoja, Jugador, M } from "../../components/ui.jsx";
 import { POS } from "../../../shared/reglas.js";
 
+// Jugadores libres de un puesto para llenar su hueco.
 export function ElegirTitular({ pos, plantilla, titulares, onElegir, onClose }) {
   const libres = plantilla.filter(p => p.pos === pos && !titulares.includes(p.id) && !p.cedidoA);
   return (

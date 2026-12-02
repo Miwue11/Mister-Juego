@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { watchDoc } from "../services/store.js";
 
+// Un documento de Firestore en tiempo real (undefined mientras carga).
 export function useDoc(path) {
   const [state, setState] = useState({ path: null, data: null, loading: !!path });
   useEffect(() => {

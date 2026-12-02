@@ -12,6 +12,7 @@ export function watchCollection(path, onData, onError, { order, max, filtro } = 
   return onSnapshot(ref, snap => onData(rows(snap)), onError);
 }
 
+// Escucha un documento: onData(datos o null si no existe), onError si falla.
 export function watchDoc(path, onData, onError) {
   return onSnapshot(doc(db, path), snap => onData(snap.exists() ? snap.data() : null), onError);
 }

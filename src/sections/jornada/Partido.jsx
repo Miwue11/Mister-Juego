@@ -8,6 +8,7 @@ import { displayName } from "../../lib/format.js";
 import { memberStyle } from "../../lib/members.js";
 import { nombreEq, estadoTexto, ptsDe, fecha, ORDEN_POS } from "./partidos-utils.js";
 
+// Marcador del partido y sus jugadores (Mi liga o Todos).
 export function Partido({ j, m, tipo, pts, onVer, inicial = "liga" }) {
   const [vista, setVista] = useState(inicial);
   const empezado = m.estado !== "fixture";
@@ -59,6 +60,7 @@ export function MiLiga({ j, m, pts, onVer }) {
   );
 }
 
+// Iconos de lo que hizo un jugador: goles, asistencias, tarjetas, cambios.
 export function Eventos({ ev = [] }) {
   const n = c => ev.filter(e => e.c === c).length;
   const goles = n("goal"), pen = n("penalty"), amarilla = n("yellow"), roja = n("red") + n("second_yellow") + n("double");

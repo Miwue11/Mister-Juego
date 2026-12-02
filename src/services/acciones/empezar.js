@@ -3,6 +3,7 @@ import { runTransaction, updateDoc } from "firebase/firestore";
 import { db } from "../../config/firebase.js";
 import { UserError } from "../../lib/errors.js";
 
+// Acciones de inicio, con los ayudantes de la liga (c).
 export function accionesEmpezar(c) {
   const { eqRef, sRef, cobra, mov } = c;
   // Vacío: empiezas con el saldo inicial. Aleatorio: el árbitro sortea los 15 jugadores y los cobra
