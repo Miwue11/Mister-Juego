@@ -3,7 +3,7 @@ import { Card } from "../components/Card.jsx";
 import { useAccion } from "../hooks/useAccion.js";
 import { displayName, formatMillions, formatSigned, formatWhen } from "../lib/format.js";
 import { memberStyle } from "../lib/members.js";
-import { getThemePref, setThemePref } from "../lib/theme.js";
+import { PALETAS, getPaletaPref, getThemePref, setPaletaPref, setThemePref } from "../lib/theme.js";
 import { watchCollection } from "../services/store.js";
 import { useJuego } from "../state/JuegoProvider.jsx";
 import { Invitar } from "../components/Invitar.jsx";
@@ -119,6 +119,20 @@ function CerrarLiga({ j }) {
 
 function Tema() {
   const [t, setT] = useState(getThemePref());
+  const [pal, setPal] = useState(getPaletaPref());
   const ops = [["light", "Claro"], ["dark", "Oscuro"], ["auto", "Auto"]];
-  return <div className="seg seg3">{ops.map(([v, l]) => <button key={v} type="button" className={t === v ? "on" : ""} onClick={() => { setT(v); setThemePref(v); }}>{l}</button>)}</div>;
+  return (
+    <>
+      <div className="seg seg3">{ops.map(([v, l]) => <button key={v} type="button" className={t === v ? "on" : ""} onClick={() => { setT(v); setThemePref(v); }}>{l}</button>)}</div>
+      <div className="paletas" role="radiogroup" aria-label="Colores">
+        {PALETAS.map(p => (
+          <button key={p.id} type="button" role="radio" aria-checked={pal === p.id} className={`paleta ${pal === p.id ? "on" : ""}`}
+            onClick={() => { setPal(p.id); setPaletaPref(p.id); }}>
+            <i aria-hidden="true"><span style={{ background: p.fondo }} /><span style={{ background: p.acento }} /></i>
+            {p.nombre}
+          </button>
+        ))}
+      </div>
+    </>
+  );
 }

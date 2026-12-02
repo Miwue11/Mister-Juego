@@ -13,7 +13,10 @@
       try { pref = localStorage.getItem("tema") || "auto"; } catch (e) {}
       var dark = pref === "dark" || (pref === "auto" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
       document.documentElement.dataset.theme = dark ? "dark" : "light";
-      var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = dark ? "#0b0d0a" : "#1a1d17";
+      var barras = { neon: ["#141a2e", "#090b16"], granate: ["#1f1416", "#0e090b"], celeste: ["#14202a", "#080d10"], grafito: ["#1a1a1a", "#080808"], oro: ["#1d1b14", "#0b0a07"] };
+      var pal = null; try { pal = localStorage.getItem("colores"); } catch (e) {}
+      if (barras[pal]) document.documentElement.dataset.paleta = pal;
+      var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = (barras[pal] || ["#1a1d17", "#0b0d0a"])[dark ? 1 : 0];
     })();
   </script>
   <meta name="apple-mobile-web-app-capable" content="yes">
