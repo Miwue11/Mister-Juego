@@ -66,7 +66,7 @@ export function ClausulaSlider({ j, p, onDone }) {
           </button>
         </>
       )}
-      <p className="note">Cada subida es un {j.config.subidaPct ?? 20} % más sobre la cláusula que ya tiene y cuesta un 40 % de lo que sube (como en Mister); bajar devuelve la mitad.</p>
+      <p className="note">Como en Mister: cada salto suma un tercio de la cláusula original y cuesta un 40 % de lo que sube; bajar devuelve la mitad.</p>
     </div>
   );
 }

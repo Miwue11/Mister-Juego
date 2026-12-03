@@ -11,7 +11,7 @@ export function Reglas({ j }) {
     ["Saldo inicial", formatMillions(c.saldoInicial)],
     ["Mercado", `${c.tamMercado} jugadores · 48 h · cierra a las ${c.cierreHora}:00`],
     ["Puja máxima", `saldo + ${c.pujaExtraPct} % de tu plantilla`],
-    ["Cláusula", `${(c.clausulaPct / 100).toLocaleString("es-ES")} × su valor · cada subida +${c.subidaPct} % y cuesta el doble`],
+    ["Cláusula", `${(c.clausulaPct / 100).toLocaleString("es-ES")} × su valor · cada salto suma un tercio de la original y cuesta el 40 % de lo que sube`],
     ["Blindaje", `${c.blindajeHoras} h tras fichar`],
     ["Puntuación", textoPuntuacion(pesosDe(c))],
     ["Capitán", c.capitan ? "Sí (×2)" : "No"],

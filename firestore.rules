@@ -85,7 +85,7 @@ service cloud.firestore {
     function pctClausula(c) { return conf(c).get('clausulaPct', 150); }
     // Cada subida, un % sobre la cláusula que ya tiene (compuesto); cuesta el 40 % de lo que sube.
     function clausulaN(c, f, v, n) {
-      return math.round(mayor(f.clausulaBase, math.round(v * pctClausula(c) / 100.0)) * math.pow(1 + conf(c).get('subidaPct', 20) / 100.0, n));
+      return mayor(f.clausulaBase, math.round(v * pctClausula(c) / 100.0)) + n * math.round(mayor(f.clausulaBase, math.round(v * pctClausula(c) / 100.0)) / 3.0);
     }
     function clausula(c, f, v) { return clausulaN(c, f, v, f.get('subidas', 0)); }
     function costeSubida(c, f, v, n) { return math.round(0.4 * (clausulaN(c, f, v, n + 1) - clausulaN(c, f, v, n))); }

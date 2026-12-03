@@ -21,7 +21,7 @@ export const clausulaBaseDe = (compra, valor, c) => Math.round(Math.max(+compra 
 // Cláusula sin subidas: la base del fichaje o el % del valor actual, lo que sea mayor.
 export const clausulaInicial = (f, valor, c) => Math.max(+f.clausulaBase || 0, Math.round((+valor || 0) * cfg(c).clausulaPct / 100));
 // Cláusula con n subidas: la inicial × (1 + 20 %)^n.
-export const clausulaN = (f, valor, c, n) => Math.round(clausulaInicial(f, valor, c) * Math.pow(1 + cfg(c).subidaPct / 100, n));
+export const clausulaN = (f, valor, c, n) => { const c0 = clausulaInicial(f, valor, c); return c0 + n * Math.round(c0 / 3); };
 export const clausulaDe = (f, valor, c) => clausulaN(f, valor, c, +f.subidas || 0);
 // Coste de pasar de n a n+1 subidas: el 40 % de lo que sube la cláusula.
 export const costeSubida = (f, valor, c, n) => Math.round(COSTE_PCT * (clausulaN(f, valor, c, n + 1) - clausulaN(f, valor, c, n)));

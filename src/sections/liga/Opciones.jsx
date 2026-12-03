@@ -11,7 +11,7 @@ import { CONFIG_INICIAL, CORTO, FUENTES, OPCIONES, PRESETS_PUNTUACION, opcionVal
 const GRUPOS = [
   ["Dinero", ["saldoInicial", "pujaExtraPct", "salarios", "salarioPct", "ventaInmediata", "ventaPct"]],
   ["Mercado", ["tamMercado", "cierreHora", "ofertaMaquina", "maxPlantilla", "ofertaHoras"]],
-  ["Cláusulas", ["clausulaPct", "subidaPct", "blindajeHoras", "clausulasEnJornada"]],
+  ["Cláusulas", ["clausulaPct", "blindajeHoras", "clausulasEnJornada"]],
   ["Jornada", ["capitan", "capitanAuto", "onceAuto", "suplentes", "comodines", "negativoCero"]],
   ["Premios", ["premio1", "premioPaso", "premioMin", "premioIdeal"]]
 ];
