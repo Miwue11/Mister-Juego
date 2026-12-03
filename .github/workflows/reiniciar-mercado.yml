@@ -1,7 +1,6 @@
 name: Reiniciar mercado
 
-# Vuelve a dejar a un miembro como recién llegado (elige otra vez cómo empezar). Sin nombres en el
-# registro: el miembro se indica con el principio del SHA-256 de su nombre.
+# Borra el mercado de una liga (con sus pujas y ventas pendientes) para que el árbitro abra uno nuevo.
 on:
   workflow_dispatch:
     inputs:

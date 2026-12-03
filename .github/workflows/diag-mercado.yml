@@ -1,7 +1,6 @@
 name: Diagnóstico del mercado
 
-# Vuelve a dejar a un miembro como recién llegado (elige otra vez cómo empezar). Sin nombres en el
-# registro: el miembro se indica con el principio del SHA-256 de su nombre.
+# Solo lectura: cuenta los jugadores del mercado de una liga por tipo y fecha de salida (sin nombres).
 on:
   workflow_dispatch:
     inputs:
