@@ -83,7 +83,6 @@ export function MisLigas() {
   return (
     <>
       <Card title="Mis ligas">
-        <p className="note" style={{ marginTop: 0 }}>Toca una liga para cambiarte a ella. Tus equipos y tu dinero de cada liga se quedan como están.</p>
         <ListaLigas j={j} alElegir={c => { window.scrollTo(0, 0); j.cambiarLiga(c); }} />
       </Card>
       <div className="entrada">

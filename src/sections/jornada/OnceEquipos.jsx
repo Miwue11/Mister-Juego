@@ -27,7 +27,7 @@ export function OnceEquipos({ j, m, onVer }) {
     <div className="onces">
       <Segmented options={[m.local, m.visitante].map(e => ({ value: e, label: nombreEq(j, e) || "Equipo" }))} value={eq} onChange={setEq} />
       {!o.tipo ? <p className="note">Mister aún no ha publicado la alineación de este equipo.</p> : <>
-        <p className={`once-tipo ${o.tipo}`}>{TEXTO_ONCE[o.tipo]}{o.tipo === "probable" ? " · puede cambiar hasta ~1 h antes" : ""}</p>
+        <p className={`once-tipo ${o.tipo}`}>{TEXTO_ONCE[o.tipo]}</p>
         <Campo formacion={formacionDe(o.once)} titulares={o.once.map(p => p.id)} porId={porId} onHueco={() => {}} onJugador={onVer} dato={dato} soloVer />
         {o.entraron.length > 0 && <>
           <h3><span>Entraron desde el banquillo</span><span>{o.entraron.length}</span></h3>

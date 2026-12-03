@@ -30,12 +30,12 @@ export function ListaMercado({ j, posInicial }) {
       <Card>
         {items.map(p => (
           <Jugador key={p.id} p={p} onClick={() => abrir(p.id)}
-            sub={p.vendedor === j.me ? <span className="tag v">En venta · tuyo</span> : p.vendedor ? <Miembro m={p.vendedor} /> : p.hasta && p.hasta <= j.mercado.cierre + 6e4 ? <span className="tag a">Último día</span> : null}
+            sub={p.vendedor === j.me ? <span className="tag v">Tuyo, en venta</span> : p.vendedor ? <Miembro m={p.vendedor} /> : p.hasta && p.hasta <= j.mercado.cierre + 6e4 ? <span className="tag a">Último día</span> : null}
             right={<><M v={p.valor} />{puja(p.id) && <span className="tag v">Tu puja {formatMillions(puja(p.id).cantidad)}</span>}</>} />
         ))}
       </Card>
       {ult?.ventas?.length > 0 && (
-        <Card title={`Último cierre · ${formatWhen(ult.ts)}`}>
+        <Card title={`Último cierre, ${formatWhen(ult.ts)}`}>
           {ult.ventas.map(v => (
             <Jugador key={v.id} p={{ ...j.porId[v.id], id: v.id }} sub={<><Miembro m={v.comprador} />{v.vendedor && <>← <Miembro m={v.vendedor} /></>}<span className="sub">{v.pujas} puja{v.pujas === 1 ? "" : "s"}</span></>}
               right={<M v={v.cantidad} />} />

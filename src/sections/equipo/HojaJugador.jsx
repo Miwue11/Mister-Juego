@@ -1,5 +1,6 @@
 // Gestión de un jugador de tu plantilla (se abre desde su pantalla): Vender, Ceder y Cláusula.
 // Alinearlo se hace tocándolo en el campo (cambios por puesto).
+import { Icono } from "../../components/Iconos.jsx";
 import { useState } from "react";
 import { Confirmar, Hoja } from "../../components/ui.jsx";
 import { useAccion } from "../../hooks/useAccion.js";
@@ -38,11 +39,11 @@ export function HojaJugador({ j, p, pestana = "vender", enVenta, onClose }) {
                 return (
                   <div className={`oferta-card ${o.estado}`} style={{ marginLeft: 0 }}>
                     <div><span className="sub">Oferta de la liga</span><b className="oferta-cant">{o.cantidad.toLocaleString("es-ES")}</b>
-                      <small>{o.estado === "aceptada" ? `Aceptada · cobras a las ${j.config.cierreHora}:00 si nadie puja más` : o.estado === "rechazada" ? `Rechazada · nueva oferta a las ${horaTanda()}` : `${o.cantidad >= p.valor ? "+" : ""}${(((o.cantidad / p.valor) - 1) * 100).toFixed(1).replace(".", ",")} % sobre su valor`}</small></div>
+                      <small>{o.estado === "aceptada" ? `Aceptada, cobras a las ${j.config.cierreHora}:00 si nadie puja más` : o.estado === "rechazada" ? `Rechazada · nueva oferta a las ${horaTanda()}` : `${o.cantidad >= p.valor ? "+" : ""}${(((o.cantidad / p.valor) - 1) * 100).toFixed(1).replace(".", ",")} % sobre su valor`}</small></div>
                     {o.estado === "pendiente" && (
                       <div className="oferta-acc">
-                        <button className="btn ghost" aria-label="Rechazar" onClick={() => run(() => j.acc.responderOfertaMaquina(j.me, p.id, false), "Oferta rechazada")}>✕</button>
-                        <button className="btn ok" aria-label="Aceptar" onClick={() => run(() => j.acc.responderOfertaMaquina(j.me, p.id, true), `Aceptada: se cobra a las ${j.config.cierreHora}:00`)}>✓</button>
+                        <button className="btn ghost" aria-label="Rechazar" onClick={() => run(() => j.acc.responderOfertaMaquina(j.me, p.id, false), "Oferta rechazada")}><Icono n="cruz" /></button>
+                        <button className="btn ok" aria-label="Aceptar" onClick={() => run(() => j.acc.responderOfertaMaquina(j.me, p.id, true), `Aceptada: se cobra a las ${j.config.cierreHora}:00`)}><Icono n="check" /></button>
                       </div>
                     )}
                   </div>
@@ -51,7 +52,7 @@ export function HojaJugador({ j, p, pestana = "vender", enVenta, onClose }) {
               <div className="btns">
                 {enVenta ? <button className="btn ghost" onClick={() => run(() => j.acc.quitarDeVenta(j.me, p.id), "Quitado del mercado", null, () => j.acc.ponerEnVenta(j.me, p.id, j))}>Quitar del mercado</button>
                   : <button className="btn ok" onClick={() => run(() => j.acc.ponerEnVenta(j.me, p.id, j), "Puesto en el mercado", onClose, () => j.acc.quitarDeVenta(j.me, p.id))}>Poner en el mercado</button>}
-                {j.config.ventaInmediata && <button className="btn bad" onClick={() => setConfirma(true)}>Vender ya · {formatMillions(venta)}</button>}
+                {j.config.ventaInmediata && <button className="btn bad" onClick={() => setConfirma(true)}>Vender ya por {formatMillions(venta)}</button>}
               </div>
             </>
           ))}

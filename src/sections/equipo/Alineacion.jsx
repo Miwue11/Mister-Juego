@@ -1,17 +1,18 @@
 // Tarjeta de la alineación: formación, campo con el once, banquillo y el resto de la plantilla.
 // Con la jornada en juego se ve la alineación fijada (solo lectura) y el botón del comodín.
+import { Icono } from "../../components/Iconos.jsx";
 import { Card } from "../../components/Card.jsx";
 import { Campo } from "../../components/Campo.jsx";
 import { FORMACIONES, MAX_BANQUILLO } from "../../../shared/reglas.js";
 import { FilaPlantilla } from "./FilaPlantilla.jsx";
 import { enElOnce } from "../jornada/onces.js";
 
-// Marca de la ficha según la alineación de Mister de su equipo: ✓ titular (verde si confirmada, ámbar si
-// probable) o ✕ si no sale en ella.
+// Marca de la ficha según la alineación de Mister de su equipo: visto bueno si es titular (verde si confirmada, ámbar si
+// probable) o una cruz si no sale en ella.
 function MarcaOnce({ o }) {
   if (!o) return null;
   const txt = `${o.titular ? "Titular" : "No sale de titular"} (${o.confirmada ? "confirmada" : "probable"})`;
-  return <span className={`fc-once ${o.titular ? "si" : "no"} ${o.confirmada ? "conf" : "prob"}`} role="img" aria-label={txt} title={txt}>{o.titular ? "✓" : "✕"}</span>;
+  return <span className={`fc-once ${o.titular ? "si" : "no"} ${o.confirmada ? "conf" : "prob"}`} role="img" aria-label={txt} title={txt}><Icono n={o.titular ? "check" : "cruz"} /></span>;
 }
 
 // La tarjeta de la alineación (editable o fijada por la jornada).
@@ -50,7 +51,7 @@ export function Alineacion({ j, ed, fija, enVenta, onJugador, onHueco, onComodin
         <Campo formacion={al.formacion} titulares={al.titulares} porId={porId} capitan={al.capitan} conCapitan={j.config.capitan}
           onHueco={onHueco} onJugador={onJugador} marca={marca} />
       )}
-      {hayOnces && <p className="once-leyenda"><span className="fc-once si conf">✓</span> titular confirmado <span className="fc-once si prob">✓</span> probable <span className="fc-once no conf">✕</span> no sale de titular</p>}
+      {hayOnces && <p className="once-leyenda"><span className="fc-once si conf"><Icono n="check" /></span> titular confirmado <span className="fc-once si prob"><Icono n="check" /></span> probable <span className="fc-once no conf"><Icono n="cruz" /></span> no sale de titular</p>}
 
       {j.config.suplentes ? <>
         <h3><span>Banquillo</span><span>{banquillo.length}/{MAX_BANQUILLO}</span></h3>
@@ -59,7 +60,7 @@ export function Alineacion({ j, ed, fija, enVenta, onJugador, onHueco, onComodin
         {resto.map(fila)}
       </> : <>
         <h3><span>Reservas</span><span>{plantilla.length - vista.titulares.length}</span></h3>
-        <p className="note">En esta liga no hay suplentes automáticos: solo puntúa el once. Si un titular no juega, solo puedes cambiarlo con el comodín de la temporada.</p>
+        <p className="note">Sin suplentes automáticos: solo puntúa el once.</p>
         {[...banquillo.map(id => porId[id]), ...resto].map(fila)}
       </>}
 

@@ -1,4 +1,5 @@
 // Ficha completa de un jugador: cifras, gráficas de puntos y valor, y sus próximos partidos.
+import { Icono } from "./Iconos.jsx";
 import { useEffect, useState } from "react";
 import { formatMillions } from "../lib/format.js";
 import { useJuego } from "../state/JuegoProvider.jsx";
@@ -35,7 +36,7 @@ export function Ficha({ p, valor }) {
         <div className="ficha-id">
           <b className="ficha-nom">{p.n}</b>
           <span className="sub"><Escudo eq={p.eq} esc={p.esc} size={16} />{ficha?.edad ? <span>{ficha.edad} años</span> : null}{ficha?.altura ? <span>{ficha.altura} cm</span> : null}{dueno && <Miembro m={dueno} />}</span>
-          {(p.les || ficha?.lesion) && <span className="les-t">✚ {ficha?.lesion || p.les}</span>}
+          {(p.les || ficha?.lesion) && <span className="les-t"><Icono n="lesion" /> {ficha?.lesion || p.les}</span>}
         </div>
       </div>
       <div className="cifras">
@@ -52,7 +53,7 @@ export function Ficha({ p, valor }) {
       {verJ && <HojaPartido n={verJ} jugador={p.id} eq={p.eq} onClose={() => setVerJ(null)} />}
       {ficha?.jornadas?.length ? <PuntosJornadas jornadas={ficha.jornadas} onJornada={setVerJ} /> : p.r?.length > 0 && <div className="ficha-racha"><span className="k">Últimas jornadas</span><Racha r={p.r} numeros /></div>}
       {ficha?.valores?.length > 1 && <ValorGrafica valores={ficha.valores} />}
-      {ficha === null && <p className="note">Pidiendo el historial a Mister: aparece en unos minutos.</p>}
+      {ficha === null && <p className="note">Cargando historial…</p>}
     </div>
   );
 }

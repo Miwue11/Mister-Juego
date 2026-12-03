@@ -35,12 +35,12 @@ export function HojaClausula({ j, p, onClose, sinFicha }) {
               onOk={() => run(() => j.acc.ofertar(j.me, p.id, cantOferta, j), "Oferta enviada", () => setPaso(null))} />
           ) : (
             <>
-              {enJuego ? <p className="note warn">Clausulazos cerrados las 24 h antes de que empiece la jornada; se abren con el primer partido. Las ofertas sí puedes hacerlas.</p>
+              {enJuego ? <p className="note warn">Clausulazos cerrados hasta el primer partido. Las ofertas sí.</p>
                 : blind ? <p className="note">Blindado hasta {formatWhen(p.blindadoHasta)}.</p>
                 : <button className="btn ok cta" disabled={saldo < p.clausula} onClick={() => setPaso("clausula")}>{saldo < p.clausula ? `Te faltan ${formatMillions(p.clausula - saldo)}` : `Clausulazo · ${formatMillions(p.clausula)}`}</button>}
               {mia ? (
                 <div className="row oferta-mia"><span>Ofreces <M v={mia.cantidad} /></span>{mia.estado === "acordada"
-                  ? <span className="tag v">Aceptada · se completa al cierre</span>
+                  ? <span className="tag v">Aceptada, se completa al cierre</span>
                   : <button className="btn ghost sm" onClick={() => run(() => j.acc.cancelarOferta(mia.id), "Oferta retirada")}>Retirar</button>}</div>
               ) : (
                 <div className="oferta-fila">
@@ -52,7 +52,7 @@ export function HojaClausula({ j, p, onClose, sinFicha }) {
           )}
         </div>
       )}
-      {p.cedidoA && <p className="note">Cedido a {displayName(p.cedidoA)}: no se puede clausular ni ofertar.</p>}
+      {p.cedidoA && <p className="note">Cedido a {displayName(p.cedidoA)}</p>}
       {!sinFicha && <Ficha p={p} valor={p.valor} />}
     </Hoja>
   );

@@ -37,8 +37,8 @@ export function PuntosJugador({ j, id, onClose }) {
         })}
         {v?.jugado && v.provisional && (
           <p className="note">{Object.keys(v.fuentes || {}).length
-            ? `Faltan notas: de momento cuentan solo ${Object.keys(v.fuentes).map(k => CORTO[k]).join(", ")}. Los cronistas puntúan unas horas después del partido.`
-            : "Aún no hay notas: valen provisionalmente los puntos de Mister."}</p>
+            ? `Provisional: solo ${Object.keys(v.fuentes).map(k => CORTO[k]).join(", ")}`
+            : "Provisional: puntos de Mister"}</p>
         )}
         {!v?.jugado && <p className="note">{empezado ? "No ha jugado (todavía)." : "Su partido no ha empezado."}</p>}
       </div>

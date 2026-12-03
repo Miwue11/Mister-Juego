@@ -21,7 +21,7 @@ export function Avisos({ j }) {
       {TXT_AVISOS[estado] && <p className="note">{TXT_AVISOS[estado]}</p>}
       {estado === "granted" ? (
         <>
-          <p className="note ok">Activados en este móvil: fichajes, pujas perdidas, clausulazos, ofertas, cesiones, votaciones, saldo negativo y jornadas.</p>
+          <p className="note ok">Avisos activados en este móvil</p>
           <div className="btns">
             <button className="btn ghost" onClick={() => run(probarAviso, "Aviso de prueba enviado")}>Probar</button>
             <button className="btn ghost" onClick={() => run(() => disablePush(j.uid).then(refrescar), "Avisos quitados en este móvil")}>Quitar en este móvil</button>

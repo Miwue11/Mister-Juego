@@ -11,7 +11,7 @@ export function Equipo({ goTo }) {
   if (!j.miEquipo?.inicio) return <Empty>Elige cómo empiezas en el aviso de arriba.</Empty>;
   if (j.miEquipo.pideAleatorio) return (
     <Card title="Sorteando tu plantilla">
-      <p className="note">El árbitro sortea tus 15 jugadores en menos de un minuto. Te avisamos cuando estén.</p>
+      <p className="note">Sorteando tus 15 jugadores…</p>
     </Card>
   );
   return <MiEquipo j={j} goTo={goTo} />;

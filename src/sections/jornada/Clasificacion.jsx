@@ -1,5 +1,6 @@
 // Pestaña «Clasificación» de una jornada: puntos de cada miembro y el detalle de su once, con la
 // fuente de cada nota (cronistas, SofaScore o Mister).
+import { Icono } from "../../components/Iconos.jsx";
 import { useState } from "react";
 import { Card, Empty } from "../../components/Card.jsx";
 import { Jugador, Pts } from "../../components/ui.jsx";
@@ -21,8 +22,8 @@ export function Clasificacion({ j, pts }) {
   const inicio = primerPartido(j.actual.partidos || []);
   if (!pts) return (
     <>
-      <Empty>Empieza {formatWhen(inicio)}. {esAdelantada(j.actual.partidos) ? `Empieza con partidos adelantados: el once que tengas al empezar el primero queda fijo para toda la jornada ${j.actual.numero}, también para los partidos que se juegan después.` : "Las alineaciones se fijan con el primer partido."}</Empty>
-      {Number.isFinite(inicio) && <div className="btns center"><a className="btn ghost" href={icsJornada(n, inicio, j.liga?.nombre)} download={`jornada-${n}.ics`}>📅 Añadir al calendario</a></div>}
+      <Empty>Empieza {formatWhen(inicio)}. {esAdelantada(j.actual.partidos) ? "Con adelantados: tu once queda fijo desde el primero." : "Tu once se fija con el primer partido."}</Empty>
+      {Number.isFinite(inicio) && <div className="btns center"><a className="btn ghost" href={icsJornada(n, inicio, j.liga?.nombre)} download={`jornada-${n}.ics`}><Icono n="calendario" /> Añadir al calendario</a></div>}
     </>
   );
   const jj = j.jornadaJuego;

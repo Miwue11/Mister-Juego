@@ -80,7 +80,7 @@ export function Sorteando() {
     <div className="hoja-bg inicio-bg">
       <div className="hoja inicio" role="dialog" aria-modal="true" aria-labelledby="sorteo-t" aria-busy="true">
         <h2 id="sorteo-t">Sorteando tu plantilla…</h2>
-        <p className="note">El árbitro está eligiendo tus 15 jugadores. Suele tardar menos de un minuto; en cuanto lleguen, entras al juego.</p>
+        <p className="note">Sorteando tus 15 jugadores…</p>
         <div className="sorteo-barra" aria-hidden="true"><i /></div>
       </div>
     </div>

@@ -1,5 +1,6 @@
 // Tablón de la liga, como el de Mister: cada suceso es un anuncio. En los fichajes se pueden
 // desplegar las pujas de los demás; en las jornadas, la clasificación con los premios.
+import { Icono } from "../components/Iconos.jsx";
 import { useState } from "react";
 import { Empty } from "../components/Card.jsx";
 import { Foto, Miembro, PosTag } from "../components/ui.jsx";
@@ -8,9 +9,9 @@ import { displayName, formatMillions, formatWhen } from "../lib/format.js";
 import { useJuego } from "../state/JuegoProvider.jsx";
 
 const TIPO = {
-  fichaje: ["Fichaje", "🤝"], clausulazo: ["Clausulazo", "💥"], venta: ["Venta", "💸"], traspaso: ["Traspaso", "🔁"],
-  cesion: ["Cesión", "🔄"], cierre: ["Mercado", "🔔"], jornada: ["Jornada", "🏆"], propuesta: ["Votación", "🗳️"], voto: ["Votación", "🗳️"], baja: ["Baja", "👋"],
-  clausula: ["Cláusula", "🔒"]
+  fichaje: ["Fichaje", "fichaje"], clausulazo: ["Clausulazo", "rayo"], venta: ["Venta", "billete"], traspaso: ["Traspaso", "traspaso"],
+  cesion: ["Cesión", "cesion"], cierre: ["Mercado", "campana"], jornada: ["Jornada", "trofeo"], propuesta: ["Votación", "urna"], voto: ["Votación", "urna"], baja: ["Baja", "salida"],
+  clausula: ["Cláusula", "candado"]
 };
 const FILTROS = [["todo", "Todo"], ["mercado", "Mercado"], ["jornada", "Jornadas"], ["mio", "Lo mío"]];
 const DE_MERCADO = new Set(["fichaje", "clausulazo", "venta", "traspaso", "cesion", "cierre", "clausula"]);
@@ -51,7 +52,7 @@ export function Muro() {
 // Un anuncio del tablón (fichaje, venta, clausulazo…).
 function Anuncio({ e, j }) {
   const [abierto, setAbierto] = useState(false);
-  const [label, icono] = TIPO[e.tipo] || ["Aviso", "•"];
+  const [label, icono] = TIPO[e.tipo] || ["Aviso", "punto"];
   const p = e.jugador ? { ...j.porId[e.jugador], id: e.jugador } : null;
   const ruta = trayecto(e);
   const pujas = [...(e.pujas || [])].sort((a, b) => b.c - a.c);
@@ -62,7 +63,7 @@ function Anuncio({ e, j }) {
 
   return (
     <article className={`anuncio t-${e.tipo} ${mio ? "mio" : ""}`}>
-      <header><span className="anuncio-tipo"><span aria-hidden="true">{icono}</span> {label}</span><time className="sub">{formatWhen(e.ts)}</time></header>
+      <header><span className="anuncio-tipo"><Icono n={icono} /> {label}</span><time className="sub">{formatWhen(e.ts)}</time></header>
       {p ? (
         <div className="anuncio-cuerpo">
           <Foto p={p} />
@@ -77,7 +78,7 @@ function Anuncio({ e, j }) {
       {perdidas.length > 0 && (
         <>
           <button className="anuncio-mas" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}>
-            {abierto ? "Ocultar pujas" : `${pujas.length} puja${pujas.length === 1 ? "" : "s"} · ver las de los demás`}<span aria-hidden="true">{abierto ? "▴" : "▾"}</span>
+            {abierto ? "Ocultar pujas" : `Ver ${pujas.length} puja${pujas.length === 1 ? "" : "s"}`}<span aria-hidden="true">{abierto ? "▴" : "▾"}</span>
           </button>
           {abierto && (
             <ol className="anuncio-pujas">
@@ -102,7 +103,7 @@ function AnuncioJornada({ e, j }) {
   const mejor = e.mejor ? { ...j.porId[e.mejor.id], id: e.mejor.id } : null;
   return (
     <article className="anuncio t-jornada">
-      <header><span className="anuncio-tipo"><span aria-hidden="true">🏆</span> Jornada {e.numero}</span><time className="sub">{formatWhen(e.ts)}</time></header>
+      <header><span className="anuncio-tipo"><Icono n="trofeo" /> Jornada {e.numero}</span><time className="sub">{formatWhen(e.ts)}</time></header>
       <ol className="anuncio-ranking">
         {lista.map(r => (
           <li key={r.m} className={r.m === j.me ? "yo" : ""}>
@@ -119,7 +120,7 @@ function AnuncioJornada({ e, j }) {
       {(mejor || e.ultimo) && (
         <div className="anuncio-extra">
           {mejor && <span>⭐ Mejor: <b>{mejor.n || "—"}</b> {e.mejor.pts} pts <span className="sub">({displayName(e.mejor.m)})</span></span>}
-          {e.ultimo && <span>🏮 Farolillo rojo: <b>{displayName(e.ultimo)}</b></span>}
+          {e.ultimo && <span><Icono n="bajada" /> Farolillo rojo: <b>{displayName(e.ultimo)}</b></span>}
         </div>
       )}
     </article>

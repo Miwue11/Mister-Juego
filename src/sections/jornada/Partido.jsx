@@ -1,5 +1,6 @@
 // Tarjeta de un partido estilo Mister: marcador y, debajo, los jugadores de la liga (por miembro) o
 // todos los de cada equipo, con sus puntos y lo que hicieron (goles, tarjetas…).
+import { Icono } from "../../components/Iconos.jsx";
 import { useState } from "react";
 import { Card } from "../../components/Card.jsx";
 import { Segmented } from "../../components/Segmented.jsx";
@@ -78,7 +79,7 @@ export function Eventos({ ev = [] }) {
   if (!goles && !pen && !amarilla && !roja && !entra && !sale) return null;
   return (
     <span className="eventos" aria-label="Eventos">
-      {goles + pen > 0 && <i className="ev gol" title={`${goles + pen} gol${goles + pen > 1 ? "es" : ""}`}>⚽{goles + pen > 1 ? `×${goles + pen}` : ""}</i>}
+      {goles + pen > 0 && <i className="ev gol" title={`${goles + pen} gol${goles + pen > 1 ? "es" : ""}`}><Icono n="balon" />{goles + pen > 1 ? `×${goles + pen}` : ""}</i>}
       {amarilla > 0 && !roja && <i className="ev amarilla" title="Amarilla" />}
       {roja > 0 && <i className="ev roja" title="Expulsado" />}
       {entra > 0 && <i className="ev entra" title="Entró desde el banquillo">▶</i>}
@@ -94,7 +95,7 @@ export function Todos({ j, m, onVer }) {
     .sort((a, b) => (ORDEN_POS[a.pos] ?? 9) - (ORDEN_POS[b.pos] ?? 9) || (ptsDe(j, b.id) ?? -99) - (ptsDe(j, a.id) ?? -99));
   const dueno = id => j.fichajes?.[id]?.dueno;
   const empezado = m.estado !== "fixture";
-  if (!empezado) return <p className="note">Los jugadores salen cuando empiece el partido. Mientras, mira la alineación probable en «Alineaciones».</p>;
+  if (!empezado) return <p className="note">Aún no ha empezado</p>;
   return (
     <div className="todos">
       {[m.local, m.visitante].map(eq => (

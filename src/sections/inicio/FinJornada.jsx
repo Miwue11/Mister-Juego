@@ -1,4 +1,5 @@
 import { formatMoney, displayName } from "../../lib/format.js";
+import { Icono } from "../../components/Iconos.jsx";
 import { hace } from "./actividad.js";
 import { Avatar } from "../../components/Avatar.jsx";
 
@@ -19,7 +20,7 @@ export function FinJornada({ e, j, goTo }) {
       {(mejor || e.ultimo) && (
         <div className="act-extra">
           {mejor && <span>⭐ <b>{mejor.n || "—"}</b> {e.mejor.pts} pts <span className="sub">({displayName(e.mejor.m)})</span></span>}
-          {e.ultimo && <span>🏮 Farolillo rojo: <b>{displayName(e.ultimo)}</b></span>}
+          {e.ultimo && <span><Icono n="bajada" /> Farolillo rojo: <b>{displayName(e.ultimo)}</b></span>}
         </div>
       )}
     </section>

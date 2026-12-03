@@ -22,7 +22,7 @@ export function TablaJornada({ j0, j, n, pts, onSel, onMiembro, goTo }) {
           <FilaTabla key={f.m} puesto={pts ? i + 1 : "–"} m={f.m} me={j0.me} pts={f.pts}
             sub={`${f.titulares}/11 jugadores · ${formatMoney(f.valor)}`} onClick={() => onMiembro(f.m)} />
         ))}
-        {!pts && <p className="note">La jornada {n} aún no ha empezado: los onces se fijan con el primer partido.</p>}
+        {!pts && <p className="note">Empieza con el primer partido</p>}
       </Card>
       <button className="btn ghost tabla-ir" onClick={() => goTo("jornada", { n })}>Partidos y puntos de la jornada {n}</button>
     </>

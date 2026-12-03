@@ -2,6 +2,7 @@
 // cláusula en grande y la barra (de la cláusula base a la subida más alta que puedes pagar, con candado),
 // y abajo el botón con lo que pagas (subir) o recuperas (bajar). Cada paso de la barra es un salto (las cuentas, en shared/reglas).
 // Puedes subirla aunque te quedes en negativo, hasta tu deuda máxima (como la puja máxima).
+import { Icono } from "../../components/Iconos.jsx";
 import { useState } from "react";
 import { clausulaDe, costeCambio, maxSaltos } from "../../../shared/reglas.js";
 import { useAccion } from "../../hooks/useAccion.js";
@@ -37,19 +38,18 @@ export function ClausulaSlider({ j, p, onDone }) {
       <small className="csl-subidas">{n === actual ? `${actual} subida${actual === 1 ? "" : "s"}` : `${actual} → ${n} subidas`}</small>
       <input type="range" className="csl-barra" min={0} max={Math.max(tope, 1)} step={1} value={n} disabled={tope === 0}
         onChange={e => setN(+e.target.value)} style={{ "--pct": `${pct}%` }} aria-label="Subidas de la cláusula" aria-valuetext={formatMoney(clausula)} />
-      <div className="csl-escala"><span>Mín.</span><span aria-label="Máximo que puedes pagar">🔒</span></div>
+      <div className="csl-escala"><span>Mín.</span><Icono n="candado" titulo="Máximo que puedes pagar" /></div>
       {n === actual ? (
         <p className="csl-pista">{tope === 0 ? "No tienes saldo para subirla." : "Desliza para subir o bajar la cláusula"}</p>
       ) : (
         <>
           <p className="csl-pista">{coste > 0 ? "Subir cláusula pagando…" : "Bajar cláusula y recuperar…"}</p>
-          {saldo - coste < 0 && <p className="note warn">Te quedas en negativo. Si sigues así 1 h antes del primer partido de la jornada, esa jornada puntúas 0.</p>}
+          {saldo - coste < 0 && <p className="note warn">Te quedas en negativo: si sigues así 1 h antes del primer partido, puntúas 0.</p>}
           <button className={`btn ${coste > 0 ? "ok" : "ghost"} cta csl-boton`} disabled={enviando} onClick={guardar}>
             {coste > 0 ? `Pagar ${formatMoney(coste)}` : `Recuperar ${formatMoney(-coste)}`}
           </button>
         </>
       )}
-      <p className="note">Como en Mister: cada salto suma un tercio de la cláusula original y cuesta un 40 % de lo que sube; bajar devuelve la mitad.</p>
     </div>
   );
 }

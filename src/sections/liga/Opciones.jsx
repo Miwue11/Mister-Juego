@@ -1,4 +1,5 @@
 // Opciones de la liga y sistema de puntuación (las elige el admin).
+import { Icono } from "../../components/Iconos.jsx";
 import { useState } from "react";
 import { doc, setDoc } from "firebase/firestore";
 import { db } from "../../config/firebase.js";
@@ -53,7 +54,7 @@ export function OpcionesLiga({ j }) {
   const premios = Array.from({ length: 5 }, (_, i) => Math.max(actual.premioMin, actual.premio1 - i * actual.premioPaso));
   return (
     <Card title="Opciones de la liga">
-      {!activa && <p className="note" style={{ marginTop: 0 }}>Elige las reglas a tu gusto: se aplican al pulsar «Jugar». Con la liga en marcha solo se podrán cambiar por votación.</p>}
+      {!activa && <p className="note" style={{ marginTop: 0 }}>Con la liga en marcha, las reglas solo cambian por votación.</p>}
       {GRUPOS.map(([titulo, claves]) => {
         const ks = activa ? claves.filter(k => EN_JUEGO.includes(k)) : claves;
         if (!ks.length) return null;
@@ -66,7 +67,7 @@ export function OpcionesLiga({ j }) {
         );
       })}
       <Puntuacion actual={actual} guardar={v => guardar("puntuacion", v)} />
-      <p className="note">{activa ? "Los cambios se aplican desde ya. El resto de reglas solo se cambian por votación." : "Se aplican al pulsar «Jugar»."}</p>
+      <p className="note">{activa ? "El resto de reglas, por votación." : "Se aplican al pulsar «Jugar»."}</p>
     </Card>
   );
 }
@@ -107,7 +108,7 @@ function Puntuacion({ actual, guardar }) {
             <div className="grupo-cab">
               <b>Grupo {i + 1}</b>
               <span className="pct"><input aria-label={`Peso del grupo ${i + 1}`} type="number" inputMode="numeric" min="0" max="100" value={g.peso} onChange={e => cambiar(i, { ...g, peso: Math.max(0, Math.min(100, Math.round(+e.target.value || 0))) })} /> % del total</span>
-              {grupos.length > 1 && <button type="button" className="btn ghost sm" aria-label={`Quitar grupo ${i + 1}`} onClick={() => setGrupos(grupos.filter((_, k) => k !== i))}>✕</button>}
+              {grupos.length > 1 && <button type="button" className="btn ghost sm" aria-label={`Quitar grupo ${i + 1}`} onClick={() => setGrupos(grupos.filter((_, k) => k !== i))}><Icono n="cruz" /></button>}
             </div>
             <div className="chips">
               {Object.keys(FUENTES).map(k => <button key={k} type="button" className={`chip-f ${dentro.includes(k) ? "on" : ""}`} aria-pressed={dentro.includes(k)} onClick={() => toggle(k)}>{CORTO[k]}</button>)}
@@ -131,7 +132,7 @@ function Puntuacion({ actual, guardar }) {
       <div className={`row pl total ${total === 100 ? "ok" : "bad"}`}><span>Total de los grupos</span><b>{total} %</b></div>
       {esquema.grupos.length > 0 && <p className="formula">Puntos = {textoPuntuacion(esquema)}</p>}
       {cambiado && <div className="btns"><button className="btn ok" disabled={!valido} onClick={() => guardar({ grupos: esquema.grupos })}>{valido ? "Guardar puntuación" : "Los % tienen que sumar 100"}</button><button className="btn ghost" onClick={() => setGrupos(inicial())}>Deshacer</button></div>}
-      <p className="note">Se leen de FutbolFantasy tras cada partido (los cronistas tardan unas horas). Si dentro de un grupo falta una nota, cuentan las que haya; en directo cuenta la nota de SofaScore y los cronistas se suman al acabar; si aún no hay ninguna, valen provisionalmente los puntos de Mister. Cada jugador puntúa en entero, como en Mister. La jornada se cierra cuando han puntuado todos (como mucho 3 días).</p>
+      <p className="note">En directo cuenta SofaScore; los cronistas se suman unas horas después del partido.</p>
     </div>
   );
 }

@@ -53,12 +53,12 @@ export function HojaPuja({ j, p, puja, onClose, sinFicha }) {
             <span>Prima <b>{formatMillions(cant - valor)}</b></span>
             <span>Saldo tras puja <b className={tras < 0 ? "warn" : "ok"}>{formatMillions(tras)}</b></span>
           </div>
-          {tras < 0 && <p className="note warn">Te endeudas: tendrás que vender antes de 1 h del primer partido o puntuarás 0.</p>}
+          {tras < 0 && <p className="note warn">Te quedas en negativo: si sigues así 1 h antes del primer partido, puntúas 0.</p>}
           <button className="btn ok cta" onClick={() => run(() => j.acc.pujar(j.me, p.id, cant, j), puja ? "Puja cambiada" : "Puja hecha", onClose, deshacerPuja)}>
             {puja ? "Cambiar puja a" : "Pujar"} {formatMillions(cant)}
           </button>
           {puja && <button className="btn ghost cta2" onClick={() => run(() => j.acc.quitarPuja(j.me, p.id), "Puja retirada", onClose, () => j.acc.pujar(j.me, p.id, puja.cantidad, j))}>Retirar puja de {formatMillions(puja.cantidad)}</button>}
-          <p className="note">Pujas secretas · cierra a las {j.config.cierreHora}:00 · si empatan, gana quien pujó antes.</p>
+          <p className="note">Puja secreta. Cierra a las {j.config.cierreHora}:00.</p>
         </div>
       )}
       {!sinFicha && <Ficha p={p} valor={valor} />}

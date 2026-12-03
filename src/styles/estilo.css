@@ -32,3 +32,8 @@ html:root[data-theme] .seg button.on{color:var(--ink);font-weight:600;border-bot
 .marcador .res small{font:600 14px var(--num);letter-spacing:.03em;text-transform:uppercase}
 .marcador .eq.pierde b{color:var(--mut)}
 .vacio-corto{margin:10px 0 4px;text-align:center;font-size:13px;color:var(--mut)}
+.icono{display:inline-block;vertical-align:-.15em;flex:none}
+
+/* Dos radios en toda la app: 12 px para tarjetas y hojas, 8 px para botones, campos y etiquetas */
+.card{border-radius:12px}
+.btn,input,select,textarea,.tag:not(.pos){border-radius:8px}

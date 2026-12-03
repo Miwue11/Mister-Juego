@@ -69,7 +69,7 @@ export function PantallaJugador({ j, id, onClose, goTo }) {
           </section>
         )}
         <Movimientos j={j} p={p} />
-        {ficha === null && <p className="note">Pidiendo el historial a Mister: aparece en unos minutos.</p>}
+        {ficha === null && <p className="note">Cargando historial…</p>}
       </div>
       <BarraAcciones j={j} p={p} modo={modo} abrir={setHoja} />
       {verJ && <HojaPartido n={verJ} jugador={p.id} eq={p.eq} onClose={() => setVerJ(null)} />}

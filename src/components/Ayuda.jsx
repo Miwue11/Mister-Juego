@@ -1,16 +1,17 @@
 // Ayudas para el que entra poco: un tutorial corto la primera vez (avanza al tocar, se puede saltar)
 // y un botón «?» en la cabecera que explica en dos frases la pantalla en la que estás.
+import { Icono } from "./Iconos.jsx";
 import { useState } from "react";
 import { Hoja } from "./ui.jsx";
 
 const CLAVE = "cantalTutorial";
 
 const PASOS = [
-  ["⚽", "Tu equipo", "En «Equipo» eliges 11 titulares. Se guarda de una jornada a otra: si no tocas nada, juega el mismo once."],
-  ["🛒", "El mercado", "Cada día cierra a las 17:00. Pujas sin que nadie vea tu puja y se lo lleva la más alta. Si no ganas, no pagas."],
-  ["💶", "Tu dinero", "Abajo ves tu saldo, cómo quedará si ganas tus pujas y lo máximo que puedes pujar. En rojo es que estás en negativo."],
-  ["🏆", "Las jornadas", "Tus jugadores suman los puntos que les da Mister. Los mejores de cada jornada ganan dinero para fichar."],
-  ["🔔", "Avisos", "Activa los avisos en el menú ☰ de arriba a la izquierda → Liga. Ahí también están el Tablón y las votaciones. Te avisamos antes de cada jornada, si tienes un lesionado y de las ofertas."]
+  ["balon", "Tu equipo", "En «Equipo» eliges 11 titulares. Se guarda de una jornada a otra: si no tocas nada, juega el mismo once."],
+  ["carrito", "El mercado", "Cada día cierra a las 17:00. Pujas sin que nadie vea tu puja y se lo lleva la más alta. Si no ganas, no pagas."],
+  ["cartera", "Tu dinero", "Abajo ves tu saldo, cómo quedará si ganas tus pujas y lo máximo que puedes pujar. En rojo es que estás en negativo."],
+  ["trofeo", "Las jornadas", "Tus jugadores suman los puntos que les da Mister. Los mejores de cada jornada ganan dinero para fichar."],
+  ["campana", "Avisos", "Activa los avisos en el menú ☰ de arriba a la izquierda → Liga. Ahí también están el Tablón y las votaciones. Te avisamos antes de cada jornada, si tienes un lesionado y de las ofertas."]
 ];
 
 // ¿Ya vio el tutorial en este móvil?
@@ -27,7 +28,7 @@ export function Tutorial({ onFin }) {
   return (
     <div className="tuto-bg" role="dialog" aria-modal="true" aria-label="Cómo se juega">
       <div className="tuto">
-        <div className="tuto-ic" aria-hidden="true">{icono}</div>
+        <div className="tuto-ic"><Icono n={icono} /></div>
         <h2>{titulo}</h2>
         <p>{texto}</p>
         <div className="tuto-puntos" aria-label={`Paso ${i + 1} de ${PASOS.length}`}>{PASOS.map((_, k) => <i key={k} className={k === i ? "on" : ""} />)}</div>

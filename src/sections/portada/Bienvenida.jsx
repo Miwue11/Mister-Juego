@@ -7,6 +7,7 @@ import { CampoPin } from "../../components/CampoPin.jsx";
 import { BotonInstalar } from "../../components/Instalar.jsx";
 import { ListaLigas } from "../MisLigas.jsx";
 import { PUNTOS, Hero } from "./Hero.jsx";
+import { Icono } from "../../components/Iconos.jsx";
 
 // Crear liga, unirse (con código o invitación) y tus ligas.
 export function Bienvenida({ j }) {
@@ -64,7 +65,7 @@ export function Bienvenida({ j }) {
               <ListaLigas j={j} alElegir={entrar} />
             </div>
           )}
-          <div className="feat">{PUNTOS.map(([ic, t, s]) => <div key={t}><span>{ic}</span><b>{t}</b><small>{s}</small></div>)}</div>
+          <div className="feat">{PUNTOS.map(([ic, t, s]) => <div key={t}><span><Icono n={ic} /></span><b>{t}</b><small>{s}</small></div>)}</div>
         </>
       )}
       {modo === "crear" && (

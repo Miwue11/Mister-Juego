@@ -19,7 +19,7 @@ export function TablaGeneral({ j, pts, onMiembro }) {
         <FilaTabla key={f.m} puesto={i + 1} m={f.m} me={j.me} pts={f.total} extra={vivo ? f.jornada : null}
           sub={`${f.n} jugadores · ${formatMoney(f.valor)}`} onClick={() => onMiembro(f.m)} />
       ))}
-      {vivo && <p className="note">Incluye la jornada {j.actual?.numero} en directo (el número pequeño).</p>}
+      {vivo && <p className="note">Con la jornada {j.actual?.numero} en directo</p>}
     </Card>
     </>
   );
