@@ -1,0 +1,81 @@
+// Pantalla completa de un jugador (como la de Mister), que se desliza en vertical: cabecera con foto, cifras,
+// avisos, próximo partido (y si sale de titular), puntos por jornada, evolución del valor, detalles y últimos
+// movimientos. Abajo, fija, la barra con lo que puedes hacer: pujar, clausular/ofertar o gestionarlo si es tuyo.
+import { useEffect, useState } from "react";
+import { doc, setDoc } from "firebase/firestore";
+import { db } from "../../config/firebase.js";
+import { watchDoc } from "../../services/store.js";
+import { bloquearFondo, soltarFondo } from "../../components/hoja.jsx";
+import { PuntosJornadas, ValorGrafica } from "../../components/Graficas.jsx";
+import { HojaPartido } from "../jornada/HojaPartido.jsx";
+import { HojaPuja } from "../mercado/HojaPuja.jsx";
+import { HojaClausula } from "../mercado/HojaClausula.jsx";
+import { HojaJugador } from "../equipo/HojaJugador.jsx";
+import { Avisos } from "./Avisos.jsx";
+import { BarraAcciones } from "./BarraAcciones.jsx";
+import { Cabecera } from "./Cabecera.jsx";
+import { Cifras } from "./Cifras.jsx";
+import { Movimientos } from "./Movimientos.jsx";
+import { ProximoPartido } from "./ProximoPartido.jsx";
+import { jugadorCompleto, modoDe } from "./datos.js";
+
+// Historial del jugador (fichas/m{id}); si aún no existe, se pide a la app de cláusulas.
+function useFicha(id) {
+  const [ficha, setFicha] = useState(undefined);
+  useEffect(() => {
+    if (!id) return;
+    return watchDoc("fichas/m" + id, d => {
+      setFicha(d || null);
+      if (!d) setDoc(doc(db, "fichasPedidas", String(id)), { ts: Date.now() }).catch(() => {});
+    }, () => setFicha(null));
+  }, [id]);
+  return ficha;
+}
+
+// La pantalla; `onClose` vuelve a donde estabas.
+export function PantallaJugador({ j, id, onClose, goTo }) {
+  const ficha = useFicha(id);
+  const [hoja, setHoja] = useState(null);       // acción abierta: pujar, clausular, gestionar o clausula
+  const [verJ, setVerJ] = useState(null);       // jornada abierta desde la gráfica de puntos
+  useEffect(() => { bloquearFondo(); return soltarFondo; }, []);
+  useEffect(() => {
+    const k = e => e.key === "Escape" && !hoja && onClose();
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [hoja, onClose]);
+  const p = jugadorCompleto(j, id);
+  const modo = modoDe(j, p);
+  const cerrarHoja = () => setHoja(null);
+  return (
+    <div className="pj" role="dialog" aria-modal="true" aria-label={p.n}>
+      <div className="pj-top">
+        <button className="pj-volver" onClick={onClose} aria-label="Volver">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
+        </button>
+      </div>
+      <div className="pj-cuerpo">
+        <Cabecera p={p} />
+        <Cifras p={p} ficha={ficha} />
+        <Avisos j={j} p={p} ficha={ficha} />
+        <ProximoPartido j={j} p={p} ficha={ficha} onPartido={() => { onClose(); goTo?.("jornada", { n: j.actual?.numero }); }} />
+        {ficha?.jornadas?.length > 0 && <section className="pj-sec"><h3>Puntos</h3><PuntosJornadas jornadas={ficha.jornadas} onJornada={setVerJ} /></section>}
+        {ficha?.valores?.length > 1 && <section className="pj-sec"><h3>Valor</h3><ValorGrafica valores={ficha.valores} /></section>}
+        {(ficha?.edad || ficha?.altura) && (
+          <section className="pj-sec"><h3>Detalles</h3>
+            <div className="pj-detalles">
+              {ficha.edad && <div><b>{ficha.edad}</b><small>Edad</small></div>}
+              {ficha.altura && <div><b>{(ficha.altura / 100).toFixed(2).replace(".", ",")} m</b><small>Altura</small></div>}
+            </div>
+          </section>
+        )}
+        <Movimientos j={j} p={p} />
+        {ficha === null && <p className="note">Pidiendo el historial a Mister: aparece en unos minutos.</p>}
+      </div>
+      <BarraAcciones j={j} p={p} modo={modo} abrir={setHoja} />
+      {verJ && <HojaPartido n={verJ} jugador={p.id} eq={p.eq} onClose={() => setVerJ(null)} />}
+      {hoja === "pujar" && <HojaPuja j={j} p={{ ...p, ...p.item, valor: p.valor }} puja={j.misPujas.find(x => String(x.playerId) === String(p.id))} onClose={cerrarHoja} sinFicha />}
+      {hoja === "clausular" && <HojaClausula j={j} p={p} onClose={cerrarHoja} sinFicha />}
+      {(hoja === "gestionar" || hoja === "clausula") && <HojaJugador j={j} p={p} pestana={hoja === "clausula" ? "clausula" : "vender"} enVenta={!!p.item} onClose={cerrarHoja} />}
+    </div>
+  );
+}

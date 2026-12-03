@@ -12,7 +12,7 @@ export const PASO = 10000;
 
 // Pujar: deslizador desde el valor hasta tu puja máxima, con la zona verde (te llega con tu saldo) y
 // la ámbar (te endeudas); chips de % sobre el valor y cifra editable. La acción va arriba y la ficha debajo.
-export function HojaPuja({ j, p, puja, onClose }) {
+export function HojaPuja({ j, p, puja, onClose, sinFicha }) {
   const run = useAccion();
   const valor = p.valor;
   const saldo = j.miEquipo?.saldo || 0;
@@ -61,7 +61,7 @@ export function HojaPuja({ j, p, puja, onClose }) {
           <p className="note">Pujas secretas · cierra a las {j.config.cierreHora}:00 · si empatan, gana quien pujó antes.</p>
         </div>
       )}
-      <Ficha p={p} valor={valor} />
+      {!sinFicha && <Ficha p={p} valor={valor} />}
     </Hoja>
   );
 }

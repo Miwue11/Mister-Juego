@@ -6,11 +6,11 @@ import { displayName, formatMillions } from "../../lib/format.js";
 import { EquipoMiembro, repartoEquipo } from "../../components/EquipoMiembro.jsx";
 import { memberStyle } from "../../lib/members.js";
 import { Resumen } from "./Resumen.jsx";
-import { HojaClausula } from "./HojaClausula.jsx";
+import { useAbrirJugador } from "../../state/pantallaJugador.js";
 
 // Chips con cada rival y su campo, banquillo y resto de jugadores.
 export function Rivales({ j }) {
-  const [sel, setSel] = useState(null);
+  const abrir = useAbrirJugador();
   const ahora = Date.now();
   const rivales = j.miembros.filter(m => m !== j.me && j.equipos[m]?.inicio);
   const [ver, setVer] = useState(null);
@@ -27,7 +27,7 @@ export function Rivales({ j }) {
         const fila = p => {
           const blind = (p.blindadoHasta || 0) > ahora;
           return (
-            <Jugador key={p.id} p={p} className={blind || p.cedidoA ? "dim" : ""} onClick={() => setSel(p)}
+            <Jugador key={p.id} p={p} className={blind || p.cedidoA ? "dim" : ""} onClick={() => abrir(p.id)}
               sub={blind ? <span className="tag">Blindado</span> : p.cedidoA ? <span className="tag">Cedido</span> : p.subidas ? <span className="tag">+{p.subidas}</span> : null}
               right={<M v={p.clausula} />} />
           );
@@ -35,11 +35,10 @@ export function Rivales({ j }) {
         return (
           <Card key={m} className="lineas">
             <div className="row"><h2><Miembro m={m} /></h2><span className="sub">{al.formacion} · {formatMillions(j.valorPlantilla(m))}</span></div>
-            <EquipoMiembro j={j} m={m} fila={fila} onJugador={setSel} dato={p => `Cl. ${formatMillions(p.clausula)}`} />
+            <EquipoMiembro j={j} m={m} fila={fila} onJugador={p => abrir(p.id)} dato={p => `Cl. ${formatMillions(p.clausula)}`} />
           </Card>
         );
       })}
-      {sel && <HojaClausula j={j} p={sel} onClose={() => setSel(null)} />}
     </>
   );
 }

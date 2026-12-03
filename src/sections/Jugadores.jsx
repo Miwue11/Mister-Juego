@@ -1,11 +1,10 @@
 // Todos los jugadores de LaLiga, con buscador y filtros (como la pestaña Jugadores de Mister).
 import { useMemo, useState } from "react";
 import { Card, Empty } from "../components/Card.jsx";
-import { Ficha, Hoja, Jugador, M, Miembro } from "../components/ui.jsx";
+import { Jugador, M, Miembro } from "../components/ui.jsx";
+import { useAbrirJugador } from "../state/pantallaJugador.js";
 import { clausulaDe } from "../../shared/reglas.js";
 import { useJuego } from "../state/JuegoProvider.jsx";
-import { HojaClausula } from "./mercado/HojaClausula.jsx";
-import { HojaPuja } from "./mercado/HojaPuja.jsx";
 
 const ORDEN = { valor: ["Valor", p => p.valor], pts: ["Puntos", p => p.pts || 0], avg: ["Media", p => p.avg || 0], racha: ["Racha", p => (p.r || []).reduce((a, x) => a + (+x || 0), 0)], sube: ["Sube hoy", p => (p.v || 0) - (p.vp || 0)] };
 const sinTilde = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -17,7 +16,6 @@ export function Jugadores() {
   const [pos, setPos] = useState(0);
   const [filtro, setFiltro] = useState("todos");
   const [orden, setOrden] = useState("valor");
-  const [sel, setSel] = useState(null);
   const enMercado = useMemo(() => new Map((j.mercado?.items || []).map(i => [i.id, i])), [j.mercado]);
   const lista = useMemo(() => {
     const t = sinTilde(q.trim());
@@ -33,8 +31,8 @@ export function Jugadores() {
       .slice(0, 80);
   }, [j.pool, j.fichajes, j.valorDe, j.me, enMercado, q, pos, filtro, orden]);
 
-  const abrir = p => setSel(p);
-  const cerrar = () => setSel(null);
+  const abrirJ = useAbrirJugador();
+  const abrir = p => abrirJ(p.id);
   return (
     <>
       <div className="filtros">
@@ -60,14 +58,6 @@ export function Jugadores() {
           ))}
         </Card>
       ) : <Empty>Ningún jugador con esos filtros.</Empty>}
-      {sel && (sel.item && sel.dueno !== j.me
-        ? <HojaPuja j={j} p={{ ...sel, ...sel.item, valor: sel.valor }} puja={j.misPujas.find(x => x.playerId === sel.id)} onClose={cerrar} />
-        : sel.dueno && sel.dueno !== j.me
-          ? <HojaClausula j={j} p={j.plantillaDe(sel.dueno).find(x => x.id === sel.id) || sel} onClose={cerrar} />
-          : <Hoja title={sel.n} onClose={cerrar}>
-              <Ficha p={sel} valor={sel.valor} />
-              <p className="note">{sel.dueno && sel.dueno === j.me ? "Es tuyo: gestiónalo en Mi equipo." : sel.item ? "Lo vende un jugador: puja en el Mercado." : "Libre: puede salir en el mercado cualquier día."}</p>
-            </Hoja>)}
     </>
   );
 }

@@ -7,7 +7,7 @@ import { displayName, formatMillions, formatMoney, parseAmount, formatWhen } fro
 import { clausulasCerradas } from "../../../shared/reglas.js";
 
 // Ficha de un jugador de otro miembro: clausulazo u oferta.
-export function HojaClausula({ j, p, onClose }) {
+export function HojaClausula({ j, p, onClose, sinFicha }) {
   const run = useAccion();
   const [paso, setPaso] = useState(null);
   const [oferta, setOferta] = useState(formatMoney(p.valor));
@@ -53,7 +53,7 @@ export function HojaClausula({ j, p, onClose }) {
         </div>
       )}
       {p.cedidoA && <p className="note">Cedido a {displayName(p.cedidoA)}: no se puede clausular ni ofertar.</p>}
-      <Ficha p={p} valor={p.valor} />
+      {!sinFicha && <Ficha p={p} valor={p.valor} />}
     </Hoja>
   );
 }

@@ -6,11 +6,11 @@ import { formatMillions, formatWhen } from "../../lib/format.js";
 import { ORDEN_M } from "./orden.js";
 import { FiltroPos } from "./FiltroPos.jsx";
 import { Resumen } from "./Resumen.jsx";
-import { HojaPuja } from "./HojaPuja.jsx";
+import { useAbrirJugador } from "../../state/pantallaJugador.js";
 
 // Jugadores a la venta: filtros, lista, tus pujas y el último cierre.
 export function ListaMercado({ j, posInicial }) {
-  const [sel, setSel] = useState(null);
+  const abrir = useAbrirJugador();
   const [pos, setPos] = useState(posInicial);
   const [orden, setOrden] = useState("valor");
   const todos = useMemo(() => (j.mercado?.items || []).map(i => ({ ...j.porId[i.id], ...i, valor: j.valorDe(i.id) })), [j.mercado, j.porId, j.valorDe]);
@@ -30,7 +30,7 @@ export function ListaMercado({ j, posInicial }) {
       {!items.length && <Empty>No hay {["", "porteros", "defensas", "medios", "delanteros"][pos]} en el mercado hoy. Entran 8 nuevos a las {j.config.cierreHora}:00.</Empty>}
       <Card>
         {items.map(p => (
-          <Jugador key={p.id} p={p} onClick={() => setSel(p)}
+          <Jugador key={p.id} p={p} onClick={() => abrir(p.id)}
             sub={p.vendedor === j.me ? <span className="tag v">En venta · tuyo</span> : p.vendedor ? <Miembro m={p.vendedor} /> : p.hasta && p.hasta <= j.mercado.cierre + 6e4 ? <span className="tag a">Último día</span> : null}
             right={<><M v={p.valor} />{puja(p.id) && <span className="tag v">Tu puja {formatMillions(puja(p.id).cantidad)}</span>}</>} />
         ))}
@@ -43,7 +43,6 @@ export function ListaMercado({ j, posInicial }) {
           ))}
         </Card>
       )}
-      {sel && <HojaPuja j={j} p={sel} puja={puja(sel.id)} onClose={() => setSel(null)} />}
     </>
   );
 }

@@ -1,19 +1,18 @@
-// Ficha de un jugador de tu plantilla con tres pestañas: Alinear, Cláusula y Vender (y ceder).
+// Gestión de un jugador de tu plantilla (se abre desde su pantalla): Vender, Ceder y Cláusula.
+// Alinearlo se hace tocándolo en el campo (cambios por puesto).
 import { useState } from "react";
-import { Confirmar, Ficha, Hoja } from "../../components/ui.jsx";
+import { Confirmar, Hoja } from "../../components/ui.jsx";
 import { useAccion } from "../../hooks/useAccion.js";
 import { horaTanda } from "../../lib/tanda.js";
 import { displayName, formatMillions, formatWhen } from "../../lib/format.js";
-import { POS, SUBIDA_PCT, costeSubida, devolucionBajada } from "../../../shared/reglas.js";
+import { SUBIDA_PCT, costeSubida, devolucionBajada } from "../../../shared/reglas.js";
 import { FormCesion } from "./FormCesion.jsx";
 
-// Ficha de tu jugador: tres pestañas (Alinear · Cláusula · Vender) para no mostrar 9 botones a la vez.
-export function HojaJugador({ j, p, al, need, enVenta, acciones, bloqueada, onClose }) {
+// Tres pestañas (Vender · Ceder · Cláusula) para no mostrar muchos botones a la vez.
+export function HojaJugador({ j, p, pestana = "vender", enVenta, onClose }) {
   const run = useAccion();
-  const [pest, setPest] = useState("alinear");
+  const [pest, setPest] = useState(pestana);
   const [confirma, setConfirma] = useState(false);
-  const titular = al.titulares.includes(p.id), suplente = al.banquillo.includes(p.id);
-  const lineaLlena = al.titulares.filter(id => j.plantillaDe(j.me).find(x => x.id === id)?.pos === p.pos).length >= need[p.pos];
   const propio = p.dueno === j.me && !p.cedidoA;
   const venta = Math.round(p.valor * j.config.ventaPct / 100);
   const saldo = j.miEquipo.saldo || 0;
@@ -23,25 +22,15 @@ export function HojaJugador({ j, p, al, need, enVenta, acciones, bloqueada, onCl
     return { n: n + 1, clausula: p.clausula + paso * (k + 1), coste: costeSubida(p.clausulaBase, n) };
   });
   let acumulado = 0;
-  const hecho = fn => () => { fn(); onClose(); };
   return (
     <Hoja title={p.n} onClose={onClose}>
       {p.cedidoA ? <p className="note">Cedido a {displayName(p.cedidoA)} hasta {formatWhen(p.cesion?.hasta)}.</p> : (
         <>
           <div className="seg seg3" role="tablist">
-            {[["alinear", "Alinear"], ["clausula", "Cláusula"], ["vender", "Vender"]].filter(([k]) => k === "alinear" || propio).map(([k, l]) => (
+            {[["vender", "Vender"], ["ceder", "Ceder"], ["clausula", "Cláusula"]].filter(() => propio).map(([k, l]) => (
               <button key={k} role="tab" aria-selected={pest === k} className={pest === k ? "on" : ""} onClick={() => { setPest(k); setConfirma(false); }}>{l}</button>
             ))}
           </div>
-          {pest === "alinear" && (bloqueada ? <p className="note">Alineación bloqueada hasta que acabe la jornada.</p> : (
-            <div className="btns">
-              {!titular && <button className="btn ok" disabled={lineaLlena} onClick={hecho(() => acciones.titular(p.id))}>{lineaLlena ? `${POS[p.pos]} completo` : "Titular"}</button>}
-              {!suplente && j.config.suplentes && <button className="btn ghost" onClick={hecho(() => acciones.suplente(p.id))}>Banquillo</button>}
-              {titular && j.config.capitan && al.capitan !== p.id && <button className="btn ghost" onClick={hecho(() => acciones.capitan(p.id))}>Capitán</button>}
-              {(titular || suplente) && <button className="btn ghost" onClick={hecho(() => acciones.fuera(p.id))}>Quitar</button>}
-              {p.cedidoPor && <p className="note">Cedido por {displayName(p.cedidoPor)} hasta {formatWhen(p.cesion?.hasta)}.</p>}
-            </div>
-          ))}
           {pest === "clausula" && propio && (
             <>
               <div className="cifras">
@@ -95,13 +84,11 @@ export function HojaJugador({ j, p, al, need, enVenta, acciones, bloqueada, onCl
                   : <button className="btn ok" onClick={() => run(() => j.acc.ponerEnVenta(j.me, p.id, j), "Puesto en el mercado", onClose, () => j.acc.quitarDeVenta(j.me, p.id))}>Poner en el mercado</button>}
                 {j.config.ventaInmediata && <button className="btn bad" onClick={() => setConfirma(true)}>Vender ya · {formatMillions(venta)}</button>}
               </div>
-              <h3 className="note">Ceder</h3>
-              <FormCesion j={j} p={p} onDone={onClose} />
             </>
           ))}
+          {pest === "ceder" && propio && <FormCesion j={j} p={p} onDone={onClose} />}
         </>
       )}
-      <Ficha p={p} valor={p.valor} />
     </Hoja>
   );
 }
