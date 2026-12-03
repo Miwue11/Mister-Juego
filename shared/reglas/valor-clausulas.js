@@ -12,14 +12,18 @@ export const nuevoAjuste = (ajuste, pagado, valor) => {
   return Math.max(-AJUSTE_MAX, Math.min(AJUSTE_MAX, (+ajuste || 0) + prima / 4));
 };
 
-// ---------- Cláusulas: cada subida añade un 20 % de la base y cuesta el doble que la anterior. ----------
+// ---------- Cláusulas: cada subida es un 20 % sobre la cláusula que ya tiene (interés compuesto) y, como en
+// Mister, cuesta un 40 % de lo que sube. Las mismas cuentas (en el mismo orden) las hacen las reglas de la base
+// de datos para comprobar los precios. ----------
 export const SUBIDA_PCT = 0.2;
-export const COSTE_PRIMERA = 0.05;
-// Cláusula: un % del valor (150 % = ×1,5) y cada subida suma un % de la cláusula base. Las mismas
-// cuentas (en el mismo orden) las hacen las reglas de la base de datos para comprobar los precios.
+export const COSTE_PCT = 0.4;
 export const clausulaBaseDe = (compra, valor, c) => Math.round(Math.max(+compra || 0, +valor || 0) * cfg(c).clausulaPct / 100);
-export const clausulaDe = (f, valor, c) =>
-  Math.max(+f.clausulaBase || 0, Math.round((+valor || 0) * cfg(c).clausulaPct / 100)) + (+f.subidas || 0) * Math.round((+f.clausulaBase || 0) * cfg(c).subidaPct / 100);
-export const costeSubida = (base, n) => Math.round(COSTE_PRIMERA * base * 2 ** n);
-// Bajar un escalón devuelve la mitad de lo que costó ese escalón.
-export const devolucionBajada = (base, n) => Math.round(costeSubida(base, n - 1) / 2);
+// Cláusula sin subidas: la base del fichaje o el % del valor actual, lo que sea mayor.
+export const clausulaInicial = (f, valor, c) => Math.max(+f.clausulaBase || 0, Math.round((+valor || 0) * cfg(c).clausulaPct / 100));
+// Cláusula con n subidas: la inicial × (1 + 20 %)^n.
+export const clausulaN = (f, valor, c, n) => Math.round(clausulaInicial(f, valor, c) * Math.pow(1 + cfg(c).subidaPct / 100, n));
+export const clausulaDe = (f, valor, c) => clausulaN(f, valor, c, +f.subidas || 0);
+// Coste de pasar de n a n+1 subidas: el 40 % de lo que sube la cláusula.
+export const costeSubida = (f, valor, c, n) => Math.round(COSTE_PCT * (clausulaN(f, valor, c, n + 1) - clausulaN(f, valor, c, n)));
+// Bajar de n a n-1 subidas devuelve la mitad de lo que cuesta ese escalón.
+export const devolucionBajada = (f, valor, c, n) => Math.round(costeSubida(f, valor, c, n - 1) / 2);

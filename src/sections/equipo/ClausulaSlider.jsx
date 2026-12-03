@@ -10,17 +10,17 @@ import { formatMoney } from "../../lib/format.js";
 const MAX_PASOS = 12;
 
 // Coste de pasar de `desde` a `hasta` subidas (negativo = lo que recuperas al bajar).
-export function costeCambio(base, desde, hasta) {
+export function costeCambio(p, c, desde, hasta) {
   let total = 0;
-  for (let n = desde; n < hasta; n++) total += costeSubida(base, n);
-  for (let n = desde; n > hasta; n--) total -= devolucionBajada(base, n);
+  for (let n = desde; n < hasta; n++) total += costeSubida(p, p.valor, c, n);
+  for (let n = desde; n > hasta; n--) total -= devolucionBajada(p, p.valor, c, n);
   return total;
 }
 
 // Subida más alta que te puedes pagar partiendo de la actual (`disponible` = saldo + deuda máxima).
-function maxAlcanzable(base, actual, saldo) {
+function maxAlcanzable(p, c, actual, disponible) {
   let n = actual, gastado = 0;
-  while (n < actual + MAX_PASOS && gastado + costeSubida(base, n) <= saldo) gastado += costeSubida(base, n++);
+  while (n < actual + MAX_PASOS && gastado + costeSubida(p, p.valor, c, n) <= disponible) gastado += costeSubida(p, p.valor, c, n++);
   return n;
 }
 
@@ -33,10 +33,10 @@ export function ClausulaSlider({ j, p, onDone }) {
   // Para no pasarse de lo que comprueba el servidor, si el árbitro ya guardó su cifra se usa la menor.
   const propia = Math.max(0, (j.pujaMax || 0) - saldo);
   const deuda = j.miEquipo?.limite ? Math.min(propia, j.miEquipo.limite) : propia;
-  const tope = maxAlcanzable(p.clausulaBase, actual, saldo + deuda);
+  const tope = maxAlcanzable(p, j.config, actual, saldo + deuda);
   const [n, setN] = useState(actual);
   const [enviando, setEnviando] = useState(false);
-  const coste = costeCambio(p.clausulaBase, actual, n);
+  const coste = costeCambio(p, j.config, actual, n);
   const clausula = clausulaDe({ ...p, subidas: n }, p.valor, j.config);
   const pct = tope > 0 ? (n / tope) * 100 : 0;
   const guardar = () => {
@@ -66,7 +66,7 @@ export function ClausulaSlider({ j, p, onDone }) {
           </button>
         </>
       )}
-      <p className="note">Cada subida suma un {j.config.subidaPct ?? 20} % de la cláusula base y cuesta el doble que la anterior; bajar devuelve la mitad de lo que costó.</p>
+      <p className="note">Cada subida es un {j.config.subidaPct ?? 20} % más sobre la cláusula que ya tiene y cuesta un 40 % de lo que sube (como en Mister); bajar devuelve la mitad.</p>
     </div>
   );
 }

@@ -22,7 +22,7 @@ export function accionesClausulas(c) {
       const d = f.data();
       if (!d || d.dueno !== me) throw new UserError("No es tuyo");
       if (d.cesion) throw new UserError("Está cedido");
-      const coste = costeSubida(d.clausulaBase, d.subidas || 0);
+      const coste = costeSubida(d, j.valorDe(id), j.config, d.subidas || 0);
       // Se puede quedar en negativo hasta la deuda máxima (juegoSaldos.limite, del árbitro).
       if (saldoDe(s) - coste < -(+s.data()?.limite || 0)) throw new UserError("Te pasarías de tu deuda máxima");
       t.update(fRef(id), { subidas: (d.subidas || 0) + 1, invertido: (d.invertido || 0) + coste });
@@ -39,8 +39,8 @@ export function accionesClausulas(c) {
       const f = await t.get(fRef(id));
       const d = f.data();
       if (!d || d.dueno !== me || !(d.subidas > 0)) throw new UserError("No hay subidas que bajar");
-      const vuelve = devolucionBajada(d.clausulaBase, d.subidas);
-      t.update(fRef(id), { subidas: d.subidas - 1, invertido: Math.max(0, (d.invertido || 0) - costeSubida(d.clausulaBase, d.subidas - 1)) });
+      const vuelve = devolucionBajada(d, j.valorDe(id), j.config, d.subidas);
+      t.update(fRef(id), { subidas: d.subidas - 1, invertido: Math.max(0, (d.invertido || 0) - costeSubida(d, j.valorDe(id), j.config, d.subidas - 1)) });
       cobra(t, me, vuelve, id);
       parte(t, id, { tipo: "bajada", autor: me, precio: vuelve, delta: { [me]: vuelve } });
       mov(t, me, vuelve, `Bajada de la cláusula de ${nombre} (recuperas la mitad)`, "clausula");

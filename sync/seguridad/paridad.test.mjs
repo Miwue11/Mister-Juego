@@ -43,25 +43,27 @@ console.log("\nSubir y bajar la cláusula");
 for (let i = 0; i < 12; i++) {
   const baseC = entre(1, 900) * 100000 + entre(0, 99999);
   const n = entre(0, 4);
+  const v = entre(1, 600) * 100000;
   const f = { id: 7, dueno: "Ana", compra: 1, fecha: 1, clausulaBase: baseC, subidas: n, invertido: 0, blindadoHasta: 0, cesion: null };
+  const C = {}; // config por defecto (150 % y +20 % por subida)
   const sube = coste => async () => {
-    await preparar({ "juegoFichajes/7": f, "juegoSaldos/Ana": { saldo: 2e9 } });
+    await preparar({ "juego/valores": { valor: { "7": v } }, "juegoFichajes/7": f, "juegoSaldos/Ana": { saldo: 2e9 } });
     await lote(A(), (b, d) => {
       b.update(d("juegoFichajes/7"), { subidas: n + 1, invertido: coste });
       b.set(d("juegoSaldos/Ana"), { saldo: increment(-coste), op: "7" }, { merge: true });
       b.set(...parte(d, 7, { tipo: "subida", autor: "Ana", precio: coste, delta: { Ana: -coste } }));
     });
   };
-  const coste = costeSubida(baseC, n);
+  const coste = costeSubida(f, v, C, n);
   await prueba(`subida ${n + 1} sobre ${baseC}: coste de la app`, "pasar", sube(coste));
   await prueba(`subida ${n + 1} sobre ${baseC}: un euro menos`, "fallar", sube(coste - 1));
   if (n > 0) {
-    const vuelve = devolucionBajada(baseC, n);
-    const invertido = costeSubida(baseC, n - 1) + entre(0, 1e6);
+    const vuelve = devolucionBajada(f, v, C, n);
+    const invertido = costeSubida(f, v, C, n - 1) + entre(0, 1e6);
     const baja = p => async () => {
-      await preparar({ "juegoFichajes/7": { ...f, invertido }, "juegoSaldos/Ana": { saldo: 0 } });
+      await preparar({ "juego/valores": { valor: { "7": v } }, "juegoFichajes/7": { ...f, invertido }, "juegoSaldos/Ana": { saldo: 0 } });
       await lote(A(), (b, d) => {
-        b.update(d("juegoFichajes/7"), { subidas: n - 1, invertido: Math.max(0, invertido - costeSubida(baseC, n - 1)) });
+        b.update(d("juegoFichajes/7"), { subidas: n - 1, invertido: Math.max(0, invertido - costeSubida(f, v, C, n - 1)) });
         b.set(d("juegoSaldos/Ana"), { saldo: increment(p), op: "7" }, { merge: true });
         b.set(...parte(d, 7, { tipo: "bajada", autor: "Ana", precio: p, delta: { Ana: p } }));
       });

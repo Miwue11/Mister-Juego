@@ -7,7 +7,7 @@ import {
 import { A, B, C, F7, F9, L, P, X, como, env, fin, huella, lote, parte, prueba, pruebaPin } from "./entorno.mjs";
 
 // ---- operaciones legítimas (las mismas cuentas que la app) ----
-const subida = (db, precio = 75000, saldo = 50000000 - 75000) => lote(db, (b, d) => {
+const subida = (db, precio = 120000, saldo = 50000000 - 120000) => lote(db, (b, d) => {
   b.update(d("juegoFichajes/7"), { subidas: 1, invertido: precio });
   b.set(d("juegoSaldos/Ana"), { saldo: saldo, op: "7" }, { merge: true });
   b.set(...parte(d, 7, { tipo: "subida", autor: "Ana", precio, delta: { Ana: -precio } }));
@@ -62,28 +62,28 @@ await prueba("vender a la máquina un jugador de otro", "fallar", () => lote(B()
 const conSaldo = (saldo, limite) => env.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), P("juegoSaldos/Ana")), { saldo, limite }));
 await prueba("subir la cláusula quedando en negativo dentro de la deuda máxima", "pasar", async () => {
   await conSaldo(50000, 1000000);
-  await subida(A(), 75000, 50000 - 75000);
+  await subida(A(), 120000, 50000 - 120000);
 });
 await prueba("subir la cláusula pasándose de la deuda máxima", "fallar", async () => {
   await conSaldo(50000, 10000);
-  await subida(A(), 75000, 50000 - 75000);
+  await subida(A(), 120000, 50000 - 120000);
 });
 await prueba("cambiarse uno mismo la deuda máxima", "fallar", async () => {
   await conSaldo(50000, 10000);
   await lote(A(), (b, d) => {
-    b.update(d("juegoFichajes/7"), { subidas: 1, invertido: 75000 });
-    b.set(d("juegoSaldos/Ana"), { saldo: 50000 - 75000, op: "7", limite: 9000000 }, { merge: true });
-    b.set(...parte(d, 7, { tipo: "subida", autor: "Ana", precio: 75000, delta: { Ana: -75000 } }));
+    b.update(d("juegoFichajes/7"), { subidas: 1, invertido: 120000 });
+    b.set(d("juegoSaldos/Ana"), { saldo: 50000 - 120000, op: "7", limite: 9000000 }, { merge: true });
+    b.set(...parte(d, 7, { tipo: "subida", autor: "Ana", precio: 120000, delta: { Ana: -120000 } }));
   });
 });
 await prueba("subir la cláusula pagando menos", "fallar", () => subida(A(), 1000, 50000000 - 1000));
 await prueba("subir la cláusula sin pagar", "fallar", () => lote(A(), (b, d) => {
-  b.update(d("juegoFichajes/7"), { subidas: 1, invertido: 75000 });
-  b.set(...parte(d, 7, { tipo: "subida", autor: "Ana", precio: 75000, delta: { Ana: -75000 } }));
+  b.update(d("juegoFichajes/7"), { subidas: 1, invertido: 120000 });
+  b.set(...parte(d, 7, { tipo: "subida", autor: "Ana", precio: 120000, delta: { Ana: -120000 } }));
 }));
 await prueba("subir la cláusula sin saldo (quedar en negativo)", "fallar", async () => {
   await env.withSecurityRulesDisabled(ctx => updateDoc(doc(ctx.firestore(), P("juegoSaldos/Ana")), { saldo: 1000 }));
-  return subida(A(), 75000, 1000 - 75000);
+  return subida(A(), 120000, 1000 - 120000);
 });
 await prueba("bajar una cláusula sin subidas", "fallar", () => lote(A(), (b, d) => {
   b.update(d("juegoFichajes/7"), { subidas: -1 });
@@ -270,8 +270,8 @@ await prueba("cambiar tu alineación", "pasar", () => updateDoc(doc(como("ana2")
 await prueba("subir la cláusula", "pasar", () => subida(A()));
 await prueba("bajar la cláusula", "pasar", () => lote(B(), (b, d) => {
   b.update(d("juegoFichajes/9"), { subidas: 0, invertido: 0 });
-  b.set(d("juegoSaldos/Beto"), { saldo: 50000000 + 75000, op: "9" }, { merge: true });
-  b.set(...parte(d, 9, { tipo: "bajada", autor: "Beto", precio: 75000, delta: { Beto: 75000 } }));
+  b.set(d("juegoSaldos/Beto"), { saldo: 50000000 + 120000, op: "9" }, { merge: true });
+  b.set(...parte(d, 9, { tipo: "bajada", autor: "Beto", precio: 120000, delta: { Beto: 120000 } }));
 }));
 await prueba("vender a la máquina", "pasar", () => venta(A()));
 await prueba("clausulazo", "pasar", () => clausulazo(B()));
