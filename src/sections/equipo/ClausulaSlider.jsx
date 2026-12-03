@@ -29,7 +29,10 @@ export function ClausulaSlider({ j, p, onDone }) {
   const run = useAccion();
   const actual = p.subidas || 0;
   const saldo = j.miEquipo?.saldo || 0;
-  const deuda = j.miEquipo?.limite || 0;      // cuánto puedes quedar en negativo (lo calcula el árbitro)
+  // Deuda máxima = lo mismo que la puja máxima por encima de tu saldo (un % del valor de tu plantilla).
+  // Para no pasarse de lo que comprueba el servidor, si el árbitro ya guardó su cifra se usa la menor.
+  const propia = Math.max(0, (j.pujaMax || 0) - saldo);
+  const deuda = j.miEquipo?.limite ? Math.min(propia, j.miEquipo.limite) : propia;
   const tope = maxAlcanzable(p.clausulaBase, actual, saldo + deuda);
   const [n, setN] = useState(actual);
   const [enviando, setEnviando] = useState(false);
