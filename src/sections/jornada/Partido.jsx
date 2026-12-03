@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Card } from "../../components/Card.jsx";
 import { Segmented } from "../../components/Segmented.jsx";
 import { Escudo, PosTag, Pts } from "../../components/ui.jsx";
-import { displayName } from "../../lib/format.js";
+import { displayName, nombreCorto } from "../../lib/format.js";
 import { memberStyle } from "../../lib/members.js";
 import { nombreEq, estadoTexto, ptsDe, fecha, ORDEN_POS } from "./partidos-utils.js";
 import { OnceEquipos } from "./OnceEquipos.jsx";
@@ -60,7 +60,7 @@ export function MiLiga({ j, m, pts, onVer }) {
             return (
               <button key={d.quien} type="button" className="mini-j" onClick={() => onVer(d.quien)}>
                 <PosTag pos={p.pos ?? j.puntosEnVivo[d.quien]?.pos} />
-                <span className="pn">{p.n || d.quien}{d.cap && <span className="cap">C</span>}{d.quien !== d.id && <small> (entra)</small>}</span>
+                <span className="pn">{nombreCorto(p.n) || d.quien}{d.cap && <span className="cap">C</span>}{d.quien !== d.id && <small> (entra)</small>}</span>
                 <Pts v={v == null ? null : d.cap ? v * 2 : v} />
               </button>
             );
@@ -71,15 +71,16 @@ export function MiLiga({ j, m, pts, onVer }) {
   );
 }
 
-// Iconos de lo que hizo un jugador: goles, asistencias, tarjetas, cambios.
+// Iconos de lo que hizo un jugador: goles, asistencias, tarjetas, cambios (bien visibles, como en Mister).
 export function Eventos({ ev = [] }) {
   const n = c => ev.filter(e => e.c === c).length;
-  const goles = n("goal"), pen = n("penalty"), amarilla = n("yellow"), roja = n("red") + n("second_yellow") + n("double");
+  const goles = n("goal"), pen = n("penalty"), asis = n("assist"), amarilla = n("yellow"), roja = n("red") + n("second_yellow") + n("double");
   const entra = n("sub_in"), sale = n("sub_out");
-  if (!goles && !pen && !amarilla && !roja && !entra && !sale) return null;
+  if (!goles && !pen && !asis && !amarilla && !roja && !entra && !sale) return null;
   return (
     <span className="eventos" aria-label="Eventos">
       {goles + pen > 0 && <i className="ev gol" title={`${goles + pen} gol${goles + pen > 1 ? "es" : ""}`}><Icono n="balon" />{goles + pen > 1 ? `×${goles + pen}` : ""}</i>}
+      {asis > 0 && <i className="ev asis" title={`${asis} asistencia${asis > 1 ? "s" : ""}`}><Icono n="asistencia" />{asis > 1 ? `×${asis}` : ""}</i>}
       {amarilla > 0 && !roja && <i className="ev amarilla" title="Amarilla" />}
       {roja > 0 && <i className="ev roja" title="Expulsado" />}
       {entra > 0 && <i className="ev entra" title="Entró desde el banquillo">▶</i>}
@@ -106,7 +107,7 @@ export function Todos({ j, m, onVer }) {
             return (
               <button key={p.id} type="button" className="mini-j col" onClick={() => onVer(p.id)} style={d ? memberStyle(d) : undefined}>
                 <PosTag pos={p.pos} />
-                <span className="pn"><span className="nom">{d && <span className="dueno" title={`De ${displayName(d)}`} />}{p.nombre || j.porId[p.id]?.n}</span><Eventos ev={p.eventos} /></span>
+                <span className="pn"><span className="nom">{d && <span className="dueno" title={`De ${displayName(d)}`} />}{nombreCorto(p.nombre || j.porId[p.id]?.n)}</span><Eventos ev={p.eventos} /></span>
                 <Pts v={v} />
               </button>
             );

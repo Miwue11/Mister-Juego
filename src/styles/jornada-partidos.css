@@ -18,7 +18,7 @@
 .mini-j:focus-visible{outline:2px solid var(--ok);border-radius:6px}
 .todos{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;margin-top:10px}
 .todos .lado{min-width:0}
-.mini-j.col{align-items:flex-start;gap:6px;font-size:13px;padding:7px 0;border-top:1px solid var(--line)}
+.mini-j.col{align-items:center;gap:8px;font-size:14px;padding:8px 0;border-top:1px solid var(--line)}
 .mini-j.col:first-child{border-top:0}
 .mini-j.col .pn{flex-direction:column;align-items:flex-start;gap:3px;white-space:normal}
 .mini-j.col .nom{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;font-weight:600}
@@ -99,3 +99,14 @@ button.fila-partido .res{align-self:center;justify-content:center}
 .onces .fc-foto,.onces .fc-foto .ph{width:36px;height:36px}
 .onces .campo{padding-block:10px 8px}
 .fila-partido .res .tag{font-size:11px;padding:1px 6px;margin-top:2px;white-space:nowrap}
+
+/* Filas de jugadores en un partido: nombre corto a 14 px en una línea y, debajo, sus eventos bien visibles */
+.mini-j .pn{font-size:14px;font-weight:600}
+.mini-j.col .pn .nom{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.eventos{gap:6px;min-height:0}
+.eventos .ev{background:none;padding:0;border-radius:0;display:inline-flex;align-items:center;gap:1px;font:700 12px var(--num);color:var(--ink)}
+.eventos .ev .icono{width:15px;height:15px;stroke-width:2.2}
+.eventos .ev.gol{color:var(--ink)}
+.eventos .ev.asis{color:#5ac8fa}
+.eventos .ev.amarilla,.eventos .ev.roja{width:9px;height:12px;border-radius:2px}
+.eventos .ev.entra,.eventos .ev.sale{font-size:11px}

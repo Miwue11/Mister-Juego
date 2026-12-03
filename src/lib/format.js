@@ -32,3 +32,11 @@ export const formatMillions = n =>
 
 // Cambio con signo: +217.000 / −1.364.000
 export const formatSigned = n => `${+n > 0 ? "+" : +n < 0 ? "−" : ""}${formatMoney(Math.abs(+n || 0))}`;
+
+// Nombre corto de un futbolista como en Mister: inicial del nombre y el resto ("Iván Romero" → "I. Romero",
+// "Jon Ander Olasagasti" → "J. Ander Olasagasti"). Un solo nombre o uno ya abreviado se deja igual.
+export function nombreCorto(nombre = "") {
+  const partes = String(nombre).trim().split(/\s+/);
+  if (partes.length < 2 || partes[0].endsWith(".")) return partes.join(" ");
+  return `${partes[0][0]}. ${partes.slice(1).join(" ")}`;
+}
