@@ -34,6 +34,7 @@ export async function load(db) {
   await pasarSaldos(db);
   const saldosS = await db.collection("juegoSaldos").get();
   const saldos = Object.fromEntries(saldosS.docs.map(d => [d.id, +d.data().saldo || 0]));
+  const limites = Object.fromEntries(saldosS.docs.map(d => [d.id, +d.data().limite || 0]));
   const [configS, poolS, mercadoS, valoresS, equiposS, fichajesS, actualS] = await Promise.all([
     db.doc("juego/config").get(), db.doc("pool/actual").get(), db.doc("juego/mercado").get(), db.doc("juego/valores").get(),
     db.collection("juegoEquipos").get(), db.collection("juegoFichajes").get(), db.doc("jornada/actual").get()
@@ -47,7 +48,7 @@ export async function load(db) {
     mercado: mercadoS.exists ? mercadoS.data() : null,
     ajuste: valoresS.exists ? valoresS.data().ajuste || {} : {},
     valores: valoresS.exists ? valoresS.data() : {},
-    equipos: Object.fromEntries(equiposS.docs.map(d => [d.id, { ...d.data(), saldo: saldos[d.id] ?? 0 }])),
+    equipos: Object.fromEntries(equiposS.docs.map(d => [d.id, { ...d.data(), saldo: saldos[d.id] ?? 0, limite: limites[d.id] ?? 0 }])),
     fichajes: Object.fromEntries(fichajesS.docs.map(d => [d.id, d.data()])),
     actual: actualS.exists ? actualS.data() : null,
     calendario: calendarioS.exists ? calendarioS.data() : null,

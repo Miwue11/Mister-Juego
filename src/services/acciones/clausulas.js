@@ -23,7 +23,8 @@ export function accionesClausulas(c) {
       if (!d || d.dueno !== me) throw new UserError("No es tuyo");
       if (d.cesion) throw new UserError("Está cedido");
       const coste = costeSubida(d.clausulaBase, d.subidas || 0);
-      if (saldoDe(s) < coste) throw new UserError("No tienes saldo para esta subida");
+      // Se puede quedar en negativo hasta la deuda máxima (juegoSaldos.limite, del árbitro).
+      if (saldoDe(s) - coste < -(+s.data()?.limite || 0)) throw new UserError("Te pasarías de tu deuda máxima");
       t.update(fRef(id), { subidas: (d.subidas || 0) + 1, invertido: (d.invertido || 0) + coste });
       cobra(t, me, -coste, id);
       parte(t, id, { tipo: "subida", autor: me, precio: coste, delta: { [me]: -coste } });

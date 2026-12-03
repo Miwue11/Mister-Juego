@@ -93,6 +93,12 @@ service cloud.firestore {
     function paga(c, n, d) {
       return saldoDespues(c, n) == saldoAntes(c, n) + d && (d >= 0 || saldoDespues(c, n) >= 0);
     }
+    // Como paga, pero puede quedar en negativo hasta su deuda máxima (juegoSaldos/{n}.limite, que calcula el
+    // árbitro: un % del valor de su plantilla, lo mismo que la puja máxima). Para subir cláusulas.
+    function pagaConDeuda(c, n, d) {
+      return saldoDespues(c, n) == saldoAntes(c, n) + d
+        && (d >= 0 || saldoDespues(c, n) >= -get(ruta(c, 'juegoSaldos/' + n)).data.get('limite', 0));
+    }
     // Parte hecho en esta misma escritura sobre el jugador id.
     function parteAhora(c, id) {
       return existsAfter(ruta(c, 'juegoOps/' + id)) && getAfter(ruta(c, 'juegoOps/' + id)).data.cuando == request.time;
@@ -122,7 +128,7 @@ service cloud.firestore {
         && exists(fRef) && f.get('cesion', null) == null && (
         // Subir la cláusula de un jugador tuyo.
         (o.tipo == 'subida' && f.dueno == o.autor && o.precio == costeSubida(f.clausulaBase, f.get('subidas', 0))
-          && solo1(o) && o.delta[o.autor] == -o.precio && paga(c, o.autor, -o.precio)
+          && solo1(o) && o.delta[o.autor] == -o.precio && pagaConDeuda(c, o.autor, -o.precio)
           && getAfter(fRef).data.diff(f).affectedKeys().hasOnly(['subidas', 'invertido'])
           && getAfter(fRef).data.subidas == f.get('subidas', 0) + 1
           && getAfter(fRef).data.invertido == f.get('invertido', 0) + o.precio)
@@ -319,7 +325,9 @@ service cloud.firestore {
         allow create: if soy(c, n) && request.resource.data.keys().hasOnly(['saldo'])
           && request.resource.data.saldo == conf(c).get('saldoInicial', 50000000)
           && !exists(ruta(c, 'juegoEquipos/' + n)) && existsAfter(ruta(c, 'juegoEquipos/' + n));
-        allow update: if miembro(c) && request.resource.data.keys().hasOnly(['saldo', 'op'])
+        // El límite de deuda lo pone el árbitro; desde el móvil no se toca.
+        allow update: if miembro(c) && request.resource.data.keys().hasOnly(['saldo', 'op', 'limite'])
+          && request.resource.data.get('limite', 0) == resource.data.get('limite', 0)
           && request.resource.data.saldo is int
           && request.resource.data.op is string && parteAhora(c, request.resource.data.op)
           && enParte(c, request.resource.data.op, n);

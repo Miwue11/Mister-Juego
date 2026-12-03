@@ -110,7 +110,7 @@ export function JuegoProvider({ children }) {
     const c = cfg(config);
     const plantillaDe = m => Object.values(fichajes).filter(f => f.dueno === m || (f.cesion?.a === m)).map(f => ({ ...porId[f.id], ...f, id: f.id, valor: valorDe(f.id), clausula: clausulaDe(f, valorDe(f.id), c), cedidoA: f.cesion?.a || null, cedidoPor: f.cesion?.a === m ? f.dueno : null }));
     const valorPlantilla = m => Object.values(fichajes).filter(f => f.dueno === m).reduce((a, f) => a + valorDe(f.id), 0);
-    const miEquipo = me && equipos[me] ? { ...equipos[me], saldo: miSaldo?.saldo ?? 0 } : null;
+    const miEquipo = me && equipos[me] ? { ...equipos[me], saldo: miSaldo?.saldo ?? 0, limite: miSaldo?.limite ?? 0 } : null;
     // Mercado tal y como lo verás en unos minutos: tus ventas pedidas (juegoVentas) ya aparecen,
     // las que has quitado desaparecen y tu respuesta a la oferta de la liga se ve al momento.
     const ventas = Object.fromEntries((ventasRows || []).map(v => [String(v.id), v]));

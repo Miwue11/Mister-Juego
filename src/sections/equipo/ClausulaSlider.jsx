@@ -1,6 +1,7 @@
 // Gestión de la cláusula con una barra, como en Mister: arriba tu saldo ahora y cómo quedaría, en medio la
 // cláusula en grande y la barra (de la cláusula base a la subida más alta que puedes pagar, con candado),
 // y abajo el botón con lo que pagas (subir) o recuperas (bajar). Cada paso de la barra es una subida.
+// Puedes subirla aunque te quedes en negativo, hasta tu deuda máxima (como la puja máxima).
 import { useState } from "react";
 import { clausulaDe, costeSubida, devolucionBajada } from "../../../shared/reglas.js";
 import { useAccion } from "../../hooks/useAccion.js";
@@ -16,7 +17,7 @@ export function costeCambio(base, desde, hasta) {
   return total;
 }
 
-// Subida más alta que te puedes pagar con tu saldo partiendo de la actual.
+// Subida más alta que te puedes pagar partiendo de la actual (`disponible` = saldo + deuda máxima).
 function maxAlcanzable(base, actual, saldo) {
   let n = actual, gastado = 0;
   while (n < actual + MAX_PASOS && gastado + costeSubida(base, n) <= saldo) gastado += costeSubida(base, n++);
@@ -28,7 +29,8 @@ export function ClausulaSlider({ j, p, onDone }) {
   const run = useAccion();
   const actual = p.subidas || 0;
   const saldo = j.miEquipo?.saldo || 0;
-  const tope = maxAlcanzable(p.clausulaBase, actual, saldo);
+  const deuda = j.miEquipo?.limite || 0;      // cuánto puedes quedar en negativo (lo calcula el árbitro)
+  const tope = maxAlcanzable(p.clausulaBase, actual, saldo + deuda);
   const [n, setN] = useState(actual);
   const [enviando, setEnviando] = useState(false);
   const coste = costeCambio(p.clausulaBase, actual, n);
@@ -43,9 +45,10 @@ export function ClausulaSlider({ j, p, onDone }) {
       <div className="csl-resumen">
         <div><b>{formatMoney(saldo)}</b><small>Saldo actual</small></div>
         <div><b className={saldo - coste < 0 ? "bad" : ""}>{formatMoney(saldo - coste)}</b><small>Saldo después</small></div>
-        <div><b>{p.subidas || 0} → {n}</b><small>Subidas</small></div>
+        <div><b>{formatMoney(deuda)}</b><small>Deuda máxima</small></div>
       </div>
       <b className="csl-valor">{formatMoney(clausula)}</b>
+      <small className="csl-subidas">{n === actual ? `${actual} subida${actual === 1 ? "" : "s"}` : `${actual} → ${n} subidas`}</small>
       <input type="range" className="csl-barra" min={0} max={Math.max(tope, 1)} step={1} value={n} disabled={tope === 0}
         onChange={e => setN(+e.target.value)} style={{ "--pct": `${pct}%` }} aria-label="Subidas de la cláusula" aria-valuetext={formatMoney(clausula)} />
       <div className="csl-escala"><span>Mín.</span><span aria-label="Máximo que puedes pagar">🔒</span></div>
@@ -54,6 +57,7 @@ export function ClausulaSlider({ j, p, onDone }) {
       ) : (
         <>
           <p className="csl-pista">{coste > 0 ? "Subir cláusula pagando…" : "Bajar cláusula y recuperar…"}</p>
+          {saldo - coste < 0 && <p className="note warn">Te quedas en negativo. Si sigues así 1 h antes del primer partido de la jornada, esa jornada puntúas 0.</p>}
           <button className={`btn ${coste > 0 ? "ok" : "ghost"} cta csl-boton`} disabled={enviando} onClick={guardar}>
             {coste > 0 ? `Pagar ${formatMoney(coste)}` : `Recuperar ${formatMoney(-coste)}`}
           </button>

@@ -80,3 +80,4 @@
 .csl-pista{display:flex;align-items:center;gap:var(--s3);margin:var(--s2) 0 0;font:500 13px var(--font);color:var(--mut);text-align:center}
 .csl-pista::before,.csl-pista::after{content:"";flex:1;height:1px;background:var(--line)}
 .csl-boton{min-height:52px;font-size:17px}
+.csl-subidas{display:block;text-align:center;margin-top:-8px;font:500 13px var(--font);color:var(--mut)}

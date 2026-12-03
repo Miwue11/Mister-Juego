@@ -58,6 +58,24 @@ await prueba("vender a la máquina un jugador de otro", "fallar", () => lote(B()
   b.set(d("juegoSaldos/Beto"), { saldo: 50800000, op: "7" }, { merge: true });
   b.set(...parte(d, 7, { tipo: "venta", autor: "Beto", precio: 800000, delta: { Beto: 800000 } }));
 }));
+// Subir la cláusula quedando en negativo: vale hasta la deuda máxima que pone el árbitro (limite).
+const conSaldo = (saldo, limite) => env.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), P("juegoSaldos/Ana")), { saldo, limite }));
+await prueba("subir la cláusula quedando en negativo dentro de la deuda máxima", "pasar", async () => {
+  await conSaldo(50000, 1000000);
+  await subida(A(), 75000, 50000 - 75000);
+});
+await prueba("subir la cláusula pasándose de la deuda máxima", "fallar", async () => {
+  await conSaldo(50000, 10000);
+  await subida(A(), 75000, 50000 - 75000);
+});
+await prueba("cambiarse uno mismo la deuda máxima", "fallar", async () => {
+  await conSaldo(50000, 10000);
+  await lote(A(), (b, d) => {
+    b.update(d("juegoFichajes/7"), { subidas: 1, invertido: 75000 });
+    b.set(d("juegoSaldos/Ana"), { saldo: 50000 - 75000, op: "7", limite: 9000000 }, { merge: true });
+    b.set(...parte(d, 7, { tipo: "subida", autor: "Ana", precio: 75000, delta: { Ana: -75000 } }));
+  });
+});
 await prueba("subir la cláusula pagando menos", "fallar", () => subida(A(), 1000, 50000000 - 1000));
 await prueba("subir la cláusula sin pagar", "fallar", () => lote(A(), (b, d) => {
   b.update(d("juegoFichajes/7"), { subidas: 1, invertido: 75000 });

@@ -71,7 +71,20 @@ export function enPretemporada(s) {
 // Tamaño del mercado: el de las reglas de la liga (sin mercado doble en pretemporada).
 export const objetivoMercado = (s, c) => c.tamMercado;
 
+// Deuda máxima de cada uno (lo que puede quedar en negativo al subir cláusulas): el mismo % del valor de su
+// plantilla que la puja máxima. Se guarda en juegoSaldos/{nombre}.limite para que lo comprueben las reglas.
+export async function limitesDeuda(db, s) {
+  const c = cfg(s.config);
+  for (const [m, e] of Object.entries(s.equipos)) {
+    const limite = Math.max(0, pujaMaxima(0, valorPlantilla(s, m), c));
+    if (limite === e.limite) continue;
+    await db.doc("juegoSaldos/" + m).set({ limite }, { merge: true });
+    e.limite = limite;
+  }
+}
+
 export async function mercado(db, s) {
+  await limitesDeuda(db, s);
   diasLiga = (now - (s.config.creada || now)) / 864e5;
   // Mercado más pequeño (16, entran 8 al día), como LaLiga Fantasy; solo se cambia una vez.
   if (!s.config.mercadoV) { s.config.tamMercado = 16; s.config.mercadoV = 3; await db.doc("juego/config").set({ tamMercado: 16, mercadoV: 3 }, { merge: true }); }
