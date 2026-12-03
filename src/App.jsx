@@ -39,6 +39,8 @@ function dentroDeScrollHorizontal(el) {
   }
   return false;
 }
+// Capas por encima de la página (pantalla del jugador, hojas, menú, tutorial…): con alguna abierta no se recarga.
+const CAPAS = ".pj, .hoja-bg, .cajon-bg, .tuto-bg, .inicio-bg";
 // Tirar hacia abajo desde arriba del todo para recargar: devuelve cuánto se ha tirado (para la franja).
 function usePullRefresh() {
   const [tirando, setTirando] = useState(0);
@@ -46,7 +48,7 @@ function usePullRefresh() {
   useEffect(() => {
     const start = e => {
       const t = e.touches[0];
-      g.current = e.touches.length === 1 && window.scrollY <= 0 && !document.querySelector(".hoja-bg") && !dentroDeScrollHorizontal(e.target)
+      g.current = e.touches.length === 1 && window.scrollY <= 0 && !document.querySelector(CAPAS) && !dentroDeScrollHorizontal(e.target)
         ? { x: t.clientX, y: t.clientY, dir: null } : null;
     };
     const move = e => {
