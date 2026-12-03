@@ -1,28 +1,11 @@
 // Gestión de la cláusula con una barra, como en Mister: arriba tu saldo ahora y cómo quedaría, en medio la
 // cláusula en grande y la barra (de la cláusula base a la subida más alta que puedes pagar, con candado),
-// y abajo el botón con lo que pagas (subir) o recuperas (bajar). Cada paso de la barra es una subida.
+// y abajo el botón con lo que pagas (subir) o recuperas (bajar). Cada paso de la barra es un salto (las cuentas, en shared/reglas).
 // Puedes subirla aunque te quedes en negativo, hasta tu deuda máxima (como la puja máxima).
 import { useState } from "react";
-import { clausulaDe, costeSubida, devolucionBajada } from "../../../shared/reglas.js";
+import { clausulaDe, costeCambio, maxSaltos } from "../../../shared/reglas.js";
 import { useAccion } from "../../hooks/useAccion.js";
 import { formatMoney } from "../../lib/format.js";
-
-const MAX_PASOS = 12;
-
-// Coste de pasar de `desde` a `hasta` subidas (negativo = lo que recuperas al bajar).
-export function costeCambio(p, c, desde, hasta) {
-  let total = 0;
-  for (let n = desde; n < hasta; n++) total += costeSubida(p, p.valor, c, n);
-  for (let n = desde; n > hasta; n--) total -= devolucionBajada(p, p.valor, c, n);
-  return total;
-}
-
-// Subida más alta que te puedes pagar partiendo de la actual (`disponible` = saldo + deuda máxima).
-function maxAlcanzable(p, c, actual, disponible) {
-  let n = actual, gastado = 0;
-  while (n < actual + MAX_PASOS && gastado + costeSubida(p, p.valor, c, n) <= disponible) gastado += costeSubida(p, p.valor, c, n++);
-  return n;
-}
 
 // La barra de la cláusula con su resumen y su botón.
 export function ClausulaSlider({ j, p, onDone }) {
@@ -33,10 +16,10 @@ export function ClausulaSlider({ j, p, onDone }) {
   // Para no pasarse de lo que comprueba el servidor, si el árbitro ya guardó su cifra se usa la menor.
   const propia = Math.max(0, (j.pujaMax || 0) - saldo);
   const deuda = j.miEquipo?.limite ? Math.min(propia, j.miEquipo.limite) : propia;
-  const tope = maxAlcanzable(p, j.config, actual, saldo + deuda);
+  const tope = maxSaltos(p, p.valor, j.config, actual, saldo + deuda);
   const [n, setN] = useState(actual);
   const [enviando, setEnviando] = useState(false);
-  const coste = costeCambio(p, j.config, actual, n);
+  const coste = costeCambio(p, p.valor, j.config, actual, n);
   const clausula = clausulaDe({ ...p, subidas: n }, p.valor, j.config);
   const pct = tope > 0 ? (n / tope) * 100 : 0;
   const guardar = () => {

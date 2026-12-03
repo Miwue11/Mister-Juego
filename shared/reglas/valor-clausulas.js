@@ -12,18 +12,35 @@ export const nuevoAjuste = (ajuste, pagado, valor) => {
   return Math.max(-AJUSTE_MAX, Math.min(AJUSTE_MAX, (+ajuste || 0) + prima / 4));
 };
 
-// ---------- Cláusulas: cada subida es un 20 % sobre la cláusula que ya tiene (interés compuesto) y, como en
-// Mister, cuesta un 40 % de lo que sube. Las mismas cuentas (en el mismo orden) las hacen las reglas de la base
-// de datos para comprobar los precios. ----------
-export const SUBIDA_PCT = 0.2;
+// ---------- Cláusulas, exactamente como en Mister: cada salto suma un tercio de la cláusula inicial (sin
+// interés compuesto) y cuesta un 40 % de lo que sube. Las reglas de la base de datos hacen las mismas
+// cuentas, en el mismo orden, para comprobar los precios. ----------
+export const PASO_CLAUSULA = 1 / 3;
 export const COSTE_PCT = 0.4;
 export const clausulaBaseDe = (compra, valor, c) => Math.round(Math.max(+compra || 0, +valor || 0) * cfg(c).clausulaPct / 100);
 // Cláusula sin subidas: la base del fichaje o el % del valor actual, lo que sea mayor.
 export const clausulaInicial = (f, valor, c) => Math.max(+f.clausulaBase || 0, Math.round((+valor || 0) * cfg(c).clausulaPct / 100));
-// Cláusula con n subidas: la inicial × (1 + 20 %)^n.
-export const clausulaN = (f, valor, c, n) => { const c0 = clausulaInicial(f, valor, c); return c0 + n * Math.round(c0 / 3); };
+// Lo que suma cada salto: un tercio de la cláusula inicial.
+export const pasoClausula = (f, valor, c) => Math.round(clausulaInicial(f, valor, c) * PASO_CLAUSULA);
+// Cláusula con n saltos: la inicial + n saltos.
+export const clausulaN = (f, valor, c, n) => clausulaInicial(f, valor, c) + n * pasoClausula(f, valor, c);
 export const clausulaDe = (f, valor, c) => clausulaN(f, valor, c, +f.subidas || 0);
-// Coste de pasar de n a n+1 subidas: el 40 % de lo que sube la cláusula.
+// Coste de pasar de n a n+1 saltos: el 40 % de lo que sube la cláusula.
 export const costeSubida = (f, valor, c, n) => Math.round(COSTE_PCT * (clausulaN(f, valor, c, n + 1) - clausulaN(f, valor, c, n)));
-// Bajar de n a n-1 subidas devuelve la mitad de lo que cuesta ese escalón.
+// Bajar de n a n-1 saltos devuelve la mitad de lo que cuesta ese salto.
 export const devolucionBajada = (f, valor, c, n) => Math.round(costeSubida(f, valor, c, n - 1) / 2);
+
+// Coste de pasar de `desde` a `hasta` saltos de una vez (negativo = lo que recuperas al bajar).
+export function costeCambio(f, valor, c, desde, hasta) {
+  let total = 0;
+  for (let n = desde; n < hasta; n++) total += costeSubida(f, valor, c, n);
+  for (let n = desde; n > hasta; n--) total -= devolucionBajada(f, valor, c, n);
+  return total;
+}
+
+// Salto más alto que se puede pagar partiendo de `actual`, con `disponible` (saldo + deuda) y un tope de pasos.
+export function maxSaltos(f, valor, c, actual, disponible, maxPasos = 12) {
+  let n = actual, gastado = 0;
+  while (n < actual + maxPasos && gastado + costeSubida(f, valor, c, n) <= disponible) gastado += costeSubida(f, valor, c, n++);
+  return n;
+}

@@ -180,3 +180,10 @@ test("plantilla aleatoria: portero titular de 1 a 10 M y suplente de 160.000", (
     assert.ok(r.alineacion.banquillo.includes(sup.id));
   }
 });
+
+// Cláusulas como en Mister (capturas reales: cláusula 25.341.633 sin tocar).
+test("cláusulas: saltos de un tercio y coste del 40 % como en Mister", () => {
+  const f = { clausulaBase: 25341633 };
+  assert.deepEqual([1, 2, 3].map(n => R.clausulaN(f, 0, {}, n)), [33788844, 42236055, 50683266]);
+  assert.equal(R.costeCambio(f, 0, {}, 0, 2), 6757768);
+});

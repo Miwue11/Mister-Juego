@@ -81,12 +81,12 @@ service cloud.firestore {
     function valor(c, id) { return get(ruta(c, 'juego/valores')).data.valor[id]; }
     function mayor(a, b) { return a > b ? a : b; }
 
-    // Cláusula con los % de la liga (por defecto 150 % del valor y +20 % por subida).
+    // Cláusula con el % de la liga (por defecto 150 % del valor). Como en Mister: cada salto suma un tercio
+    // de la inicial y cuesta el 40 % de lo que sube (las mismas cuentas que shared/reglas/valor-clausulas.js).
     function pctClausula(c) { return conf(c).get('clausulaPct', 150); }
-    // Cada subida, un % sobre la cláusula que ya tiene (compuesto); cuesta el 40 % de lo que sube.
-    function clausulaN(c, f, v, n) {
-      return mayor(f.clausulaBase, math.round(v * pctClausula(c) / 100.0)) + n * math.round(mayor(f.clausulaBase, math.round(v * pctClausula(c) / 100.0)) / 3.0);
-    }
+    function clausulaInicial(c, f, v) { return mayor(f.clausulaBase, math.round(v * pctClausula(c) / 100.0)); }
+    function pasoClausula(c, f, v) { return math.round(clausulaInicial(c, f, v) / 3.0); }
+    function clausulaN(c, f, v, n) { return clausulaInicial(c, f, v) + n * pasoClausula(c, f, v); }
     function clausula(c, f, v) { return clausulaN(c, f, v, f.get('subidas', 0)); }
     function costeSubida(c, f, v, n) { return math.round(0.4 * (clausulaN(c, f, v, n + 1) - clausulaN(c, f, v, n))); }
     function saldoAntes(c, n) { return get(ruta(c, 'juegoSaldos/' + n)).data.saldo; }
