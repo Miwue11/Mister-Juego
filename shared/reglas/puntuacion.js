@@ -40,15 +40,20 @@ export function pesoFuentes(esquema = POR_DEFECTO) {
 // Puntos de Mister por lo que hace un jugador (iguales para todas las fuentes): gol según el puesto,
 // penalti marcado +3, doble amarilla −3 y roja −6. Es la tabla con la que Mister suma a la nota de cada fuente.
 export const GOL_POR_PUESTO = { 1: 6, 2: 5, 3: 4, 4: 3 };
-export function puntosEventos(eventos = [], pos) {
-  let p = 0;
+// Puntos de un evento suelto ("goal", "penalty"…) para un jugador de ese puesto (0 si no puntúa).
+export const puntosEvento = (c, pos) =>
+  c === "goal" ? GOL_POR_PUESTO[pos] || 3 : c === "penalty" ? 3 : c === "second_yellow" || c === "double" ? -3 : c === "red" ? -6 : 0;
+export const puntosEventos = (eventos = [], pos) => (eventos || []).reduce((s, e) => s + puntosEvento(e.c, pos), 0);
+// Desglose para enseñar: [{ c, n, pts }] por tipo de evento que puntúa (p. ej. 2 goles de un medio → { goal, 2, 8 }).
+export function desgloseEventos(eventos = [], pos) {
+  const out = {};
   for (const e of eventos || []) {
-    if (e.c === "goal") p += GOL_POR_PUESTO[pos] || 3;
-    else if (e.c === "penalty") p += 3;
-    else if (e.c === "second_yellow" || e.c === "double") p -= 3;
-    else if (e.c === "red") p -= 6;
+    const pts = puntosEvento(e.c, pos);
+    if (!pts) continue;
+    out[e.c] ||= { c: e.c, n: 0, pts: 0 };
+    out[e.c].n++; out[e.c].pts += pts;
   }
-  return p;
+  return Object.values(out);
 }
 
 export const usaNotas = esquema => (esquema?.grupos || []).length > 0;

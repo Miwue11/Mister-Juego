@@ -1,7 +1,22 @@
 // Hoja con los puntos de un jugador en la jornada: nota de cada fuente (cronistas, SofaScore) y total.
 import { Escudo, Foto, Hoja, PosTag, Pts } from "../../components/ui.jsx";
-import { CORTO, FUENTES, pesoFuentes } from "../../../shared/reglas.js";
+import { CORTO, FUENTES, desgloseEventos, pesoFuentes } from "../../../shared/reglas.js";
+import { Icono } from "../../components/Iconos.jsx";
 import { coma, nombreEq } from "./partidos-utils.js";
+
+const ICONO_EV = { goal: "balon", penalty: "porteria", second_yellow: "cruz", double: "cruz", red: "cruz" };
+const TEXTO_EV = { goal: "gol", penalty: "penalti", second_yellow: "doble amarilla", double: "doble amarilla", red: "roja" };
+
+// Cómo se forma la nota de una fuente, como en Mister: «2 nota + 4 gol» (los eventos suman igual en todas).
+function Desglose({ base, extras }) {
+  return (
+    <small className="pj-desglose">
+      {base} nota{extras.map(e => (
+        <span key={e.c}> {e.pts >= 0 ? "+" : "−"} <Icono n={ICONO_EV[e.c]} /> {Math.abs(e.pts)} {TEXTO_EV[e.c]}{e.n > 1 ? ` ×${e.n}` : ""}</span>
+      ))}
+    </small>
+  );
+}
 
 // De dónde salen los puntos de un jugador en la jornada: cada fuente de la fórmula de la liga con su peso.
 export function PuntosJugador({ j, id, onClose }) {
@@ -12,6 +27,9 @@ export function PuntosJugador({ j, id, onClose }) {
   const pesos = pesoFuentes(j.pesos);
   const empezado = m && m.estado !== "fixture";
   const vivo = m && empezado && m.estado !== "played";
+  const yo = Object.values(m?.jugadores || {}).flat().find(x => String(x.id) === String(id));
+  const extras = desgloseEventos(yo?.eventos, p.pos ?? v?.pos);
+  const sumaExtras = extras.reduce((s, e) => s + e.pts, 0);
   return (
     <Hoja title={`${p.n || "Jugador"} (J${j.actual?.numero ?? ""})`} onClose={onClose}>
       <div className="pj-cab">
@@ -30,7 +48,8 @@ export function PuntosJugador({ j, id, onClose }) {
           const x = v?.fuentes?.[k];
           return (
             <div key={k} className="pj-fila">
-              <span>{FUENTES[k]} <small>({coma(w)} %)</small>{k === "sofascore" && v?.nota != null && <small className="nota"> nota {coma(v.nota)}</small>}</span>
+              <span>{FUENTES[k]} <small>({coma(w)} %)</small>{k === "sofascore" && v?.nota != null && <small className="nota"> nota {coma(v.nota)}</small>}
+                {x != null && extras.length > 0 && <Desglose base={x - sumaExtras} extras={extras} />}</span>
               {x != null ? <Pts v={x} /> : <b><small>{!v?.jugado ? "–" : vivo && k !== "sofascore" ? "al acabar" : "pendiente"}</small></b>}
             </div>
           );

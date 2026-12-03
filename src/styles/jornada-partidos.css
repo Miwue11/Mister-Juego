@@ -114,3 +114,5 @@ button.fila-partido .res{align-self:center;justify-content:center}
 .eventos .ev.entra{color:#3ddc84}.eventos .ev.sale{color:#ff5b5b}
 .lado-sup{display:block;margin:10px 0 2px;padding-top:8px;border-top:1px solid var(--line);font-size:12px;color:var(--mut)}
 .lado-sup + .mini-j.col{border-top:0}
+.pj-desglose{display:block;margin-top:3px;font-size:13px}
+.pj-desglose .icono{width:13px;height:13px}
