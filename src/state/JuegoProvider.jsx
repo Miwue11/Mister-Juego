@@ -71,6 +71,7 @@ export function JuegoProvider({ children }) {
   const mercado = useWatchDoc(L("juego/mercado"));
   const valores = useWatchDoc(L("juego/valores"));
   const pool = useWatchDoc(uid ? "pool/actual" : null);
+  const estadoMister = useWatchDoc(uid ? "mister/estado" : null);   // sesión de Mister: ok, caducidad
   const fotos = useWatchDoc(uid ? "fotos/actual" : null);
   const actual = useWatchDoc(uid ? "jornada/actual" : null);
   const laliga = useWatchDoc(uid ? "jornada/laliga" : null);
@@ -127,6 +128,8 @@ export function JuegoProvider({ children }) {
     return {
       ready, uid, authError, me, miembros, codigo, liga, cambiarLiga, irAPortada, portada, acc, misLigas: usuario?.ligas || [],
       esAdmin: !!(me && miembrosLiga[me]?.admin), config: c, configRaw: config, mercado: merc, pool: jugadores, porId, valorDe,
+      // Fuente de los datos de Mister: respaldo de FutbolFantasy si la sesión ha caído, y cuándo caduca.
+      fuenteValores: pool?.fuente || "mister", misterOk: estadoMister?.ok !== false, misterCaduca: estadoMister?.caduca || null,
       fichajes, equipos, miEquipo, plantillaDe, valorPlantilla, laliga, calendario, actual, jornadaJuego, arbitro,
       misPujas: (pujasRows || []).filter(p => p.member === me),
       misVentas: (merc?.items || []).filter(i => me && i.vendedor === me),
@@ -150,7 +153,7 @@ export function JuegoProvider({ children }) {
         [m.visitante, { rival: m.local, casa: false, ts: m.ts, estado: m.estado }]
       ]))
     };
-  }, [uid, authError, codigo, liga, usuario, config, mercado, valores, pool, actual, laliga, calendario, arbitro, equiposRows, fichajesRows, pujasRows, ofertasRows, cesionesRows, ventasRows, jornadaJuego, notas, fotos, portada, miSaldo, acc]);
+  }, [uid, authError, codigo, liga, usuario, config, mercado, valores, pool, actual, laliga, calendario, arbitro, estadoMister, equiposRows, fichajesRows, pujasRows, ofertasRows, cesionesRows, ventasRows, jornadaJuego, notas, fotos, portada, miSaldo, acc]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

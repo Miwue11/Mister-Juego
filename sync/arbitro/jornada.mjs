@@ -147,8 +147,14 @@ export async function puntuarJornadas(db, s) {
     const mj = mister.data();
     const pesos = pesosDe(s.config);
     const conNotas = usaNotas(pesos);
-    const notasDoc = conNotas ? (await db.doc("notas/j" + jj.numero).get()).data() : null;
-    const pts = aplicarMezcla(mapaPuntos(mj.partidos), notasDoc?.jugadores || {}, pesos);
+    const notasDoc = (await db.doc("notas/j" + jj.numero).get()).data() || null;
+    const pts = aplicarMezcla(mapaPuntos(mj.partidos), conNotas ? notasDoc?.jugadores || {} : {}, pesos);
+    // Respaldo sin Mister: si su jornada lleva más de 6 h sin actualizarse (sesión caída), los partidos que
+    // FutbolFantasy da por terminados (notas/j{n}, ya emparejados con los de Mister) cuentan como jugados.
+    const misterParado = now - (mj.actualizado || 0) > 6 * 36e5;
+    const terminadosFF = new Set(Object.values(notasDoc?.partidos || {}).filter(p => p.terminado && p.mister).map(p => String(p.mister)));
+    const partidos = misterParado ? (mj.partidos || []).map(p => (p.estado !== "played" && terminadosFF.has(String(p.id)) ? { ...p, estado: "played", respaldo: true } : p)) : (mj.partidos || []);
+    const porRespaldo = partidos.some(p => p.respaldo);
     const estados = estadoEquipos(mj.partidos);
     const idealIds = new Set((mj.ideal?.jugadores || []).map(p => p.id));
     const puntos = {}, enIdeal = {}, valor = {}, detalle = {};
@@ -161,10 +167,11 @@ export async function puntuarJornadas(db, s) {
       valor[m] = al.valor || 0;
     }
     // Aplazados: la jornada sigue abierta hasta que se jueguen (o se cancelen oficialmente).
-    let acabada = jornadaAcabada(mj.partidos || []) && (mj.estado === "finished" || mj.cerrada || mj.premios);
+    let acabada = jornadaAcabada(partidos) && (mj.estado === "finished" || mj.cerrada || mj.premios || porRespaldo);
+    if (acabada && porRespaldo) log(`Jornada ${jj.numero}: se cierra con el respaldo de FutbolFantasy (Mister sin actualizar)`);
     // Con cronistas en la mezcla, se espera a que publiquen (o a 3 días del último partido).
     if (acabada && conNotas && !notasDoc?.completa) {
-      const ultimo = Math.max(...mj.partidos.filter(p => p.estado === "played").map(p => p.ts || 0));
+      const ultimo = Math.max(...partidos.filter(p => p.estado === "played").map(p => p.ts || 0));
       if (now - ultimo < 3 * 864e5) acabada = false;
     }
     if (!acabada) {

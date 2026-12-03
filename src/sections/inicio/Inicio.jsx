@@ -6,6 +6,7 @@ import { useColeccion } from "../../hooks/useColeccion.js";
 import { useJuego } from "../../state/JuegoProvider.jsx";
 import { agrupar } from "./actividad.js";
 import { Marcador } from "./Marcador.jsx";
+import { AvisoDatos } from "./AvisoDatos.jsx";
 import { ProximaJornada } from "./ProximaJornada.jsx";
 import { NovedadesMercado } from "./NovedadesMercado.jsx";
 import { Grupo } from "./Grupo.jsx";
@@ -18,6 +19,7 @@ export function Inicio({ goTo }) {
   const grupos = useMemo(() => agrupar(eventos.filter(e => e.publico && e.tipo !== "aviso")), [eventos]);
   return (
     <div className="act">
+      <AvisoDatos j={j} />
       <Marcador j={j} goTo={goTo} />
       <ProximaJornada j={j} goTo={goTo} />
       <h2 className="act-titulo">Actividad</h2>
