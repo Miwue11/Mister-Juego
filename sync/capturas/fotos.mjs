@@ -83,7 +83,7 @@ for (const [tab, sel] of pruebas) {
   if (!(await el.count())) { console.log(`interacción ${tab} ${sel}: no hay elemento`); continue; }
   await el.click({ timeout: 5000 }).catch(e => console.log(`interacción ${tab}: no se pudo pulsar (${e.message.slice(0, 80)})`));
   await espera(1500);
-  const r = await pagina.evaluate(() => ({ hoja: document.querySelector(".hoja h2, .hoja .hoja-t, .hoja")?.innerText?.replace(/\s+/g, " ").slice(0, 90) || "", main: (document.querySelector("main")?.innerText || "").replace(/\s+/g, " ").slice(0, 60) }));
+  const r = await pagina.evaluate(() => ({ hoja: document.querySelector(".hoja h2, .hoja .hoja-t, .hoja, .pj")?.innerText?.replace(/\s+/g, " ").slice(0, 90) || "", main: (document.querySelector("main")?.innerText || "").replace(/\s+/g, " ").slice(0, 60) }));
   console.log(`interacción ${tab} ${sel}: ${r.hoja ? "hoja «" + r.hoja + "»" : "sin hoja · " + r.main}${errores.length ? " · errores: " + errores.splice(0).join(" | ") : ""}`);
   await pagina.screenshot({ path: `${SALIDA}/interaccion-${tab}-${pruebas.findIndex(x => x[1] === sel)}.png` });
 }
@@ -98,7 +98,7 @@ for (const [tab, pasos] of recorridos) {
     await el.click({ timeout: 5000 }).catch(e => { console.log(`recorrido ${tab}: no se pudo pulsar «${sel}» (${e.message.slice(0, 60)})`); ok = false; });
     await espera(1500);
   }
-  const r = await pagina.evaluate(() => ({ hoja: document.querySelector(".hoja")?.innerText?.replace(/\s+/g, " ").slice(0, 90) || "", main: (document.querySelector("main")?.innerText || "").replace(/\s+/g, " ").slice(0, 90) }));
+  const r = await pagina.evaluate(() => ({ hoja: document.querySelector(".hoja, .pj")?.innerText?.replace(/\s+/g, " ").slice(0, 90) || "", main: (document.querySelector("main")?.innerText || "").replace(/\s+/g, " ").slice(0, 90) }));
   console.log(`recorrido ${tab} ${pasos.join(" → ")}: ${ok ? "ok" : "incompleto"} · ${r.hoja ? "hoja «" + r.hoja + "»" : r.main}${errores.length ? " · errores: " + errores.splice(0).join(" | ") : ""}`);
 }
 console.log(`Capturas hechas como ${yo === Object.keys(ligaDoc.miembros)[0] ? "el primer miembro" : ""}`);
