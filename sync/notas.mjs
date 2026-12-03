@@ -1,11 +1,12 @@
 // Notas de cronistas (Marca, AS, Mundo Deportivo) y SofaScore por jugador, leídas de FutbolFantasy.
 // Solo lectura de páginas públicas. Se guardan en notas/j{n}: { jugadores: { idMister: { marca, as, md, sofascore } } }.
 // FutbolFantasy ya da cada fuente convertida a puntos fantasy (incluye goles, tarjetas…):
-//   marca → «Fantasy Marca Cronistas», as → «Biwenger Picas» (+ eventos de Mister, ver conEventosAS), md → «Mister Cronistas MD», sofascore → «Mister Sofascore».
-import { puntosEventos } from "../shared/reglas.js";
+//   marca → «Fantasy Marca Cronistas», as → «Biwenger Picas» (ajustado con «Mister Mixto», ver asDeMister), md → «Mister Cronistas MD», sofascore → «Mister Sofascore».
 const BASE = "https://www.futbolfantasy.com";
 const CALENDARIO = BASE + "/laliga/calendario";
-const JUEGO = { marca: "cronistas-marca", as: "modo-picas", md: "mister-cronistas-md", sofascore: "mister-sofascore" };
+const JUEGO = { marca: "cronistas-marca", as: "modo-picas", md: "mister-cronistas-md", sofascore: "mister-sofascore", mixto: "mister-mixto" };
+// Versión del cálculo: si cambia, se vuelven a leer los partidos ya guardados de las jornadas que se revisan.
+const VERSION = 2;
 const HEADERS = {
   "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
   "Accept-Language": "es-ES,es;q=0.9"
@@ -124,7 +125,6 @@ export async function actualizarFotos(db, numeros) {
     const mj = (await db.doc("jornadas/" + n).get()).data();
     if (!mj?.partidos?.length) continue;
     const misterJug = mj.partidos.map(m => ({ id: m.id, jugadores: Object.values(m.jugadores || {}).flat().map(j => ({ id: String(j.id), nombre: j.nombre || "" })) }));
-    const eventosDe = eventosPorJugador(mj);
     for (const p of partidosDeJornada(calendario, n).filter(p => p.terminado)) {
       try { Object.assign(nuevas, fotosDe(jugadoresDePartido(await bajar(p.url)), misterJug)); } catch (e) { log(`fotos ${p.id}: ${e.message}`); }
       await new Promise(r => setTimeout(r, 600));
@@ -135,18 +135,15 @@ export async function actualizarFotos(db, numeros) {
 }
 
 // Actualiza notas/j{n} para las jornadas pedidas. Devuelve cuántos partidos ha leído.
-// { idMister: { eventos, pos } } de todos los jugadores de la jornada (de jornadas/{n}).
-function eventosPorJugador(mj) {
-  const out = {};
-  for (const m of mj.partidos || []) for (const l of Object.values(m.jugadores || {})) for (const j of l || []) out[String(j.id)] = { eventos: j.eventos || [], pos: j.pos };
-  return out;
-}
-
-// FutbolFantasy da para AS solo las picas (Biwenger Picas, sin goles ni tarjetas). Mister suma a las picas
-// los mismos puntos por eventos que a las demás fuentes, así que se añaden aquí (y se marca con asEv).
-function conEventosAS(notas, ev) {
-  if (!Number.isFinite(notas.as) || !ev) return notas;
-  return { ...notas, as: notas.as + puntosEventos(ev.eventos, ev.pos), asEv: true };
+// AS como lo puntúa Mister. FutbolFantasy no da «Mister AS», pero sí «Mister Mixto» (media de AS y SofaScore),
+// así que AS de Mister = 2 × mixto − sofascore (±1 por el redondeo del mixto). Biwenger Picas suele coincidir y
+// no tiene ese redondeo: se usa si cuadra con esa cuenta; si no (Biwenger no contó un gol, por ejemplo), la cuenta.
+export function asDeMister(notas) {
+  const { as: picas, mixto, sofascore } = notas;
+  const { mixto: _, ...resto } = notas;
+  if (!Number.isFinite(mixto) || !Number.isFinite(sofascore)) return resto;
+  const deMixto = 2 * mixto - sofascore;
+  return { ...resto, as: Number.isFinite(picas) && Math.abs(picas - deMixto) <= 1 ? picas : deMixto };
 }
 
 export async function actualizarNotas(db, numeros) {
@@ -159,6 +156,8 @@ export async function actualizarNotas(db, numeros) {
     if (!mj?.partidos?.length) continue;
     const ref = db.doc("notas/j" + n);
     const doc = (await ref.get()).data() || { numero: n, partidos: {}, jugadores: {} };
+    // Guardada con un cálculo anterior: se vuelven a leer todos sus partidos.
+    if (doc.version !== VERSION) { for (const p of Object.values(doc.partidos || {})) { p.completo = false; p.leido = 0; p.primera = now; } doc.version = VERSION; }
     const pendientes = Object.values(doc.partidos || {}).some(p => !p.terminado || !p.completo);
     if (!doc.calendario || (pendientes && now - doc.calendario > 30 * 6e4) || !Object.keys(doc.partidos || {}).length) {
       calendario ||= await bajar(CALENDARIO);
@@ -166,7 +165,6 @@ export async function actualizarNotas(db, numeros) {
       doc.calendario = now;
     }
     const misterJug = mj.partidos.map(m => ({ id: m.id, jugadores: Object.values(m.jugadores || {}).flat().map(j => ({ id: String(j.id), nombre: j.nombre || "" })) }));
-    const eventosDe = eventosPorJugador(mj);
     for (const [id, p] of Object.entries(doc.partidos)) {
       if (!p.terminado || p.completo) continue;
       if (p.primera && now - p.primera > HASTA) { p.completo = true; continue; }
@@ -186,19 +184,17 @@ export async function actualizarNotas(db, numeros) {
       }
       if (!mejor || max < 5) { log(`partido ${id}: no encuentro su partido en Mister`); continue; }
       const parejas = emparejar(conNota, mejor.jugadores);
-      for (const [mid, notas] of Object.entries(parejas)) doc.jugadores[mid] = conEventosAS(notas, eventosDe[mid]);
+      for (const [mid, notas] of Object.entries(parejas)) doc.jugadores[mid] = asDeMister(notas);
       p.mister = mejor.id;
       p.jugadores = Object.keys(parejas).length;
       // Completo cuando casi todos tienen las cuatro fuentes (los cronistas publican unas horas después).
       // (los que solo traen «as: 0» son suplentes que no jugaron: no cuentan)
       const jugaron = conNota.filter(f => Object.keys(f.notas).length > 1 || Object.values(f.notas).some(v => v !== 0));
-      const llenos = jugaron.filter(f => Object.keys(JUEGO).every(k => f.notas[k] != null)).length;
+      const llenos = jugaron.filter(f => ["marca", "as", "md", "sofascore"].every(k => f.notas[k] != null)).length;
       p.completo = jugaron.length > 0 && llenos / jugaron.length >= 0.9;
-      log(`J${n} partido ${id}: ${conNota.length} con nota, ${p.jugadores} emparejados, ${llenos} con las 4 fuentes${p.completo ? " (completo)" : ""}`);
+      log(`J${n} partido ${id}: ${conNota.length} con nota, ${p.jugadores} emparejados, ${llenos} con las 4 fuentes, ${conNota.filter(f => f.notas.mixto != null).length} con mixto${p.completo ? " (completo)" : ""}`);
       await new Promise(r => setTimeout(r, 800));
     }
-    // Notas guardadas antes de sumar los eventos a AS: se corrigen una sola vez.
-    for (const [mid, notas] of Object.entries(doc.jugadores || {})) if (!notas.asEv) doc.jugadores[mid] = conEventosAS(notas, eventosDe[mid]);
     const todos = Object.values(doc.partidos);
     doc.completa = todos.length > 0 && todos.every(p => p.terminado && p.completo);
     doc.actualizado = now;
