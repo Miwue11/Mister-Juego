@@ -15,7 +15,7 @@ export function accionesClausulas(c) {
       texto: `${me} ${despues >= antes ? "sube" : "baja"} la cláusula de ${nombre} a ${fmtM(despues)}` });
   };
 
-  async function subirClausula(me, id, j) {
+  async function subirClausula(me, id, j, anunciar = true) {
     const nombre = j.porId[id]?.n || id;
     await runTransaction(db, async t => {
       const f = await t.get(fRef(id)); const s = await t.get(sRef(me));
@@ -28,11 +28,11 @@ export function accionesClausulas(c) {
       cobra(t, me, -coste, id);
       parte(t, id, { tipo: "subida", autor: me, precio: coste, delta: { [me]: -coste } });
       mov(t, me, -coste, `Subida ${(d.subidas || 0) + 1} de la cláusula de ${nombre}`, "clausula");
-      anuncio(t, me, id, j, d, (d.subidas || 0) + 1, nombre);
+      if (anunciar) anuncio(t, me, id, j, d, (d.subidas || 0) + 1, nombre);
     });
   }
 
-  async function bajarClausula(me, id, j) {
+  async function bajarClausula(me, id, j, anunciar = true) {
     const nombre = j.porId[id]?.n || id;
     await runTransaction(db, async t => {
       const f = await t.get(fRef(id));
@@ -43,7 +43,7 @@ export function accionesClausulas(c) {
       cobra(t, me, vuelve, id);
       parte(t, id, { tipo: "bajada", autor: me, precio: vuelve, delta: { [me]: vuelve } });
       mov(t, me, vuelve, `Bajada de la cláusula de ${nombre} (recuperas la mitad)`, "clausula");
-      anuncio(t, me, id, j, d, d.subidas - 1, nombre);
+      if (anunciar) anuncio(t, me, id, j, d, d.subidas - 1, nombre);
     });
   }
 
@@ -77,5 +77,11 @@ export function accionesClausulas(c) {
     });
     return pagado;
   }
-  return { subirClausula, bajarClausula, clausulazo };
+  // Llevar la cláusula a un número de subidas: un paso por transacción (así lo comprueban las reglas)
+  // y un solo anuncio en la actividad, con el último paso.
+  async function cambiarClausula(me, id, j, desde, hasta) {
+    for (let n = desde; n < hasta; n++) await subirClausula(me, id, j, n === hasta - 1);
+    for (let n = desde; n > hasta; n--) await bajarClausula(me, id, j, n === hasta + 1);
+  }
+  return { subirClausula, bajarClausula, cambiarClausula, clausulazo };
 }

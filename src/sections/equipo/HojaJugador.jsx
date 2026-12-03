@@ -5,8 +5,8 @@ import { Confirmar, Hoja } from "../../components/ui.jsx";
 import { useAccion } from "../../hooks/useAccion.js";
 import { horaTanda } from "../../lib/tanda.js";
 import { displayName, formatMillions, formatWhen } from "../../lib/format.js";
-import { SUBIDA_PCT, costeSubida, devolucionBajada } from "../../../shared/reglas.js";
 import { FormCesion } from "./FormCesion.jsx";
+import { ClausulaSlider } from "./ClausulaSlider.jsx";
 
 // Tres pestañas (Vender · Ceder · Cláusula) para no mostrar muchos botones a la vez.
 export function HojaJugador({ j, p, pestana = "vender", enVenta, onClose }) {
@@ -16,12 +16,6 @@ export function HojaJugador({ j, p, pestana = "vender", enVenta, onClose }) {
   const propio = p.dueno === j.me && !p.cedidoA;
   const venta = Math.round(p.valor * j.config.ventaPct / 100);
   const saldo = j.miEquipo.saldo || 0;
-  const paso = Math.round(SUBIDA_PCT * p.clausulaBase);
-  const escalera = Array.from({ length: 4 }, (_, k) => {
-    const n = (p.subidas || 0) + k;
-    return { n: n + 1, clausula: p.clausula + paso * (k + 1), coste: costeSubida(p.clausulaBase, n) };
-  });
-  let acumulado = 0;
   return (
     <Hoja title={p.n} onClose={onClose}>
       {p.cedidoA ? <p className="note">Cedido a {displayName(p.cedidoA)} hasta {formatWhen(p.cesion?.hasta)}.</p> : (
@@ -31,32 +25,7 @@ export function HojaJugador({ j, p, pestana = "vender", enVenta, onClose }) {
               <button key={k} role="tab" aria-selected={pest === k} className={pest === k ? "on" : ""} onClick={() => { setPest(k); setConfirma(false); }}>{l}</button>
             ))}
           </div>
-          {pest === "clausula" && propio && (
-            <>
-              <div className="cifras">
-                <div><span className="k">Cláusula</span><b>{formatMillions(p.clausula)}</b></div>
-                <div><span className="k">Invertido</span><b>{formatMillions(p.invertido || 0)}</b></div>
-                <div><span className="k">Subidas</span><b>{p.subidas || 0}</b></div>
-              </div>
-              <div className="escalera" aria-label="Próximas subidas">
-                {escalera.map((e, k) => {
-                  acumulado += e.coste;
-                  return (
-                    <div key={e.n} className={`esc ${k === 0 ? "sig" : ""} ${acumulado > saldo ? "no" : ""}`}>
-                      <span className="k">Subida {e.n}</span><b>{formatMillions(e.clausula)}</b><small>cuesta {formatMillions(e.coste)}</small>
-                    </div>
-                  );
-                })}
-              </div>
-              <div className="btns">
-                <button className="btn ok cta" disabled={saldo < escalera[0].coste} onClick={() => run(() => j.acc.subirClausula(j.me, p.id, j), "Cláusula subida", null, () => j.acc.bajarClausula(j.me, p.id, j))}>
-                  Subir a {formatMillions(escalera[0].clausula)} · {formatMillions(escalera[0].coste)}
-                </button>
-                {p.subidas > 0 && <button className="btn ghost" onClick={() => run(() => j.acc.bajarClausula(j.me, p.id, j), "Cláusula bajada")}>Bajar (recuperas {formatMillions(devolucionBajada(p.clausulaBase, p.subidas))})</button>}
-              </div>
-              <p className="note">Cada subida cuesta el doble que la anterior. Bajar devuelve la mitad.</p>
-            </>
-          )}
+          {pest === "clausula" && propio && <ClausulaSlider j={j} p={p} onDone={onClose} />}
           {pest === "vender" && propio && (confirma ? (
             <Confirmar peligro okLabel={`Vender por ${formatMillions(venta)}`} onCancel={() => setConfirma(false)}
               lineas={[["Recibes", formatMillions(venta)], ["Saldo ahora", formatMillions(saldo)], ["Saldo después", formatMillions(saldo + venta), "ok"], ["Pierdes", `${formatMillions(p.valor - venta)} (${100 - j.config.ventaPct} %)`, "warn"]]}

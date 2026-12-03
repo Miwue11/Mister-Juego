@@ -1,0 +1,65 @@
+// Gestión de la cláusula con una barra, como en Mister: arriba tu saldo ahora y cómo quedaría, en medio la
+// cláusula en grande y la barra (de la cláusula base a la subida más alta que puedes pagar, con candado),
+// y abajo el botón con lo que pagas (subir) o recuperas (bajar). Cada paso de la barra es una subida.
+import { useState } from "react";
+import { clausulaDe, costeSubida, devolucionBajada } from "../../../shared/reglas.js";
+import { useAccion } from "../../hooks/useAccion.js";
+import { formatMoney } from "../../lib/format.js";
+
+const MAX_PASOS = 12;
+
+// Coste de pasar de `desde` a `hasta` subidas (negativo = lo que recuperas al bajar).
+export function costeCambio(base, desde, hasta) {
+  let total = 0;
+  for (let n = desde; n < hasta; n++) total += costeSubida(base, n);
+  for (let n = desde; n > hasta; n--) total -= devolucionBajada(base, n);
+  return total;
+}
+
+// Subida más alta que te puedes pagar con tu saldo partiendo de la actual.
+function maxAlcanzable(base, actual, saldo) {
+  let n = actual, gastado = 0;
+  while (n < actual + MAX_PASOS && gastado + costeSubida(base, n) <= saldo) gastado += costeSubida(base, n++);
+  return n;
+}
+
+// La barra de la cláusula con su resumen y su botón.
+export function ClausulaSlider({ j, p, onDone }) {
+  const run = useAccion();
+  const actual = p.subidas || 0;
+  const saldo = j.miEquipo?.saldo || 0;
+  const tope = maxAlcanzable(p.clausulaBase, actual, saldo);
+  const [n, setN] = useState(actual);
+  const [enviando, setEnviando] = useState(false);
+  const coste = costeCambio(p.clausulaBase, actual, n);
+  const clausula = clausulaDe({ ...p, subidas: n }, p.valor, j.config);
+  const pct = tope > 0 ? (n / tope) * 100 : 0;
+  const guardar = () => {
+    setEnviando(true);
+    run(() => j.acc.cambiarClausula(j.me, p.id, j, actual, n), coste > 0 ? "Cláusula subida" : "Cláusula bajada", onDone).finally(() => setEnviando(false));
+  };
+  return (
+    <div className="csl">
+      <div className="csl-resumen">
+        <div><b>{formatMoney(saldo)}</b><small>Saldo actual</small></div>
+        <div><b className={saldo - coste < 0 ? "bad" : ""}>{formatMoney(saldo - coste)}</b><small>Saldo después</small></div>
+        <div><b>{p.subidas || 0} → {n}</b><small>Subidas</small></div>
+      </div>
+      <b className="csl-valor">{formatMoney(clausula)}</b>
+      <input type="range" className="csl-barra" min={0} max={Math.max(tope, 1)} step={1} value={n} disabled={tope === 0}
+        onChange={e => setN(+e.target.value)} style={{ "--pct": `${pct}%` }} aria-label="Subidas de la cláusula" aria-valuetext={formatMoney(clausula)} />
+      <div className="csl-escala"><span>Mín.</span><span aria-label="Máximo que puedes pagar">🔒</span></div>
+      {n === actual ? (
+        <p className="csl-pista">{tope === 0 ? "No tienes saldo para subirla." : "Desliza para subir o bajar la cláusula"}</p>
+      ) : (
+        <>
+          <p className="csl-pista">{coste > 0 ? "Subir cláusula pagando…" : "Bajar cláusula y recuperar…"}</p>
+          <button className={`btn ${coste > 0 ? "ok" : "ghost"} cta csl-boton`} disabled={enviando} onClick={guardar}>
+            {coste > 0 ? `Pagar ${formatMoney(coste)}` : `Recuperar ${formatMoney(-coste)}`}
+          </button>
+        </>
+      )}
+      <p className="note">Cada subida suma un {j.config.subidaPct ?? 20} % de la cláusula base y cuesta el doble que la anterior; bajar devuelve la mitad de lo que costó.</p>
+    </div>
+  );
+}
