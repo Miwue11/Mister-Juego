@@ -68,7 +68,8 @@ export function enPretemporada(s) {
   const desde = s.config.desdeJornada || 0, n = s.actual?.numero || 0;
   return n < desde || (n === desde && !(now >= firstMatch(s.actual)));
 }
-export const objetivoMercado = (s, c) => (enPretemporada(s) ? c.tamMercado * 2 : c.tamMercado);
+// Tamaño del mercado: el de las reglas de la liga (sin mercado doble en pretemporada).
+export const objetivoMercado = (s, c) => c.tamMercado;
 
 export async function mercado(db, s) {
   diasLiga = (now - (s.config.creada || now)) / 864e5;
@@ -81,10 +82,9 @@ export async function mercado(db, s) {
   // Versión nueva del sorteo: si nadie ha pujado aún, se rehace el mercado.
   if (s.mercado && s.mercado.version !== MERCADO_V && (await db.collection("juegoPujas").limit(1).get()).empty) s.mercado = null;
   if (!s.mercado) {
-    // Primer mercado: la mitad se va en el primer cierre y la otra mitad en el siguiente, así se escalonan.
-    const mitad = Math.ceil(c.tamMercado / 2);
-    const primera = rellenar(s, [], c, cierre1, mitad);
-    const items = [...primera, ...rellenar(s, primera, c, cierre2, c.tamMercado - mitad)];
+    // Primer mercado: solo la mitad, para 48 h (se van en el segundo cierre). En el primer cierre entra la otra
+    // mitad, también para 48 h; desde ahí cada cierre se va la mitad más vieja y entra otra mitad nueva.
+    const items = rellenar(s, [], c, cierre2, Math.ceil(c.tamMercado / 2));
     await db.doc("juego/mercado").set({ items, cierre: cierre1, creado: now, version: MERCADO_V });
     log(`Mercado abierto con ${items.length} jugadores; cierra ${new Date(cierre1).toISOString()}`);
     return;
@@ -102,18 +102,7 @@ export async function mercado(db, s) {
       log(`Ofertas de la liga: ${t.nuevas.length}`);
     }
   }
-  if (now < s.mercado.cierre) {
-    // Pretemporada (hasta que empieza la primera jornada que puntúa): mercado doble para que dé tiempo a montar el once.
-    const objetivo = objetivoMercado(s, c);
-    const actuales = (s.mercado.items || []).filter(i => !i.vendedor).length;
-    if (actuales < objetivo) {
-      const extra = escalonar(rellenar(s, s.mercado.items, c, cierre2, objetivo - actuales), s.mercado.items, objetivo, s.mercado.cierre, proximoCierre(s.mercado.cierre + 6e4, c.cierreHora));
-      s.mercado.items = [...s.mercado.items, ...extra];
-      await db.doc("juego/mercado").update({ items: s.mercado.items, pretemporada: true });
-      log(`Pretemporada: +${extra.length} jugadores en el mercado`);
-    }
-    return;
-  }
+  if (now < s.mercado.cierre) return;
   const cierre = s.mercado.cierre;
   const caja = new Caja(db);
   // Primero las ofertas entre jugadores ya aceptadas; si alguno estaba en venta, sale del mercado.

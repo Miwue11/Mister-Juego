@@ -1,0 +1,35 @@
+name: Reiniciar mercado
+
+# Vuelve a dejar a un miembro como recién llegado (elige otra vez cómo empezar). Sin nombres en el
+# registro: el miembro se indica con el principio del SHA-256 de su nombre.
+on:
+  workflow_dispatch:
+    inputs:
+      liga:
+        description: "Código de la liga"
+        required: true
+
+permissions:
+  contents: read
+jobs:
+  reiniciar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Cola propia: no ocupa el turno del árbitro (en su cola, una acción en espera cancelaba su siguiente pasada).
+    concurrency:
+      group: acciones-manuales
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Instalar dependencias
+        working-directory: sync
+        run: npm install --no-audit --no-fund
+      - name: Reiniciar
+        working-directory: sync
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          LIGA: ${{ inputs.liga }}
+        run: node reiniciar-mercado.mjs "$LIGA"

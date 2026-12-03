@@ -31,20 +31,17 @@ export async function bajas(db, s, ligaDoc) {
     const quedan = Object.keys(liga.miembros).filter(x => x !== n);
     if (!quedan.length) { await borrarLiga(raiz, codigo); log(`Liga ${codigo} borrada: se ha ido el último miembro`); return; }
 
-    // 1. Sus jugadores vuelven al mercado, libres, durante 48 h.
+    // 1. Sus jugadores quedan libres: no entran al mercado de golpe, vuelven a la rotación y saldrán
+    //    al azar en los próximos cierres, como cualquier otro libre.
     const suyos = Object.entries(s.fichajes).filter(([, f]) => f.dueno === n);
-    const cierre = s.mercado?.cierre || now + DIA;
-    const ya = new Set((s.mercado?.items || []).map(i => String(i.id)));
-    const nuevos = suyos.filter(([id]) => !ya.has(String(id)))
-      .map(([id, f]) => ({ id: f.id ?? (isNaN(+id) ? id : +id), desde: now, hasta: cierre + DIA }));
     // Los que le había cedido otro vuelven a su dueño.
     const cedidosAEl = Object.entries(s.fichajes).filter(([, f]) => f.cesion?.a === n && f.dueno !== n);
     const b = db.batch();
     suyos.forEach(([id]) => b.delete(db.doc("juegoFichajes/" + id)));
     cedidosAEl.forEach(([id]) => b.update(db.doc("juegoFichajes/" + id), { cesion: FieldValue.delete() }));
-    // Sus ventas, ya sin dueño, salen del mercado y entran como libres.
-    const items = (s.mercado?.items || []).map(i => (i.vendedor === n ? { id: i.id, desde: now, hasta: cierre + DIA } : i));
-    if (s.mercado) b.update(db.doc("juego/mercado"), { items: [...items, ...nuevos] });
+    // Lo que tenía a la venta sale del mercado (sus pujas se ignoran en el cierre).
+    const items = (s.mercado?.items || []).filter(i => i.vendedor !== n);
+    if (s.mercado) b.update(db.doc("juego/mercado"), { items });
     b.delete(db.doc("juegoEquipos/" + n));
     b.delete(db.doc("juegoSaldos/" + n));
     await b.commit();
@@ -78,11 +75,11 @@ export async function bajas(db, s, ligaDoc) {
 
     // 4. Aviso en el tablón y fin.
     await db.collection("juegoEventos").add({ tipo: "baja", publico: true, avisado: false, ts: now, autor: n,
-      titulo: "Baja en la liga", texto: `${n} abandona la liga: sus ${suyos.length} jugadores vuelven al mercado`, para: quedan, tab: "mercado" });
+      titulo: "Baja en la liga", texto: `${n} abandona la liga: sus ${suyos.length} jugadores quedan libres y irán saliendo en el mercado`, para: quedan, tab: "mercado" });
     await p.ref.delete();
-    log(`Baja procesada: ${suyos.length} jugadores al mercado`);
+    log(`Baja procesada: ${suyos.length} jugadores libres`);
     suyos.forEach(([id]) => delete s.fichajes[id]);
-    if (s.mercado) s.mercado.items = [...items, ...nuevos];
+    if (s.mercado) s.mercado.items = items;
     s.miembros = s.miembros.filter(x => x !== n);
     delete s.equipos?.[n];
   }

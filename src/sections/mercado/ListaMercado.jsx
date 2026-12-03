@@ -22,7 +22,6 @@ export function ListaMercado({ j, posInicial }) {
   return (
     <>
       <Resumen j={j} />
-      {j.mercado.pretemporada && <p className="note">Pretemporada: mercado doble hasta la primera jornada.</p>}
       <div className="filtros">
         <FiltroPos pos={pos} setPos={setPos} cuenta={cuenta} />
         <select value={orden} onChange={e => setOrden(e.target.value)} aria-label="Ordenar por">{Object.entries(ORDEN_M).map(([k, [l]]) => <option key={k} value={k}>Ordenar: {l}</option>)}</select>
