@@ -83,7 +83,7 @@ export function Eventos({ ev = [] }) {
       {Array.from({ length: pen }, (_, k) => <i key={`p${k}`} className="ev gol pen" title="Gol de penalti"><Icono n="porteria" /></i>)}
       {Array.from({ length: pp }, (_, k) => <i key={`pp${k}`} className="ev malo" title="Gol en propia puerta"><Icono n="balon" /></i>)}
       {Array.from({ length: penFallo }, (_, k) => <i key={`pf${k}`} className="ev malo" title="Penalti fallado"><Icono n="porteria" /></i>)}
-      {asis > 0 && <i className="ev asis" title={`${asis} asistencia${asis > 1 ? "s" : ""}`}><Icono n="asistencia" />{asis > 1 ? `×${asis}` : ""}</i>}
+      {Array.from({ length: asis }, (_, k) => <i key={`a${k}`} className="ev asis letra" title="Asistencia">A</i>)}
       {amarilla > 0 && !roja && <i className="ev amarilla" title="Amarilla" />}
       {roja > 0 && <i className="ev roja" title="Expulsado" />}
       {entra > 0 && <i className="ev entra" title="Entró desde el banquillo">▶</i>}

@@ -22,7 +22,6 @@ const TRAZOS = {
   escudo: "M12 3l8 3v6c0 5-3.5 8-8 9c-4.5-1-8-4-8-9V6z",
   etiqueta: "M3 12V4h8l10 10l-8 8zM7.5 7.5h.01",
   calendario: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",
-  asistencia: "M4 15h7l3-6h3l3 4v3H4zM8 15v-3M11 15V9M4 19h16",
   porteria: "M3 19V6h18v13M3 6l3 3h12l3-3M6 9v10M18 9v10M12 16a1.5 1.5 0 1 0 0 .01",
   check: "M5 12l5 5L20 7",
   cruz: "M6 6l12 12M18 6L6 18",
