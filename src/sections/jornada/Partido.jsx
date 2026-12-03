@@ -71,16 +71,18 @@ export function MiLiga({ j, m, pts, onVer }) {
   );
 }
 
-// Iconos de lo que hizo un jugador: un balón por gol, una portería por penalti, asistencias, tarjetas y cambios.
+// Iconos de lo que hizo un jugador: un balón por gol y una portería por penalti (en verde; en rojo si es en propia puerta o penalti fallado), asistencias, tarjetas y cambios.
 export function Eventos({ ev = [] }) {
   const n = c => ev.filter(e => e.c === c).length;
-  const goles = n("goal"), pen = n("penalty"), asis = n("assist"), amarilla = n("yellow"), roja = n("red") + n("second_yellow") + n("double");
+  const goles = n("goal"), pen = n("penalty"), asis = n("assist"), pp = n("own_goal"), penFallo = n("penalty_failed") + n("missed_penalty"), amarilla = n("yellow"), roja = n("red") + n("second_yellow") + n("double");
   const entra = n("sub_in"), sale = n("sub_out");
-  if (!goles && !pen && !asis && !amarilla && !roja && !entra && !sale) return null;
+  if (!goles && !pen && !asis && !pp && !penFallo && !amarilla && !roja && !entra && !sale) return null;
   return (
     <span className="eventos" aria-label="Eventos">
       {Array.from({ length: goles }, (_, k) => <i key={`g${k}`} className="ev gol" title="Gol"><Icono n="balon" /></i>)}
       {Array.from({ length: pen }, (_, k) => <i key={`p${k}`} className="ev gol pen" title="Gol de penalti"><Icono n="porteria" /></i>)}
+      {Array.from({ length: pp }, (_, k) => <i key={`pp${k}`} className="ev malo" title="Gol en propia puerta"><Icono n="balon" /></i>)}
+      {Array.from({ length: penFallo }, (_, k) => <i key={`pf${k}`} className="ev malo" title="Penalti fallado"><Icono n="porteria" /></i>)}
       {asis > 0 && <i className="ev asis" title={`${asis} asistencia${asis > 1 ? "s" : ""}`}><Icono n="asistencia" />{asis > 1 ? `×${asis}` : ""}</i>}
       {amarilla > 0 && !roja && <i className="ev amarilla" title="Amarilla" />}
       {roja > 0 && <i className="ev roja" title="Expulsado" />}

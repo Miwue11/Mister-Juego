@@ -106,7 +106,8 @@ button.fila-partido .res{align-self:center;justify-content:center}
 .eventos{gap:6px;min-height:0}
 .eventos .ev{background:none;padding:0;border-radius:0;display:inline-flex;align-items:center;gap:1px;font:700 12px var(--num);color:var(--ink)}
 .eventos .ev .icono{width:15px;height:15px;stroke-width:2.2}
-.eventos .ev.gol{color:var(--ink)}
+.eventos .ev.gol{color:#3ddc84}
+.eventos .ev.malo{color:#ff5b5b}
 .eventos .ev.asis{color:#5ac8fa}
 .eventos .ev.amarilla,.eventos .ev.roja{width:9px;height:12px;border-radius:2px}
 .eventos .ev.entra,.eventos .ev.sale{font-size:11px}
