@@ -23,6 +23,7 @@ const TRAZOS = {
   etiqueta: "M3 12V4h8l10 10l-8 8zM7.5 7.5h.01",
   calendario: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",
   porteria: "M3 19V6h18v13M3 6l3 3h12l3-3M6 9v10M18 9v10M12 16a1.5 1.5 0 1 0 0 .01",
+  pase: "M4 18c4-9 10-11 16-11M15 3l5 4l-4 5",
   check: "M5 12l5 5L20 7",
   cruz: "M6 6l12 12M18 6L6 18",
   lesion: "M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z",

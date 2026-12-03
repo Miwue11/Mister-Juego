@@ -109,7 +109,5 @@ button.fila-partido .res{align-self:center;justify-content:center}
 .eventos .ev.gol{color:#3ddc84}
 .eventos .ev.malo{color:#ff5b5b}
 .eventos .ev.asis{color:#5ac8fa}
-.eventos .ev.letra{width:15px;height:15px;border-radius:50%;background:currentColor;justify-content:center}
-.eventos .ev.asis.letra{color:#062633;background:#5ac8fa;font:700 10px/1 var(--num)}
 .eventos .ev.amarilla,.eventos .ev.roja{width:9px;height:12px;border-radius:2px}
 .eventos .ev.entra,.eventos .ev.sale{font-size:11px}
