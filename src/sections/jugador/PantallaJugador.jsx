@@ -33,9 +33,9 @@ function useFicha(id) {
 }
 
 // La pantalla; `onClose` vuelve a donde estabas.
-export function PantallaJugador({ j, id, onClose, goTo }) {
+export function PantallaJugador({ j, id, accion = null, onClose, goTo }) {
   const ficha = useFicha(id);
-  const [hoja, setHoja] = useState(null);       // acción abierta: pujar, clausular, gestionar o clausula
+  const [hoja, setHoja] = useState(accion);     // acción abierta: pujar, clausular, gestionar o clausula
   const [verJ, setVerJ] = useState(null);       // jornada abierta desde la gráfica de puntos
   useEffect(() => { bloquearFondo(); return soltarFondo; }, []);
   useEffect(() => {

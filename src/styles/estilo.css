@@ -37,3 +37,12 @@ html:root[data-theme] .seg button.on{color:var(--ink);font-weight:600;border-bot
 /* Dos radios en toda la app: 12 px para tarjetas y hojas, 8 px para botones, campos y etiquetas */
 .card{border-radius:12px}
 .btn,input,select,textarea,.tag:not(.pos){border-radius:8px}
+
+/* Mercado como en Mister: quién lo vende y cuánto le queda encima; el precio es un botón para pujar */
+.fm{padding:10px 0;border-top:1px solid var(--line)}.fm:first-child{border-top:0;padding-top:2px}
+.fm-cab{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+.fm-fila{display:flex;align-items:center;gap:10px}
+.fm-fila .jrow{flex:1;min-width:0;padding:0;border:0}
+.fm-precio{flex:none;min-width:96px;height:40px;padding:0 12px;border:0;border-radius:8px;background:var(--panel2);color:var(--ink);font:700 15px var(--num);cursor:pointer}
+.fm-precio.con-puja{background:var(--accent);color:var(--on-accent)}
+.fm-precio:disabled{color:var(--mut);cursor:default}

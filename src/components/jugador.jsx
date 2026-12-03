@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { MISTER_CDN } from "../config/constants.js";
 import { POS, nivelPts } from "../../shared/reglas.js";
-import { displayName, formatMillions } from "../lib/format.js";
+import { displayName, formatMillions, nombreCorto } from "../lib/format.js";
 import { memberStyle } from "../lib/members.js";
 import { useJuego } from "../state/JuegoProvider.jsx";
 
@@ -98,7 +98,7 @@ export function Jugador({ p, sub, right, onClick, className = "" }) {
     <button type="button" className={`jrow ${className}`} onClick={onClick}>
       <span className="jfoto"><Foto p={p} /><PosTag pos={p.pos} /><Semaforo p={p} /></span>
       <span className="jrow-main">
-        <span className="pn">{p.n || p.nombre || p.id}</span>
+        <span className="pn">{nombreCorto(p.n || p.nombre) || p.id}</span>
         <span className="sub"><Escudo eq={p.eq} esc={p.esc} size={14} /><Rival eq={p.eq} />{sub}</span>
       </span>
       <Racha r={p.r} />

@@ -83,9 +83,11 @@ export function App() {
   const activa = j.configRaw?.estado === "activa" && !!j.me;
   const pendientes = { equipo: (j.ofertasRecibidas || 0) > 0 };
   const [tuto, setTuto] = useState(() => !tutorialVisto());
-  // Pantalla de un jugador abierta (id). Se apila en el historial para que «atrás» del móvil la cierre.
+  // Pantalla de un jugador abierta (id) y, si se pide, con una acción ya abierta (p. ej. "pujar").
+  // Se apila en el historial para que «atrás» del móvil la cierre.
   const [jugador, setJugador] = useState(null);
-  const abrirJugador = id => { if (id == null) return; window.history.pushState({ jugador: String(id) }, ""); setJugador(String(id)); };
+  const [accionJugador, setAccionJugador] = useState(null);
+  const abrirJugador = (id, accion = null) => { if (id == null) return; window.history.pushState({ jugador: String(id) }, ""); setAccionJugador(accion); setJugador(String(id)); };
   const cerrarJugador = () => (window.history.state?.jugador ? window.history.back() : setJugador(null));
   useEffect(() => {
     const f = e => setJugador(e.state?.jugador || null);
@@ -117,7 +119,7 @@ export function App() {
         {j.ready && j.me && j.liga?.miembros?.[j.me] && !j.liga.miembros[j.me].pin && <PonerPin j={j} />}
         {j.authError ? <Empty>No se pudo conectar: {j.authError}</Empty> : !j.ready ? <Esqueleto /> : activa ? <PantallaJugadorCtx.Provider value={abrirJugador}><Section goTo={goTo} params={params} /></PantallaJugadorCtx.Provider> : <Landing />}
       </main>
-      {activa && j.ready && jugador && <PantallaJugador j={j} id={jugador} onClose={cerrarJugador} goTo={goTo} />}
+      {activa && j.ready && jugador && <PantallaJugador key={jugador} j={j} id={jugador} accion={accionJugador} onClose={cerrarJugador} goTo={goTo} />}
       {activa && j.ready && j.liga?.miembros?.[j.me] && !j.miEquipo?.inicio && <ElegirInicio j={j} />}
       {activa && j.ready && j.miEquipo?.pideAleatorio && <Sorteando />}
       {activa && j.ready && puedeReelegir(j) && <Reelegir j={j} />}

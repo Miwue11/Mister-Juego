@@ -40,3 +40,11 @@ export function nombreCorto(nombre = "") {
   if (partes.length < 2 || partes[0].endsWith(".")) return partes.join(" ");
   return `${partes[0][0]}. ${partes.slice(1).join(" ")}`;
 }
+
+// Tiempo que falta hasta ts, corto como en Mister: "1d 14h", "5h 20m", "12m" (o "" si ya pasó).
+export function quedaEn(ts, ahora = Date.now()) {
+  const m = Math.floor((ts - ahora) / 6e4);
+  if (!(m > 0)) return "";
+  const d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60);
+  return d ? `${d}d ${h}h` : h ? `${h}h ${m % 60}m` : `${m}m`;
+}

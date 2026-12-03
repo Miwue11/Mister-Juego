@@ -2,5 +2,6 @@
 import { createContext, useContext } from "react";
 
 export const PantallaJugadorCtx = createContext(() => {});
-// Devuelve abrir(id) para mostrar la pantalla de ese jugador.
+// Devuelve abrir(id, accion?) para mostrar la pantalla de ese jugador; con accion ("pujar", "clausular"…)
+// se abre ya con esa hoja.
 export const useAbrirJugador = () => useContext(PantallaJugadorCtx);
