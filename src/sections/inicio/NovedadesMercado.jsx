@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useAbrirJugador } from "../../state/pantallaJugador.js";
 import { Delta, Escudo, Foto, PosTag, Pts, Racha, Rival } from "../../components/ui.jsx";
 import { formatMoney } from "../../lib/format.js";
 import { hace } from "./actividad.js";
@@ -6,6 +7,7 @@ import { Avatar } from "../../components/Avatar.jsx";
 
 // Jugadores que acaban de entrar al mercado (los de la última tanda y los que ponen a la venta los demás).
 export function NovedadesMercado({ j, goTo }) {
+  const abrir = useAbrirJugador();
   const [todos, setTodos] = useState(false);
   const items = j.mercado?.items || [];
   const ultima = Math.max(0, ...items.filter(i => !i.vendedor).map(i => +i.desde || 0));
@@ -18,7 +20,7 @@ export function NovedadesMercado({ j, goTo }) {
     <section className="act-card">
       <header><span>Novedades mercado</span>{ultima ? <time>{hace(ultima)}</time> : null}</header>
       {lista.map(p => (
-        <button key={p.id} className="act-fila act-merc" onClick={() => goTo("mercado")}>
+        <button key={p.id} className="act-fila act-merc" onClick={() => abrir(p.id)}>
           <span className="act-lado"><Escudo eq={p.eq} esc={p.esc} size={26} /><PosTag pos={p.pos} /><span className="act-avg">{p.pts ?? "–"}</span></span>
           <span className="act-foto"><Foto p={p} /></span>
           <span className="act-info">

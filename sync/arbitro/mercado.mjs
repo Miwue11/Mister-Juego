@@ -53,6 +53,17 @@ export function rellenar(s, items, c, hasta, cuantos) {
   return tanda(s, ocupados, faltan).map(p => ({ id: p.id, desde: now, hasta, vendedor: null }));
 }
 
+// Rotación escalonada: cada jugador de la liga dura 48 h y cada cierre se va la mitad del mercado.
+// Si tras un cierre (o tras una baja que vacía o llena el mercado de golpe) faltan jugadores que caduquen
+// en el próximo cierre, parte de los nuevos se apuntan a ese cierre en vez de al siguiente, para que el
+// mercado vuelva a renovarse a medias cada 24 h.
+export function escalonar(nuevos, quedan, objetivo, cierre1, cierre2) {
+  const mitad = Math.ceil(objetivo / 2);
+  const yaEnCierre1 = quedan.filter(i => !i.vendedor && i.hasta && i.hasta <= cierre1 + 6e4).length;
+  let faltan = Math.max(0, mitad - yaEnCierre1);
+  return nuevos.map(i => (faltan-- > 0 ? { ...i, hasta: cierre1 } : { ...i, hasta: cierre2 }));
+}
+
 export function enPretemporada(s) {
   const desde = s.config.desdeJornada || 0, n = s.actual?.numero || 0;
   return n < desde || (n === desde && !(now >= firstMatch(s.actual)));
@@ -96,8 +107,9 @@ export async function mercado(db, s) {
     const objetivo = objetivoMercado(s, c);
     const actuales = (s.mercado.items || []).filter(i => !i.vendedor).length;
     if (actuales < objetivo) {
-      const extra = rellenar(s, s.mercado.items, c, cierre2, objetivo - actuales);
-      await db.doc("juego/mercado").update({ items: [...s.mercado.items, ...extra], pretemporada: true });
+      const extra = escalonar(rellenar(s, s.mercado.items, c, cierre2, objetivo - actuales), s.mercado.items, objetivo, s.mercado.cierre, proximoCierre(s.mercado.cierre + 6e4, c.cierreHora));
+      s.mercado.items = [...s.mercado.items, ...extra];
+      await db.doc("juego/mercado").update({ items: s.mercado.items, pretemporada: true });
       log(`Pretemporada: +${extra.length} jugadores en el mercado`);
     }
     return;
@@ -169,7 +181,7 @@ export async function mercado(db, s) {
   const quedan = tanda.items;
   await avisarOfertas(caja, tanda.nuevas, s);
   const objetivo = objetivoMercado(s, c);
-  const nuevos = rellenar(s, quedan, c, cierre2, Math.max(0, objetivo - quedan.filter(i => !i.vendedor).length));
+  const nuevos = escalonar(rellenar(s, quedan, c, cierre2, Math.max(0, objetivo - quedan.filter(i => !i.vendedor).length)), quedan, objetivo, cierre1, cierre2);
   // Los ajustes de valor se van suavizando un 10 % cada día.
   for (const id of Object.keys(s.ajuste)) if (!ventas.some(v => v.id === id)) s.ajuste[id] *= 0.9;
   for (const [id, a] of Object.entries(s.ajuste)) if (Math.abs(a) < 0.005) delete s.ajuste[id];
