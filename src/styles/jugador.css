@@ -12,9 +12,11 @@
 .pj-chips .tag.pos{font-size:13px;padding:4px 8px;border-radius:8px}
 .pj-nombre{font:600 17px var(--font);color:var(--mut)}
 .pj-apellido{margin:0;font:800 34px/1.05 var(--font);letter-spacing:-.03em;overflow-wrap:anywhere;text-transform:none;color:var(--ink)}
-.pj-foto{flex:none;width:104px;height:120px;border-radius:24px;overflow:hidden;background:var(--panel);display:grid;place-items:end center}
+.pj-foto{flex:none;position:relative;width:104px;height:120px;border-radius:24px;overflow:hidden;background:var(--panel);display:flex;justify-content:center;align-items:flex-end}
 .pj-foto .ph{width:104px;height:120px;border-radius:0;object-fit:cover;object-position:top;box-shadow:none}
-.pj-foto .ph-ff img{width:104px;height:120px;object-fit:cover;object-position:top}
+.pj-foto .ph.ph-ff{width:104px;height:120px;background:transparent}
+.pj-foto .ph.ph-ff img{position:absolute;left:50%;top:0;transform:translateX(-50%);width:128px;height:auto;max-width:none}
+.pj-foto img.ph{object-position:center top}
 /* cifras */
 .pj-cifras{display:flex;gap:var(--s5);overflow-x:auto;scrollbar-width:none;margin:var(--s5) calc(-1*var(--pad)) 0;padding:0 var(--pad) var(--s4);border-bottom:1px solid var(--line)}
 .pj-cifras::-webkit-scrollbar{display:none}
