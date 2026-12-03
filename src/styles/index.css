@@ -1,5 +1,5 @@
 /* Estilos de la app, por partes. El orden importa: las partes de abajo afinan a las de arriba
-   (sobre todo tema.css y paletas.css, que mandan en los colores). responsive.css va la última. */
+   (sobre todo tema.css y paletas.css, que mandan en los colores). estilo.css fija la tipografía y los controles comunes; responsive.css va la última. */
 @import "./base.css";
 @import "./jornada-clasificacion.css";
 @import "./miembros.css";
@@ -15,4 +15,5 @@
 @import "./inicio-invitar.css";
 @import "./paletas.css";
 @import "./jugador.css";
+@import "./estilo.css";
 @import "./responsive.css";

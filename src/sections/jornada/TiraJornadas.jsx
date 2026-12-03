@@ -1,9 +1,9 @@
-// Tira deslizable de jornadas (J1–J38): jugada ✓, fecha o «en juego»; se centra en la elegida.
+// Tira deslizable de jornadas (J1–J38): la fecha si falta o «en juego»; se centra en la elegida.
 import { bloqueJornada } from "../../../shared/reglas.js";
 import { enDirecto, diaCorto } from "./partidos-utils.js";
 
-// Tira de jornadas (J1…J38) para elegir cuál ver: la elegida resaltada, ✓ si ya se jugó, la fecha si está
-// por jugar, punto rojo si hay algún partido en directo y borde amarillo si empieza con partidos adelantados.
+// Tira de jornadas (J1…J38) para elegir cuál ver: la elegida subrayada, la fecha si está
+// por jugar, punto rojo si hay algún partido en directo y la fecha en amarillo si empieza con partidos adelantados.
 export function TiraJornadas({ cal, sel, onSel, actual }) {
   const nums = [...new Set([...Object.keys(cal || {}).map(Number), actual].filter(Boolean))].sort((a, b) => a - b);
   const ahora = Date.now();
@@ -20,7 +20,7 @@ export function TiraJornadas({ cal, sel, onSel, actual }) {
         const vivo = ps.some(enDirecto);
         const b = bloqueJornada(ps);
         const adl = b.adelantados.length > 0 && b.principal.some(p => p.ts > ahora);
-        const sub = vivo ? "en juego" : jugada ? "✓" : ts.length ? diaCorto(Math.min(...ts)) : "";
+        const sub = vivo ? "en juego" : jugada ? "" : ts.length ? diaCorto(Math.min(...ts)) : "";
         return (
           <button key={n} type="button" role="tab" aria-selected={n === sel} className={`tj ${n === sel ? "on" : ""} ${adl ? "adl" : ""} ${jugada ? "hecha" : ""}`}
             onClick={() => onSel(n)} title={adl ? `Jornada ${n}: empieza con partidos adelantados` : `Jornada ${n}`}>

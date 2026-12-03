@@ -5,17 +5,17 @@ const KEY_P = "colores";
 // Paletas de colores (los estilos están en styles/paletas.css, con data-paleta). barra = color de la barra del
 // sistema en claro y en oscuro (el de la cabecera).
 export const PALETAS = [
+  { id: "grafito", nombre: "Blanco", fondo: "#111111", acento: "#e8e8e8", barra: ["#1a1a1a", "#080808"] },
   { id: "oliva", nombre: "Oliva", fondo: "#121510", acento: "#9cc251", barra: ["#1a1d17", "#0b0d0a"] },
-  { id: "neon", nombre: "Verde neón", fondo: "#0e1120", acento: "#20d38c", barra: ["#141a2e", "#090b16"] },
-  { id: "granate", nombre: "Granate", fondo: "#170f12", acento: "#e2566e", barra: ["#1f1416", "#0e090b"] },
-  { id: "celeste", nombre: "Celeste", fondo: "#0e1519", acento: "#6ec1f0", barra: ["#14202a", "#080d10"] },
-  { id: "grafito", nombre: "Grafito", fondo: "#111111", acento: "#e8e8e8", barra: ["#1a1a1a", "#080808"] },
-  { id: "oro", nombre: "Oro", fondo: "#13120e", acento: "#e6c46a", barra: ["#1d1b14", "#0b0a07"] },
+  { id: "neon", nombre: "Neón", fondo: "#0e1120", acento: "#20d38c", barra: ["#141a2e", "#090b16"] },
+  { id: "celeste", nombre: "Azul", fondo: "#0e1519", acento: "#6ec1f0", barra: ["#14202a", "#080d10"] },
 ];
+// La que se usa si no se ha elegido ninguna (o la guardada ya no existe).
+export const PALETA_DEF = "grafito";
 
-// Paleta guardada en este móvil (oliva si no hay).
+// Paleta guardada en este móvil (la blanca si no hay).
 export function getPaletaPref() {
-  try { const p = localStorage.getItem(KEY_P); return PALETAS.some(x => x.id === p) ? p : "oliva"; } catch { return "oliva"; }
+  try { const p = localStorage.getItem(KEY_P); return PALETAS.some(x => x.id === p) ? p : PALETA_DEF; } catch { return PALETA_DEF; }
 }
 // Guarda la paleta y la aplica.
 export function setPaletaPref(id) {

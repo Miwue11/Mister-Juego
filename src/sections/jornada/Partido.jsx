@@ -13,18 +13,19 @@ import { OnceEquipos } from "./OnceEquipos.jsx";
 // Antes de empezar, si Mister ya da la alineación probable o confirmada, se abre en Alineaciones.
 export function Partido({ j, m, tipo, pts, onVer, inicial = "liga" }) {
   const empezado = m.estado !== "fixture";
+  const pierde = perdedor(m);
   const [vista, setVista] = useState(!empezado && m.once ? "once" : inicial);
   return (
     <Card>
       {tipo && <p className="note">{tipo === "adelantado" ? `Partido adelantado (${fecha(m.ts)}): la jornada empezó con él y el once quedó fijo desde entonces.` : `Partido aplazado${m.ts ? ` al ${fecha(m.ts)}` : " sin fecha"}: puntúa en esta jornada cuando se juegue; los premios se reparten entonces.`}</p>}
       <div className="marcador">
-        <span className="eq"><Escudo eq={m.local} size={40} /><b>{nombreEq(j, m.local)}</b></span>
+        <span className={`eq ${pierde === "local" ? "pierde" : ""}`}><Escudo eq={m.local} size={48} /><b>{nombreEq(j, m.local)}</b></span>
         <span className="res">
-          <b>{empezado ? `${m.golesLocal ?? 0} : ${m.golesVisitante ?? 0}` : "vs"}</b>
+          <b>{empezado ? `${m.golesLocal ?? 0} – ${m.golesVisitante ?? 0}` : "vs"}</b>
           <small className={!empezado || m.estado === "played" ? "" : "vivo"}>{estadoTexto(m)}</small>
           {!empezado && m.once && <span className={`res-once ${m.onceConfirmado ? "conf" : ""}`}>{m.onceConfirmado ? "Alineación confirmada" : "Alineación probable"}</span>}
         </span>
-        <span className="eq"><Escudo eq={m.visitante} size={40} /><b>{nombreEq(j, m.visitante)}</b></span>
+        <span className={`eq ${pierde === "visitante" ? "pierde" : ""}`}><Escudo eq={m.visitante} size={48} /><b>{nombreEq(j, m.visitante)}</b></span>
       </div>
       <Segmented className="seg3" options={[{ value: "liga", label: "Mi liga" }, { value: "once", label: "Alineaciones" }, { value: "todos", label: "Todos" }]} value={vista} onChange={setVista} />
       {vista === "liga" ? <MiLiga j={j} m={m} pts={pts} onVer={onVer} /> : vista === "once" ? <OnceEquipos j={j} m={m} onVer={onVer} /> : <Todos j={j} m={m} onVer={onVer} />}
@@ -32,15 +33,21 @@ export function Partido({ j, m, tipo, pts, onVer, inicial = "liga" }) {
   );
 }
 
+// Lado que pierde un partido terminado ("local" | "visitante"), para mostrarlo en gris; null si no.
+function perdedor(m) {
+  if (m.estado !== "played" || m.golesLocal == null || m.golesLocal === m.golesVisitante) return null;
+  return m.golesLocal < m.golesVisitante ? "local" : "visitante";
+}
+
 // Quién juega de cada miembro en este partido (sus titulares, o el suplente que entra por uno).
 export function MiLiga({ j, m, pts, onVer }) {
-  if (!pts) return <p className="note">Las alineaciones de la liga se ven cuando empieza la jornada.</p>;
+  if (!pts) return <p className="vacio-corto">Sin alineaciones de la liga en esta jornada</p>;
   const eqDe = (al, id) => al.equipos?.[id] ?? j.porId[id]?.eq ?? j.puntosEnVivo[id]?.eq;
   const juega = new Set([m.local, m.visitante]);
   const cajas = Object.entries(pts).map(([mb, r]) => ({
     mb, lista: r.detalle.filter(d => juega.has(eqDe(r.al, d.quien)))
   })).filter(c => c.lista.length);
-  if (!cajas.length) return <p className="note">Nadie de la liga tiene titulares en este partido.</p>;
+  if (!cajas.length) return <p className="vacio-corto">Nadie de la liga juega este partido</p>;
   return (
     <div className="cajas-liga">
       {cajas.map(({ mb, lista }) => (

@@ -1,0 +1,34 @@
+/* Estilo común de la app (mezcla «Mister afinado» + «marcador de TV»):
+   - Números, marcadores, precios y títulos en Saira Semi Condensed (--num); el resto del texto en Inter.
+   - Pestañas (.seg) y tira de jornadas subrayadas, sin cajas ni fondos.
+   - Sin sombras: las tarjetas se separan por su color de fondo.
+   El color de la paleta (--accent) solo marca lo activo o lo que se toca; los puntos y las subidas de
+   precio conservan sus colores propios en todas las paletas. */
+
+:root{--num:"Saira Semi Condensed",var(--font)}
+
+/* Títulos y cifras */
+.app-header h1{font-family:var(--num);font-weight:700;letter-spacing:0}
+.ptsc{font-family:var(--num);font-weight:700}
+.card{box-shadow:none}
+
+/* Pestañas subrayadas (todas las .seg) */
+.seg,.seg.seg3{display:flex;gap:22px;background:none;border-radius:0;padding:0;margin-top:10px;border-bottom:1px solid var(--line)}
+.seg button,html:root[data-theme] .seg button.on{flex:none;background:none;border-radius:0;min-height:38px;padding:0 0 2px;color:var(--mut);font:500 14px var(--font);border-bottom:2px solid transparent;margin-bottom:-1px}
+html:root[data-theme] .seg button.on{color:var(--ink);font-weight:600;border-bottom-color:var(--accent)}
+.card .seg{justify-content:center}
+
+/* Tira de jornadas: número en Saira, la elegida subrayada */
+.tira{gap:18px;border-bottom:1px solid var(--line);margin:4px 0 6px;padding:0 2px}
+.tj,.tj.on,.tj.adl{background:none;box-shadow:none;border-radius:0;min-width:0;padding:4px 0 6px;border-bottom:2px solid transparent}
+.tj b{font:700 19px/1.1 var(--num);color:var(--mut)}
+.tj small,.tj.hecha small{color:var(--mut)}
+.tj.adl small{color:var(--gold)}
+.tj.on{border-bottom-color:var(--accent)}
+.tj.on b{color:var(--ink)}.tj.on small{color:var(--mut)}
+
+/* Marcador del partido: escudos grandes enfrentados y el resultado en Saira */
+.marcador .res b{font:700 44px/1 var(--num)}
+.marcador .res small{font:600 14px var(--num);letter-spacing:.03em;text-transform:uppercase}
+.marcador .eq.pierde b{color:var(--mut)}
+.vacio-corto{margin:10px 0 4px;text-align:center;font-size:13px;color:var(--mut)}
