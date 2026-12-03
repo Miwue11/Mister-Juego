@@ -71,7 +71,7 @@ export function MiLiga({ j, m, pts, onVer }) {
   );
 }
 
-// Iconos de lo que hizo un jugador: goles, asistencias, tarjetas, cambios (bien visibles, como en Mister).
+// Iconos de lo que hizo un jugador: un balón por gol, una portería por penalti, asistencias, tarjetas y cambios.
 export function Eventos({ ev = [] }) {
   const n = c => ev.filter(e => e.c === c).length;
   const goles = n("goal"), pen = n("penalty"), asis = n("assist"), amarilla = n("yellow"), roja = n("red") + n("second_yellow") + n("double");
@@ -79,7 +79,8 @@ export function Eventos({ ev = [] }) {
   if (!goles && !pen && !asis && !amarilla && !roja && !entra && !sale) return null;
   return (
     <span className="eventos" aria-label="Eventos">
-      {goles + pen > 0 && <i className="ev gol" title={`${goles + pen} gol${goles + pen > 1 ? "es" : ""}`}><Icono n="balon" />{goles + pen > 1 ? `×${goles + pen}` : ""}</i>}
+      {Array.from({ length: goles }, (_, k) => <i key={`g${k}`} className="ev gol" title="Gol"><Icono n="balon" /></i>)}
+      {Array.from({ length: pen }, (_, k) => <i key={`p${k}`} className="ev gol pen" title="Gol de penalti"><Icono n="porteria" /></i>)}
       {asis > 0 && <i className="ev asis" title={`${asis} asistencia${asis > 1 ? "s" : ""}`}><Icono n="asistencia" />{asis > 1 ? `×${asis}` : ""}</i>}
       {amarilla > 0 && !roja && <i className="ev amarilla" title="Amarilla" />}
       {roja > 0 && <i className="ev roja" title="Expulsado" />}
