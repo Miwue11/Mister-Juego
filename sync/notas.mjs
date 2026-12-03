@@ -124,6 +124,7 @@ export async function actualizarFotos(db, numeros) {
   for (const n of numeros) {
     const mj = (await db.doc("jornadas/" + n).get()).data();
     if (!mj?.partidos?.length) continue;
+    log(`J${n}: ${Object.keys(doc.partidos || {}).length} partidos, ${Object.values(doc.partidos || {}).filter(p => p.terminado).length} terminados, ${Object.values(doc.partidos || {}).filter(p => p.completo).length} completos, versión ${doc.version}`);
     const misterJug = mj.partidos.map(m => ({ id: m.id, jugadores: Object.values(m.jugadores || {}).flat().map(j => ({ id: String(j.id), nombre: j.nombre || "" })) }));
     for (const p of partidosDeJornada(calendario, n).filter(p => p.terminado)) {
       try { Object.assign(nuevas, fotosDe(jugadoresDePartido(await bajar(p.url)), misterJug)); } catch (e) { log(`fotos ${p.id}: ${e.message}`); }
