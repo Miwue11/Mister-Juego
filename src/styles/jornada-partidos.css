@@ -111,3 +111,4 @@ button.fila-partido .res{align-self:center;justify-content:center}
 .eventos .ev.asis{color:#5ac8fa}
 .eventos .ev.amarilla,.eventos .ev.roja{width:9px;height:12px;border-radius:2px}
 .eventos .ev.entra,.eventos .ev.sale{font-size:11px}
+.eventos .ev.entra{color:#3ddc84}.eventos .ev.sale{color:#ff5b5b}
