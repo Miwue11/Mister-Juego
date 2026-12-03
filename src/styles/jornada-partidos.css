@@ -98,3 +98,4 @@ button.fila-partido .res{align-self:center;justify-content:center}
 .onces .ficha-c{width:58px}
 .onces .fc-foto,.onces .fc-foto .ph{width:36px;height:36px}
 .onces .campo{padding-block:10px 8px}
+.fila-partido .res .tag{font-size:11px;padding:1px 6px;margin-top:2px;white-space:nowrap}
