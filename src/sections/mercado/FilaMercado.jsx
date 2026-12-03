@@ -1,10 +1,18 @@
-// Un jugador del mercado como en Mister: arriba quién lo vende y cuánto le queda; a la derecha un botón
-// con el precio (o tu puja) que abre directamente la hoja para pujar.
-import { Jugador } from "../../components/ui.jsx";
-import { displayName, formatMoney, quedaEn } from "../../lib/format.js";
+// Un jugador del mercado, calcado de Mister: arriba quién lo vende y cuánto le queda; en la tarjeta, una
+// columna con escudo, puesto y puntos, la foto, el nombre grande, su valor con la flecha del día, la media
+// con la racha y el próximo rival; a la derecha un botón con el precio (o tu puja) que abre la puja.
+import { Escudo, Foto, PosTag, Racha, Rival, Semaforo } from "../../components/jugador.jsx";
+import { displayName, formatMoney, nombreCorto, quedaEn } from "../../lib/format.js";
 
 // Quién lo vende: "Tú", el nombre del miembro o "Libre" si sale de la liga.
 const vendedorDe = (j, p) => (p.vendedor === j.me ? "Tú" : p.vendedor ? displayName(p.vendedor) : "Libre");
+
+// Flecha del cambio de valor de hoy (verde si sube, roja si baja), sin la cifra para no quitar sitio al nombre.
+function Flecha({ v, vp }) {
+  const d = (+v || 0) - (+vp || 0);
+  if (!vp || !d) return null;
+  return <span className={`tm-flecha ${d > 0 ? "up" : "down"}`} aria-label={d > 0 ? "Sube hoy" : "Baja hoy"}>{d > 0 ? "↑" : "↓"}</span>;
+}
 
 export function FilaMercado({ j, p, puja, abrir }) {
   const propio = p.vendedor === j.me;
@@ -13,7 +21,15 @@ export function FilaMercado({ j, p, puja, abrir }) {
     <div className="fm">
       <span className="fm-cab">{vendedorDe(j, p)}{queda ? `, finaliza en ${queda}` : ""}</span>
       <div className="fm-fila">
-        <Jugador p={p} onClick={() => abrir(p.id)} />
+        <button type="button" className="tm" onClick={() => abrir(p.id)}>
+          <span className="tm-izq"><Escudo eq={p.eq} esc={p.esc} size={22} /><PosTag pos={p.pos} /><b className="tm-pts">{p.pts ?? "–"}</b></span>
+          <span className="tm-foto"><Foto p={p} /><Semaforo p={p} /></span>
+          <span className="tm-main">
+            <span className="tm-nom">{nombreCorto(p.n || p.nombre) || p.id}</span>
+            <span className="tm-valor">{formatMoney(p.valor)} <Flecha v={p.v} vp={p.vp} /></span>
+            <span className="tm-linea">{p.avg != null && <b className="tm-media">{String(p.avg).replace(".", ",")}</b>}<Racha r={p.r} /><Rival eq={p.eq} /></span>
+          </span>
+        </button>
         <button type="button" className={`fm-precio ${puja ? "con-puja" : ""}`} disabled={propio}
           onClick={() => abrir(p.id, "pujar")} aria-label={propio ? "Lo vendes tú" : puja ? "Cambiar tu puja" : "Pujar"}>
           {propio ? "En venta" : formatMoney(puja ? puja.cantidad : p.valor)}

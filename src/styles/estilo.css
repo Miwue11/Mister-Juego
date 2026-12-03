@@ -42,9 +42,26 @@ html:root[data-theme] .seg button.on{color:var(--ink);font-weight:600;border-bot
 .fm{padding:10px 0;border-top:1px solid var(--line)}.fm:first-child{border-top:0;padding-top:2px}
 .fm-cab{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
 .fm-fila{display:flex;align-items:center;gap:10px}
-.fm-fila .jrow{flex:1;min-width:0;padding:0;border:0}
-.fm-precio{flex:none;min-width:96px;height:40px;padding:0 12px;border:0;border-radius:8px;background:var(--panel2);color:var(--ink);font:700 15px var(--num);cursor:pointer}
+.fm-precio{flex:none;min-width:0;max-width:34%;height:44px;padding:0 10px;border:0;border-radius:8px;background:var(--panel2);color:var(--ink);font:700 15px var(--num);cursor:pointer}
 .fm-precio.con-puja{background:var(--accent);color:var(--on-accent)}
 .fm-precio:disabled{color:var(--mut);cursor:default}
 .fm-fav{flex:none;width:44px;height:40px;border:0;border-radius:8px;background:var(--panel2);color:var(--mut);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 .fm-fav.on{color:var(--gold)}.fm-fav.on .icono{fill:currentColor}
+
+/* Tarjeta del mercado (como Mister): columna escudo/puesto/puntos, foto, nombre grande, valor, media y racha */
+.tm{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:0;border:0;background:none;color:inherit;text-align:left;cursor:pointer}
+.tm-izq{flex:none;width:30px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.tm-izq .tag.pos{font-size:11px;padding:1px 4px}
+.tm-pts{font:700 14px/1.2 var(--num);background:var(--ink);color:var(--bg);border-radius:5px;padding:0 5px;min-width:24px;text-align:center}
+.tm-foto{position:relative;flex:none;width:60px;height:60px;border-radius:12px;overflow:hidden;background:var(--panel2)}
+.tm-foto .ph{width:100%;height:100%;border-radius:0;object-fit:cover;object-position:top}
+.tm-foto .ph.ph-ff{background:transparent}
+.tm-foto .ph.ph-ff img{left:50%;top:0;transform:translateX(-50%);width:130%}
+.tm-foto .semaforo{position:absolute;top:3px;left:3px}
+.tm-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.tm-nom{font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm-valor{font:600 15px var(--num);color:var(--mut)}
+.tm-flecha.up{color:#3ddc84}.tm-flecha.down{color:#ff5b5b}
+.tm-linea{display:flex;align-items:center;gap:6px;min-width:0}
+.tm-media{font:700 14px var(--num);background:var(--panel2);border-radius:5px;padding:0 6px}
+.tm-linea .racha{flex:none}
