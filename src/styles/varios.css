@@ -5,22 +5,18 @@
 .semaforo.verde{background:#3ccf6e}.semaforo.ambar{background:#f0b429}.semaforo.rojo{background:#e5484d}
 .fc-foto .semaforo{top:-2px;left:-2px;border-color:#1d4d2b}
 /* Ayuda y tutorial */
-.app-header{gap:8px;flex-wrap:nowrap}
-.app-header h1{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.btn-ayuda{flex:none;width:34px;height:34px;border-radius:50%;border:1.5px solid rgba(255,255,255,.25);background:transparent;color:var(--band-ink);font:700 17px Barlow;cursor:pointer}
-.ayuda-p{font-size:16px;line-height:1.5;margin:10px 0}
+.btn-ayuda{flex:none;width:34px;height:34px;border-radius:50%;border:1.5px solid rgba(255,255,255,.25);background:transparent;color:var(--band-ink);font:700 17px var(--font);cursor:pointer}
+.ayuda-p{font-size:15px;line-height:1.5;margin:10px 0}
 .tuto-bg{position:fixed;inset:0;z-index:40;background:rgba(5,15,9,.72);display:flex;align-items:center;justify-content:center;padding:20px}
 .tuto{background:var(--panel);border-radius:22px;padding:26px 22px 18px;max-width:380px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.4)}
-.tuto-ic{font-size:46px;line-height:1}
-.tuto h2{margin:10px 0 6px;font-size:24px}
+.tuto-ic{font-size:34px;line-height:1}
+.tuto h2{margin:10px 0 6px;font-size:20px}
 .tuto p{font-size:17px;line-height:1.5;margin:0 0 14px;color:var(--ink)}
 .tuto-puntos{display:flex;gap:6px;justify-content:center;margin-bottom:6px}
 .tuto-puntos i{width:8px;height:8px;border-radius:50%;background:var(--line)}
 .tuto-puntos i.on{background:var(--accent);width:22px;border-radius:4px}
 
 /* Menú hamburguesa y logo en la cabecera */
-.app-header{gap:10px}
-.app-header h1{font-size:20px}
 .logo-cab{flex:none;width:30px;height:30px;border-radius:8px}
 .hamburguesa{all:unset;cursor:pointer;position:relative;flex:none;display:grid;place-items:center;width:38px;height:38px;margin-left:-6px;border-radius:10px;color:var(--band-ink)}
 .hamburguesa:focus-visible{outline:2px solid var(--accent)}
@@ -29,9 +25,9 @@
 .cajon{position:absolute;top:0;bottom:0;left:0;width:min(78vw,300px);background:var(--band);color:var(--band-ink);padding:calc(16px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:4px;box-shadow:8px 0 30px rgba(0,0,0,.35);animation:cajon-entra .2s ease-out}
 .cajon-cab{display:flex;align-items:center;gap:12px;padding:4px 8px 16px;margin-bottom:6px;border-bottom:1px solid rgba(255,255,255,.1)}
 .cajon-cab img{border-radius:10px}
-.cajon-cab b{display:block;font:700 17px Barlow;text-transform:uppercase;letter-spacing:.5px}
-.cajon-cab small{color:var(--band-mut);font-size:12px}
-.cajon>button{all:unset;cursor:pointer;position:relative;display:flex;align-items:center;gap:14px;padding:14px 12px;border-radius:12px;font:600 17px Barlow;color:var(--band-ink)}
+.cajon-cab b{display:block;font:700 17px var(--font);text-transform:uppercase;letter-spacing:.5px}
+.cajon-cab small{color:var(--band-mut);font-size:13px}
+.cajon>button{all:unset;cursor:pointer;position:relative;display:flex;align-items:center;gap:14px;padding:14px 12px;border-radius:12px;font:600 17px var(--font);color:var(--band-ink)}
 .cajon>button.on{background:rgba(255,255,255,.08)}
 .cajon>button.on svg{color:var(--accent)}
 .cajon>button .punto{top:50%;right:14px;transform:translateY(-50%);box-shadow:none}
@@ -40,7 +36,7 @@
 @keyframes cajon-fondo{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.cajon,.cajon-bg{animation:none}}
 .pts-mezcla{display:flex;flex-direction:column;align-items:flex-end;gap:1px}
-.fuentes{font-size:10.5px;color:var(--mut);white-space:nowrap}
+.fuentes{font-size:11px;color:var(--mut);white-space:nowrap}
 .puntuacion{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 .puntuacion h3{margin:0 0 8px;font-size:15px}
 .puntuacion .chips{flex-wrap:wrap;margin-bottom:6px}
@@ -54,7 +50,7 @@
 .puntuacion .grupo-cab{display:flex;align-items:center;gap:10px;margin-bottom:8px}
 .puntuacion .grupo-cab b{flex:1}
 .puntuacion .grupo .chips{margin-bottom:4px}
-.puntuacion .formula{font:500 14px var(--num);background:var(--panel2);border-radius:10px;padding:10px 12px;margin:10px 0 4px;line-height:1.5}
+.puntuacion .formula{font:500 15px var(--num);background:var(--panel2);border-radius:10px;padding:10px 12px;margin:10px 0 4px;line-height:1.5}
 /* Fotos de FutbolFantasy (medio cuerpo): zoom a la cara */
 .ph.ph-ff{display:block;position:relative;overflow:hidden;background:#e4e6e5}
 .ph.ph-ff img{position:absolute;width:170%;max-width:none;left:-35%;top:-4%;height:auto}

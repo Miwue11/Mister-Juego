@@ -4,6 +4,7 @@ import { Card } from "../../components/Card.jsx";
 import { formatMoney } from "../../lib/format.js";
 import { TiraJornadas } from "../jornada/TiraJornadas.jsx";
 import { FilaTabla } from "./FilaTabla.jsx";
+import { Podio } from "./Podio.jsx";
 
 // Lista de la jornada elegida; tocar a alguien abre su once con los puntos.
 export function TablaJornada({ j0, j, n, pts, onSel, onMiembro, goTo }) {
@@ -15,6 +16,7 @@ export function TablaJornada({ j0, j, n, pts, onSel, onMiembro, goTo }) {
   return (
     <>
       <TiraJornadas cal={j0.calendario?.jornadas} sel={n} onSel={onSel} actual={j0.actual?.numero} />
+      {pts && <Podio filas={filas} onMiembro={onMiembro} />}
       <Card className="tabla">
         {filas.map((f, i) => (
           <FilaTabla key={f.m} puesto={pts ? i + 1 : "–"} m={f.m} me={j0.me} pts={f.pts}

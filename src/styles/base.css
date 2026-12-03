@@ -1,53 +1,57 @@
 /* Base: reset, tipografía y piezas comunes (tarjetas, botones, etiquetas, formularios, avisos). */
 
+/* Tipografía (guías de Apple y Material): Inter, parecida a la letra del sistema, y solo 6 tamaños:
+   28 títulos · 20 secciones · 17 cifras destacadas · 15 texto y nombres · 13 secundario · 11 etiquetas.
+   Espaciado en múltiplos de 4/8 (--s1…--s6) y cifras tabulares para que los números cuadren en columna. */
+:root{--font:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;--head:var(--font);
+  --pad:16px;--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
-.wrap{max-width:760px;margin:0 auto;padding:0 max(4vw,14px) 60px}
-.app-header{padding:22px 0 14px;display:flex;gap:12px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
-h1{font:700 clamp(32px,7vw,44px)/1.05 "Barlow Condensed",sans-serif;margin:0;text-wrap:balance}
-h1 small{display:block;font:500 15px Barlow;color:var(--mut);margin-top:4px}
-h2{font:700 24px/1.1 "Barlow Condensed",sans-serif;margin:0 0 10px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--font);font-feature-settings:"tnum" 1,"cv11" 1;letter-spacing:-.005em;overflow-x:clip;-webkit-font-smoothing:antialiased}
+.wrap{max-width:760px;margin:0 auto;padding:0 var(--pad) 60px}
+h1{font:700 28px/1.15 var(--font);letter-spacing:-.02em;margin:0;text-wrap:balance}
+h1 small{display:block;font:500 15px var(--font);color:var(--mut);margin-top:4px}
+h2{font:700 20px/1.1 var(--font);margin:0 0 10px}
 .chip{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-weight:600;font-size:15px}
 .chip b{color:var(--ok)}
-.tabs{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin:0 calc(-1*max(4vw,14px));padding:0 max(4vw,14px)}
-.tabs button{flex:none;background:none;border:0;color:var(--mut);font:600 16px Barlow;padding:12px 12px;min-height:46px;border-bottom:3px solid transparent;cursor:pointer}
+.tabs{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin:0 calc(-1*var(--pad));padding:0 var(--pad)}
+.tabs button{flex:none;background:none;border:0;color:var(--mut);font:600 15px var(--font);padding:12px 12px;min-height:46px;border-bottom:3px solid transparent;cursor:pointer}
 .tabs button.on{color:var(--ink);border-color:var(--ok)}
-.badge{background:var(--bad);color:#fff;border-radius:999px;font-size:12px;padding:1px 7px;margin-left:4px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px}
+.badge{background:var(--bad);color:#fff;border-radius:999px;font-size:13px;padding:1px 7px;margin-left:4px}
+.card{background:var(--panel);border:0;border-radius:16px;padding:16px;margin-top:var(--s3)}
 .row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .pl{padding:12px 0;border-top:1px solid var(--line)}.pl:first-of-type{border-top:0}
-.pn{font-weight:600;font-size:17px}.ph{width:44px;height:44px;border-radius:50%;object-fit:cover;object-position:top;background:var(--panel2);flex:none}.who{display:flex;gap:12px;align-items:center}.sub{color:var(--mut);font-size:14px}
-.big{font:700 26px/1 "Barlow Condensed",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
-.tag{font-size:12px;font-weight:600;border-radius:6px;padding:2px 7px;background:var(--panel2);color:var(--mut)}
+.pn{font-weight:600;font-size:17px}.ph{width:44px;height:44px;border-radius:50%;object-fit:cover;object-position:top;background:var(--panel2);flex:none}.who{display:flex;gap:12px;align-items:center}.sub{color:var(--mut);font-size:15px}
+.big{font:700 28px/1 var(--font);white-space:nowrap;font-variant-numeric:tabular-nums}
+.tag{font-size:13px;font-weight:600;border-radius:6px;padding:2px 7px;background:var(--panel2);color:var(--mut)}
 .tag.v{background:rgba(32,211,140,.15);color:var(--ok)}.tag.a{background:rgba(244,198,74,.15);color:var(--gold)}
-label{display:block;font-size:14px;color:var(--mut);margin:12px 0 5px;font-weight:500}
-input,select{width:100%;font:16px Barlow;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:11px 12px;min-height:46px}
+label{display:block;font-size:15px;color:var(--mut);margin:12px 0 5px;font-weight:500}
+input,select{width:100%;font:16px var(--font);color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:11px 12px;min-height:46px}
 input:focus,select:focus,button:focus-visible{outline:2px solid var(--ok);outline-offset:1px}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
-.btn{background:#fff;color:#0e1120;border:0;border-radius:12px;font:700 16px Barlow;padding:12px 18px;min-height:46px;cursor:pointer}
+.btn{background:#fff;color:#0e1120;border:0;border-radius:12px;font:700 15px var(--font);padding:12px 18px;min-height:46px;cursor:pointer}
 .btn.ok{background:var(--ok)}.btn.ghost{background:var(--panel2);color:var(--ink);border:1px solid var(--line)}.btn.bad{background:transparent;color:var(--bad);border:1px solid var(--bad)}
 .btn:disabled{opacity:.4;cursor:not-allowed}
 .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 .seg{display:grid;grid-template-columns:1fr 1fr;background:var(--panel2);border-radius:12px;padding:4px;gap:4px;margin-top:12px}
-.seg button{border:0;border-radius:9px;background:none;color:var(--mut);font:600 15px Barlow;min-height:42px;cursor:pointer}
+.seg button{border:0;border-radius:9px;background:none;color:var(--mut);font:600 15px var(--font);min-height:42px;cursor:pointer}
 .seg button.on{background:var(--ok);color:#0e1120}
 .res{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:16px}
 .res div{background:var(--panel2);border-radius:14px;padding:14px}
-.res .k{font-size:14px;color:var(--mut)}
-.res .n{font:700 clamp(28px,8vw,46px)/1.05 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.res .k{font-size:15px;color:var(--mut)}
+.res .n{font:700 34px/1.1 var(--font);letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .res .cost{color:var(--bad)}.res .to{color:var(--ok)}
-.note{font-size:14px;color:var(--mut);margin-top:10px}.warn{color:var(--gold)}.err{color:var(--bad)}
+.note{font-size:15px;color:var(--mut);margin-top:10px}.warn{color:var(--gold)}.err{color:var(--bad)}
 ol.steps{padding-left:20px;margin:12px 0 0}ol.steps li{margin:6px 0}
 details summary{cursor:pointer;color:var(--mut);margin-top:12px;min-height:30px}
 table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
 td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .empty{color:var(--mut);text-align:center;padding:26px 8px}
 .alert{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:rgba(244,198,74,.12);border:1px solid var(--gold);color:var(--ink);border-radius:14px;padding:12px 14px;margin-top:14px}
-.alert b{color:var(--gold)}.rk{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.rk:first-of-type{border-top:0}.rk .n{font:700 20px "Barlow Condensed";color:var(--mut);text-align:center}
+.alert b{color:var(--gold)}.rk{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.rk:first-of-type{border-top:0}.rk .n{font:700 20px var(--font);color:var(--mut);text-align:center}
 .tag.b{background:rgba(255,91,120,.15);color:var(--bad)}
 .up{color:var(--ok)}.dn{color:var(--bad)}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;max-width:92vw;z-index:9}
-.status{font-size:14px;color:var(--gold);margin-top:8px}
+.status{font-size:15px;color:var(--gold);margin-top:8px}
 @media(prefers-reduced-motion:no-preference){.card{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
 @media(max-width:600px){.res{grid-template-columns:1fr}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}.stack td:empty{display:none}}
 .meter{height:6px;background:var(--panel2);border-radius:3px;margin-top:6px}.meter div{height:6px;border-radius:3px;background:var(--ok)}
@@ -56,8 +60,8 @@ select.auto{width:auto}
 .edit-real{background:var(--panel2);border-radius:14px;padding:4px 14px 14px;margin-top:6px}
 .squad-fin{margin:-4px 0 6px}
 main{display:block}
-.tag.c{background:rgba(90,169,255,.15);color:#5aa9ff;vertical-align:middle;font-size:12px}
+.tag.c{background:rgba(90,169,255,.15);color:#5aa9ff;vertical-align:middle;font-size:13px}
 .stepper{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;gap:10px;align-items:center;margin-top:4px}
-.stepper .btn{font-size:24px;padding:6px 0}
+.stepper .btn{font-size:20px;padding:6px 0}
 .stepper-v{text-align:center;background:var(--panel2);border-radius:12px;padding:8px}
-.stepper-v b{display:block;font:700 22px "Barlow Condensed"}
+.stepper-v b{display:block;font:700 20px var(--font)}

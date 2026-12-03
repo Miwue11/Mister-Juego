@@ -2,11 +2,10 @@
 // lateral en portátil) y los avisos que tapan la pantalla (elegir inicio, tutorial).
 import { useEffect, useRef, useState } from "react";
 import { Empty } from "./components/Card.jsx";
-import { MenuLiga, Nav, Rail } from "./components/Nav.jsx";
+import { MenuLiga, Nav, Rail, tituloDe } from "./components/Nav.jsx";
 import { Esqueleto } from "./components/Esqueleto.jsx";
 import { BotonAyuda, Tutorial, tutorialVisto } from "./components/Ayuda.jsx";
-import { displayName, formatMillions } from "./lib/format.js";
-import { memberStyle } from "./lib/members.js";
+import { formatMillions } from "./lib/format.js";
 import { Equipo } from "./sections/equipo/Equipo.jsx";
 import { ElegirInicio, Reelegir, Sorteando, puedeReelegir } from "./sections/equipo/ElegirInicio.jsx";
 import { Jornada } from "./sections/jornada/Jornada.jsx";
@@ -80,15 +79,26 @@ export function App() {
   const activa = j.configRaw?.estado === "activa" && !!j.me;
   const pendientes = { equipo: (j.ofertasRecibidas || 0) > 0 };
   const [tuto, setTuto] = useState(() => !tutorialVisto());
+  // La barra superior se encoge en cuanto bajas un poco.
+  const [plegada, setPlegada] = useState(false);
+  useEffect(() => {
+    const f = () => setPlegada(window.scrollY > 12);
+    window.addEventListener("scroll", f, { passive: true });
+    return () => window.removeEventListener("scroll", f);
+  }, []);
   return (
     <div className={`wrap ${activa ? "con-nav" : ""}`} key={j.codigo || "sin-liga"}>
       {tirando > 0 && <div className="pull" style={{ height: tirando }}>{tirando >= UMBRAL * 0.6 ? "Suelta para recargar" : "Tira para recargar"}</div>}
-      <header className="app-header">
+      {/* Barra superior fija: menú, título de la sección con la liga debajo, ayuda y tu saldo. */}
+      <header className={`app-header ${plegada ? "plegada" : ""}`}>
         {activa && j.ready && <MenuLiga tab={tab} setTab={t => goTo(t)} avisos={pendientes} nombre={j.liga?.nombre} />}
-        <img className="logo-cab" src="liguilla-v2-192.png" alt="" width="30" height="30" />
-        <h1>{activa && j.liga?.nombre ? j.liga.nombre : "La Liguilla"}</h1>
+        {!activa && <img className="logo-cab" src="liguilla-v2-192.png" alt="" width="30" height="30" />}
+        <div className="ab-tit">
+          <h1>{activa ? tituloDe(tab) : "La Liguilla"}</h1>
+          {activa && j.liga?.nombre && <small>{j.liga.nombre}</small>}
+        </div>
         {activa && <BotonAyuda tab={tab} />}
-        {j.me && <span className="chip" style={memberStyle(j.me)}>{displayName(j.me)}{j.miEquipo && <> · <b>{formatMillions(j.miEquipo.saldo)}</b></>}</span>}
+        {j.miEquipo && <span className="saldo" aria-label="Tu saldo"><i aria-hidden="true" />{formatMillions(j.miEquipo.saldo)}</span>}
       </header>
       <main className={activa ? `sec-${tab}` : "sec-portada"}>
         {j.ready && j.me && j.liga?.miembros?.[j.me] && !j.liga.miembros[j.me].pin && <PonerPin j={j} />}

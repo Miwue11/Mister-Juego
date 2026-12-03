@@ -22,6 +22,7 @@ export function Partido({ j, m, tipo, pts, onVer, inicial = "liga" }) {
         <span className="res">
           <b>{empezado ? `${m.golesLocal ?? 0} : ${m.golesVisitante ?? 0}` : "vs"}</b>
           <small className={!empezado || m.estado === "played" ? "" : "vivo"}>{estadoTexto(m)}</small>
+          {!empezado && m.once && <span className={`res-once ${m.onceConfirmado ? "conf" : ""}`}>{m.onceConfirmado ? "Alineación confirmada" : "Alineación probable"}</span>}
         </span>
         <span className="eq"><Escudo eq={m.visitante} size={40} /><b>{nombreEq(j, m.visitante)}</b></span>
       </div>

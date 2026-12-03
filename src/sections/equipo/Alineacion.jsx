@@ -4,6 +4,15 @@ import { Card } from "../../components/Card.jsx";
 import { Campo } from "../../components/Campo.jsx";
 import { FORMACIONES, MAX_BANQUILLO } from "../../../shared/reglas.js";
 import { FilaPlantilla } from "./FilaPlantilla.jsx";
+import { enElOnce } from "../jornada/onces.js";
+
+// Marca de la ficha según la alineación de Mister de su equipo: ✓ titular (verde si confirmada, ámbar si
+// probable) o ✕ si no sale en ella.
+function MarcaOnce({ o }) {
+  if (!o) return null;
+  const txt = `${o.titular ? "Titular" : "No sale de titular"} (${o.confirmada ? "confirmada" : "probable"})`;
+  return <span className={`fc-once ${o.titular ? "si" : "no"} ${o.confirmada ? "conf" : "prob"}`} role="img" aria-label={txt} title={txt}>{o.titular ? "✓" : "✕"}</span>;
+}
 
 // La tarjeta de la alineación (editable o fijada por la jornada).
 export function Alineacion({ j, ed, fija, enVenta, onJugador, onHueco, onComodin, onGuardar }) {
@@ -13,6 +22,9 @@ export function Alineacion({ j, ed, fija, enVenta, onJugador, onHueco, onComodin
   // Los que no están ni en el once ni en el banquillo.
   const resto = plantilla.filter(p => !vista.titulares.includes(p.id) && !vista.banquillo.includes(p.id));
   const fila = p => <FilaPlantilla key={p.id} j={j} p={p} capitan={vista.capitan === p.id} enVenta={enVenta.has(p.id)} onClick={() => onJugador(p.id)} />;
+  const partidos = j.actual?.partidos || [];
+  const marca = p => <MarcaOnce o={enElOnce(partidos, p)} />;
+  const hayOnces = partidos.some(m => m.estado === "fixture" && m.once);
   const puedeComodin = fija && !fija.cero && (j.miEquipo.saldo || 0) >= 0 && (j.miEquipo.cambiosUsados || 0) < j.config.comodines;
 
   return (
@@ -28,7 +40,7 @@ export function Alineacion({ j, ed, fija, enVenta, onJugador, onHueco, onComodin
         <>
           <p className="note warn">Jornada {j.jornadaJuego.numero} en juego: alineación bloqueada.{fija.cero ? " Empezaste en negativo: puntúas 0." : ""}</p>
           <Campo formacion={fija.formacion} titulares={fija.titulares.filter(id => porId[id])} porId={porId} capitan={fija.capitan} conCapitan={j.config.capitan}
-            onHueco={() => {}} onJugador={onJugador} soloVer />
+            onHueco={() => {}} onJugador={onJugador} soloVer marca={marca} />
           <div className="btns">
             {puedeComodin ? <button className="btn" onClick={onComodin}>Usar comodín (1 por temporada)</button>
               : <span className="note">{(j.miEquipo.cambiosUsados || 0) >= j.config.comodines ? (j.config.comodines ? "Ya usaste tus comodines de la temporada." : "Esta liga no tiene comodín.") : "En negativo no puedes usar el comodín."}</span>}
@@ -36,8 +48,9 @@ export function Alineacion({ j, ed, fija, enVenta, onJugador, onHueco, onComodin
         </>
       ) : (
         <Campo formacion={al.formacion} titulares={al.titulares} porId={porId} capitan={al.capitan} conCapitan={j.config.capitan}
-          onHueco={onHueco} onJugador={onJugador} />
+          onHueco={onHueco} onJugador={onJugador} marca={marca} />
       )}
+      {hayOnces && <p className="once-leyenda"><span className="fc-once si conf">✓</span> titular confirmado <span className="fc-once si prob">✓</span> probable <span className="fc-once no conf">✕</span> no sale de titular</p>}
 
       {j.config.suplentes ? <>
         <h3><span>Banquillo</span><span>{banquillo.length}/{MAX_BANQUILLO}</span></h3>

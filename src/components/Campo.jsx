@@ -7,7 +7,8 @@ import { parseFormacion, POS } from "../../shared/reglas.js";
 const corto = n => { const p = String(n || "").trim().split(/\s+/); return p.length > 1 ? p.slice(1).join(" ") : p[0]; };
 
 // Campo con la formación: cada titular en su línea y huecos para llenar.
-export function Campo({ formacion, titulares, porId, capitan, conCapitan, onHueco, onJugador, dato, soloVer }) {
+// marca(p): marca pequeña opcional en la ficha (p. ej. titular confirmado o probable en su equipo real).
+export function Campo({ formacion, titulares, porId, capitan, conCapitan, onHueco, onJugador, dato, soloVer, marca }) {
   const need = parseFormacion(formacion);
   return (
     <div className="campo" role="group" aria-label={`Alineación ${formacion}`}>
@@ -21,7 +22,7 @@ export function Campo({ formacion, titulares, porId, capitan, conCapitan, onHuec
               const p = porId[id];
               return (
                 <button key={id} type="button" className={`ficha-c p${pos}`} onClick={() => onJugador(id)}>
-                  <span className="fc-foto"><Foto p={p} /><Semaforo p={p} />{conCapitan && capitan === id && <span className="cap">C</span>}</span>
+                  <span className="fc-foto"><Foto p={p} /><Semaforo p={p} />{conCapitan && capitan === id && <span className="cap">C</span>}{marca?.(p)}</span>
                   <span className="fc-n">{corto(p.n)}</span>
                   <span className="fc-v">{dato ? dato(p) : formatMillions(p.valor)}</span>
                 </button>

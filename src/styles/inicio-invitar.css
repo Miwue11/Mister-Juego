@@ -5,7 +5,7 @@
 .inicio h2{margin:0 0 6px}
 .inicio-ops{display:grid;gap:10px;margin:16px 0}
 .inicio-op{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:4px;padding:14px;border-radius:14px;border:2px solid var(--soft);background:var(--sunk)}
-.inicio-op b{font-size:16px}
+.inicio-op b{font-size:15px}
 .inicio-op span{font-size:13px;opacity:.8;line-height:1.4}
 .inicio-op.on{border-color:var(--ok)}
 .inicio-op:focus-visible{outline:2px solid var(--ok);outline-offset:2px}

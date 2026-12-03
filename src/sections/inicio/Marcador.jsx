@@ -1,17 +1,45 @@
-import { Cuenta } from "../../components/ui.jsx";
+// Tarjeta principal del inicio: la jornada que se juega (estado y cuánto falta), tus puntos en ella con tu
+// puesto, cuántos titulares tuyos han puntuado y, abajo, tu puesto en la general y el cierre del mercado.
+import { Cuenta, useAhora } from "../../components/dinero.jsx";
+import { puntosDe } from "../../state/jornadaVista.js";
+import { estadoJornada } from "./proxima.js";
 
-// Tu puesto, tus puntos y lo que falta para el cierre del mercado.
-export function Marcador({ j, goTo }) {
+// Puesto de cada miembro ordenando por una cifra (desempata la plantilla más valiosa).
+function puestoDe(j, cifra) {
   const filas = Object.entries(j.equipos).filter(([, e]) => e.inicio)
-    .map(([m, e]) => ({ m, total: e.total || 0, valor: j.valorPlantilla(m) }))
-    .sort((a, b) => b.total - a.total || b.valor - a.valor);
-  const i = filas.findIndex(f => f.m === j.me);
+    .map(([m]) => ({ m, v: cifra(m) ?? 0, valor: j.valorPlantilla(m) })).sort((a, b) => b.v - a.v || b.valor - a.valor);
+  return { puesto: filas.findIndex(f => f.m === j.me) + 1, de: filas.length };
+}
+
+// Tarjeta «hero» de la jornada.
+export function Marcador({ j, goTo }) {
+  const ahora = useAhora(30000);
+  const n = j.actual?.numero;
+  const partidos = j.actual?.partidos || [];
+  const estado = partidos.length ? estadoJornada(partidos, ahora) : null;
+  const pts = puntosDe(j);
+  const mio = pts?.[j.me];
+  const general = puestoDe(j, m => j.equipos[m]?.total);
+  const enJornada = mio ? puestoDe(j, m => pts[m]?.total) : null;
+  const puntuados = mio ? mio.detalle.filter(x => x.pts != null).length : 0;
   const cierre = j.mercado?.cierre;
   return (
-    <div className="act-marcador">
-      <button onClick={() => goTo("tabla")}><small>Puesto</small><b>{i >= 0 ? `${i + 1}º` : "–"}</b><span>de {filas.length || "–"}</span></button>
-      <button onClick={() => goTo("tabla")}><small>Puntos</small><b>{i >= 0 ? filas[i].total : "–"}</b><span>{j.actual?.numero ? `Jornada ${j.actual.numero}` : ""}</span></button>
-      <button onClick={() => goTo("mercado")}><small>Cierre</small><b className="act-cuenta">{cierre && cierre > Date.now() ? <Cuenta hasta={cierre} /> : "–"}</b><span>mercado</span></button>
-    </div>
+    <section className="hero-j">
+      <button className="hero-cab" onClick={() => n && goTo("jornada", { n })}>
+        <span>{n ? `Jornada ${n}` : "Temporada"}</span>
+        {estado && <span className={`hero-estado ${estado.tipo}`}>{estado.tipo === "directo" && <i aria-hidden="true" />}{estado.texto}</span>}
+      </button>
+      <button className="hero-pts" onClick={() => goTo("tabla")}>
+        <b>{mio ? mio.total : general.puesto ? j.equipos[j.me]?.total || 0 : "–"}</b>
+        <span>{mio ? `puntos · ${enJornada.puesto}º en la jornada` : `puntos · ${general.puesto || "–"}º de ${general.de} en la general`}</span>
+      </button>
+      {mio && <div className="hero-barra" role="img" aria-label={`${puntuados} de 11 titulares han puntuado`}>
+        <i style={{ width: `${Math.round((puntuados / 11) * 100)}%` }} /><small>{puntuados} de 11 titulares han puntuado</small>
+      </div>}
+      <div className="hero-pie">
+        <button onClick={() => goTo("tabla")}><small>General</small><b>{general.puesto ? `${general.puesto}º` : "–"}<span> de {general.de}</span></b></button>
+        <button onClick={() => goTo("mercado")}><small>Cierre del mercado</small><b>{cierre && cierre > ahora ? <Cuenta hasta={cierre} /> : "–"}</b></button>
+      </div>
+    </section>
   );
 }

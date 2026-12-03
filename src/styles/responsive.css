@@ -10,13 +10,10 @@
 
 /* ---------- Móvil pequeño ---------- */
 @media (max-width:360px){
-  .wrap{padding-inline:10px}
-  .app-header{margin-inline:-10px;padding-inline:10px}
-  .app-header h1{font-size:18px}
-  .app-header .chip{padding:6px 10px;font-size:13px}
-  h2{font-size:21px}
+  :root{--pad:12px}
+  h2{font-size:20px}
   .card{padding:12px}
-  .bnav button{min-height:50px;font-size:10px}
+  .bnav button{min-height:50px;font-size:11px}
   .tj{min-width:46px}
   .paletas{grid-template-columns:repeat(2,minmax(0,1fr))}
   .seg button{font-size:13px;padding-inline:6px}
@@ -24,14 +21,13 @@
 
 /* ---------- Móvil grande ---------- */
 @media (min-width:431px){
-  .wrap{padding-inline:18px}
-  .app-header{margin-inline:-18px;padding-inline:18px}
+  :root{--pad:16px}
 }
 
 /* ---------- Tablet ---------- */
 @media (min-width:768px){
-  .wrap{max-width:820px;padding-inline:24px}
-  .app-header{margin-inline:-24px;padding-inline:24px}
+  :root{--pad:24px}
+  .wrap{max-width:820px}
   /* Las hojas (ficha de jugador, pujas…) dejan de salir desde abajo: ventana centrada */
   .hoja-bg{align-items:center;padding:24px}
   .hoja{max-width:640px;border-radius:20px;max-height:86vh;padding-bottom:20px}
@@ -46,9 +42,9 @@
     background:var(--band);color:var(--band-ink);padding:18px 12px;border-right:2px solid var(--band-accent);overflow-y:auto}
   .rail-cab{display:flex;align-items:center;gap:10px;padding:2px 8px 16px}
   .rail-cab img{border-radius:9px}
-  .rail-cab b{display:block;font:700 16px/1.15 Barlow;text-transform:uppercase;letter-spacing:.4px;overflow:hidden;text-overflow:ellipsis}
-  .rail-cab small{color:var(--band-mut);font-size:12px}
-  .rail button{all:unset;cursor:pointer;position:relative;display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:10px;font:600 15px Barlow;color:var(--band-mut)}
+  .rail-cab b{display:block;font:700 15px/1.15 var(--font);text-transform:uppercase;letter-spacing:.4px;overflow:hidden;text-overflow:ellipsis}
+  .rail-cab small{color:var(--band-mut);font-size:13px}
+  .rail button{all:unset;cursor:pointer;position:relative;display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:10px;font:600 15px var(--font);color:var(--band-mut)}
   .rail button:hover{background:rgba(255,255,255,.06);color:var(--band-ink)}
   .rail button.on{background:rgba(255,255,255,.09);color:var(--band-ink)}
   .rail button.on svg{color:var(--band-accent)}

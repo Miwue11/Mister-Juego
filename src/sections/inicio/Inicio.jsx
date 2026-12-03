@@ -18,8 +18,8 @@ export function Inicio({ goTo }) {
   const grupos = useMemo(() => agrupar(eventos.filter(e => e.publico && e.tipo !== "aviso")), [eventos]);
   return (
     <div className="act">
-      <ProximaJornada j={j} goTo={goTo} />
       <Marcador j={j} goTo={goTo} />
+      <ProximaJornada j={j} goTo={goTo} />
       <h2 className="act-titulo">Actividad</h2>
       <div className="act-lista">
         <NovedadesMercado j={j} goTo={goTo} />

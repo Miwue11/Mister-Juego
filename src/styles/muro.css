@@ -4,7 +4,7 @@
 .anuncio{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin-bottom:10px}
 .anuncio.mio{border-left:4px solid var(--accent)}
 .anuncio header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
-.anuncio-tipo{font:700 12px var(--head,Barlow);text-transform:uppercase;letter-spacing:.6px;color:var(--mut)}
+.anuncio-tipo{font:700 13px var(--head,var(--font));text-transform:uppercase;letter-spacing:.6px;color:var(--mut)}
 .t-clausulazo .anuncio-tipo{color:#e0633a}
 .t-fichaje .anuncio-tipo,.t-jornada .anuncio-tipo{color:var(--accent)}
 .anuncio-cuerpo{display:flex;align-items:center;gap:10px}
@@ -13,19 +13,19 @@
 .anuncio-nombre{display:flex;align-items:center;gap:6px;text-transform:uppercase;font-size:15px}
 .anuncio-nombre b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .anuncio-ruta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--mut)}
-.anuncio-cant{font:500 18px var(--num);white-space:nowrap}
+.anuncio-cant{font:500 17px var(--num);white-space:nowrap}
 .anuncio-texto{margin:0;font-size:15px}
-.anuncio-mas{all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;width:100%;box-sizing:border-box;margin-top:10px;padding:10px 2px 2px;border-top:1px solid var(--line);font-size:14px;font-weight:600;color:var(--mut)}
+.anuncio-mas{all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;width:100%;box-sizing:border-box;margin-top:10px;padding:10px 2px 2px;border-top:1px solid var(--line);font-size:15px;font-weight:600;color:var(--mut)}
 .anuncio-pujas,.anuncio-ranking{list-style:none;margin:6px 0 0;padding:0}
-.anuncio-pujas li,.anuncio-ranking li{display:flex;align-items:center;gap:8px;padding:7px 2px;border-bottom:1px dashed var(--line);font-size:14px}
+.anuncio-pujas li,.anuncio-ranking li{display:flex;align-items:center;gap:8px;padding:7px 2px;border-bottom:1px dashed var(--line);font-size:15px}
 .anuncio-pujas li:last-child,.anuncio-ranking li:last-child{border-bottom:0}
 .anuncio-pujas .mono{margin-left:auto}
 .anuncio-pujas li.gana .mono{color:var(--accent);font-weight:600}
 .anuncio-ranking .puesto{width:26px;font:600 15px var(--num)}
 .anuncio-ranking .pts{margin-left:auto;color:var(--mut)}
 .anuncio-ranking .premio{min-width:78px;text-align:right;color:var(--accent)}
-.anuncio-ranking .premio small{color:var(--mut);font-size:10px}
+.anuncio-ranking .premio small{color:var(--mut);font-size:11px}
 .anuncio-ranking li.yo{font-weight:700}
-.anuncio-extra{display:flex;flex-direction:column;gap:4px;margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:14px}
+.anuncio-extra{display:flex;flex-direction:column;gap:4px;margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:15px}
 .aviso-accion.les{border-color:#d9534a;background:color-mix(in srgb,#d9534a 10%,var(--panel))}
 a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}

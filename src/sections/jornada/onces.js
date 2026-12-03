@@ -18,3 +18,13 @@ export function onceDe(m, eq) {
 export const formacionDe = once => [2, 3, 4].map(pos => once.filter(p => p.pos === pos).length).join("-");
 
 export const TEXTO_ONCE = { probable: "Alineación probable", confirmada: "Alineación confirmada", titulares: "Titulares" };
+
+// Lo que dicen las alineaciones de Mister de un jugador concreto antes de su partido:
+// «titular» o «fuera» y si es «confirmada» o «probable». null si su equipo no tiene alineación publicada.
+export function enElOnce(partidos = [], p) {
+  if (!p?.eq) return null;
+  const m = partidos.find(x => x.estado === "fixture" && (x.local === p.eq || x.visitante === p.eq) && x.once);
+  const lista = m?.once?.[p.eq] || m?.once?.[String(p.eq)];
+  if (!lista?.length) return null;
+  return { titular: lista.some(x => String(x.id) === String(p.id)), confirmada: !!m.onceConfirmado };
+}

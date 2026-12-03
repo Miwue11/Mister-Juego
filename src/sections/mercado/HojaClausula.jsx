@@ -22,7 +22,7 @@ export function HojaClausula({ j, p, onClose }) {
         <div className="acciones-top">
           <div className="cifras">
             <div><span className="k">Cláusula</span><b>{formatMillions(p.clausula)}</b></div>
-            <div><span className="k">Dueño</span><b style={{ fontSize: 18 }}>{displayName(p.dueno)}</b></div>
+            <div><span className="k">Dueño</span><b style={{ fontSize: 17 }}>{displayName(p.dueno)}</b></div>
             <div><span className="k">Tu saldo</span><b className={saldo < p.clausula ? "warn" : ""}>{formatMillions(saldo)}</b></div>
           </div>
           {paso === "clausula" ? (

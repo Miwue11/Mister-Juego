@@ -16,6 +16,9 @@ const Icono = ({ d }) => <svg viewBox="0 0 24 24" width="22" height="22" fill="n
 
 export const PRINCIPALES = [["inicio", "Inicio"], ["mercado", "Mercado"], ["equipo", "Equipo"], ["tabla", "Clasificación"], ["jugadores", "Jugadores"]];
 export const MAS = [["ligas", "Mis ligas"], ["muro", "Tablón"], ["votos", "Votos"], ["liga", "Liga"]];
+// Título de cada sección en la barra superior.
+const TITULOS = { ...Object.fromEntries([...PRINCIPALES, ...MAS]), equipo: "Mi equipo", jornada: "Jornada" };
+export const tituloDe = tab => TITULOS[tab] || "La Liguilla";
 
 const IM = {
   ligas: "M8 7h12M8 12h12M8 17h12M4 7h.01M4 12h.01M4 17h.01",

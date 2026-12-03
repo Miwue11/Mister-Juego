@@ -2,25 +2,25 @@
 /* ================= Ligas: crear, unirse, sala ================= */
 .entrada{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
 .entrada-btn{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:4px;padding:18px 14px;border-radius:16px;background:var(--panel);border:1.5px solid var(--line);min-height:92px;justify-content:center}
-.entrada-btn b{font:700 22px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.5px}
-.entrada-btn small{color:var(--mut);font-size:12.5px;line-height:1.3}
+.entrada-btn b{font:700 20px var(--font);text-transform:uppercase;letter-spacing:.5px}
+.entrada-btn small{color:var(--mut);font-size:13px;line-height:1.3}
 .entrada-btn.crear{background:var(--band);color:var(--band-ink);border-color:var(--accent)}
 .entrada-btn.crear small{color:var(--band-mut)}
 .entrada-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .form-liga{display:flex;flex-direction:column;gap:6px}
 .form-liga label{margin-top:6px}
 .pin-campo{display:flex;gap:8px;align-items:center}.pin-campo input{flex:1;min-width:0}
-.input-codigo{font:600 26px var(--num)!important;letter-spacing:8px;text-transform:uppercase;text-align:center}
+.input-codigo{font:600 28px var(--num)!important;letter-spacing:8px;text-transform:uppercase;text-align:center}
 .liga-fila{all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);width:100%}
 .liga-fila:first-of-type{border-top:0}
-.liga-fila b{display:block;font-size:15px}.liga-fila small{color:var(--mut);font-size:12px}
-.codigo-mini{font:600 14px var(--num);letter-spacing:2px;background:var(--panel2);padding:4px 8px;border-radius:8px}
+.liga-fila b{display:block;font-size:15px}.liga-fila small{color:var(--mut);font-size:13px}
+.codigo-mini{font:600 15px var(--num);letter-spacing:2px;background:var(--panel2);padding:4px 8px;border-radius:8px}
 .codigo-card{margin-top:16px;background:var(--band);color:var(--band-ink);border-radius:16px;padding:16px;text-align:center;border-bottom:3px solid var(--accent);display:flex;flex-direction:column;gap:10px}
-.codigo-card .k{color:var(--band-mut);font-size:12px;text-transform:uppercase;letter-spacing:1px}
+.codigo-card .k{color:var(--band-mut);font-size:13px;text-transform:uppercase;letter-spacing:1px}
 .codigo{all:unset;cursor:pointer;display:flex;justify-content:center;gap:6px}
-.codigo span{width:40px;height:52px;display:grid;place-items:center;background:rgba(255,255,255,.08);border-radius:10px;font:600 30px var(--num);color:#fff}
+.codigo span{width:40px;height:52px;display:grid;place-items:center;background:rgba(255,255,255,.08);border-radius:10px;font:600 28px var(--num);color:#fff}
 .miembros{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.miembro{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:var(--panel2);font-weight:600;font-size:14px}
+.miembro{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:var(--panel2);font-weight:600;font-size:15px}
 .miembro i{width:10px;height:10px;border-radius:50%;background:var(--mc);box-shadow:0 0 0 1px var(--mc-edge,transparent)}
 .miembro small{color:var(--mut);font-weight:500}
 html[data-theme="dark"] .btn.ghost{background:var(--panel2);color:var(--ink);border:1px solid var(--line)}
@@ -30,10 +30,10 @@ html[data-theme="dark"] .btn.bad-solid{background:var(--bad);color:#fff}
 /* ===== Dinero estilo Mister y ofertas ===== */
 .barra-saldo{position:sticky;bottom:calc(70px + env(safe-area-inset-bottom));z-index:6;margin:14px 0 0;display:grid;grid-template-columns:repeat(3,1fr);background:var(--band);color:var(--band-ink);border-radius:14px;padding:10px 6px;border:1px solid rgba(255,255,255,.06);box-shadow:0 6px 18px rgba(0,0,0,.25)}
 .barra-saldo>div{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
-.barra-saldo b{font:500 16px var(--num);letter-spacing:-.3px;white-space:nowrap}
+.barra-saldo b{font:500 15px var(--num);letter-spacing:-.3px;white-space:nowrap}
 .barra-saldo b.neg{color:#ff6b7f}
-.barra-saldo span{font-size:11.5px;color:var(--band-mut)}
-.cierre-fila{display:flex;align-items:baseline;gap:6px;margin-top:10px;font-size:14px}
+.barra-saldo span{font-size:11px;color:var(--band-mut)}
+.cierre-fila{display:flex;align-items:baseline;gap:6px;margin-top:10px;font-size:15px}
 .cierre-fila b{font:500 15px var(--num)}
 .ofertas-banner{all:unset;cursor:pointer;box-sizing:border-box;width:100%;display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding:14px 16px;border-radius:14px;border:1.5px solid var(--line);font-weight:600;font-size:15px;background:var(--panel)}
 .ofertas-banner span:last-child{font-size:20px;color:var(--mut)}
@@ -41,7 +41,7 @@ html[data-theme="dark"] .btn.bad-solid{background:var(--bad);color:#fff}
 .oferta-bloque:first-of-type{border-top:0}
 .oferta-card{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--panel2);border-radius:14px;padding:10px 12px;margin-left:52px}
 .oferta-card>div:first-child{display:flex;flex-direction:column;gap:2px}
-.oferta-cant{font:500 24px var(--num);color:var(--accent);letter-spacing:-.5px}
+.oferta-cant{font:500 20px var(--num);color:var(--accent);letter-spacing:-.5px}
 .oferta-card.rechazada .oferta-cant{color:var(--mut);text-decoration:line-through}
 .oferta-card small{font-size:11px}
 .oferta-acc{display:flex;gap:8px}

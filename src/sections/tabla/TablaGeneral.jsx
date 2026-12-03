@@ -2,6 +2,7 @@
 import { Card, Empty } from "../../components/Card.jsx";
 import { formatMoney } from "../../lib/format.js";
 import { FilaTabla } from "./FilaTabla.jsx";
+import { Podio } from "./Podio.jsx";
 
 // Lista general; tocar a alguien abre su equipo.
 export function TablaGeneral({ j, pts, onMiembro }) {
@@ -11,6 +12,8 @@ export function TablaGeneral({ j, pts, onMiembro }) {
     .sort((a, b) => b.total - a.total || b.valor - a.valor);
   if (!filas.length) return <Empty>Aún no hay equipos.</Empty>;
   return (
+    <>
+    <Podio filas={filas} onMiembro={onMiembro} />
     <Card className="tabla">
       {filas.map((f, i) => (
         <FilaTabla key={f.m} puesto={i + 1} m={f.m} me={j.me} pts={f.total} extra={vivo ? f.jornada : null}
@@ -18,5 +21,6 @@ export function TablaGeneral({ j, pts, onMiembro }) {
       ))}
       {vivo && <p className="note">Incluye la jornada {j.actual?.numero} en directo (el número pequeño).</p>}
     </Card>
+    </>
   );
 }
