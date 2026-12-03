@@ -68,9 +68,10 @@ async function main() {
       if (c?.estado === "activa" && usaNotas(pesosDe(c))) usan.push(l.id);
     }
     const n = (await db.doc("jornada/actual").get()).data()?.numero;
-    // También las jornadas con partidos adelantados ya empezados (puntúan antes de que les toque).
+    // También las jornadas ya empezadas o acabadas hace menos de 5 días (adelantados, o la anterior cuando
+    // «actual» salta a una jornada adelantada): los cronistas tardan en publicar.
     const cal = (await db.doc("jornada/calendario").get()).data()?.jornadas;
-    const extra = jornadasVivas(cal, n || 0, Date.now()).filter(j => j.inicio <= Date.now()).map(j => j.numero);
+    const extra = jornadasVivas(cal, n || 0, Date.now(), undefined, 5 * 864e5).filter(j => j.inicio <= Date.now()).map(j => j.numero);
     if (usan.length && n) log(`Notas: ${await actualizarNotas(db, [...new Set([n - 1, n, ...extra])].filter(x => x > 0))} partidos leídos (ligas: ${usan.join(", ")})`);
   } catch (e) { console.warn("Notas:", e.message); }
   log(`Ligas revisadas: ${ligas.length}`);
