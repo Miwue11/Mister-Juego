@@ -33,7 +33,7 @@ export function useWatchDocInfo(path) {
 // Solo el valor del documento (undefined mientras carga, null si no existe).
 export const useWatchDoc = path => useWatchDocInfo(path).v;
 // Una colección en tiempo real, con reintentos si falla (undefined mientras carga).
-function useWatchCol(path, filtro) {
+export function useWatchCol(path, filtro) {
   const [v, setV] = useState(undefined);
   const [intento, setIntento] = useState(0);
   const clave = filtro ? filtro.join("=") : "";

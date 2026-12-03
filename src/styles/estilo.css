@@ -46,3 +46,5 @@ html:root[data-theme] .seg button.on{color:var(--ink);font-weight:600;border-bot
 .fm-precio{flex:none;min-width:96px;height:40px;padding:0 12px;border:0;border-radius:8px;background:var(--panel2);color:var(--ink);font:700 15px var(--num);cursor:pointer}
 .fm-precio.con-puja{background:var(--accent);color:var(--on-accent)}
 .fm-precio:disabled{color:var(--mut);cursor:default}
+.fm-fav{flex:none;width:44px;height:40px;border:0;border-radius:8px;background:var(--panel2);color:var(--mut);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.fm-fav.on{color:var(--gold)}.fm-fav.on .icono{fill:currentColor}
