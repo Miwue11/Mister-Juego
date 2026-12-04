@@ -7,7 +7,8 @@ import { db } from "../../config/firebase.js";
 import { watchDoc } from "../../services/store.js";
 import { bloquearFondo, soltarFondo } from "../../components/hoja.jsx";
 import { PuntosJornadas, ValorGrafica } from "../../components/Graficas.jsx";
-import { HojaPartido } from "../../components/partido/HojaPartido.jsx";
+import { PuntosDeJornada } from "../../components/partido/PuntosDeJornada.jsx";
+import { BotonFavorito } from "./BotonFavorito.jsx";
 import { HojaPuja } from "../../components/hojas/HojaPuja.jsx";
 import { HojaClausula } from "../../components/hojas/HojaClausula.jsx";
 import { HojaJugador } from "../../components/hojas/HojaJugador.jsx";
@@ -52,6 +53,7 @@ export function PantallaJugador({ j, id, accion = null, onClose, goTo }) {
         <button className="pj-volver" onClick={onClose} aria-label="Volver">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
         </button>
+        <BotonFavorito id={p.id} />
       </div>
       <div className="pj-cuerpo">
         <Cabecera p={p} />
@@ -72,7 +74,7 @@ export function PantallaJugador({ j, id, accion = null, onClose, goTo }) {
         {ficha === null && <p className="note">Cargando historial…</p>}
       </div>
       <BarraAcciones j={j} p={p} modo={modo} abrir={setHoja} />
-      {verJ && <HojaPartido n={verJ} jugador={p.id} eq={p.eq} onClose={() => setVerJ(null)} />}
+      {verJ && <PuntosDeJornada n={verJ} id={p.id} onClose={() => setVerJ(null)} />}
       {hoja === "pujar" && <HojaPuja j={j} p={{ ...p, ...p.item, valor: p.valor }} puja={j.misPujas.find(x => String(x.playerId) === String(p.id))} onClose={cerrarHoja} sinFicha />}
       {hoja === "clausular" && <HojaClausula j={j} p={p} onClose={cerrarHoja} sinFicha />}
       {(hoja === "gestionar" || hoja === "clausula") && <HojaJugador j={j} p={p} pestana={hoja === "clausula" ? "clausula" : "vender"} enVenta={!!p.item} onClose={cerrarHoja} />}

@@ -9,16 +9,15 @@ import { PuntosMiembro } from "./PuntosMiembro.jsx";
 import { useAbrirJugador } from "../../state/pantallaJugador.js";
 
 // Equipo de un miembro, como en Mister con dos pestañas: Puntos (tira de jornadas y su once de cada una)
-// y Equipo (toda su plantilla). Los jugadores de los rivales abren su pantalla para clausular u ofertar.
+// y Equipo (toda su plantilla). Tocar un jugador abre su perfil (de un rival, para clausular u ofertar).
 export function HojaEquipo({ j, m, r, n, onClose }) {
   const abrir = useAbrirJugador();
-  const rival = m !== j.me;
   const [vista, setVista] = useState("puntos");
   return (
     <Hoja title={displayName(m)} onClose={onClose}>
       <Segmented options={[{ value: "puntos", label: "Puntos" }, { value: "equipo", label: "Equipo" }]} value={vista} onChange={setVista} />
       {vista === "puntos" ? <PuntosMiembro m={m} n0={n} />
-        : <><p className="vacio-corto">{formatMoney(j.valorPlantilla(m))} de valor</p><EquipoMiembro j={j} m={m} onJugador={rival ? p => abrir(p.id) : undefined} /></>}
+        : <><p className="vacio-corto">{formatMoney(j.valorPlantilla(m))} de valor</p><EquipoMiembro j={j} m={m} onJugador={p => abrir(p.id)} /></>}
     </Hoja>
   );
 }

@@ -324,6 +324,12 @@ service cloud.firestore {
       // y solo cambia con un parte de esta misma escritura en el que aparezca.
       // Foto de perfil de cada miembro: la ven todos los de la liga y solo la cambia su dueño.
       // Es un JPEG pequeño en texto (data:image/jpeg;base64,…) de menos de 60 000 caracteres.
+      // Favoritos de cada miembro: solo los ve y los cambia él (el árbitro los lee para avisarle).
+      match /juegoFavoritos/{n} {
+        allow read, delete: if soyLee(c, n);
+        allow create, update: if soyLee(c, n) && request.resource.data.keys().hasOnly(['ids'])
+          && request.resource.data.ids is list && request.resource.data.ids.size() <= 100;
+      }
       match /juegoPerfiles/{n} {
         allow read: if miembro(c);
         allow create, update: if soyLee(c, n) && request.resource.data.keys().hasOnly(['foto', 'actualizado'])

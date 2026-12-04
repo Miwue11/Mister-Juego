@@ -1,4 +1,5 @@
 // Tarjeta de inicio de un fichaje o venta: el jugador, quién compra y vende, y por cuánto.
+import { useAbrirJugador } from "../../state/pantallaJugador.js";
 import { useState } from "react";
 import { Escudo, Foto, PosTag } from "../../components/ui.jsx";
 import { displayName, formatMoney } from "../../lib/format.js";
@@ -15,6 +16,7 @@ const RUTA = {
 // la flecha despliega las pujas de los demás.
 export function Transaccion({ e, j }) {
   const [abierto, setAbierto] = useState(false);
+  const abrir = useAbrirJugador();
   const p = { ...j.porId[e.jugador], id: e.jugador };
   const [de, a] = (RUTA[e.tipo] || RUTA.fichaje)(e);
   const pujas = [...(e.pujas || [])].sort((x, y) => y.c - x.c);
@@ -22,10 +24,10 @@ export function Transaccion({ e, j }) {
   const mio = de === j.me || a === j.me;
   return (
     <div className={`act-item ${mio ? "mio" : ""}`}>
-      <p className="act-frase"><b>{p.n || "Jugador"}</b> {verbo} <b>{nombreDe(de)}</b> a <b>{nombreDe(a)}</b>{e.tipo === "clausulazo" && <span className="act-tag cl">Clausulazo</span>}</p>
+      <p className="act-frase"><button type="button" className="act-nombre" onClick={() => abrir(p.id)}>{p.n || "Jugador"}</button> {verbo} <b>{nombreDe(de)}</b> a <b>{nombreDe(a)}</b>{e.tipo === "clausulazo" && <span className="act-tag cl">Clausulazo</span>}</p>
       <div className="act-fila">
         <span className="act-lado"><Escudo eq={p.eq} esc={p.esc} size={26} />{p.pos ? <PosTag pos={p.pos} /> : null}<span className="act-avg">{p.pts ?? "–"}</span></span>
-        <span className="act-foto"><Foto p={p} /></span>
+        <button type="button" className="act-foto" onClick={() => abrir(p.id)} aria-label={`Ver a ${p.n || "este jugador"}`}><Foto p={p} /></button>
         <span className="act-ruta"><Avatar m={de} /><span className="act-flecha" aria-label="a">→</span><Avatar m={a} /></span>
         <b className="act-cant">{e.cantidad ? formatMoney(e.cantidad) : "–"}</b>
         {pujas.length > 0 && (

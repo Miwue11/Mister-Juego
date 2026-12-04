@@ -46,6 +46,7 @@ export function JuegoProvider({ children }) {
   // Quién soy en esta liga (para leer solo mi saldo y mis pujas, que nadie más puede ver).
   const yo = Object.entries(liga?.miembros || {}).find(([, m]) => (m.uids || []).includes(uid))?.[0] || null;
   const miSaldo = useWatchDoc(yo ? L("juegoSaldos/" + yo) : null);
+  const misFavoritos = useWatchDoc(yo ? L("juegoFavoritos/" + yo) : null);
   const pujasRows = useWatchCol(yo ? L("juegoPujas") : null, yo ? ["member", yo] : null);
   // Solo las pendientes: las aceptadas, rechazadas y caducadas no se enseñan en ningún sitio y, si se
   // leyeran todas, cada vez que alguien abre la app se pagaría una lectura por cada una del historial.
@@ -79,6 +80,7 @@ export function JuegoProvider({ children }) {
     const merc = mercadoVisto(mercado, ventasRows, fichajes);
     const ready = uid != null && usuario !== undefined && pool !== undefined && (!codigo || (liga !== undefined && config !== undefined && (!me || (equiposRows !== undefined && fichajesRows !== undefined && miSaldo !== undefined))));
     return {
+      favoritos: new Set((misFavoritos?.ids || []).map(String)),
       fotosMiembros: Object.fromEntries((perfilesRows || []).map(r => [r.id, r.foto])),
       ready, uid, authError, me, miembros, codigo, liga, cambiarLiga, irAPortada, portada, acc, misLigas: usuario?.ligas || [],
       esAdmin: !!(me && miembrosLiga[me]?.admin), config: c, configRaw: config, mercado: merc, pool: jugadores, porId, valorDe,
@@ -102,7 +104,7 @@ export function JuegoProvider({ children }) {
       // Próximo rival de cada equipo de LaLiga en la jornada actual: { idEquipo: { rival, casa, ts, estado } }
       rivales: rivalesDe(actual?.partidos)
     };
-  }, [uid, authError, codigo, liga, usuario, config, mercado, valores, pool, actual, laliga, calendario, arbitro, estadoMister, equiposRows, fichajesRows, pujasRows, ofertasRows, cesionesRows, ventasRows, perfilesRows, jornadaJuego, notas, fotos, portada, miSaldo, acc]);
+  }, [uid, authError, codigo, liga, usuario, config, mercado, valores, pool, actual, laliga, calendario, arbitro, estadoMister, equiposRows, fichajesRows, pujasRows, ofertasRows, cesionesRows, ventasRows, perfilesRows, jornadaJuego, notas, fotos, portada, miSaldo, misFavoritos, acc]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

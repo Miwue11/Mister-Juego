@@ -194,6 +194,7 @@ export async function mercado(db, s) {
   await caja.evento({ tipo: "cierre", texto: `Mercado cerrado: ${ventas.length} fichaje${ventas.length === 1 ? "" : "s"}. ${nuevos.length} jugadores nuevos`,
     titulo: "Mercado cerrado", para: [...s.miembros], tab: "mercado", });
   if (pierden.length) await caja.evento({ tipo: "aviso", publico: false, texto: "No te has llevado ninguna de tus pujas", titulo: "Pujas perdidas", para: pierden, tab: "mercado" });
+  await avisarFavoritos(caja, db, [...nuevos, ...quedan.filter(i => !items.some(v => v.id === i.id))], s);
   await caja.flush();
   log(`Cierre de mercado: ${ventas.length} ventas, ${quedan.length} siguen, ${nuevos.length} nuevos`);
 }
@@ -304,3 +305,18 @@ export async function avisarOfertas(caja, nuevas, s) {
       para: [m], tab: "mercado" });
   }
 }
+
+// A cada miembro, un aviso privado por cada favorito suyo que acaba de entrar al mercado (de la rotación o
+// puesto a la venta por otro miembro).
+async function avisarFavoritos(caja, db, entran, s) {
+  if (!entran.length) return;
+  const nombre = id => s.poolById[id]?.n || "Un jugador";
+  for (const d of (await db.collection("juegoFavoritos").get()).docs) {
+    const favs = new Set((d.data().ids || []).map(String));
+    const suyos = entran.filter(i => favs.has(String(i.id)) && i.vendedor !== d.id);
+    if (!suyos.length) continue;
+    const texto = suyos.length === 1 ? `${nombre(suyos[0].id)} ha salido al mercado` : `${suyos.length} de tus favoritos han salido al mercado: ${suyos.map(i => nombre(i.id)).join(", ")}`;
+    await caja.evento({ tipo: "aviso", publico: false, texto, titulo: "Favorito en el mercado", para: [d.id], tab: "mercado" });
+  }
+}
+

@@ -79,3 +79,12 @@ img.act-av.foto{object-fit:cover;border-radius:50%;padding:0;background:var(--pa
 .perfil{display:flex;align-items:center;gap:12px;margin-bottom:12px}
 .perfil-av .act-av{width:64px;height:64px;font-size:26px}
 .perfil-nom{font-size:17px;font-weight:600}
+
+/* El perfil de un jugador va por encima de las hojas desde las que se abre (partido, clasificación…);
+   sus propias hojas (pujar, cláusula) siguen encima de él. */
+.pj{z-index:25}
+.pj-top{display:flex;justify-content:space-between;align-items:center}
+.pj-fav{width:44px;height:44px;border:0;border-radius:12px;background:var(--panel2);color:var(--mut);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.pj-fav.on{color:var(--gold)}.pj-fav.on .icono{fill:currentColor}
+button.act-foto{border:0;padding:0;background:none;cursor:pointer}
+.act-nombre{border:0;padding:0;background:none;color:inherit;font:inherit;font-weight:700;cursor:pointer}

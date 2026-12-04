@@ -150,6 +150,8 @@ await prueba("cerrar la liga sin ser admin", "fallar", () => setDoc(doc(B(), P("
 console.log("\nOtras trampas");
 await prueba("un rival no cambia tu once con la jornada en marcha", "fallar", () => updateDoc(doc(B(), P("juegoJornadas/5")), { "alineaciones.Ana": { titulares: [] }, ultimoCambio: "Beto" }));
 await prueba("nadie toca la copia fijada de la jornada", "fallar", () => updateDoc(doc(A(), P("juegoJornadas/5")), { "fijas.Ana": { titulares: [2] }, ultimoCambio: "Ana" }));
+await prueba("ver los favoritos de otro", "fallar", () => getDoc(doc(B(), P("juegoFavoritos/Ana"))));
+await prueba("cambiar los favoritos de otro", "fallar", () => setDoc(doc(B(), P("juegoFavoritos/Ana")), { ids: ["7"] }));
 await prueba("cambiar la foto de perfil de otro", "fallar", () => setDoc(doc(B(), P("juegoPerfiles/Ana")), { foto: FOTO, actualizado: 1 }));
 await prueba("subir como foto algo que no es un JPEG", "fallar", () => setDoc(doc(A(), P("juegoPerfiles/Ana")), { foto: "<script>", actualizado: 1 }));
 await prueba("un extraño no ve las fotos de una liga ajena", "fallar", () => getDoc(doc(X(), P("juegoPerfiles/Ana"))));
@@ -167,6 +169,8 @@ await prueba("avisos larguísimos o con enlaces en la pestaña", "fallar", () =>
 await prueba("colecciones desconocidas cerradas", "fallar", () => setDoc(doc(A(), "cualquiera/x"), { a: 1 }));
 
 console.log("\nJuego normal que debe funcionar");
+await prueba("marcar tus favoritos", "pasar", () => setDoc(doc(A(), P("juegoFavoritos/Ana")), { ids: ["7", "9"] }));
+await prueba("ver tus favoritos", "pasar", () => getDoc(doc(A(), P("juegoFavoritos/Ana"))));
 await prueba("subir tu foto de perfil", "pasar", () => setDoc(doc(A(), P("juegoPerfiles/Ana")), { foto: FOTO, actualizado: 1 }));
 await prueba("un rival ve tu foto", "pasar", () => getDoc(doc(B(), P("juegoPerfiles/Ana"))));
 await prueba("quitar tu foto", "pasar", () => deleteDoc(doc(A(), P("juegoPerfiles/Ana"))));

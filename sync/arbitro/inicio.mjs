@@ -8,7 +8,7 @@ import { firstMatch, log, now } from "./base.mjs";
 // ---------- Inicio ----------
 // La liga espera a que alguien pulse «Jugar» en la app (estado "arrancar"). Entonces se borra todo
 // lo anterior y empieza de cero. Las pruebas de antes de existir este paso también se borran.
-export const COLECCIONES = ["juegoEquipos", "juegoFichajes", "juegoPujas", "juegoMovs", "juegoJornadas", "juegoEventos", "juegoOfertas", "juegoCesiones", "juegoPropuestas", "juegoOps", "juegoVentas", "juegoSaldos", "juegoBajas"];
+export const COLECCIONES = ["juegoEquipos", "juegoFichajes", "juegoPujas", "juegoMovs", "juegoJornadas", "juegoEventos", "juegoOfertas", "juegoCesiones", "juegoPropuestas", "juegoOps", "juegoVentas", "juegoSaldos", "juegoBajas", "juegoFavoritos", "juegoPerfiles"];
 
 export async function vaciar(db) {
   for (const c of COLECCIONES) {

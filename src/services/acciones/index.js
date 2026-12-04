@@ -11,6 +11,7 @@ import { accionesCesiones } from "./cesiones.js";
 import { accionesOfertas } from "./ofertas.js";
 import { accionesVotaciones } from "./votaciones.js";
 import { accionesPerfil } from "./perfil.js";
+import { accionesFavoritos } from "./favoritos.js";
 
 // Todas las acciones de la liga en un solo objeto.
 export function accionesDe(codigo) {
@@ -24,5 +25,6 @@ export function accionesDe(codigo) {
     ...accionesOfertas(c),
     ...accionesVotaciones(c),
     ...accionesPerfil(c),
+    ...accionesFavoritos(c),
   };
 }
