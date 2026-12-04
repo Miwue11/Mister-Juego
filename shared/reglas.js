@@ -12,3 +12,4 @@ export * from "./reglas/alineacion.js";
 export * from "./reglas/jornadas.js";
 export * from "./reglas/votaciones.js";
 export * from "./reglas/onceIdeal.js";
+export * from "./reglas/avisos.js";

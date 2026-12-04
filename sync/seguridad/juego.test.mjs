@@ -199,3 +199,9 @@ test("once ideal: elige la formación que más suma y solo con los que jugaron",
   assert.ok(!o.jugadores.some(p => p.id === "b"));
   assert.equal(o.total, 9 + 25 + 6 + 30);
 });
+
+test("avisos: un móvil puede silenciar una liga", () => {
+  assert.equal(R.ligaSilenciada(["AAA111"], "AAA111"), true);
+  assert.equal(R.ligaSilenciada(["AAA111"], "BBB222"), false);
+  assert.equal(R.ligaSilenciada(undefined, "AAA111"), false);
+});

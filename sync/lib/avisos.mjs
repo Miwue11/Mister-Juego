@@ -3,32 +3,36 @@
 // usuarios/{uid}.ligasSinAvisos: ligas que ese móvil ha silenciado.
 import { getMessaging } from "firebase-admin/messaging";
 import { FieldValue } from "firebase-admin/firestore";
+import { ligaSilenciada } from "../../shared/reglas.js";
 
 const URL_JUEGO = "https://miwue11.github.io/Mister-Juego/";
 
-// ¿Este móvil ha quitado los avisos de esta liga?
-export function silenciada(usuario, codigo) {
-  return (usuario?.ligasSinAvisos || []).includes(codigo);
+// Tokens que el servidor de avisos da por muertos (app desinstalada, permiso quitado…).
+function tokensMuertos(res, tokens) {
+  return res.responses.map((r, i) => (!r.success && /not-registered|invalid-registration|invalid-argument/.test(r.error?.code || "") ? tokens[i] : null)).filter(Boolean);
+}
+
+// Manda el aviso a un móvil, salvo que no tenga avisos o haya silenciado la liga; borra sus tokens muertos.
+async function avisarMovil(db, uid, codigo, data) {
+  const ref = db.doc("usuarios/" + uid);
+  const snap = await ref.get();
+  const usuario = snap.exists ? snap.data() : {};
+  const tokens = usuario.tokens || [];
+  if (!tokens.length || ligaSilenciada(usuario.ligasSinAvisos, codigo)) return null;
+  const res = await getMessaging().sendEachForMulticast({ tokens, data, webpush: { headers: { Urgency: "high", TTL: "86400" } } });
+  const dead = tokensMuertos(res, tokens);
+  if (dead.length) await ref.update({ tokens: FieldValue.arrayRemove(...dead) });
+  return `${res.successCount}/${tokens.length}`;
 }
 
 // Manda un aviso a los móviles de esos miembros de la liga.
 export async function notify(db, miembros, liga, codigo, { title, body, tag, tab }) {
-  for (const m of [...new Set(miembros)]) {
-    const uids = liga?.miembros?.[m]?.uids || [];
-    for (const uid of uids) {
+  const data = { title, body, tag: tag || "", url: `${URL_JUEGO}?liga=${codigo}${tab ? `&tab=${tab}` : ""}` };
+  for (const m of new Set(miembros)) {
+    for (const uid of liga?.miembros?.[m]?.uids || []) {
       try {
-        const ref = db.doc("usuarios/" + uid);
-        const snap = await ref.get();
-        const tokens = snap.exists ? snap.data().tokens || [] : [];
-        if (!tokens.length || silenciada(snap.data(), codigo)) continue;
-        const res = await getMessaging().sendEachForMulticast({
-          tokens,
-          data: { title, body, tag: tag || "", url: `${URL_JUEGO}?liga=${codigo}${tab ? `&tab=${tab}` : ""}` },
-          webpush: { headers: { Urgency: "high", TTL: "86400" } }
-        });
-        const dead = res.responses.map((r, i) => (!r.success && /not-registered|invalid-registration|invalid-argument/.test(r.error?.code || "") ? tokens[i] : null)).filter(Boolean);
-        if (dead.length) await ref.update({ tokens: FieldValue.arrayRemove(...dead) });
-        console.log(`Aviso a ${m}: ${res.successCount}/${tokens.length}`);
+        const r = await avisarMovil(db, uid, codigo, data);
+        if (r) console.log(`Aviso a ${m}: ${r}`);
       } catch (e) { console.warn(`Aviso a ${m}: ${e.message}`); }
     }
   }

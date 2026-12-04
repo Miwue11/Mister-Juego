@@ -1,15 +1,17 @@
-// Avisos en el móvil: activar, desactivar y probar las notificaciones.
+// Avisos en el móvil: activar, desactivar y probar las notificaciones, y elegir si recibir los de esta liga.
 import { Card } from "../Card.jsx";
 import { useAccion } from "../../hooks/useAccion.js";
 import { useEstadoAvisos } from "../../hooks/useEstadoAvisos.js";
+import { ligaSilenciada } from "../../../shared/reglas.js";
 import { avisosDeLiga, disablePush, enablePush, probarAviso } from "../../services/push.js";
 
-// Avisos al móvil de La Liguilla: se activan aquí, en cada móvil, y luego se eligen liga a liga.
+// Qué explicar cuando los avisos aún no se pueden activar en este aparato.
 const TXT_AVISOS = {
   "ios-install": "En iPhone, primero instálala: Compartir → «Añadir a pantalla de inicio», y ábrela desde el icono.",
   unsupported: "Este navegador no admite avisos.",
   denied: "Están bloqueados en los ajustes del navegador para esta web."
 };
+
 // Activar o desactivar los avisos al móvil.
 export function Avisos({ j }) {
   const run = useAccion();
@@ -27,7 +29,7 @@ export function Avisos({ j }) {
           </div>
         </>
       ) : estado === "default" && (
-        <div className="btns"><button className="btn ok" onClick={() => run(() => enablePush(j.uid).then(refrescar), "Avisos activados")}>Activar avisos</button></div>
+        <div className="btns"><button className="btn ok" onClick={() => run(() => enablePush(j.uid).finally(refrescar), "Avisos activados")}>Activar avisos</button></div>
       )}
     </Card>
   );
@@ -36,7 +38,7 @@ export function Avisos({ j }) {
 // Interruptor para recibir o no los avisos de la liga abierta en este móvil.
 function AvisosDeEstaLiga({ j }) {
   const run = useAccion();
-  const activa = !j.ligasSinAvisos.includes(j.codigo);
+  const activa = !ligaSilenciada(j.ligasSinAvisos, j.codigo);
   const cambiar = () => run(() => avisosDeLiga(j.uid, j.codigo, !activa), activa ? "Sin avisos de esta liga" : "Avisos de esta liga activados");
   return (
     <label className="interruptor">
