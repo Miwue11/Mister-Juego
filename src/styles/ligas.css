@@ -58,3 +58,11 @@ html[data-theme="dark"] .btn.bad-solid{background:var(--bad);color:#fff}
 .gpts-row{overscroll-behavior-x:contain;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding-bottom:6px;scroll-snap-type:x proximity}
 .gpt{flex:1 0 22px;scroll-snap-align:end}
 .gpts{position:relative}
+/* Aviso grande para instalar la app en la portada. */
+.inst-banner{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;width:100%;margin:12px 0 4px;padding:16px;border-radius:12px;background:var(--accent-soft,var(--panel));border:1.5px solid var(--accent);color:var(--accent)}
+.inst-banner span{display:flex;flex-direction:column;gap:3px;color:var(--ink)}
+.inst-banner b{font-size:17px}
+.inst-banner small{color:var(--mut);font-size:13px;line-height:1.3}
+.inst-banner em{font-style:normal;font-weight:700;padding:10px 16px;border-radius:8px;background:var(--accent);color:var(--on-accent);white-space:nowrap}
+.inst-banner:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media (hover:hover){.inst-banner:hover em{filter:brightness(1.1)}}
