@@ -83,3 +83,4 @@
 .paso b{color:var(--ink);font-size:16px}
 .paso p{margin:2px 0 0;font-size:14px;color:var(--mut);line-height:1.3}
 .paso .btn{white-space:nowrap}
+.pasos-pie{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px;border-top:1px solid var(--line);font-size:13px;color:var(--mut)}
