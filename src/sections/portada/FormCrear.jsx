@@ -9,7 +9,7 @@ export function FormCrear({ nombreLiga, setNombreLiga, nombre, setNombre, pin, s
       <label htmlFor="nl">Nombre de la liga</label>
       <input id="nl" value={nombreLiga} onChange={e => setNombreLiga(e.target.value)} maxLength={30} placeholder="Liga de los domingos" autoFocus />
       <label htmlFor="tn">Tu nombre en la liga</label>
-      <input id="tn" value={nombre} onChange={e => setNombre(e.target.value)} maxLength={18} placeholder="Miguel" autoComplete="username" />
+      <input id="tn" value={nombre} onChange={e => setNombre(e.target.value)} maxLength={18} placeholder="Tu nombre" autoComplete="username" />
       <CampoPin id="pn" valor={pin} cambiar={setPin} nuevo />
       <button className="btn ok cta" disabled={!nombreLiga.trim() || !nombre.trim() || !pinValido(pin)} onClick={crear}>Crear y obtener código</button>
       <button className="btn ghost cta2" onClick={volver}>Volver</button>

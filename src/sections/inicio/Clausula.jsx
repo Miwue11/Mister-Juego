@@ -3,7 +3,7 @@ import { useAbrirJugador } from "../../state/pantallaJugador.js";
 import { Escudo, Foto, PosTag } from "../../components/ui.jsx";
 import { displayName, formatMillions } from "../../lib/format.js";
 
-// «Roger Brugué, de Agustín»: ↓ 4,42M → 22,09M.
+// «Roger Brugué, de Ana»: ↓ 4,42M → 22,09M.
 export function Clausula({ e, j }) {
   const abrir = useAbrirJugador();
   const p = { ...j.porId[e.jugador], id: e.jugador };

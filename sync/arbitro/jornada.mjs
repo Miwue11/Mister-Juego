@@ -1,6 +1,6 @@
 // Jornada: chequeo de saldo, recordatorios, alineaciones fijas, puntos y premios.
 import {
-  onceIdeal, MIEMBROS, OPCIONES, cfg, parseFormacion, aplicarMezcla, pesosDe, usaNotas, ofertaMaquinaDe, ultimaTandaOfertas, completarOnce, clausulaBaseDe, estadoEquipos, mapaPuntos, nuevoAjuste, premiosJornada, proximoCierre,
+  onceIdeal, OPCIONES, cfg, parseFormacion, aplicarMezcla, pesosDe, usaNotas, ofertaMaquinaDe, ultimaTandaOfertas, completarOnce, clausulaBaseDe, estadoEquipos, mapaPuntos, nuevoAjuste, premiosJornada, proximoCierre,
   puntuar, jornadaAcabada, pujaMaxima, sanearAlineacion, alineacionValida, opcionValida, plantillaAleatoria, resultadoVoto, valorJuego, CONFIG_INICIAL
 } from "../../shared/reglas.js";
 import { Caja, FV, disponibles, firstMatch, log, now, valorDe, valorPlantilla } from "./base.mjs";

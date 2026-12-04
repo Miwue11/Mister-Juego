@@ -1,5 +1,5 @@
 // Formato de números, fechas y nombres. Funciones puras.
-export const displayName = name => (name === "Agustin" ? "Agustín" : name || "?");
+export const displayName = name => name || "?";
 
 // Euros con puntos de miles.
 export const formatMoney = n => Math.round(+n || 0).toLocaleString("es-ES");
