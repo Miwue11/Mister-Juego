@@ -36,9 +36,10 @@ export function App() {
   const [tab, setTabRaw] = useState(tabInicial);
   const [params, setParams] = useState({});
   const goTo = (t, p = {}) => { setParams(p); setTabRaw(t); window.scrollTo(0, 0); };
-  const irA = t => goTo(t);
   const tirando = usePullRefresh();
   const { jugador, accion, abrir, cerrar } = useJugadorAbierto();
+  // Cambiar de sección desde el menú cierra la pantalla del jugador si estaba abierta.
+  const irA = t => { if (jugador) cerrar(); goTo(t); };
   const [tuto, setTuto] = useState(() => !tutorialVisto());
   const Section = SECTIONS[tab];
   const activa = j.configRaw?.estado === "activa" && !!j.me;
