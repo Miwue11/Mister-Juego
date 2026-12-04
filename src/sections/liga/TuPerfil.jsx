@@ -1,6 +1,6 @@
 // Tarjeta «Tu perfil»: tu foto en la liga (la ven todos en la clasificación, el inicio y el tablón).
 import { useRef, useState } from "react";
-import { Card } from "../../components/ui.jsx";
+import { Card } from "../../components/Card.jsx";
 import { Avatar } from "../../components/Avatar.jsx";
 import { displayName } from "../../lib/format.js";
 import { fotoDePerfil } from "../../lib/imagen.js";
