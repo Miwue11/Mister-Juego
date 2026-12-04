@@ -1,7 +1,7 @@
 // Portada sin elegir nada: botones de crear liga y unirse, instalar la app, tus ligas y los puntos fuertes.
 import { BotonInstalar } from "../../components/Instalar.jsx";
 import { Icono } from "../../components/Iconos.jsx";
-import { ListaLigas } from "../ligas/MisLigas.jsx";
+import { ListaLigas } from "../../components/ListaLigas.jsx";
 import { PUNTOS } from "./Hero.jsx";
 
 export function Entrada({ j, setModo, entrar }) {
