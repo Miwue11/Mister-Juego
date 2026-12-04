@@ -1,7 +1,7 @@
 // Un jugador del mercado, calcado de Mister: arriba quién lo vende y cuánto le queda; en la tarjeta, una
 // columna con escudo, puesto y puntos, la foto, el nombre grande, su valor con la flecha del día, la media
 // con la racha y el próximo rival; a la derecha un botón con el precio (o tu puja) que abre la puja.
-import { Escudo, Foto, PosTag, Racha, Rival, Semaforo } from "../../components/jugador.jsx";
+import { Escudo, Foto, PosTag, Racha, Rival, Semaforo } from "../../components/jugador/index.js";
 import { displayName, formatMoney, nombreCorto, quedaEn } from "../../lib/format.js";
 
 // Quién lo vende: "Tú", el nombre del miembro o "Libre" si sale de la liga.

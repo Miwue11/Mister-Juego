@@ -1,3 +1,4 @@
+// Tarjeta de inicio de un clausulazo: el jugador, quién lo pierde y a cuánto pasa su cláusula.
 import { Escudo, Foto, PosTag } from "../../components/ui.jsx";
 import { displayName, formatMillions } from "../../lib/format.js";
 

@@ -1,0 +1,21 @@
+// Etiquetas pequeñas de un jugador o miembro: puntos con su color, puesto, nombre de miembro y subida o bajada del día.
+import { POS, nivelPts } from "../../../shared/reglas.js";
+import { displayName, formatMillions } from "../../lib/format.js";
+import { memberStyle } from "../../lib/members.js";
+
+// Puntos en su caja de color (escala Comuniazo).
+export const Pts = ({ v, className = "" }) => <b className={`ptsc ${nivelPts(v)} ${className}`}>{v == null ? "–" : String(v).replace(".", ",")}</b>;
+
+// Etiqueta del puesto (PT, DF, MC, DL) con su color.
+export const PosTag = ({ pos }) => <span className={`tag pos p${pos}`}>{POS[pos] || "?"}</span>;
+
+// Nombre de un miembro de la liga con su color.
+export const Miembro = ({ m }) => m ? <span className="tag own" style={memberStyle(m)}>{displayName(m)}</span> : null;
+
+// Subida o bajada de hoy, como en Mister: flecha verde arriba o roja abajo con la cantidad.
+export const Delta = ({ v, vp }) => {
+  const d = (+v || 0) - (+vp || 0);
+  if (!vp || !d) return null;
+  const txt = Math.abs(d) >= 1e6 ? formatMillions(Math.abs(d)) : `${Math.abs(d).toLocaleString("es-ES")}`;
+  return <span className={`delta ${d > 0 ? "up" : "down"}`} aria-label={`${d > 0 ? "Sube" : "Baja"} ${txt} hoy`}><i aria-hidden="true">{d > 0 ? "▲" : "▼"}</i>{txt}</span>;
+};

@@ -6,7 +6,7 @@ import { Campo } from "../Campo.jsx";
 import { Segmented } from "../Segmented.jsx";
 import { PosTag, Pts } from "../ui.jsx";
 import { displayName } from "../../lib/format.js";
-import { Eventos } from "./Partido.jsx";
+import { Eventos } from "./Eventos.jsx";
 import { nombreEq, ptsDe } from "../../lib/partidos/partidos.js";
 import { TEXTO_ONCE, formacionDe, onceDe } from "../../lib/partidos/onces.js";
 

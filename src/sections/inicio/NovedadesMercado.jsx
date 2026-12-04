@@ -1,3 +1,4 @@
+// Bloque de inicio «Novedades del mercado»: los jugadores que han entrado hoy y abren su pantalla al tocarlos.
 import { useState } from "react";
 import { useAbrirJugador } from "../../state/pantallaJugador.js";
 import { Delta, Escudo, Foto, PosTag, Pts, Racha, Rival } from "../../components/ui.jsx";

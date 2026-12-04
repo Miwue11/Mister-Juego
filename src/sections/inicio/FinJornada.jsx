@@ -1,3 +1,4 @@
+// Tarjeta de inicio del fin de una jornada: ganador, premios y el farolillo rojo.
 import { formatMoney, displayName } from "../../lib/format.js";
 import { Icono } from "../../components/Iconos.jsx";
 import { hace } from "./actividad.js";

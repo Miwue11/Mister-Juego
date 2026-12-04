@@ -1,3 +1,4 @@
+// Tarjeta de inicio de un fichaje o venta: el jugador, quién compra y vende, y por cuánto.
 import { useState } from "react";
 import { Escudo, Foto, PosTag } from "../../components/ui.jsx";
 import { displayName, formatMoney } from "../../lib/format.js";

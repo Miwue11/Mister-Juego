@@ -8,7 +8,7 @@ import { db } from "../config/firebase.js";
 import { watchDoc } from "../services/store.js";
 import { PuntosJornadas, ValorGrafica } from "./Graficas.jsx";
 import { HojaPartido } from "./partido/HojaPartido.jsx";
-import { Foto, Escudo, PosTag, Miembro, Racha, Delta } from "./jugador.jsx";
+import { Foto, Escudo, PosTag, Miembro, Racha, Delta } from "./jugador/index.js";
 
 // Ficha completa del jugador (como la de Mister): cabecera tipo marcador, cifras, próximo partido,
 // puntos de todas las jornadas y evolución del valor. El historial sale de fichas/m{id}; si aún no

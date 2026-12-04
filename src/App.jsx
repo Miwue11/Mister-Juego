@@ -2,14 +2,17 @@
 // lateral en portátil) y los avisos que tapan la pantalla (elegir inicio, tutorial).
 import { useState } from "react";
 import { Empty } from "./components/Card.jsx";
-import { Nav, Rail } from "./components/Nav.jsx";
+import { Nav } from "./components/Nav.jsx";
+import { Rail } from "./components/Rail.jsx";
 import { Cabecera } from "./components/Cabecera.jsx";
 import { Esqueleto } from "./components/Esqueleto.jsx";
 import { Tutorial, tutorialVisto } from "./components/Ayuda.jsx";
 import { UMBRAL, usePullRefresh } from "./hooks/usePullRefresh.js";
 import { useJugadorAbierto } from "./hooks/useJugadorAbierto.js";
 import { Equipo } from "./sections/equipo/Equipo.jsx";
-import { ElegirInicio, Reelegir, Sorteando, puedeReelegir } from "./sections/equipo/ElegirInicio.jsx";
+import { ElegirInicio } from "./sections/equipo/ElegirInicio.jsx";
+import { Reelegir, puedeReelegir } from "./sections/equipo/Reelegir.jsx";
+import { Sorteando } from "./sections/equipo/Sorteando.jsx";
 import { Jornada } from "./sections/jornada/Jornada.jsx";
 import { Tabla } from "./sections/tabla/Tabla.jsx";
 import { Inicio } from "./sections/inicio/Inicio.jsx";

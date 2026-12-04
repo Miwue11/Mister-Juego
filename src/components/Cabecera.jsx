@@ -1,5 +1,6 @@
 // Barra superior fija: menú, título de la sección con la liga debajo, ayuda y tu saldo. Se encoge al bajar.
-import { MenuLiga, tituloDe } from "./Nav.jsx";
+import { MenuLiga } from "./MenuLiga.jsx";
+import { tituloDe } from "./Nav.jsx";
 import { BotonAyuda } from "./Ayuda.jsx";
 import { formatMillions } from "../lib/format.js";
 import { usePlegada } from "../hooks/usePlegada.js";

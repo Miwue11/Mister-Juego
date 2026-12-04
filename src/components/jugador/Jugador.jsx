@@ -1,0 +1,24 @@
+// Fila de jugador en una lista, al estilo Mister.
+import { nombreCorto } from "../../lib/format.js";
+import { Foto } from "./Foto.jsx";
+import { Escudo } from "./Escudo.jsx";
+import { Delta, PosTag } from "./etiquetas.jsx";
+import { Racha } from "./Racha.jsx";
+import { Rival } from "./Rival.jsx";
+import { Semaforo } from "./Semaforo.jsx";
+
+// Fila de jugador en una lista: foto, nombre, rival, racha, puntos y lo de la derecha.
+export function Jugador({ p, sub, right, onClick, className = "" }) {
+  return (
+    <button type="button" className={`jrow ${className}`} onClick={onClick}>
+      <span className="jfoto"><Foto p={p} /><PosTag pos={p.pos} /><Semaforo p={p} /></span>
+      <span className="jrow-main">
+        <span className="pn">{nombreCorto(p.n || p.nombre) || p.id}</span>
+        <span className="sub"><Escudo eq={p.eq} esc={p.esc} size={14} /><Rival eq={p.eq} />{sub}</span>
+      </span>
+      <Racha r={p.r} />
+      <span className="jpts"><b>{p.pts ?? "–"}</b><small>{p.avg != null ? String(p.avg).replace(".", ",") : ""}</small></span>
+      <span className="jrow-r">{right}<Delta v={p.v} vp={p.vp} /></span>
+    </button>
+  );
+}
