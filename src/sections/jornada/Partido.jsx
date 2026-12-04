@@ -79,11 +79,11 @@ export function Eventos({ ev = [] }) {
   if (!goles && !pen && !asis && !pp && !penFallo && !amarilla && !roja && !entra && !sale) return null;
   return (
     <span className="eventos" aria-label="Eventos">
-      {Array.from({ length: goles }, (_, k) => <i key={`g${k}`} className="ev gol" title="Gol"><Icono n="balon" /></i>)}
-      {Array.from({ length: pen }, (_, k) => <i key={`p${k}`} className="ev gol pen" title="Gol de penalti"><Icono n="porteria" /></i>)}
-      {Array.from({ length: pp }, (_, k) => <i key={`pp${k}`} className="ev malo" title="Gol en propia puerta"><Icono n="balon" /></i>)}
-      {Array.from({ length: penFallo }, (_, k) => <i key={`pf${k}`} className="ev malo" title="Penalti fallado"><Icono n="porteria" /></i>)}
-      {Array.from({ length: asis }, (_, k) => <i key={`a${k}`} className="ev asis" title="Asistencia"><Icono n="pase" /></i>)}
+      {Array.from({ length: goles }, (_, k) => <i key={`g${k}`} className="ev gol" title="Gol" role="img" aria-label="Gol"><Icono n="balon" /></i>)}
+      {Array.from({ length: pen }, (_, k) => <i key={`p${k}`} className="ev gol pen" title="Gol de penalti" role="img" aria-label="Gol de penalti"><Icono n="porteria" /></i>)}
+      {Array.from({ length: pp }, (_, k) => <i key={`pp${k}`} className="ev malo" title="Gol en propia puerta" role="img" aria-label="Gol en propia puerta"><Icono n="balon" /></i>)}
+      {Array.from({ length: penFallo }, (_, k) => <i key={`pf${k}`} className="ev malo" title="Penalti fallado" role="img" aria-label="Penalti fallado"><Icono n="porteria" /></i>)}
+      {Array.from({ length: asis }, (_, k) => <i key={`a${k}`} className="ev asis" title="Asistencia" role="img" aria-label="Asistencia"><Icono n="pase" /></i>)}
       {amarilla > 0 && !roja && <i className="ev amarilla" title="Amarilla" />}
       {roja > 0 && <i className="ev roja" title="Expulsado" />}
       {entra > 0 && <i className="ev entra" title="Entró desde el banquillo">▶</i>}

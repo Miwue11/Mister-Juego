@@ -23,8 +23,8 @@ export function Foto({ p, grande = false }) {
   const url = urls[fallos];
   if (!url) return <div className="ph" aria-hidden="true" />;
   // Las de FutbolFantasy son de medio cuerpo: se recortan a la cara dentro del círculo.
-  if (ff && fallos === 0) return <span className="ph ph-ff"><img alt="" loading="lazy" src={url} onError={() => setFallos(f => f + 1)} /></span>;
-  return <img className="ph" alt="" loading="lazy" src={url} onError={() => setFallos(f => f + 1)} />;
+  if (ff && fallos === 0) return <span className="ph ph-ff"><img alt="" loading="lazy" width="150" height="150" src={url} onError={() => setFallos(f => f + 1)} /></span>;
+  return <img className="ph" alt="" loading="lazy" width="150" height="150" src={url} onError={() => setFallos(f => f + 1)} />;
 }
 
 // Escudo del equipo: el de la tabla de LaLiga que guarda la app de cláusulas (jornada/laliga) y, si no, el del CDN de Mister.

@@ -65,3 +65,11 @@ html:root[data-theme] .seg button.on{color:var(--ink);font-weight:600;border-bot
 .tm-linea{display:flex;align-items:center;gap:6px;min-width:0}
 .tm-media{font:700 14px var(--num);background:var(--panel2);border-radius:5px;padding:0 6px}
 .tm-linea .racha{flex:none}
+
+/* Revisión de interfaz (Web Interface Guidelines): controles nativos en oscuro, toques sin retraso ni
+   destello gris, hojas que no arrastran la página de detrás y cifras que no bailan al cambiar */
+html[data-theme="dark"]{color-scheme:dark}
+html[data-theme="light"]{color-scheme:light}
+button,a,.chip-f,.tj{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.hoja{overscroll-behavior:contain}
+.tm-valor,.fm-precio,.tm-pts,.tm-media,.ptsc{font-variant-numeric:tabular-nums}
