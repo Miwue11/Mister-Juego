@@ -82,7 +82,7 @@ export function JuegoProvider({ children }) {
     return {
       favoritos: new Set((misFavoritos?.ids || []).map(String)),
       fotosMiembros: Object.fromEntries((perfilesRows || []).map(r => [r.id, r.foto])),
-      ready, uid, authError, me, miembros, codigo, liga, cambiarLiga, irAPortada, portada, acc, misLigas: usuario?.ligas || [],
+      ready, uid, authError, me, miembros, codigo, liga, cambiarLiga, irAPortada, portada, acc, misLigas: usuario?.ligas || [], ligasSinAvisos: usuario?.ligasSinAvisos || [],
       esAdmin: !!(me && miembrosLiga[me]?.admin), config: c, configRaw: config, mercado: merc, pool: jugadores, porId, valorDe,
       // Fuente de los datos de Mister: respaldo de FutbolFantasy si la sesión ha caído, y cuándo caduca.
       fuenteValores: pool?.fuente || "mister", misterOk: estadoMister?.ok !== false, misterCaduca: estadoMister?.caduca || null,

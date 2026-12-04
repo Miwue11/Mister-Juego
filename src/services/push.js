@@ -47,3 +47,9 @@ export async function probarAviso() {
   if (!reg) throw new UserError("Activa antes los avisos");
   await reg.showNotification("Prueba de La Liguilla", { body: "Así te llegarán los avisos.", icon: "liguilla-v2-192.png", tag: "prueba" });
 }
+
+// Avisos de una liga en este móvil: se guardan las ligas silenciadas, así las nuevas llegan activadas.
+export async function avisosDeLiga(uid, codigo, activar) {
+  if (!uid) throw new UserError("Aún no se ha conectado, prueba en unos segundos");
+  await setDoc(doc(db, "usuarios", uid), { ligasSinAvisos: activar ? arrayRemove(codigo) : arrayUnion(codigo) }, { merge: true });
+}

@@ -1,10 +1,17 @@
 // Avisos al móvil de La Liguilla. Cada móvil guarda su token en usuarios/{uid}.tokens al activarlos
 // en la app; cada miembro de una liga tiene sus uids (sus móviles) en ligas/{código}.miembros.
+// usuarios/{uid}.ligasSinAvisos: ligas que ese móvil ha silenciado.
 import { getMessaging } from "firebase-admin/messaging";
 import { FieldValue } from "firebase-admin/firestore";
 
 const URL_JUEGO = "https://miwue11.github.io/Mister-Juego/";
 
+// ¿Este móvil ha quitado los avisos de esta liga?
+export function silenciada(usuario, codigo) {
+  return (usuario?.ligasSinAvisos || []).includes(codigo);
+}
+
+// Manda un aviso a los móviles de esos miembros de la liga.
 export async function notify(db, miembros, liga, codigo, { title, body, tag, tab }) {
   for (const m of [...new Set(miembros)]) {
     const uids = liga?.miembros?.[m]?.uids || [];
@@ -13,7 +20,7 @@ export async function notify(db, miembros, liga, codigo, { title, body, tag, tab
         const ref = db.doc("usuarios/" + uid);
         const snap = await ref.get();
         const tokens = snap.exists ? snap.data().tokens || [] : [];
-        if (!tokens.length) continue;
+        if (!tokens.length || silenciada(snap.data(), codigo)) continue;
         const res = await getMessaging().sendEachForMulticast({
           tokens,
           data: { title, body, tag: tag || "", url: `${URL_JUEGO}?liga=${codigo}${tab ? `&tab=${tab}` : ""}` },
