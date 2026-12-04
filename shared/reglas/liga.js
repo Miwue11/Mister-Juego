@@ -91,7 +91,7 @@ export const FORMACIONES = ["3-4-3", "3-5-2", "4-3-3", "4-4-2", "4-5-1", "5-2-3"
 export const MAX_BANQUILLO = 5;
 export const HUECO_VACIO = -4;
 
-// Premios de jornada: por puesto + 1 M por cada titular en el once ideal de Mister.
+// Premios de jornada: por puesto + 1 M por cada titular en el once ideal de la jornada (calculado con la puntuación de la liga, shared/reglas/onceIdeal.js).
 export const PREMIO_PUESTO = [7e6, 6.5e6, 6e6, 5.5e6, 5e6];
 export const PREMIO_IDEAL = 1e6;
 

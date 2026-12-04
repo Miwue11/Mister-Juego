@@ -1,6 +1,6 @@
 // Jornada: chequeo de saldo, recordatorios, alineaciones fijas, puntos y premios.
 import {
-  MIEMBROS, OPCIONES, cfg, parseFormacion, aplicarMezcla, pesosDe, usaNotas, ofertaMaquinaDe, ultimaTandaOfertas, completarOnce, clausulaBaseDe, estadoEquipos, mapaPuntos, nuevoAjuste, premiosJornada, proximoCierre,
+  onceIdeal, MIEMBROS, OPCIONES, cfg, parseFormacion, aplicarMezcla, pesosDe, usaNotas, ofertaMaquinaDe, ultimaTandaOfertas, completarOnce, clausulaBaseDe, estadoEquipos, mapaPuntos, nuevoAjuste, premiosJornada, proximoCierre,
   puntuar, jornadaAcabada, pujaMaxima, sanearAlineacion, alineacionValida, opcionValida, plantillaAleatoria, resultadoVoto, valorJuego, CONFIG_INICIAL
 } from "../../shared/reglas.js";
 import { Caja, FV, disponibles, firstMatch, log, now, valorDe, valorPlantilla } from "./base.mjs";
@@ -156,14 +156,15 @@ export async function puntuarJornadas(db, s) {
     const partidos = misterParado ? (mj.partidos || []).map(p => (p.estado !== "played" && terminadosFF.has(String(p.id)) ? { ...p, estado: "played", respaldo: true } : p)) : (mj.partidos || []);
     const porRespaldo = partidos.some(p => p.respaldo);
     const estados = estadoEquipos(mj.partidos);
-    const idealIds = new Set((mj.ideal?.jugadores || []).map(p => p.id));
+    // Once ideal con la puntuación de la liga (no el de Mister): cambia según el sistema de puntos elegido.
+    const idealIds = new Set((onceIdeal(pts)?.jugadores || []).map(p => String(p.id)));
     const puntos = {}, enIdeal = {}, valor = {}, detalle = {};
     for (const [m, al0] of Object.entries(jj.fijas || jj.alineaciones || {})) {
       const al = alineacionValida(jj.alineaciones?.[m], jj.fijas?.[m] || al0);
       const r = puntuar(al, pts, { capitan: cfg(s.config).capitan, suplentes: cfg(s.config).suplentes, estados });
       puntos[m] = al.cero ? 0 : r.total;
       detalle[m] = r.detalle;
-      enIdeal[m] = r.detalle.filter(x => idealIds.has(x.quien) && pts[x.quien]?.jugado).length;
+      enIdeal[m] = r.detalle.filter(x => idealIds.has(String(x.quien))).length;
       valor[m] = al.valor || 0;
     }
     // Aplazados: la jornada sigue abierta hasta que se jueguen (o se cancelen oficialmente).

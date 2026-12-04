@@ -187,3 +187,15 @@ test("cláusulas: saltos de un tercio y coste del 40 % como en Mister", () => {
   assert.deepEqual([1, 2, 3].map(n => R.clausulaN(f, 0, {}, n)), [33788844, 42236055, 50683266]);
   assert.equal(R.costeCambio(f, 0, {}, 0, 2), 6757768);
 });
+
+// Once ideal: mejor formación con los que han jugado, según los puntos de la liga.
+test("once ideal: elige la formación que más suma y solo con los que jugaron", () => {
+  const pts = { a: { pts: 9, pos: 1, jugado: true }, b: { pts: 20, pos: 1, jugado: false } };
+  for (let i = 0; i < 5; i++) pts["d" + i] = { pts: 5, pos: 2, jugado: true };
+  for (let i = 0; i < 5; i++) pts["m" + i] = { pts: 3, pos: 3, jugado: true };
+  for (let i = 0; i < 3; i++) pts["l" + i] = { pts: 10, pos: 4, jugado: true };
+  const o = R.onceIdeal(pts);
+  assert.equal(o.formacion, "5-2-3");
+  assert.ok(!o.jugadores.some(p => p.id === "b"));
+  assert.equal(o.total, 9 + 25 + 6 + 30);
+});
