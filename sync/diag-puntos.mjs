@@ -1,0 +1,21 @@
+// Diagnóstico de solo lectura de los puntos de la jornada actual en una liga: datos de Mister, notas y
+// puntos con la fórmula de la liga, de unos pocos jugadores de cada partido empezado (sin nombres de miembros).
+import { initDb } from "./lib/firebase.mjs";
+import { aplicarMezcla, mapaPuntos, pesosDe } from "../shared/reglas.js";
+
+const codigo = String(process.argv[2] || "").toUpperCase();
+const db = initDb();
+const act = (await db.doc("jornada/actual").get()).data() || {};
+const config = (await db.doc(`ligas/${codigo}/juego/config`).get()).data() || {};
+const notas = (await db.doc("notas/j" + act.numero).get()).data() || {};
+const pesos = pesosDe(config);
+const vivo = aplicarMezcla(mapaPuntos(act.partidos), notas.jugadores || {}, pesos);
+console.log(`J${act.numero} · actualizado hace ${Math.round((Date.now() - act.actualizado) / 6e4)} min · pesos ${JSON.stringify(pesos)}`);
+console.log(`notas: ${Object.keys(notas.jugadores || {}).length} jugadores · partidos ${JSON.stringify(Object.values(notas.partidos || {}).map(p => [p.terminado, p.completo, p.mister]))}`);
+for (const m of act.partidos || []) {
+  if (m.estado === "fixture") continue;
+  console.log(`Partido ${m.id} ${m.estado} ${m.minuto ?? ""} fuente ${m.fuenteDirecto || "-"}`);
+  for (const p of Object.values(m.jugadores || {}).flat().slice(0, 10))
+    console.log(`  ${p.nombre}: pts ${p.pts} mister ${p.ptsMister} nota ${p.nota} jugado ${p.jugado} vivo ${p.vivo} fuente ${p.fuente} · notas ${JSON.stringify(notas.jugadores?.[p.id] || null)} · liga ${JSON.stringify(vivo[p.id])}`);
+}
+process.exit(0);

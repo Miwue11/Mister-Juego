@@ -1,0 +1,34 @@
+name: Diagnóstico de puntos
+
+# Solo lectura: puntos de la jornada actual con la fórmula de una liga (sin nombres de miembros).
+on:
+  workflow_dispatch:
+    inputs:
+      liga:
+        description: "Código de la liga"
+        required: true
+
+permissions:
+  contents: read
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Cola propia: no ocupa el turno del árbitro (en su cola, una acción en espera cancelaba su siguiente pasada).
+    concurrency:
+      group: acciones-manuales
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Instalar dependencias
+        working-directory: sync
+        run: npm install --no-audit --no-fund
+      - name: Leer (solo lectura)
+        working-directory: sync
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          LIGA: ${{ inputs.liga }}
+        run: node diag-puntos.mjs "$LIGA"
