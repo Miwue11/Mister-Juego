@@ -1,7 +1,8 @@
 // Puntos de un miembro jornada a jornada, como el perfil de un rival en Mister: una tira «J10 55 pts…»
 // y, debajo, su once de la jornada elegida con los puntos de cada jugador.
 import { useMemo, useState } from "react";
-import { useJuego, useWatchCol } from "../../state/JuegoProvider.jsx";
+import { useJuego } from "../../state/JuegoProvider.jsx";
+import { useWatchCol } from "../../state/useWatch.js";
 import { puntosDe, useJornadaVista } from "../../state/jornadaVista.js";
 import { Detalle } from "../../components/jornada/Detalle.jsx";
 

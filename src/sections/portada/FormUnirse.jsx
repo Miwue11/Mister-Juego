@@ -1,0 +1,34 @@
+// Formulario «Unirse a una liga»: código (o la invitación ya abierta), vista previa de la liga, tu nombre
+// y tu PIN. Si el nombre ya está en la liga es entrar desde otro móvil con su PIN.
+import { CampoPin } from "../../components/CampoPin.jsx";
+import { normalizarCodigo, pinValido } from "../../services/ligas.js";
+import { limpiarNombre } from "../../../shared/reglas.js";
+
+// Línea con el nombre de la liga y quiénes juegan.
+function Previa({ previa }) {
+  const nombres = Object.keys(previa.miembros || {});
+  return <p className="note ok">{previa.nombre} · {nombres.length} jugador{nombres.length === 1 ? "" : "es"}: {nombres.join(", ")}</p>;
+}
+
+export function FormUnirse({ codigo, setCodigo, porEnlace, invit, ficha, previa, nombre, setNombre, pin, setPin, unirse, volver }) {
+  const existe = !!(previa && previa.miembros?.[limpiarNombre(nombre)]);
+  return (
+    <div className="card form-liga">
+      <h2>Unirse a una liga</h2>
+      {porEnlace ? <p className="note">{previa ? "Te han invitado a esta liga:" : "Abriendo la invitación…"}</p> : (
+        <>
+          <label htmlFor="cod">Código</label>
+          <input id="cod" className="input-codigo" value={codigo} onChange={e => setCodigo(normalizarCodigo(e.target.value))} placeholder="K7P2QX" autoCapitalize="characters" autoComplete="off" autoFocus={!invit} />
+        </>
+      )}
+      {previa && <Previa previa={previa} />}
+      {previa === false && <p className="note warn">{ficha ? "Esta invitación no es válida. Pide otra o escribe el código." : "No hay ninguna liga con ese código."}</p>}
+      <label htmlFor="tn2">Tu nombre en la liga</label>
+      <input id="tn2" value={nombre} onChange={e => setNombre(e.target.value)} maxLength={18} placeholder="Jaime" autoFocus={!!(invit || ficha)} autoComplete="username" />
+      {existe && <p className="note">Ya hay un {limpiarNombre(nombre)} en esta liga. Si eres tú desde otro móvil, pon tu PIN; si no, usa otro nombre.</p>}
+      <CampoPin id="pn2" valor={pin} cambiar={setPin} nuevo={!existe} />
+      <button className="btn ok cta" disabled={!previa || !nombre.trim() || !pinValido(pin)} onClick={unirse}>{existe ? `Entrar como ${limpiarNombre(nombre)}` : "Unirme"}</button>
+      <button className="btn ghost cta2" onClick={volver}>Volver</button>
+    </div>
+  );
+}

@@ -2,7 +2,7 @@
 // el once de cada uno (juegoJornadas/{n}) y los puntos con la fórmula de la liga.
 import { useMemo } from "react";
 import { aplicarMezcla, estadoEquipos, mapaPuntos, puntuar, usaNotas } from "../../shared/reglas.js";
-import { useWatchDoc } from "./JuegoProvider.jsx";
+import { useWatchDoc } from "./useWatch.js";
 
 // Datos de la jornada n (partidos, alineaciones fijadas y notas) en el mismo formato que la actual.
 export function useJornadaVista(j, n) {

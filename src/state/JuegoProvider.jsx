@@ -1,53 +1,15 @@
 // Todo lo que la app necesita del juego, en tiempo real.
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
-import { aplicarMezcla, cfg, clausulaDe, jornadasClausulas, jornadasVivas, mapaPuntos, pesosDe, pujaMaxima, usaNotas, valorJuego } from "../../shared/reglas.js";
+import { aplicarMezcla, cfg, jornadasClausulas, jornadasVivas, mapaPuntos, pesosDe, pujaMaxima, usaNotas, valorJuego } from "../../shared/reglas.js";
 import { watchSession } from "../services/session.js";
-import { watchCollection, watchDoc } from "../services/store.js";
+import { useWatchCol, useWatchDoc, useWatchDocInfo } from "./useWatch.js";
+import { mercadoVisto, ofertasPendientesPara, plantillaDeMiembro, rivalesDe, saldoFuturo, valorPlantillaDe } from "./derivados.js";
 import { getLiga, setLiga } from "../lib/liga.js";
 import { accionesDe } from "../services/acciones/index.js";
 import { setColores } from "../lib/members.js";
 
 const Ctx = createContext(null);
 
-// Escucha un documento. Si falla (sin sesión todavía, red caída al volver de otra app…) reintenta
-// unas veces en vez de quedarse vacío hasta recargar: antes, un nuevo usuario que entraba desde
-// WhatsApp se quedaba sin la lista de jugadores (pool vacío) y no podía rellenar su equipo.
-// El valor va unido a la ruta que lo dio: al cambiar de ruta (por ejemplo, al llegar la sesión) no se
-// ve nunca el valor de la ruta anterior. Devuelve undefined mientras carga, null si no existe.
-export function useWatchDocInfo(path) {
-  const [st, setSt] = useState({ p: null, v: undefined, existe: undefined, error: false });
-  const [intento, setIntento] = useState(0);
-  useEffect(() => setIntento(0), [path]);
-  useEffect(() => {
-    if (!path) return;
-    let t;
-    const off = watchDoc(path, v => setSt({ p: path, v, existe: v !== null, error: false }), () => {
-      setSt(x => (x.p === path && x.v !== undefined ? { ...x, error: true } : { p: path, v: null, existe: undefined, error: true }));
-      if (intento < 6) t = setTimeout(() => setIntento(i => i + 1), 2000 * (intento + 1));
-    });
-    return () => { clearTimeout(t); off(); };
-  }, [path, intento]);
-  if (!path) return { v: null, existe: undefined, error: false };
-  return st.p === path ? st : { v: undefined, existe: undefined, error: false };
-}
-// Solo el valor del documento (undefined mientras carga, null si no existe).
-export const useWatchDoc = path => useWatchDocInfo(path).v;
-// Una colección en tiempo real, con reintentos si falla (undefined mientras carga).
-export function useWatchCol(path, filtro) {
-  const [v, setV] = useState(undefined);
-  const [intento, setIntento] = useState(0);
-  const clave = filtro ? filtro.join("=") : "";
-  useEffect(() => setIntento(0), [path, clave]);
-  useEffect(() => {
-    if (!path) { setV(undefined); return; }
-    let t;
-    const off = watchCollection(path, setV, () => { setV(x => x ?? []); if (intento < 6) t = setTimeout(() => setIntento(i => i + 1), 2000 * (intento + 1)); }, { filtro });
-    return () => { clearTimeout(t); off(); };
-  }, [path, clave, intento]);
-  return v;
-}
-
-// Estado del juego para toda la app: sesión, liga elegida, sus datos en tiempo real y cálculos derivados.
 export function JuegoProvider({ children }) {
   const [uid, setUid] = useState(null);
   const [authError, setAuthError] = useState(null);
@@ -110,21 +72,11 @@ export function JuegoProvider({ children }) {
     const fichajes = Object.fromEntries((fichajesRows || []).map(f => [f.id, f]));
     const equipos = Object.fromEntries((equiposRows || []).map(e => [e.id, e]));
     const c = cfg(config);
-    const plantillaDe = m => Object.values(fichajes).filter(f => f.dueno === m || (f.cesion?.a === m)).map(f => ({ ...porId[f.id], ...f, id: f.id, valor: valorDe(f.id), clausula: clausulaDe(f, valorDe(f.id), c), cedidoA: f.cesion?.a || null, cedidoPor: f.cesion?.a === m ? f.dueno : null }));
-    const valorPlantilla = m => Object.values(fichajes).filter(f => f.dueno === m).reduce((a, f) => a + valorDe(f.id), 0);
+    const plantillaDe = m => plantillaDeMiembro(m, fichajes, porId, valorDe, c);
+    const valorPlantilla = m => valorPlantillaDe(m, fichajes, valorDe);
     const miEquipo = me && equipos[me] ? { ...equipos[me], saldo: miSaldo?.saldo ?? 0, limite: miSaldo?.limite ?? 0 } : null;
-    // Mercado tal y como lo verás en unos minutos: tus ventas pedidas (juegoVentas) ya aparecen,
-    // las que has quitado desaparecen y tu respuesta a la oferta de la liga se ve al momento.
-    const ventas = Object.fromEntries((ventasRows || []).map(v => [String(v.id), v]));
-    const merc = mercado ? (() => {
-      const items = (mercado.items || []).filter(i => !i.vendedor || ventas[String(i.id)]?.vendedor === i.vendedor).map(i => {
-        const r = i.vendedor && ventas[String(i.id)]?.respuesta;
-        return r && i.oferta?.estado === "pendiente" && r.ts >= (i.oferta.ts || 0) ? { ...i, oferta: { ...i.oferta, estado: r.estado } } : i;
-      });
-      const ya = new Set(items.map(i => String(i.id)));
-      for (const v of ventasRows || []) if (!ya.has(String(v.id)) && fichajes[v.id]?.dueno === v.vendedor) items.push({ id: fichajes[v.id].id ?? v.id, desde: v.desde, hasta: null, vendedor: v.vendedor, pendiente: true });
-      return { ...mercado, items };
-    })() : mercado;
+    // Mercado tal y como lo verás en unos minutos (con tus ventas y respuestas recientes).
+    const merc = mercadoVisto(mercado, ventasRows, fichajes);
     const ready = uid != null && usuario !== undefined && pool !== undefined && (!codigo || (liga !== undefined && config !== undefined && (!me || (equiposRows !== undefined && fichajesRows !== undefined && miSaldo !== undefined))));
     return {
       fotosMiembros: Object.fromEntries((perfilesRows || []).map(r => [r.id, r.foto])),
@@ -136,12 +88,10 @@ export function JuegoProvider({ children }) {
       misPujas: (pujasRows || []).filter(p => p.member === me),
       misVentas: (merc?.items || []).filter(i => me && i.vendedor === me),
       ofertas: ofertasRows || [], cesiones: cesionesRows || [],
-      ofertasRecibidas: me ? [...(ofertasRows || []), ...(cesionesRows || [])].filter(o => o.estado === "pendiente" && o.a === me).length
-        + (merc?.items || []).filter(i => i.vendedor === me && i.oferta?.estado === "pendiente").length : 0,
+      ofertasRecibidas: ofertasPendientesPara(me, ofertasRows, cesionesRows, merc?.items),
       pujaMax: me && miEquipo ? pujaMaxima(miEquipo.saldo, valorPlantilla(me), c) : 0,
       // Saldo futuro (como Mister): lo que tendrás al cierre si se cumplen tus pujas y las ventas aceptadas.
-      saldoFuturo: me && miEquipo ? (miEquipo.saldo || 0) - (pujasRows || []).filter(p => p.member === me).reduce((a, p) => a + p.cantidad, 0)
-        + (merc?.items || []).filter(i => i.vendedor === me && i.oferta?.estado === "aceptada").reduce((a, i) => a + i.oferta.cantidad, 0) : 0,
+      saldoFuturo: me && miEquipo ? saldoFuturo(me, miEquipo.saldo, pujasRows, merc?.items) : 0,
       fotos: fotos?.jugadores || {},
       puntosEnVivo: actual ? aplicarMezcla(mapaPuntos(actual.partidos), notas?.jugadores || {}, pesos) : {},
       pesos,
@@ -150,10 +100,7 @@ export function JuegoProvider({ children }) {
       // Para saber si los clausulazos están cerrados (las 24 h antes de que empiece cada jornada).
       jornadasClausulas: jornadasClausulas(actual, calendario?.jornadas),
       // Próximo rival de cada equipo de LaLiga en la jornada actual: { idEquipo: { rival, casa, ts, estado } }
-      rivales: Object.fromEntries((actual?.partidos || []).flatMap(m => [
-        [m.local, { rival: m.visitante, casa: true, ts: m.ts, estado: m.estado }],
-        [m.visitante, { rival: m.local, casa: false, ts: m.ts, estado: m.estado }]
-      ]))
+      rivales: rivalesDe(actual?.partidos)
     };
   }, [uid, authError, codigo, liga, usuario, config, mercado, valores, pool, actual, laliga, calendario, arbitro, estadoMister, equiposRows, fichajesRows, pujasRows, ofertasRows, cesionesRows, ventasRows, perfilesRows, jornadaJuego, notas, fotos, portada, miSaldo, acc]);
 
