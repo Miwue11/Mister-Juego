@@ -6,6 +6,9 @@ import {
 } from "firebase/firestore";
 import { A, B, C, F7, F9, L, P, X, como, env, fin, huella, lote, parte, prueba, pruebaPin } from "./entorno.mjs";
 
+// Foto de perfil mínima válida (data:image/jpeg;base64,…).
+const FOTO = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==";
+
 // ---- operaciones legítimas (las mismas cuentas que la app) ----
 const subida = (db, precio = 200000, saldo = 50000000 - 200000) => lote(db, (b, d) => {
   b.update(d("juegoFichajes/7"), { subidas: 1, invertido: precio });
@@ -147,6 +150,9 @@ await prueba("cerrar la liga sin ser admin", "fallar", () => setDoc(doc(B(), P("
 console.log("\nOtras trampas");
 await prueba("un rival no cambia tu once con la jornada en marcha", "fallar", () => updateDoc(doc(B(), P("juegoJornadas/5")), { "alineaciones.Ana": { titulares: [] }, ultimoCambio: "Beto" }));
 await prueba("nadie toca la copia fijada de la jornada", "fallar", () => updateDoc(doc(A(), P("juegoJornadas/5")), { "fijas.Ana": { titulares: [2] }, ultimoCambio: "Ana" }));
+await prueba("cambiar la foto de perfil de otro", "fallar", () => setDoc(doc(B(), P("juegoPerfiles/Ana")), { foto: FOTO, actualizado: 1 }));
+await prueba("subir como foto algo que no es un JPEG", "fallar", () => setDoc(doc(A(), P("juegoPerfiles/Ana")), { foto: "<script>", actualizado: 1 }));
+await prueba("un extraño no ve las fotos de una liga ajena", "fallar", () => getDoc(doc(X(), P("juegoPerfiles/Ana"))));
 await prueba("votar en nombre de otro", "fallar", () => updateDoc(doc(B(), P("juegoPropuestas/p1")), { "votos.Ceci": true, ultimoVoto: "Beto" }));
 await prueba("cambiar el voto de otro", "fallar", () => updateDoc(doc(B(), P("juegoPropuestas/p1")), { "votos.Ana": false, ultimoVoto: "Beto" }));
 await prueba("un rival no puja en nombre de otro", "fallar", () => setDoc(doc(B(), P("juegoPujas/Ana__9")), { member: "Ana", playerId: 9, cantidad: 1 }));
@@ -161,6 +167,9 @@ await prueba("avisos larguísimos o con enlaces en la pestaña", "fallar", () =>
 await prueba("colecciones desconocidas cerradas", "fallar", () => setDoc(doc(A(), "cualquiera/x"), { a: 1 }));
 
 console.log("\nJuego normal que debe funcionar");
+await prueba("subir tu foto de perfil", "pasar", () => setDoc(doc(A(), P("juegoPerfiles/Ana")), { foto: FOTO, actualizado: 1 }));
+await prueba("un rival ve tu foto", "pasar", () => getDoc(doc(B(), P("juegoPerfiles/Ana"))));
+await prueba("quitar tu foto", "pasar", () => deleteDoc(doc(A(), P("juegoPerfiles/Ana"))));
 await prueba("leer el pool de jugadores", "pasar", () => getDoc(doc(X(), "pool/actual")));
 await prueba("crear una liga sin PIN", "fallar", () => setDoc(doc(X(), "ligas", "QWE789"), { nombre: "Nueva", codigo: "QWE789", creador: "Yo", admins: ["Yo"], uids: ["extrano"], miembros: { Yo: { uids: ["extrano"], admin: true, pin: true } } }));
 await prueba("crear una liga con su config", "pasar", () => {
