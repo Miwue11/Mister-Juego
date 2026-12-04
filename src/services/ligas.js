@@ -63,37 +63,44 @@ export async function unirseLiga(uid, codigoRaw, nombre, pin) {
   const yaSoy = Object.entries(miembros).find(([, m]) => (m.uids || []).includes(uid));
   if (yaSoy && yaSoy[0] !== n) throw new UserError(`Ya estás en esta liga como ${yaSoy[0]}`);
   const m = miembros[n];
-  const apuntar = b => b.set(usuario(uid), { ligas: arrayUnion(codigo) }, { merge: true });
-  if (yaSoy) { await setDoc(usuario(uid), { ligas: arrayUnion(codigo) }, { merge: true }); return { codigo, nombre: n }; }
+  if (yaSoy) await setDoc(usuario(uid), { ligas: arrayUnion(codigo) }, { merge: true });
+  else if (!m) await entrarNuevo(ref, uid, codigo, n, pin);
+  else if (!(m.uids || []).length && !m.pin) await volverTrasReinicio(ref, uid, codigo, n, pin);
+  else if (!m.pin) throw new UserError(`${n} todavía no tiene PIN. Que entre en la app desde su móvil y lo ponga (o que el admin le reinicie).`);
+  else await entrarDesdeOtroMovil(ref, uid, codigo, n, pin);
+  return { codigo, nombre: n };
+}
 
-  if (!m) {
-    // Nuevo en la liga.
-    const h = await huella(codigo, n, pin);
-    await runTransaction(db, async t => {
-      const actual = (await t.get(ref)).data()?.miembros || {};
-      if (actual[n]) throw new UserError("Alguien acaba de coger ese nombre. Prueba otra vez");
-      if (Object.keys(actual).length >= MAX_MIEMBROS) throw new UserError(`La liga está llena (${MAX_MIEMBROS})`);
-      const usados = new Set(Object.values(actual).map(x => x.color));
-      const color = COLORES.find(c => !usados.has(c)) || COLORES[Object.keys(actual).length % COLORES.length];
-      t.update(ref, { [`miembros.${n}`]: { uids: [uid], color, admin: false, unido: Date.now(), pin: true }, uids: arrayUnion(uid), acceso: n });
-      t.set(claveRef(codigo, n), { h, creada: serverTimestamp() });
-      t.set(usuario(uid), { ligas: arrayUnion(codigo) }, { merge: true });
-    });
-    return { codigo, nombre: n };
-  }
+// Color libre para un miembro nuevo (o, si están todos cogidos, el que toque por turno).
+function colorLibre(miembros) {
+  const usados = new Set(Object.values(miembros).map(x => x.color));
+  return COLORES.find(c => !usados.has(c)) || COLORES[Object.keys(miembros).length % COLORES.length];
+}
 
-  if (!(m.uids || []).length && !m.pin) {
-    // Ficha reiniciada por el admin: vuelves con un PIN nuevo.
-    const b = writeBatch(db);
-    b.update(ref, { [`miembros.${n}.uids`]: [uid], [`miembros.${n}.pin`]: true, uids: arrayUnion(uid), acceso: n });
-    b.set(claveRef(codigo, n), { h: await huella(codigo, n, pin), creada: serverTimestamp() });
-    apuntar(b);
-    await b.commit();
-    return { codigo, nombre: n };
-  }
-  if (!m.pin) throw new UserError(`${n} todavía no tiene PIN. Que entre en la app desde su móvil y lo ponga (o que el admin le reinicie).`);
+// Nuevo en la liga: se apunta con su color y su PIN, si el nombre sigue libre y cabe.
+async function entrarNuevo(ref, uid, codigo, n, pin) {
+  const h = await huella(codigo, n, pin);
+  await runTransaction(db, async t => {
+    const actual = (await t.get(ref)).data()?.miembros || {};
+    if (actual[n]) throw new UserError("Alguien acaba de coger ese nombre. Prueba otra vez");
+    if (Object.keys(actual).length >= MAX_MIEMBROS) throw new UserError(`La liga está llena (${MAX_MIEMBROS})`);
+    t.update(ref, { [`miembros.${n}`]: { uids: [uid], color: colorLibre(actual), admin: false, unido: Date.now(), pin: true }, uids: arrayUnion(uid), acceso: n });
+    t.set(claveRef(codigo, n), { h, creada: serverTimestamp() });
+    t.set(usuario(uid), { ligas: arrayUnion(codigo) }, { merge: true });
+  });
+}
 
-  // Entrar desde otro móvil: primero se deja la prueba del PIN y luego se entra.
+// Ficha reiniciada por el admin: vuelves con un PIN nuevo.
+async function volverTrasReinicio(ref, uid, codigo, n, pin) {
+  const b = writeBatch(db);
+  b.update(ref, { [`miembros.${n}.uids`]: [uid], [`miembros.${n}.pin`]: true, uids: arrayUnion(uid), acceso: n });
+  b.set(claveRef(codigo, n), { h: await huella(codigo, n, pin), creada: serverTimestamp() });
+  b.set(usuario(uid), { ligas: arrayUnion(codigo) }, { merge: true });
+  await b.commit();
+}
+
+// Entrar desde otro móvil: primero se deja la prueba del PIN y luego se entra (las reglas la comprueban).
+async function entrarDesdeOtroMovil(ref, uid, codigo, n, pin) {
   try {
     await setDoc(doc(db, "ligas", codigo, "intentos", n), { uid, prueba: await prueba(codigo, n, pin), ts: serverTimestamp() });
   } catch (e) {
@@ -102,14 +109,13 @@ export async function unirseLiga(uid, codigoRaw, nombre, pin) {
   }
   const b = writeBatch(db);
   b.update(ref, { [`miembros.${n}.uids`]: arrayUnion(uid), uids: arrayUnion(uid), acceso: n });
-  apuntar(b);
+  b.set(usuario(uid), { ligas: arrayUnion(codigo) }, { merge: true });
   try { await b.commit(); }
   catch (e) {
     if (!denegado(e)) throw e;
     await espera(300);
     throw new UserError("PIN incorrecto. Espera 20 segundos para volver a probar");
   }
-  return { codigo, nombre: n };
 }
 
 // Poner o cambiar tu PIN (estando ya dentro desde este móvil).
