@@ -88,3 +88,6 @@ img.act-av.foto{object-fit:cover;border-radius:50%;padding:0;background:var(--pa
 .pj-fav.on{color:var(--gold)}.pj-fav.on .icono{fill:currentColor}
 button.act-foto{border:0;padding:0;background:none;cursor:pointer}
 .act-nombre{border:0;padding:0;background:none;color:inherit;font:inherit;font-weight:700;cursor:pointer}
+/* Once ideal del inicio: el avatar del dueño (si es de la liga) en la esquina de la foto */
+.once-ideal{margin:18px 0}
+.once-ideal .fc-foto .act-av{position:absolute;right:-4px;bottom:-2px;width:20px;height:20px;font-size:10px;border:2px solid var(--panel)}

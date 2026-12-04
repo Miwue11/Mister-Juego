@@ -1,5 +1,6 @@
 // Sección «Inicio», como la portada de Mister: la jornada que se juega, tu marcador y debajo la actividad de la liga
 // (novedades del mercado, fichajes, cláusulas, jornadas…), agrupada en tarjetas de la más nueva a la más vieja.
+import { OnceIdeal } from "./OnceIdeal.jsx";
 import { useMemo, useState } from "react";
 import { Empty } from "../../components/Card.jsx";
 import { useColeccion } from "../../hooks/useColeccion.js";
@@ -22,6 +23,7 @@ export function Inicio({ goTo }) {
       <AvisoDatos j={j} />
       <Marcador j={j} goTo={goTo} />
       <ProximaJornada j={j} goTo={goTo} />
+      <OnceIdeal j={j} />
       <h2 className="act-titulo">Actividad</h2>
       <div className="act-lista">
         <NovedadesMercado j={j} goTo={goTo} />
