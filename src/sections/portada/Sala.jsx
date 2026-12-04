@@ -7,7 +7,7 @@ import { arrancarLiga, salirLiga } from "../../services/ligas.js";
 import { Invitar } from "../../components/Invitar.jsx";
 import { BorrarLiga } from "../../components/BorrarLiga.jsx";
 import { useToast } from "../../state/ToastProvider.jsx";
-import { Avisos } from "../../components/liga/Avisos.jsx";
+import { PrimerosPasos } from "../../components/liga/PrimerosPasos.jsx";
 import { OpcionesLiga } from "../../components/liga/Opciones.jsx";
 import { BotonInstalar } from "../../components/Instalar.jsx";
 import { Hero } from "./Hero.jsx";
@@ -23,6 +23,7 @@ export function Sala({ j }) {
   return (
     <div className="landing">
       <Hero titulo={j.liga.nombre} texto={j.configRaw?.cerrada ? "Liga cerrada. Podéis volver a empezar cuando queráis." : "Comparte el código y, cuando estéis todos, a jugar."} />
+      <PrimerosPasos j={j} />
       <div className="codigo-card">
         <span className="k">Código de la liga</span>
         <button className="codigo" onClick={copiar} aria-label={`Copiar código ${j.codigo}`}>{j.codigo.split("").map((c, i) => <span key={i}>{c}</span>)}</button>
@@ -35,7 +36,6 @@ export function Sala({ j }) {
           {miembros.map(m => <span key={m} className="miembro" style={memberStyle(m)}><i />{displayName(m)}{j.liga.miembros[m]?.admin && <small> · crea</small>}{m === j.me && <small> · tú</small>}</span>)}
         </div>
       </div>
-      <Avisos j={j} />
       {j.esAdmin && estado !== "arrancar" && <OpcionesLiga j={j} />}
       {estado === "arrancar" ? (
         <div className="card empty"><b>Arrancando…</b><br /><span className="sub">En un par de minutos se abre el mercado.</span></div>

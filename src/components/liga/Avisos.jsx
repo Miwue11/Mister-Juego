@@ -1,8 +1,8 @@
 // Avisos en el móvil: activar, desactivar y probar las notificaciones.
-import { useEffect, useState } from "react";
 import { Card } from "../Card.jsx";
 import { useAccion } from "../../hooks/useAccion.js";
-import { disablePush, enablePush, probarAviso, pushStatus } from "../../services/push.js";
+import { useEstadoAvisos } from "../../hooks/useEstadoAvisos.js";
+import { disablePush, enablePush, probarAviso } from "../../services/push.js";
 
 // Avisos al móvil de La Liguilla: se activan aquí, en cada móvil, y valen para todas tus ligas.
 const TXT_AVISOS = {
@@ -13,9 +13,7 @@ const TXT_AVISOS = {
 // Activar o desactivar los avisos al móvil.
 export function Avisos({ j }) {
   const run = useAccion();
-  const [estado, setEstado] = useState(null);
-  const refrescar = () => pushStatus().then(setEstado);
-  useEffect(() => { refrescar(); }, []);
+  const [estado, refrescar] = useEstadoAvisos();
   return (
     <Card title="Avisos en el móvil">
       {TXT_AVISOS[estado] && <p className="note">{TXT_AVISOS[estado]}</p>}

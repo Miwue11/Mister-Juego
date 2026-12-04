@@ -30,6 +30,7 @@ const TRAZOS = {
   lesion: "M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z",
   bajada: "M3 7l6 6l4-4l8 8M21 11v6h-6",
   punto: "M12 11a1 1 0 1 0 0 2a1 1 0 0 0 0-2",
+  descarga: "M12 3v12m0 0-4-4m4 4 4-4M7 21h10a2 2 0 0 0 2-2v-2M5 17v2a2 2 0 0 0 2 2",
 };
 
 // Un icono por su nombre; si el nombre no existe pinta un punto.
