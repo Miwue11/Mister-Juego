@@ -1,8 +1,8 @@
 // Hoja con los puntos de un jugador en la jornada: nota de cada fuente (cronistas, SofaScore) y total.
-import { Escudo, Foto, Hoja, PosTag, Pts } from "../../components/ui.jsx";
+import { Escudo, Foto, Hoja, PosTag, Pts } from "../ui.jsx";
 import { CORTO, FUENTES, desgloseEventos, pesoFuentes } from "../../../shared/reglas.js";
-import { Icono } from "../../components/Iconos.jsx";
-import { coma, nombreEq } from "./partidos-utils.js";
+import { Icono } from "../Iconos.jsx";
+import { coma, nombreEq } from "../../lib/partidos/partidos.js";
 
 const ICONO_EV = { goal: "balon", penalty: "porteria", second_yellow: "cruz", double: "cruz", red: "cruz" };
 const TEXTO_EV = { goal: "gol", penalty: "penalti", second_yellow: "doble amarilla", double: "doble amarilla", red: "roja" };

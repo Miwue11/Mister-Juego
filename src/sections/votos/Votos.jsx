@@ -1,12 +1,12 @@
 // Sección «Votos»: propuestas para cambiar las reglas de la liga y sus votaciones.
 import { useEffect, useState } from "react";
-import { Card, Empty } from "../components/Card.jsx";
-import { Cuenta, Miembro } from "../components/ui.jsx";
-import { useAccion } from "../hooks/useAccion.js";
-import { displayName, formatWhen } from "../lib/format.js";
-import { watchCollection } from "../services/store.js";
-import { useJuego } from "../state/JuegoProvider.jsx";
-import { OPCIONES, mayoria } from "../../shared/reglas.js";
+import { Card, Empty } from "../../components/Card.jsx";
+import { Cuenta, Miembro } from "../../components/ui.jsx";
+import { useAccion } from "../../hooks/useAccion.js";
+import { displayName, formatWhen } from "../../lib/format.js";
+import { watchCollection } from "../../services/store.js";
+import { useJuego } from "../../state/JuegoProvider.jsx";
+import { OPCIONES, mayoria } from "../../../shared/reglas.js";
 
 const valorTxt = (clave, v) => { const o = OPCIONES[clave]; return o?.tipo === "bool" ? (v ? "Sí" : "No") : o?.tipo === "sel" ? (o.valores[v] || String(v)) : String(v); };
 

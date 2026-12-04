@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useJuego, useWatchCol } from "../../state/JuegoProvider.jsx";
 import { puntosDe, useJornadaVista } from "../../state/jornadaVista.js";
-import { Detalle } from "../jornada/Clasificacion.jsx";
+import { Detalle } from "../../components/jornada/Detalle.jsx";
 
 // Jornadas en las que jugó el miembro, de la más antigua a la actual: { n, pts } (pts null si sigue en juego).
 export function tiraDe(docs, m) {

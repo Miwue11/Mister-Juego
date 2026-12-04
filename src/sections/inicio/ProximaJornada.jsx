@@ -2,8 +2,8 @@
 // tocar uno lleva a la sección Jornada.
 import { useAhora } from "../../components/dinero.jsx";
 import { Escudo } from "../../components/ui.jsx";
-import { enDirecto, nombreEq } from "../jornada/partidos-utils.js";
-import { horaPartido, ordenTira } from "./proxima.js";
+import { enDirecto, nombreEq } from "../../lib/partidos/partidos.js";
+import { horaPartido, ordenTira } from "../../lib/partidos/proxima.js";
 
 
 // Tira de partidos de la jornada.

@@ -2,13 +2,13 @@
 // (o la confirmada en cuanto la publican) y, en juego o al acabar, los titulares con sus puntos y quién entró.
 // Bajo cada jugador sale de quién es en la liga (antes) o sus puntos (en juego).
 import { useState } from "react";
-import { Campo } from "../../components/Campo.jsx";
-import { Segmented } from "../../components/Segmented.jsx";
-import { PosTag, Pts } from "../../components/ui.jsx";
+import { Campo } from "../Campo.jsx";
+import { Segmented } from "../Segmented.jsx";
+import { PosTag, Pts } from "../ui.jsx";
 import { displayName } from "../../lib/format.js";
 import { Eventos } from "./Partido.jsx";
-import { nombreEq, ptsDe } from "./partidos-utils.js";
-import { TEXTO_ONCE, formacionDe, onceDe } from "./onces.js";
+import { nombreEq, ptsDe } from "../../lib/partidos/partidos.js";
+import { TEXTO_ONCE, formacionDe, onceDe } from "../../lib/partidos/onces.js";
 
 // Selector de equipo y su once en el campo.
 export function OnceEquipos({ j, m, onVer }) {

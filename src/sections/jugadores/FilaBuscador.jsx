@@ -1,8 +1,8 @@
 // Un jugador del buscador como en Mister: arriba de quién es y su cláusula (o si está libre o en el
 // mercado) y a la derecha la estrella para marcarlo como favorito.
-import { Jugador, M } from "../components/ui.jsx";
-import { Icono } from "../components/Iconos.jsx";
-import { displayName, formatMoney } from "../lib/format.js";
+import { Jugador, M } from "../../components/ui.jsx";
+import { Icono } from "../../components/Iconos.jsx";
+import { displayName, formatMoney } from "../../lib/format.js";
 
 // Línea de arriba: «David · 90.440.220 cláusula», «Tuyo», «En el mercado» o «Libre».
 function cabecera(j, p) {

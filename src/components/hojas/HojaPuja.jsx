@@ -1,6 +1,6 @@
 // Hoja para pujar por un jugador del mercado: cantidad con atajos de porcentaje y confirmación.
 import { useState } from "react";
-import { Ficha, Hoja, M } from "../../components/ui.jsx";
+import { Ficha, Hoja, M } from "../ui.jsx";
 import { useAccion } from "../../hooks/useAccion.js";
 import { formatMillions } from "../../lib/format.js";
 

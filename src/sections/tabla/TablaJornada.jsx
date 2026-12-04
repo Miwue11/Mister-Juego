@@ -2,7 +2,7 @@
 // (partidos, puntos de cada jugador y comodín).
 import { Card } from "../../components/Card.jsx";
 import { formatMoney } from "../../lib/format.js";
-import { TiraJornadas } from "../jornada/TiraJornadas.jsx";
+import { TiraJornadas } from "../../components/jornada/TiraJornadas.jsx";
 import { FilaTabla } from "./FilaTabla.jsx";
 import { Podio } from "./Podio.jsx";
 

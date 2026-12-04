@@ -1,7 +1,7 @@
 // Próximo partido del jugador y, si Mister ya dio la alineación, si sale de titular (probable o confirmado).
 import { Escudo } from "../../components/ui.jsx";
-import { enElOnce } from "../jornada/onces.js";
-import { horaPartido } from "../inicio/proxima.js";
+import { enElOnce } from "../../lib/partidos/onces.js";
+import { horaPartido } from "../../lib/partidos/proxima.js";
 
 // Tarjeta del próximo partido (de su ficha o de la jornada actual) con el estado en la alineación.
 export function ProximoPartido({ j, p, ficha, onPartido }) {

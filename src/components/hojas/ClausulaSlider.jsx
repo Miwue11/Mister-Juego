@@ -2,7 +2,7 @@
 // cláusula en grande y la barra (de la cláusula base a la subida más alta que puedes pagar, con candado),
 // y abajo el botón con lo que pagas (subir) o recuperas (bajar). Cada paso de la barra es un salto (las cuentas, en shared/reglas).
 // Puedes subirla aunque te quedes en negativo, hasta tu deuda máxima (como la puja máxima).
-import { Icono } from "../../components/Iconos.jsx";
+import { Icono } from "../Iconos.jsx";
 import { useState } from "react";
 import { clausulaDe, costeCambio, maxSaltos } from "../../../shared/reglas.js";
 import { useAccion } from "../../hooks/useAccion.js";

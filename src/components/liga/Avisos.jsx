@@ -1,6 +1,6 @@
 // Avisos en el móvil: activar, desactivar y probar las notificaciones.
 import { useEffect, useState } from "react";
-import { Card } from "../../components/Card.jsx";
+import { Card } from "../Card.jsx";
 import { useAccion } from "../../hooks/useAccion.js";
 import { disablePush, enablePush, probarAviso, pushStatus } from "../../services/push.js";
 

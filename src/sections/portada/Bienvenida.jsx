@@ -5,7 +5,7 @@ import { codigoDeInvitacion, crearLiga, infoLiga, normalizarCodigo, pinValido, u
 import { limpiarNombre } from "../../../shared/reglas.js";
 import { CampoPin } from "../../components/CampoPin.jsx";
 import { BotonInstalar } from "../../components/Instalar.jsx";
-import { ListaLigas } from "../MisLigas.jsx";
+import { ListaLigas } from "../ligas/MisLigas.jsx";
 import { PUNTOS, Hero } from "./Hero.jsx";
 import { Icono } from "../../components/Iconos.jsx";
 

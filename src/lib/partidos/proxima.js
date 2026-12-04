@@ -1,5 +1,5 @@
 // Utilidades del bloque «Próxima jornada» del inicio: estado de la jornada y textos de hora.
-import { enDirecto } from "../jornada/partidos-utils.js";
+import { enDirecto } from "./partidos.js";
 
 const TZ = "Europe/Madrid";
 const dia = ts => new Date(ts).toLocaleDateString("es-ES", { timeZone: TZ });

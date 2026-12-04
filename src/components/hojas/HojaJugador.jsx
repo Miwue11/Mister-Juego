@@ -1,8 +1,8 @@
 // Gestión de un jugador de tu plantilla (se abre desde su pantalla): Vender, Ceder y Cláusula.
 // Alinearlo se hace tocándolo en el campo (cambios por puesto).
-import { Icono } from "../../components/Iconos.jsx";
+import { Icono } from "../Iconos.jsx";
 import { useState } from "react";
-import { Confirmar, Hoja } from "../../components/ui.jsx";
+import { Confirmar, Hoja } from "../ui.jsx";
 import { useAccion } from "../../hooks/useAccion.js";
 import { horaTanda } from "../../lib/tanda.js";
 import { displayName, formatMillions, formatWhen } from "../../lib/format.js";

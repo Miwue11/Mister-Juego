@@ -7,7 +7,7 @@ import { doc, setDoc } from "firebase/firestore";
 import { db } from "../config/firebase.js";
 import { watchDoc } from "../services/store.js";
 import { PuntosJornadas, ValorGrafica } from "./Graficas.jsx";
-import { HojaPartido } from "../sections/jornada/HojaPartido.jsx";
+import { HojaPartido } from "./partido/HojaPartido.jsx";
 import { Foto, Escudo, PosTag, Miembro, Racha, Delta } from "./jugador.jsx";
 
 // Ficha completa del jugador (como la de Mister): cabecera tipo marcador, cifras, próximo partido,

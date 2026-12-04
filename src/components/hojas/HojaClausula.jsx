@@ -1,7 +1,7 @@
 // Ficha de un jugador de otro miembro: pagar su cláusula (clausulazo) o hacerle una oferta.
 import { useState } from "react";
-import { MoneyInput } from "../../components/MoneyInput.jsx";
-import { Confirmar, Ficha, Hoja, M } from "../../components/ui.jsx";
+import { MoneyInput } from "../MoneyInput.jsx";
+import { Confirmar, Ficha, Hoja, M } from "../ui.jsx";
 import { useAccion } from "../../hooks/useAccion.js";
 import { displayName, formatMillions, formatMoney, parseAmount, formatWhen } from "../../lib/format.js";
 import { clausulasCerradas } from "../../../shared/reglas.js";

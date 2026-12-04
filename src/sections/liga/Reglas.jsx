@@ -2,7 +2,7 @@
 import { Card } from "../../components/Card.jsx";
 import { formatMillions } from "../../lib/format.js";
 import { pesosDe, textoPuntuacion } from "../../../shared/reglas.js";
-import { M } from "./Opciones.jsx";
+import { M } from "../../components/liga/Opciones.jsx";
 
 // Tabla con las reglas actuales de la liga.
 export function Reglas({ j }) {

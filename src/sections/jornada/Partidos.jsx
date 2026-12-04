@@ -4,10 +4,10 @@ import { useState } from "react";
 import { Card, Empty } from "../../components/Card.jsx";
 import { Escudo } from "../../components/ui.jsx";
 import { bloqueJornada, tipoPartido } from "../../../shared/reglas.js";
-import { nombreEq, fecha, diaDe } from "./partidos-utils.js";
-import { Partido } from "./Partido.jsx";
-import { PuntosJugador } from "./PuntosJugador.jsx";
-import { HojaPartido } from "./HojaPartido.jsx";
+import { nombreEq, fecha, diaDe } from "../../lib/partidos/partidos.js";
+import { Partido } from "../../components/partido/Partido.jsx";
+import { PuntosJugador } from "../../components/partido/PuntosJugador.jsx";
+import { HojaPartido } from "../../components/partido/HojaPartido.jsx";
 
 // Partidos de la jornada elegida en la tira: si ya ha empezado, cada partido con sus jugadores y puntos;
 // si aún no, el calendario por días (se abren los jugados y los que ya tienen alineación de Mister).

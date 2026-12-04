@@ -1,6 +1,6 @@
 // Hoja del comodín: cambiar en directo a un titular que no juega por otro de tu plantilla.
 import { useState } from "react";
-import { Hoja, Jugador } from "../../components/ui.jsx";
+import { Hoja, Jugador } from "../ui.jsx";
 import { useAccion } from "../../hooks/useAccion.js";
 import { estadoEquipos, yaEmpezado } from "../../../shared/reglas.js";
 

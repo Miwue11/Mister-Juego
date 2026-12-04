@@ -1,6 +1,6 @@
 // Tira deslizable de jornadas (J1–J38): la fecha si falta o «en juego»; se centra en la elegida.
 import { bloqueJornada } from "../../../shared/reglas.js";
-import { enDirecto, diaCorto } from "./partidos-utils.js";
+import { enDirecto, diaCorto } from "../../lib/partidos/partidos.js";
 
 // Tira de jornadas (J1…J38) para elegir cuál ver: la elegida subrayada, la fecha si está
 // por jugar, punto rojo si hay algún partido en directo y la fecha en amarillo si empieza con partidos adelantados.

@@ -1,11 +1,11 @@
 // Mis ligas: todas las ligas en las que juegas desde este móvil, para ir cambiando entre ellas.
 import { useEffect, useState } from "react";
 import { arrayRemove, collection, doc, getDoc, getDocs, setDoc } from "firebase/firestore";
-import { db } from "../config/firebase.js";
-import { Card } from "../components/Card.jsx";
-import { useAccion } from "../hooks/useAccion.js";
-import { displayName, formatMillions } from "../lib/format.js";
-import { useJuego } from "../state/JuegoProvider.jsx";
+import { db } from "../../config/firebase.js";
+import { Card } from "../../components/Card.jsx";
+import { useAccion } from "../../hooks/useAccion.js";
+import { displayName, formatMillions } from "../../lib/format.js";
+import { useJuego } from "../../state/JuegoProvider.jsx";
 
 const ESTADO = { activa: ["En juego", "v"], arrancar: ["Arrancando", "a"], espera: ["En espera", ""] };
 

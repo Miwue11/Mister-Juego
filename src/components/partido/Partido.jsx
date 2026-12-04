@@ -1,13 +1,13 @@
 // Tarjeta de un partido estilo Mister: marcador y, debajo, los jugadores de la liga (por miembro) o
 // todos los de cada equipo, con sus puntos y lo que hicieron (goles, tarjetas…).
-import { Icono } from "../../components/Iconos.jsx";
+import { Icono } from "../Iconos.jsx";
 import { useState } from "react";
-import { Card } from "../../components/Card.jsx";
-import { Segmented } from "../../components/Segmented.jsx";
-import { Escudo, PosTag, Pts } from "../../components/ui.jsx";
+import { Card } from "../Card.jsx";
+import { Segmented } from "../Segmented.jsx";
+import { Escudo, PosTag, Pts } from "../ui.jsx";
 import { displayName, nombreCorto } from "../../lib/format.js";
 import { memberStyle } from "../../lib/members.js";
-import { nombreEq, estadoTexto, ptsDe, fecha, ORDEN_POS } from "./partidos-utils.js";
+import { nombreEq, estadoTexto, ptsDe, fecha, ORDEN_POS } from "../../lib/partidos/partidos.js";
 import { OnceEquipos } from "./OnceEquipos.jsx";
 
 // Marcador del partido y sus jugadores: Mi liga, Alineaciones (en el campo) o Todos.

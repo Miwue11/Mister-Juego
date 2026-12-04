@@ -5,7 +5,7 @@ import { Card } from "../../components/Card.jsx";
 import { Campo } from "../../components/Campo.jsx";
 import { FORMACIONES, MAX_BANQUILLO } from "../../../shared/reglas.js";
 import { FilaPlantilla } from "./FilaPlantilla.jsx";
-import { enElOnce } from "../jornada/onces.js";
+import { enElOnce } from "../../lib/partidos/onces.js";
 
 // Marca de la ficha según la alineación de Mister de su equipo: visto bueno si es titular (verde si confirmada, ámbar si
 // probable) o una cruz si no sale en ella.

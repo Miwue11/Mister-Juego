@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Segmented } from "../../components/Segmented.jsx";
 import { useJuego } from "../../state/JuegoProvider.jsx";
 import { puntosDe, useJornadaVista } from "../../state/jornadaVista.js";
-import { jornadaPorDefecto } from "../jornada/Jornada.jsx";
+import { jornadaPorDefecto } from "../../lib/partidos/jornadaPorDefecto.js";
 import { HojaEquipo } from "./HojaEquipo.jsx";
 import { TablaGeneral } from "./TablaGeneral.jsx";
 import { TablaJornada } from "./TablaJornada.jsx";

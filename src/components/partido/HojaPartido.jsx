@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useJuego } from "../../state/JuegoProvider.jsx";
 import { puntosDe, useJornadaVista } from "../../state/jornadaVista.js";
-import { Hoja } from "../../components/ui.jsx";
+import { Hoja } from "../ui.jsx";
 import { Partido } from "./Partido.jsx";
 import { PuntosJugador } from "./PuntosJugador.jsx";
 

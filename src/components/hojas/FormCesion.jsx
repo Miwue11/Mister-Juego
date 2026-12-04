@@ -1,6 +1,6 @@
 // Formulario para ceder un jugador tuyo a un rival: a quién, cuántos días y por cuánto.
 import { useState } from "react";
-import { MoneyInput } from "../../components/MoneyInput.jsx";
+import { MoneyInput } from "../MoneyInput.jsx";
 import { useAccion } from "../../hooks/useAccion.js";
 import { displayName, formatMoney, parseAmount } from "../../lib/format.js";
 

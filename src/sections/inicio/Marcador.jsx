@@ -2,7 +2,7 @@
 // puesto, cuántos titulares tuyos han puntuado y, abajo, tu puesto en la general y el cierre del mercado.
 import { Cuenta, useAhora } from "../../components/dinero.jsx";
 import { puntosDe } from "../../state/jornadaVista.js";
-import { estadoJornada } from "./proxima.js";
+import { estadoJornada } from "../../lib/partidos/proxima.js";
 
 // Puesto de cada miembro ordenando por una cifra (desempata la plantilla más valiosa).
 function puestoDe(j, cifra) {

@@ -1,9 +1,9 @@
 // Opciones de la liga y sistema de puntuación (las elige el admin).
-import { Icono } from "../../components/Iconos.jsx";
+import { Icono } from "../Iconos.jsx";
 import { useState } from "react";
 import { doc, setDoc } from "firebase/firestore";
 import { db } from "../../config/firebase.js";
-import { Card } from "../../components/Card.jsx";
+import { Card } from "../Card.jsx";
 import { useAccion } from "../../hooks/useAccion.js";
 import { CONFIG_INICIAL, CORTO, FUENTES, OPCIONES, PRESETS_PUNTUACION, opcionValida, pesosDe, textoPuntuacion } from "../../../shared/reglas.js";
 

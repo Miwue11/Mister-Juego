@@ -1,12 +1,12 @@
 // Tablón de la liga, como el de Mister: cada suceso es un anuncio. En los fichajes se pueden
 // desplegar las pujas de los demás; en las jornadas, la clasificación con los premios.
-import { Icono } from "../components/Iconos.jsx";
+import { Icono } from "../../components/Iconos.jsx";
 import { useState } from "react";
-import { Empty } from "../components/Card.jsx";
-import { Foto, Miembro, PosTag } from "../components/ui.jsx";
-import { useColeccion } from "../hooks/useColeccion.js";
-import { displayName, formatMillions, formatWhen } from "../lib/format.js";
-import { useJuego } from "../state/JuegoProvider.jsx";
+import { Empty } from "../../components/Card.jsx";
+import { Foto, Miembro, PosTag } from "../../components/ui.jsx";
+import { useColeccion } from "../../hooks/useColeccion.js";
+import { displayName, formatMillions, formatWhen } from "../../lib/format.js";
+import { useJuego } from "../../state/JuegoProvider.jsx";
 
 const TIPO = {
   fichaje: ["Fichaje", "fichaje"], clausulazo: ["Clausulazo", "rayo"], venta: ["Venta", "billete"], traspaso: ["Traspaso", "traspaso"],

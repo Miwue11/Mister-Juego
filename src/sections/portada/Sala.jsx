@@ -7,8 +7,8 @@ import { arrancarLiga, salirLiga } from "../../services/ligas.js";
 import { Invitar } from "../../components/Invitar.jsx";
 import { BorrarLiga } from "../../components/BorrarLiga.jsx";
 import { useToast } from "../../state/ToastProvider.jsx";
-import { Avisos } from "../liga/Avisos.jsx";
-import { OpcionesLiga } from "../liga/Opciones.jsx";
+import { Avisos } from "../../components/liga/Avisos.jsx";
+import { OpcionesLiga } from "../../components/liga/Opciones.jsx";
 import { BotonInstalar } from "../../components/Instalar.jsx";
 import { Hero } from "./Hero.jsx";
 
