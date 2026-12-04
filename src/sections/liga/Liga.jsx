@@ -1,4 +1,5 @@
-// Sección «Liga»: tu liga, tus movimientos de dinero, avisos, opciones, reglas, tema y zona de peligro.
+// Sección «Liga»: tu liga, tu perfil (foto), tus movimientos de dinero, avisos, opciones, reglas, tema y zona de peligro.
+import { TuPerfil } from "./TuPerfil.jsx";
 import { Card } from "../../components/Card.jsx";
 import { formatWhen } from "../../lib/format.js";
 import { useJuego } from "../../state/JuegoProvider.jsx";
@@ -19,6 +20,7 @@ export function Liga({ goTo }) {
   return (
     <>
       <TuLiga j={j} goTo={goTo} />
+      {j.me && <TuPerfil j={j} />}
       <Movimientos j={j} />
       <TuPin j={j} />
       <Avisos j={j} />

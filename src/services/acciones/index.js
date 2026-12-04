@@ -10,6 +10,7 @@ import { accionesAlineacion } from "./alineacion.js";
 import { accionesCesiones } from "./cesiones.js";
 import { accionesOfertas } from "./ofertas.js";
 import { accionesVotaciones } from "./votaciones.js";
+import { accionesPerfil } from "./perfil.js";
 
 // Todas las acciones de la liga en un solo objeto.
 export function accionesDe(codigo) {
@@ -22,5 +23,6 @@ export function accionesDe(codigo) {
     ...accionesCesiones(c),
     ...accionesOfertas(c),
     ...accionesVotaciones(c),
+    ...accionesPerfil(c),
   };
 }

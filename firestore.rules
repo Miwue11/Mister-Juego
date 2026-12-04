@@ -322,6 +322,16 @@ service cloud.firestore {
       }
       // Saldo: solo lo lee su dueño. Se crea a la vez que el equipo (con el saldo inicial)
       // y solo cambia con un parte de esta misma escritura en el que aparezca.
+      // Foto de perfil de cada miembro: la ven todos los de la liga y solo la cambia su dueño.
+      // Es un JPEG pequeño en texto (data:image/jpeg;base64,…) de menos de 60 000 caracteres.
+      match /juegoPerfiles/{n} {
+        allow read: if miembro(c);
+        allow create, update: if soyLee(c, n) && request.resource.data.keys().hasOnly(['foto', 'actualizado'])
+          && request.resource.data.foto is string && request.resource.data.foto.size() < 60000
+          && request.resource.data.foto.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+')
+          && request.resource.data.actualizado is int;
+        allow delete: if soyLee(c, n);
+      }
       match /juegoSaldos/{n} {
         allow read: if soyLee(c, n);
         allow create: if soy(c, n) && request.resource.data.keys().hasOnly(['saldo'])

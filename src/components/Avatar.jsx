@@ -1,9 +1,11 @@
 // Avatar de un miembro (inicial y su color) o del mercado/la liga, y su nombre para mostrar.
 import { displayName } from "../lib/format.js";
 import { memberStyle } from "../lib/members.js";
+import { useJuego } from "../state/JuegoProvider.jsx";
 
-// Círculo con la inicial y el color de un miembro; el mercado, la máquina y la liga llevan un icono.
+// Su foto de perfil si la ha subido o, si no, un círculo con la inicial y su color; el mercado, la máquina y la liga llevan un icono.
 export function Avatar({ m, mini = false }) {
+  const foto = useJuego()?.fotosMiembros?.[m];
   if (!m || m === "mercado" || m === "maquina" || m === "liga") {
     return (
       <span className={`act-av sis ${mini ? "mini" : ""}`} title={m === "liga" ? "La liga" : "Mercado"}>
@@ -11,6 +13,7 @@ export function Avatar({ m, mini = false }) {
       </span>
     );
   }
+  if (foto) return <img className={`act-av foto ${mini ? "mini" : ""}`} src={foto} alt="" width="40" height="40" title={displayName(m)} />;
   return <span className={`act-av ${mini ? "mini" : ""}`} style={memberStyle(m)} title={displayName(m)}>{displayName(m).charAt(0).toUpperCase()}</span>;
 }
 // Nombre para mostrar de un miembro, o «Mercado» / «La liga».

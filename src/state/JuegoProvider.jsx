@@ -90,6 +90,7 @@ export function JuegoProvider({ children }) {
   const ofertasRows = useWatchCol(L("juegoOfertas"), ["estado", ["pendiente", "acordada"]]);
   const cesionesRows = useWatchCol(L("juegoCesiones"), ["estado", "pendiente"]);
   const ventasRows = useWatchCol(L("juegoVentas"));
+  const perfilesRows = useWatchCol(L("juegoPerfiles"));
   const n = actual?.numero;
   const jornadaJuego = useWatchDoc(n ? L("juegoJornadas/" + n) : null);
   const pesos = pesosDe(config);
@@ -126,6 +127,7 @@ export function JuegoProvider({ children }) {
     })() : mercado;
     const ready = uid != null && usuario !== undefined && pool !== undefined && (!codigo || (liga !== undefined && config !== undefined && (!me || (equiposRows !== undefined && fichajesRows !== undefined && miSaldo !== undefined))));
     return {
+      fotosMiembros: Object.fromEntries((perfilesRows || []).map(r => [r.id, r.foto])),
       ready, uid, authError, me, miembros, codigo, liga, cambiarLiga, irAPortada, portada, acc, misLigas: usuario?.ligas || [],
       esAdmin: !!(me && miembrosLiga[me]?.admin), config: c, configRaw: config, mercado: merc, pool: jugadores, porId, valorDe,
       // Fuente de los datos de Mister: respaldo de FutbolFantasy si la sesión ha caído, y cuándo caduca.
@@ -153,7 +155,7 @@ export function JuegoProvider({ children }) {
         [m.visitante, { rival: m.local, casa: false, ts: m.ts, estado: m.estado }]
       ]))
     };
-  }, [uid, authError, codigo, liga, usuario, config, mercado, valores, pool, actual, laliga, calendario, arbitro, estadoMister, equiposRows, fichajesRows, pujasRows, ofertasRows, cesionesRows, ventasRows, jornadaJuego, notas, fotos, portada, miSaldo, acc]);
+  }, [uid, authError, codigo, liga, usuario, config, mercado, valores, pool, actual, laliga, calendario, arbitro, estadoMister, equiposRows, fichajesRows, pujasRows, ofertasRows, cesionesRows, ventasRows, perfilesRows, jornadaJuego, notas, fotos, portada, miSaldo, acc]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

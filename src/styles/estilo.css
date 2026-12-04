@@ -73,3 +73,9 @@ html[data-theme="light"]{color-scheme:light}
 button,a,.chip-f,.tj{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .hoja{overscroll-behavior:contain}
 .tm-valor,.fm-precio,.tm-pts,.tm-media,.ptsc{font-variant-numeric:tabular-nums}
+
+/* Foto de perfil de un miembro (en lugar de la inicial) y la tarjeta «Tu perfil» */
+img.act-av.foto{object-fit:cover;border-radius:50%;padding:0;background:var(--panel2)}
+.perfil{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.perfil-av .act-av{width:64px;height:64px;font-size:26px}
+.perfil-nom{font-size:17px;font-weight:600}
