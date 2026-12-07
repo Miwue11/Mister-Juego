@@ -2,11 +2,12 @@
 // Solo lectura de páginas públicas. Se guardan en notas/j{n}: { jugadores: { idMister: { marca, as, md, sofascore } } }.
 // FutbolFantasy ya da cada fuente convertida a puntos fantasy (incluye goles, tarjetas…):
 //   marca → «Fantasy Marca Cronistas», as → «Biwenger Picas» (ajustado con «Mister Mixto», ver asDeMister), md → «Mister Cronistas MD», sofascore → «Mister Sofascore».
+import { notasPublicadas } from "../shared/reglas.js";
 const BASE = "https://www.futbolfantasy.com";
 const CALENDARIO = BASE + "/laliga/calendario";
 const JUEGO = { marca: "cronistas-marca", as: "modo-picas", md: "mister-cronistas-md", sofascore: "mister-sofascore", mixto: "mister-mixto" };
 // Versión del cálculo: si cambia, se vuelven a leer los partidos ya guardados de las jornadas que se revisan.
-const VERSION = 2;
+const VERSION = 3;
 const HEADERS = {
   "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
   "Accept-Language": "es-ES,es;q=0.9"
@@ -158,7 +159,7 @@ export async function actualizarNotas(db, numeros) {
     const ref = db.doc("notas/j" + n);
     const doc = (await ref.get()).data() || { numero: n, partidos: {}, jugadores: {} };
     // Guardada con un cálculo anterior: se vuelven a leer todos sus partidos.
-    if (doc.version !== VERSION) { for (const p of Object.values(doc.partidos || {})) { p.completo = false; p.leido = 0; p.primera = now; } doc.version = VERSION; }
+    if (doc.version !== VERSION) { for (const p of Object.values(doc.partidos || {})) { p.completo = false; p.leido = 0; p.primera = now; } doc.jugadores = {}; doc.version = VERSION; }
     const pendientes = Object.values(doc.partidos || {}).some(p => !p.terminado || !p.completo);
     if (!doc.calendario || (pendientes && now - doc.calendario > 30 * 6e4) || !Object.keys(doc.partidos || {}).length) {
       calendario ||= await bajar(CALENDARIO);
@@ -185,12 +186,13 @@ export async function actualizarNotas(db, numeros) {
       }
       if (!mejor || max < 5) { log(`partido ${id}: no encuentro su partido en Mister`); continue; }
       const parejas = emparejar(conNota, mejor.jugadores);
-      for (const [mid, notas] of Object.entries(parejas)) doc.jugadores[mid] = asDeMister(notas);
+      // Notas todas a 0: aún sin publicar (no se guardan, así cuentan los puntos de Mister mientras tanto).
+      for (const [mid, notas] of Object.entries(parejas)) { if (notasPublicadas(notas)) doc.jugadores[mid] = asDeMister(notas); else delete doc.jugadores[mid]; }
       p.mister = mejor.id;
       p.jugadores = Object.keys(parejas).length;
       // Completo cuando casi todos tienen las cuatro fuentes (los cronistas publican unas horas después).
-      // (los que solo traen «as: 0» son suplentes que no jugaron: no cuentan)
-      const jugaron = conNota.filter(f => Object.keys(f.notas).length > 1 || Object.values(f.notas).some(v => v !== 0));
+      // (los que solo traen ceros no cuentan: suplentes que no jugaron o notas aún sin publicar)
+      const jugaron = conNota.filter(f => notasPublicadas(f.notas));
       const llenos = jugaron.filter(f => ["marca", "as", "md", "sofascore"].every(k => f.notas[k] != null)).length;
       p.completo = jugaron.length > 0 && llenos / jugaron.length >= 0.9;
       log(`J${n} partido ${id}: ${conNota.length} con nota, ${p.jugadores} emparejados, ${llenos} con las 4 fuentes, ${conNota.filter(f => f.notas.mixto != null).length} con mixto${p.completo ? " (completo)" : ""}`);

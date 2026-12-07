@@ -69,6 +69,13 @@ export function textoPuntuacion(esquema) {
 // Cambia los puntos de cada jugador por la fórmula de la liga y los redondea a entero, como Mister (7,5 → 8). Si a un grupo le falta alguna nota se reparte
 // entre las que haya; si falta un grupo entero, entre los demás grupos. Sin ninguna nota (los cronistas publican
 // horas después) se queda con los de Mister y lo marca como provisional.
+// ¿Hay notas de verdad? FutbolFantasy da el partido por terminado con todas las notas a 0 hasta que los
+// cronistas publican: eso es «sin notas todavía», no un cero.
+export function notasPublicadas(n) {
+  const v = Object.values(n || {}).filter(x => Number.isFinite(+x));
+  return v.length > 0 && v.some(x => +x !== 0);
+}
+
 export function aplicarMezcla(map, notas = {}, esquema = POR_DEFECTO) {
   const grupos = esquema?.grupos || POR_DEFECTO.grupos;
   const out = {};
@@ -76,8 +83,9 @@ export function aplicarMezcla(map, notas = {}, esquema = POR_DEFECTO) {
     if (!d.jugado) { out[id] = d; continue; }
     // En directo los cronistas aún no han puntuado, pero SofaScore sí (nota en vivo → puntos con la tabla de
     // Mister): vale como su fuente mientras FutbolFantasy no publique la suya.
-    const enVivo = d.sofa != null && !Number.isFinite(+notas[id]?.sofascore);
-    const n = enVivo ? { ...(notas[id] || {}), sofascore: d.sofa } : (notas[id] || {});
+    const suyas = notasPublicadas(notas[id]) ? notas[id] : {};
+    const enVivo = d.sofa != null && !Number.isFinite(+suyas.sofascore);
+    const n = enVivo ? { ...suyas, sofascore: d.sofa } : suyas;
     let total = 0, pesoTotal = 0, completo = !enVivo;
     const fuentes = {};
     for (const g of grupos) {

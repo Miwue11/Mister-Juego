@@ -205,3 +205,10 @@ test("avisos: un móvil puede silenciar una liga", () => {
   assert.equal(R.ligaSilenciada(["AAA111"], "BBB222"), false);
   assert.equal(R.ligaSilenciada(undefined, "AAA111"), false);
 });
+
+test("notas: todas a 0 son «sin publicar» y cuentan los puntos de Mister", () => {
+  assert.equal(R.notasPublicadas({ marca: 0, as: 0, md: 0, sofascore: 0 }), false);
+  assert.equal(R.notasPublicadas({ marca: 0, as: 2, md: 0, sofascore: 0 }), true);
+  const map = { 1: { pts: 8, jugado: true, acabado: true, empezado: true } };
+  assert.equal(R.aplicarMezcla(map, { 1: { marca: 0, as: 0, md: 0, sofascore: 0 } })[1].pts, 8);
+});
