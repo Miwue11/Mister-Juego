@@ -212,3 +212,11 @@ test("notas: todas a 0 son «sin publicar» y cuentan los puntos de Mister", () 
   const map = { 1: { pts: 8, jugado: true, acabado: true, empezado: true } };
   assert.equal(R.aplicarMezcla(map, { 1: { marca: 0, as: 0, md: 0, sofascore: 0 } })[1].pts, 8);
 });
+
+test("primeraSinEmpezar: un adelantado de otra jornada no hace saltar jornadas", () => {
+  const dia = 864e5, ahora = 100 * dia;
+  const cal = { 14: { partidos: [{ ts: ahora - 4 * dia }, { ts: ahora - dia }] }, 15: { partidos: [{ ts: ahora + 3 * dia }] },
+    16: { partidos: [{ ts: ahora + 10 * dia }] }, 23: { partidos: [{ ts: ahora + dia }, { ts: ahora + 60 * dia }] } };
+  assert.equal(R.primeraSinEmpezar(cal, ahora), 15);
+  assert.equal(R.primeraSinEmpezar({}, ahora), null);
+});

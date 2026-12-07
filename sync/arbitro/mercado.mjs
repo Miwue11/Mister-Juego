@@ -142,7 +142,7 @@ export async function mercado(db, s) {
     const valor = valorDe(s, p.playerId);
     if (count >= c.maxPlantilla) { log(`Puja de ${m} por ${p.playerId} anulada: plantilla llena`); continue; }
     if (p.cantidad > pujaMaxima(saldo[m], valorPlantilla(s, m), c)) { log(`Puja por ${p.playerId} anulada: no le llega al pujador`); continue; }
-    if (p.cantidad < Math.min(valor, s.poolById[p.playerId]?.v || valor) * 0.9) continue;
+    if (p.cantidad < valor) { log(`Puja por ${p.playerId} anulada: por debajo de su valor`); continue; }
     vendidos.add(p.playerId);
     saldo[m] -= p.cantidad;
     const nombre = s.poolById[p.playerId]?.n || p.playerId;
