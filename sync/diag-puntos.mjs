@@ -14,9 +14,6 @@ console.log(`J${act.numero} · actualizado hace ${Math.round((Date.now() - act.a
 const jj = (await db.doc(`ligas/${codigo}/juegoJornadas/${act.numero}`).get()).data();
 const equipos = (await db.collection(`ligas/${codigo}/juegoEquipos`).get()).docs.map(d => d.data());
 console.log(`juegoJornada: ${jj ? `existe · cerrada ${jj.cerrada} · alineaciones ${Object.keys(jj.alineaciones || {}).length} · fijas ${Object.keys(jj.fijas || {}).length} · puntos ${Object.keys(jj.puntos || {}).length} · inicio hace ${Math.round((Date.now() - (jj.inicio || 0)) / 36e5)} h` : "no existe"} · equipos con inicio ${equipos.filter(e => e.inicio).length}/${equipos.length} · desde ${config.desdeJornada}`);
-const cal = (await db.doc("jornada/calendario").get()).data()?.jornadas || {};
-for (const [k, c] of Object.entries(cal)) { const ps = c?.partidos || []; if (+k >= 14 && +k <= 24) console.log(`cal J${k}: ${ps.length} partidos · jugados ${ps.filter(p => p.estado === "played").length} · primero ${new Date(Math.min(...ps.map(p => p.ts || Infinity))).toISOString?.() ?? "-"}`); }
-console.log(`liga creada ${config.creada ? new Date(config.creada).toISOString() : "-"}`);
 console.log(`notas: ${Object.keys(notas.jugadores || {}).length} jugadores · partidos ${JSON.stringify(Object.values(notas.partidos || {}).map(p => [p.terminado, p.completo, p.mister]))}`);
 for (const m of act.partidos || []) {
   if (m.estado === "fixture") continue;
