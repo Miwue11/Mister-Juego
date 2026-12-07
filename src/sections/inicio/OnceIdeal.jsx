@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { Campo } from "../../components/Campo.jsx";
 import { Avatar } from "../../components/Avatar.jsx";
+import { Pts } from "../../components/ui.jsx";
 import { useAbrirJugador } from "../../state/pantallaJugador.js";
 import { onceIdeal } from "../../../shared/reglas.js";
 
@@ -22,7 +23,7 @@ export function OnceIdeal({ j }) {
     <section className="once-ideal">
       <h2 className="act-titulo">Once ideal de la jornada {j.actual.numero}{enJuego(partidos) && <span className="tag a">En juego</span>}</h2>
       <Campo formacion={once.formacion} titulares={once.jugadores.map(p => p.id)} porId={porId} soloVer
-        onHueco={() => {}} onJugador={id => abrir(id)} dato={p => `${p.pts} pts`} marca={p => dueno(p) ? <Avatar m={dueno(p)} mini /> : null} />
+        onHueco={() => {}} onJugador={id => abrir(id)} dato={p => <Pts v={p.pts} />} marca={p => dueno(p) ? <Avatar m={dueno(p)} mini /> : null} />
       <p className="vacio-corto">{once.total} puntos en {once.formacion}</p>
     </section>
   );
