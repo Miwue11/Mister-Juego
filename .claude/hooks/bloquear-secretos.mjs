@@ -1,4 +1,5 @@
 // Hook PreToolUse de Claude Code: bloquea «git commit» si lo añadido (staged) parece un secreto
+// (clave privada, JSON de cuenta de servicio, token de GitHub, cookie/x-auth de Mister)
 // o si se intenta subir un archivo de claves (keystore, .env). Solo lee; no escribe nada.
 import { execFileSync } from 'node:child_process';
 
