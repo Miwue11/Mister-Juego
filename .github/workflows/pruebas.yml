@@ -29,7 +29,7 @@ jobs:
       - working-directory: sync
         run: npm install --no-audit --no-fund
       - name: Lógica del juego y del árbitro
-        run: node --test sync/seguridad/juego.test.mjs sync/seguridad/arbitro.test.mjs
+        run: node --test sync/seguridad/juego.test.mjs sync/seguridad/arbitro.test.mjs sync/seguridad/alineacion.test.mjs
       - working-directory: sync/seguridad
         run: npm install --no-audit --no-fund
       - name: Ataques, juego normal y equivalencia app ↔ reglas en el emulador
