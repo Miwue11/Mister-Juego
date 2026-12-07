@@ -52,10 +52,18 @@ test("resultadoVoto: si un miembro se va a mitad, baja el total y la mayoría se
   assert.equal(R.resultadoVoto(p, 0, 3), "aprobada");     // se van 2 sin votar: hacen falta 2
 });
 
-test("resultadoVoto: el voto de quien se va y el de quien sigue cuentan igual (se mira el total, no quién)", () => {
-  // Documenta el comportamiento actual: votos de ex-miembros siguen en prop.votos.
+test("resultadoVoto: con la lista de miembros, el voto de quien ya se fue deja de contar", () => {
   const p = voto({ A: true, B: true, fantasma: true });
-  assert.equal(R.resultadoVoto(p, 0, 4), "aprobada");
+  assert.equal(R.resultadoVoto(p, 0, ["A", "B", "C", "D"]), null);          // 2 sí de 4: hacen falta 3
+  assert.equal(R.resultadoVoto(p, 0, ["A", "B", "fantasma", "D"]), "aprobada"); // si sigue en la liga, cuenta
+  assert.equal(R.resultadoVoto(voto({ A: true, B: false, fantasma: false }), 0, ["A", "B", "C"]), null);
+  assert.equal(R.resultadoVoto(voto({ A: true, fantasma: true, otro: true }), plazo, ["A", "B", "C"]), "rechazada");
+});
+
+test("votosVigentes: sin lista cuenta todos; con lista solo los actuales", () => {
+  const p = voto({ A: true, B: false, X: true });
+  assert.equal(R.votosVigentes(p).length, 3);
+  assert.deepEqual(R.votosVigentes(p, ["A", "B"]), [true, false]);
 });
 
 test("opcionValida: booleanos, selectores y números dentro de su rango", () => {
