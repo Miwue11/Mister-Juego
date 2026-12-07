@@ -1,17 +1,8 @@
 // Once de un miembro en una jornada con los puntos de cada jugador y de dónde salen (cronistas,
 // SofaScore o Mister). Lo usan la clasificación de la jornada y el perfil de cada miembro.
 import { Jugador, Pts } from "../ui.jsx";
+import { Fuentes } from "./Fuentes.jsx";
 import { useAbrirJugador } from "../../state/pantallaJugador.js";
-
-// Sigla corta de cada fuente de notas.
-export const SIGLA = { mister: "Mis", marca: "MAR", as: "AS", md: "MD", sofascore: "SOF" };
-
-// De dónde salen los puntos de este jugador en la mezcla de la liga.
-export function Fuentes({ f, prov }) {
-  const e = Object.entries(f);
-  if (!e.length) return <small className="fuentes">esperando notas</small>;
-  return <small className="fuentes">{e.map(([k, v]) => `${SIGLA[k]} ${String(v).replace(".", ",")}`).join(" · ")}{prov ? " · faltan" : ""}</small>;
-}
 
 // Once de un miembro en la jornada con los puntos de cada jugador.
 export function Detalle({ j, r }) {

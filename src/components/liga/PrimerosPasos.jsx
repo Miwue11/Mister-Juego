@@ -5,7 +5,8 @@ import { useState } from "react";
 import { useAccion } from "../../hooks/useAccion.js";
 import { useEstadoAvisos } from "../../hooks/useEstadoAvisos.js";
 import { enablePush } from "../../services/push.js";
-import { BotonInstalar, yaInstalada } from "../Instalar.jsx";
+import { BotonInstalar } from "../BotonInstalar.jsx";
+import { yaInstalada } from "../Instalar.jsx";
 import { Icono } from "../Iconos.jsx";
 
 // Qué decir de los avisos según el estado de este aparato (null: no hace falta la fila).

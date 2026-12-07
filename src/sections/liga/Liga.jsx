@@ -7,7 +7,7 @@ import { BorrarLiga } from "../../components/BorrarLiga.jsx";
 import { AbandonarLiga } from "../../components/AbandonarLiga.jsx";
 import { OpcionesLiga } from "../../components/liga/Opciones.jsx";
 import { Avisos } from "../../components/liga/Avisos.jsx";
-import { TuPin } from "./Pin.jsx";
+import { TuPin } from "./TuPin.jsx";
 import { TuLiga } from "./TuLiga.jsx";
 import { Movimientos } from "./Movimientos.jsx";
 import { Reglas } from "./Reglas.jsx";

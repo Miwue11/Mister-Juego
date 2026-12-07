@@ -15,10 +15,8 @@ export function accionesAlineacion(c) {
     await updateDoc(eqRef(me), { alineacion: { formacion: al.formacion, titulares: al.titulares, banquillo: al.banquillo, capitan: al.capitan || null } });
   }
 
-  // El único cambio de la temporada con la jornada en marcha: un titular sin jugar por otro de su puesto sin jugar.
-  async function cambioEnDirecto(me, numero, sale, entra, pts, comodines = 1) {
-    if (pts[sale]?.empezado) throw new UserError("Su partido ya ha empezado");
-    if (pts[entra]?.empezado) throw new UserError("El partido del que entra ya ha empezado");
+  // El comodín: con la jornada en marcha, cambia cualquier titular (también el que ya jugó) por otro de su puesto.
+  async function cambioEnDirecto(me, numero, sale, entra, comodines = 1) {
     await runTransaction(db, async t => {
       const jr = doc(db, "juegoJornadas", String(numero));
       const js = await t.get(jr); const e = await t.get(eqRef(me)); const s = await t.get(sRef(me));

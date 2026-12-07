@@ -1,0 +1,132 @@
+// Cierre del mercado (17:00): adjudica las pujas, cobra las ventas a la liga y renueva los jugadores.
+import { cfg, clausulaBaseDe, nuevoAjuste, pujaMaxima } from "../../../shared/reglas.js";
+import { ofertasAcordadas } from "../acuerdos.mjs";
+import { Caja, MERCADO_V, fmtM, log, now, plantillaDe, quitarDeAlineacion, valorDe, valorPlantilla } from "../base.mjs";
+import { avisarFavoritos, avisarOfertas, tandaOfertas } from "./ofertas-liga.mjs";
+import { escalonar, rellenar } from "./sorteo.mjs";
+
+// Todas las pujas de un jugador (como Mister, se ven al cerrar el mercado), para el tablón.
+const pujasDe = (pujas, id) => pujas.filter(x => x.playerId === id).map(x => ({ m: x.member, c: x.cantidad }));
+const nombreDe = (s, id) => s.poolById[id]?.n || id;
+
+async function leerPujas(db) {
+  const docs = (await db.collection("juegoPujas").get()).docs;
+  return docs.map(d => ({ ref: d.ref, ...d.data() })).sort((a, b) => b.cantidad - a.cantidad || a.ts - b.ts);
+}
+
+// Si la puja no cumple alguna condición, se anula (y se deja constancia sin nombres de miembros).
+function pujaValida(x, p, item) {
+  const { s, c, saldo } = x, m = p.member;
+  if (!s.equipos[m] || item.vendedor === m) return false;
+  // Si el dueño aceptó la oferta de la liga, solo le gana una puja mayor.
+  if (item.vendedor && item.oferta?.estado === "aceptada" && p.cantidad <= item.oferta.cantidad) return false;
+  if (plantillaDe(s, m).length >= c.maxPlantilla) { log(`Puja de ${m} por ${p.playerId} anulada: plantilla llena`); return false; }
+  if (p.cantidad > pujaMaxima(saldo[m], valorPlantilla(s, m), c)) { log(`Puja por ${p.playerId} anulada: no le llega al pujador`); return false; }
+  if (p.cantidad < valorDe(s, p.playerId)) { log(`Puja por ${p.playerId} anulada: por debajo de su valor`); return false; }
+  return true;
+}
+
+async function registrarFichaje(x, p, item) {
+  const { db, s, c, caja, pujas } = x, m = p.member, valor = valorDe(s, p.playerId);
+  x.vendidos.add(p.playerId);
+  x.saldo[m] -= p.cantidad;
+  const nombre = nombreDe(s, p.playerId);
+  await caja.mov(m, -p.cantidad, `Fichaje de ${nombre}`, "fichaje");
+  if (item.vendedor) {
+    x.saldo[item.vendedor] += p.cantidad;
+    await caja.mov(item.vendedor, p.cantidad, `Venta de ${nombre} a ${m}`, "venta");
+    await quitarDeAlineacion(caja, s, item.vendedor, p.playerId);
+  }
+  const f = { id: p.playerId, dueno: m, compra: p.cantidad, fecha: now, clausulaBase: clausulaBaseDe(p.cantidad, valor, c),
+    subidas: 0, invertido: 0, blindadoHasta: now + c.blindajeHoras * 36e5, cesion: null, origen: item.vendedor ? "venta" : "mercado" };
+  s.fichajes[p.playerId] = f;
+  await caja.op(b => b.set(db.doc("juegoFichajes/" + p.playerId), f));
+  s.ajuste[p.playerId] = nuevoAjuste(s.ajuste[p.playerId], p.cantidad, valor);
+  x.ventas.push({ id: p.playerId, nombre, comprador: m, vendedor: item.vendedor || null, cantidad: p.cantidad, pujas: pujas.filter(y => y.playerId === p.playerId).length });
+  await caja.evento({ tipo: "fichaje", jugador: p.playerId, autor: m, otro: item.vendedor || null, cantidad: p.cantidad, pujas: pujasDe(pujas, p.playerId), desde: item.vendedor ? "jugador" : "mercado",
+    texto: `${m} ficha a ${nombre} por ${fmtM(p.cantidad)}${item.vendedor ? ` (se lo vende ${item.vendedor})` : ""}`,
+    titulo: "Fichaje", para: [m, ...(item.vendedor ? [item.vendedor] : [])], tab: "equipo" });
+}
+
+// Las pujas van de mayor a menor: la primera válida por jugador se lo lleva.
+async function adjudicarPujas(x) {
+  const enMercado = new Map(x.items.map(i => [i.id, i]));
+  for (const p of x.pujas) {
+    const item = enMercado.get(p.playerId);
+    if (!item || x.vendidos.has(p.playerId) || !pujaValida(x, p, item)) continue;
+    await registrarFichaje(x, p, item);
+  }
+  for (const p of x.pujas) await x.caja.op(b => b.delete(p.ref));
+}
+
+// Ventas a la liga: ofertas aceptadas que nadie ha superado. Se cobran ahora, al cierre.
+async function venderALaLiga(x) {
+  const { db, s, caja, pujas } = x;
+  for (const item of x.items) {
+    if (!item.vendedor || x.vendidos.has(item.id) || item.oferta?.estado !== "aceptada") continue;
+    const f = s.fichajes[item.id];
+    if (!f || f.dueno !== item.vendedor || f.cesion) continue;
+    const nombre = nombreDe(s, item.id);
+    x.vendidos.add(item.id);
+    await caja.mov(item.vendedor, item.oferta.cantidad, `Venta de ${nombre} a la liga`, "venta");
+    await quitarDeAlineacion(caja, s, item.vendedor, item.id);
+    await caja.op(b => b.delete(db.doc("juegoFichajes/" + item.id)));
+    delete s.fichajes[item.id];
+    await caja.evento({ tipo: "venta", jugador: item.id, autor: item.vendedor, cantidad: item.oferta.cantidad, pujas: pujasDe(pujas, item.id), a: "liga",
+      texto: `${item.vendedor} vende a ${nombre} a la liga por ${fmtM(item.oferta.cantidad)}`, titulo: "Venta cerrada", para: [item.vendedor], tab: "equipo" });
+    x.ventas.push({ id: item.id, nombre, comprador: null, vendedor: item.vendedor, cantidad: item.oferta.cantidad, pujas: 0, liga: true });
+  }
+}
+
+// Los ajustes de valor se van suavizando un 10 % cada día, salvo los de jugadores vendidos hoy.
+async function suavizarAjustes(x) {
+  const { db, s, caja, ventas } = x;
+  for (const id of Object.keys(s.ajuste)) if (!ventas.some(v => v.id === id)) s.ajuste[id] *= 0.9;
+  for (const [id, a] of Object.entries(s.ajuste)) if (Math.abs(a) < 0.005) delete s.ajuste[id];
+  await caja.op(b => b.set(db.doc("juego/valores"), { ajuste: s.ajuste, fecha: now }, { merge: true }));
+  for (const v of ventas) if (s.ventas[v.id]) { await caja.op(b => b.delete(db.doc("juegoVentas/" + v.id))); delete s.ventas[v.id]; }
+}
+
+// Fuera los vendidos y los que ya cumplieron sus 48 h (los que pone un jugador siguen hasta que los quite);
+// entran jugadores nuevos escalonados. Devuelve los que quedan y los nuevos.
+async function renovarJugadores(x, cierre, cierre1, cierre2) {
+  const { s, c, caja } = x;
+  const tanda = tandaOfertas(s, x.items.filter(i => !x.vendidos.has(i.id) && (i.vendedor || i.hasta > cierre + 6e4)), c);
+  const quedan = tanda.items;
+  await avisarOfertas(caja, tanda.nuevas, s);
+  const objetivo = c.tamMercado;
+  const nuevos = escalonar(rellenar(s, quedan, c, cierre2, Math.max(0, objetivo - quedan.filter(i => !i.vendedor).length)), quedan, objetivo, cierre1, cierre2);
+  return { quedan, nuevos, objetivo };
+}
+
+async function avisarCierre(x, nuevos, quedan) {
+  const { s, caja, db, pujas, ventas, items } = x;
+  await caja.evento({ tipo: "cierre", texto: `Mercado cerrado: ${ventas.length} fichaje${ventas.length === 1 ? "" : "s"}. ${nuevos.length} jugadores nuevos`,
+    titulo: "Mercado cerrado", para: [...s.miembros], tab: "mercado" });
+  const pierden = [...new Set(pujas.map(p => p.member))].filter(m => !ventas.some(v => v.comprador === m));
+  if (pierden.length) await caja.evento({ tipo: "aviso", publico: false, texto: "No te has llevado ninguna de tus pujas", titulo: "Pujas perdidas", para: pierden, tab: "mercado" });
+  await avisarFavoritos(caja, db, [...nuevos, ...quedan.filter(i => !items.some(v => v.id === i.id))], s);
+}
+
+// Contexto compartido por los pasos del cierre.
+async function contextoCierre(db, s, caja) {
+  // Primero las ofertas entre jugadores ya aceptadas; si alguno estaba en venta, sale del mercado.
+  const traspasados = new Set(await ofertasAcordadas(db, s, caja));
+  s.mercado.items = (s.mercado.items || []).filter(i => !(i.vendedor && traspasados.has(String(i.id))));
+  return { db, s, c: cfg(s.config), caja, pujas: await leerPujas(db), items: [...(s.mercado.items || [])],
+    saldo: Object.fromEntries(Object.entries(s.equipos).map(([m, e]) => [m, +e.saldo || 0])), vendidos: new Set(), ventas: [] };
+}
+
+export async function cerrarMercado(db, s, cierre1, cierre2) {
+  const cierre = s.mercado.cierre;
+  const caja = new Caja(db);
+  const x = await contextoCierre(db, s, caja);
+  await adjudicarPujas(x);
+  await venderALaLiga(x);
+  const { quedan, nuevos, objetivo } = await renovarJugadores(x, cierre, cierre1, cierre2);
+  await suavizarAjustes(x);
+  await caja.op(b => b.set(db.doc("juego/mercado"), { items: [...quedan, ...nuevos], cierre: cierre1, ultimoCierre: { ts: cierre, ventas: x.ventas }, version: MERCADO_V, pretemporada: objetivo > x.c.tamMercado }));
+  await avisarCierre(x, nuevos, quedan);
+  await caja.flush();
+  log(`Cierre de mercado: ${x.ventas.length} ventas, ${quedan.length} siguen, ${nuevos.length} nuevos`);
+}

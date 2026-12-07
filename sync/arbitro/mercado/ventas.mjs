@@ -1,0 +1,29 @@
+// Ventas de jugadores: pasa al mercado lo que cada miembro pone en venta (juegoVentas/{id}).
+import { now } from "../base.mjs";
+
+// Los jugadores que cada uno pone en venta llegan en juegoVentas/{id} (el móvil no puede tocar el mercado).
+// Aquí se pasan al mercado: solo si siguen siendo suyos; la respuesta a la oferta de la liga se copia si es posterior.
+export async function ventasAlMercado(db, s) {
+  const antes = JSON.stringify(s.mercado.items || []);
+  const maquina = (s.mercado.items || []).filter(i => !i.vendedor);
+  const previas = Object.fromEntries((s.mercado.items || []).filter(i => i.vendedor).map(i => [String(i.id), i]));
+  const enMaquina = new Set(maquina.map(i => String(i.id)));
+  const listas = [];
+  for (const [id, v] of Object.entries(s.ventas)) {
+    const f = s.fichajes[id];
+    if (!f || f.dueno !== v.vendedor || f.cesion || enMaquina.has(id)) {
+      await db.doc("juegoVentas/" + id).delete().catch(() => {});
+      delete s.ventas[id];
+      continue;
+    }
+    const prev = previas[id];
+    const item = prev ? { ...prev } : { id: f.id ?? (isNaN(+id) ? id : +id), desde: Math.min(+v.desde || now, now), hasta: null, vendedor: v.vendedor };
+    const r = v.respuesta;
+    if (item.oferta && r && ["aceptada", "rechazada"].includes(r.estado) && (+r.ts || 0) >= (item.oferta.ts || 0) && item.oferta.estado === "pendiente") {
+      item.oferta = { ...item.oferta, estado: r.estado, resuelta: Math.min(+r.ts || now, now) };
+    }
+    listas.push(item);
+  }
+  s.mercado.items = [...maquina, ...listas];
+  if (JSON.stringify(s.mercado.items) !== antes) await db.doc("juego/mercado").update({ items: s.mercado.items });
+}
