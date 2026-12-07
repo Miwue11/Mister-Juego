@@ -24,7 +24,7 @@ export function Tabla({ goTo }) {
       <Segmented options={[{ value: "general", label: "General" }, { value: "jornada", label: "Jornada" }]} value={vista} onChange={setVista} />
       {enJornada ? <TablaJornada j0={j0} j={j} n={n} pts={pts} onSel={setSel} onMiembro={setMiembro} goTo={goTo} />
         : <TablaGeneral j={j0} pts={ptsActual} onMiembro={setMiembro} />}
-      {miembro && <HojaEquipo j={enJornada ? j : j0} m={miembro} r={enJornada ? pts?.[miembro] : null} n={n} onClose={() => setMiembro(null)} />}
+      {miembro && <HojaEquipo m={miembro} n={n} onClose={() => setMiembro(null)} />}
     </>
   );
 }
