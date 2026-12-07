@@ -6,7 +6,8 @@ import { useJuego } from "../state/JuegoProvider.jsx";
 import { doc, setDoc } from "firebase/firestore";
 import { db } from "../config/firebase.js";
 import { watchDoc } from "../services/store.js";
-import { PuntosJornadas, ValorGrafica } from "./Graficas.jsx";
+import { PuntosJornadas } from "./PuntosJornadas.jsx";
+import { ValorGrafica } from "./ValorGrafica.jsx";
 import { HojaPartido } from "./partido/HojaPartido.jsx";
 import { Foto, Escudo, PosTag, Miembro, Racha, Delta } from "./jugador/index.js";
 

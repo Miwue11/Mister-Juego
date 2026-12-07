@@ -34,9 +34,6 @@ export function estadoEquipos(partidos = []) {
   return out;
 }
 
-// ¿Ya ha empezado el partido de este jugador? (aunque Mister no lo liste)
-export const yaEmpezado = (id, pts, estados, eq) => !!(pts[id]?.empezado || estados?.[eq]?.empezado);
-
 // Partidos adelantados y aplazados: los que se juegan a más de 5 días del grueso de la jornada (o sin fecha).
 // Cuentan en su jornada (puntúan en ella), pero no marcan su inicio ni la tienen «en juego» semanas:
 // el once se fija cuando empieza el bloque principal, ya con los puntos de los adelantados conocidos.

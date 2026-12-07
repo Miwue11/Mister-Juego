@@ -7,7 +7,8 @@ import { FilaPlantilla } from "./FilaPlantilla.jsx";
 import { enElOnce } from "../../lib/partidos/onces.js";
 import { AlineacionFija } from "./AlineacionFija.jsx";
 import { Reservas } from "./Reservas.jsx";
-import { LeyendaOnce, MarcaOnce } from "./MarcaOnce.jsx";
+import { LeyendaOnce } from "./LeyendaOnce.jsx";
+import { MarcaOnce } from "./MarcaOnce.jsx";
 
 // La tarjeta de la alineación (editable o fijada por la jornada).
 export function Alineacion({ j, ed, fija, enVenta, onJugador, onHueco, onComodin, onGuardar }) {
