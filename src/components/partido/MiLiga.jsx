@@ -3,9 +3,12 @@ import { PosTag, Pts } from "../ui.jsx";
 import { displayName, nombreCorto } from "../../lib/format.js";
 import { memberStyle } from "../../lib/members.js";
 import { ptsDe } from "../../lib/partidos/partidos.js";
+import { puntosOnceActual } from "../../lib/partidos/onceActual.js";
 
 // Quién juega de cada miembro en este partido (sus titulares, o el suplente que entra por uno).
-export function MiLiga({ j, m, pts, onVer }) {
+// Si el árbitro aún no ha fijado los onces de la jornada, se usa el que cada uno tiene guardado.
+export function MiLiga({ j, m, pts: fijados, onVer }) {
+  const pts = fijados || puntosOnceActual(j);
   if (!pts) return <p className="vacio-corto">Sin alineaciones de la liga en esta jornada</p>;
   const eqDe = (al, id) => al.equipos?.[id] ?? j.porId[id]?.eq ?? j.puntosEnVivo[id]?.eq;
   const juega = new Set([m.local, m.visitante]);
