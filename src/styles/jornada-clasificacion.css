@@ -119,3 +119,4 @@ details.match>summary{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap
 .ic-sub_in{color:var(--ok)}.ic-sub_out{color:#ff6b6b}
 @media(max-width:600px){.mt-grid{grid-template-columns:1fr}}
 .lpc-pos{padding:0}
+.fc-v .ptsc{min-width:34px;height:22px;font-size:14px;border-radius:5px}

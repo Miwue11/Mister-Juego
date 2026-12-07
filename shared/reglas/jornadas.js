@@ -34,9 +34,6 @@ export function estadoEquipos(partidos = []) {
   return out;
 }
 
-// ¿Ya ha empezado el partido de este jugador? (aunque Mister no lo liste)
-export const yaEmpezado = (id, pts, estados, eq) => !!(pts[id]?.empezado || estados?.[eq]?.empezado);
-
 // Partidos adelantados y aplazados: los que se juegan a más de 5 días del grueso de la jornada (o sin fecha).
 // Cuentan en su jornada (puntúan en ella), pero no marcan su inicio ni la tienen «en juego» semanas:
 // el once se fija cuando empieza el bloque principal, ya con los puntos de los adelantados conocidos.
@@ -98,6 +95,12 @@ export function jornadasVivas(cal = {}, actual = 0, ahora = Date.now(), antes = 
 export const primerPartido = (partidos = []) => Math.min(...partidos.map(p => p.ts).filter(t => t > 0));
 
 // Hora de inicio del bloque principal de la jornada (sin adelantados ni aplazados).
+// Primera jornada que aún no ha empezado (ni por un adelantado), según el calendario: desde ella puntúa una liga
+// que arranca ahora. No vale «jornada actual + 1»: si la actual es un adelantado de otra jornada, se salta varias.
+export function primeraSinEmpezar(cal = {}, ahora = Date.now()) {
+  const nums = Object.entries(cal || {}).filter(([, c]) => primerPartido(c?.partidos || []) > ahora).map(([k]) => +k).filter(n => n > 0);
+  return nums.length ? Math.min(...nums) : null;
+}
 export const inicioJornada = (partidos = []) => Math.min(...bloqueJornada(partidos).principal.map(p => p.ts).filter(t => t > 0));
 // ¿Adelantado (se juega antes) o aplazado (después) respecto a su jornada?
 export function tipoPartido(m, partidos = []) {

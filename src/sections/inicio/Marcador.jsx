@@ -1,6 +1,7 @@
 // Tarjeta principal del inicio: la jornada que se juega (estado y cuánto falta), tus puntos en ella con tu
 // puesto, cuántos titulares tuyos han puntuado y, abajo, tu puesto en la general y el cierre del mercado.
-import { Cuenta, useAhora } from "../../components/dinero.jsx";
+import { Cuenta } from "../../components/Cuenta.jsx";
+import { useAhora } from "../../components/dinero.jsx";
 import { puntosDe } from "../../state/jornadaVista.js";
 import { estadoJornada } from "../../lib/partidos/proxima.js";
 

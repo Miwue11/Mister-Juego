@@ -1,7 +1,7 @@
 // Arranque de una liga: vaciar lo anterior y aplicar las opciones elegidas.
 import {
   OPCIONES, cfg, parseFormacion, aplicarMezcla, pesosDe, usaNotas, ofertaMaquinaDe, ultimaTandaOfertas, completarOnce, clausulaBaseDe, estadoEquipos, mapaPuntos, nuevoAjuste, premiosJornada, proximoCierre,
-  puntuar, pujaMaxima, sanearAlineacion, alineacionValida, opcionValida, plantillaAleatoria, resultadoVoto, valorJuego, CONFIG_INICIAL
+  primeraSinEmpezar, puntuar, pujaMaxima, sanearAlineacion, alineacionValida, opcionValida, plantillaAleatoria, resultadoVoto, valorJuego, CONFIG_INICIAL
 } from "../../shared/reglas.js";
 import { firstMatch, log, now } from "./base.mjs";
 
@@ -29,7 +29,7 @@ export async function iniciar(db, s) {
     const n = s.actual?.numero || 1;
     const empezada = now >= firstMatch(s.actual);
     const opciones = Object.fromEntries(Object.entries(s.config.opciones || {}).map(([k, v]) => [k, k === "puntuacion" ? v : opcionValida(k, v)]).filter(([, v]) => v !== null && v !== undefined));
-    s.config = { ...CONFIG_INICIAL, ...opciones, estado: "activa", creada: now, desdeJornada: empezada ? n + 1 : n, mercadoV: 3, arrancadaPor: s.config.arrancadaPor || null };
+    s.config = { ...CONFIG_INICIAL, ...opciones, estado: "activa", creada: now, desdeJornada: primeraSinEmpezar(s.calendario?.jornadas, now) ?? (empezada ? n + 1 : n), mercadoV: 3, arrancadaPor: s.config.arrancadaPor || null };
     await db.doc("juego/config").set(s.config);
     s.mercado = null; s.ajuste = {}; s.equipos = {}; s.fichajes = {}; s.ventas = {};
     await db.collection("juegoEventos").add({ tipo: "inicio", publico: true, avisado: false, ts: now, para: [...s.miembros], titulo: "¡Arranca la liga!", texto: `Empieza la liga. Puntúa desde la jornada ${s.config.desdeJornada}`, tab: "mercado" });

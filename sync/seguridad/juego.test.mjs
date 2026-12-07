@@ -49,6 +49,14 @@ test("comodín: solo vale un cambio del mismo puesto de tu plantilla", () => {
   assert.deepEqual(R.alineacionValida(undefined, fija).titulares, [1, 2]);
 });
 
+test("comodín: vale cambiar a un titular que ya jugó por otro (también ya jugado) y puntúa el que entra", () => {
+  const fija = { titulares: [1, 2], banquillo: [3], plantilla: [1, 2, 3], posiciones: { 1: 1, 2: 2, 3: 2 }, capitan: null };
+  const al = R.alineacionValida({ titulares: [1, 3] }, fija);
+  const pts = { 1: { pts: 4, jugado: true, acabado: true }, 2: { pts: 2, jugado: true, acabado: true }, 3: { pts: 9, jugado: true, acabado: true } };
+  const r = R.puntuar(al, pts, { capitan: false });
+  assert.deepEqual(r.detalle.map(d => [d.id, d.pts]), [[1, 4], [3, 9]]);
+});
+
 test("puntos: un titular repetido no puntúa dos veces tras sanear", () => {
   const al = R.sanearAlineacion({ formacion: "4-4-2", titulares: [2, 2, 2] }, [2], posDe);
   const r = R.puntuar(al, { 2: { pts: 10, jugado: true, acabado: true } }, { capitan: false });
@@ -211,4 +219,12 @@ test("notas: todas a 0 son «sin publicar» y cuentan los puntos de Mister", () 
   assert.equal(R.notasPublicadas({ marca: 0, as: 2, md: 0, sofascore: 0 }), true);
   const map = { 1: { pts: 8, jugado: true, acabado: true, empezado: true } };
   assert.equal(R.aplicarMezcla(map, { 1: { marca: 0, as: 0, md: 0, sofascore: 0 } })[1].pts, 8);
+});
+
+test("primeraSinEmpezar: un adelantado de otra jornada no hace saltar jornadas", () => {
+  const dia = 864e5, ahora = 100 * dia;
+  const cal = { 14: { partidos: [{ ts: ahora - 4 * dia }, { ts: ahora - dia }] }, 15: { partidos: [{ ts: ahora + 3 * dia }] },
+    16: { partidos: [{ ts: ahora + 10 * dia }] }, 23: { partidos: [{ ts: ahora + dia }, { ts: ahora + 60 * dia }] } };
+  assert.equal(R.primeraSinEmpezar(cal, ahora), 15);
+  assert.equal(R.primeraSinEmpezar({}, ahora), null);
 });

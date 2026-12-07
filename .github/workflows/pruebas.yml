@@ -24,12 +24,14 @@ jobs:
           shopt -s globstar
           npx -y -p typescript@5 tsc --allowJs --checkJs --jsx react-jsx --noEmit --skipLibCheck --target es2022 --module esnext --moduleResolution bundler --noResolve src/**/*.jsx src/**/*.js shared/*.js shared/**/*.js > tsc.txt || true
           if grep -E "TS2304|TS2552|TS2305|TS2724" tsc.txt; then echo "Hay nombres sin definir"; exit 1; fi
+      - name: Reglas de DESIGN.md (emojis, sombras, radios, nombres)
+        run: node scripts/comprobar-diseno.mjs
       - name: Sintaxis de los scripts del árbitro
         run: for f in $(find sync -name '*.mjs' -not -path '*/node_modules/*'); do node --check "$f" || exit 1; done
       - working-directory: sync
         run: npm install --no-audit --no-fund
       - name: Lógica del juego y del árbitro
-        run: node --test sync/seguridad/juego.test.mjs sync/seguridad/arbitro.test.mjs
+        run: node --test sync/seguridad/juego.test.mjs sync/seguridad/arbitro.test.mjs sync/seguridad/alineacion.test.mjs sync/seguridad/cierre-mercado.test.mjs sync/seguridad/clausulas.test.mjs sync/seguridad/jornadas.test.mjs sync/seguridad/puntos.test.mjs sync/seguridad/votaciones.test.mjs sync/seguridad/avisos.test.mjs sync/seguridad/contrato.test.mjs
       - working-directory: sync/seguridad
         run: npm install --no-audit --no-fund
       - name: Ataques, juego normal y equivalencia app ↔ reglas en el emulador

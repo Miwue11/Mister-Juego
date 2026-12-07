@@ -30,18 +30,6 @@ export function yaInstalada() {
 
 const NOMBRES = { android: "Android", iphone: "iPhone", pc: "Ordenador" };
 
-// Botón que instala directamente si el navegador lo permite o abre los pasos.
-export function BotonInstalar({ className = "", children, onClick }) {
-  const [abierto, setAbierto] = useState(false);
-  if (yaInstalada()) return null;
-  return (
-    <>
-      <button className={className} onClick={() => { onClick?.(); setAbierto(true); }}>{children || "Instalar en tu móvil"}</button>
-      {abierto && <Instalar onClose={() => setAbierto(false)} />}
-    </>
-  );
-}
-
 // Hoja con los pasos para instalar la app en cada tipo de móvil.
 export function Instalar({ onClose }) {
   const [disp, setDisp] = useState(aparato);

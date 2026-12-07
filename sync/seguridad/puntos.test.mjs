@@ -1,0 +1,148 @@
+// Pruebas de la puntuación: fórmula de cada liga (pesosDe, pesoFuentes, aplicarMezcla), AS de Mister (asDeMister)
+// y once ideal (onceIdeal) con los puntos de la liga. Sin base de datos ni red.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { aplicarMezcla, onceIdeal, pesoFuentes, pesosDe } from "../../shared/reglas.js";
+import { asDeMister } from "../notas/emparejar.mjs";
+
+const POR_DEFECTO = pesosDe({});
+const jugado = (pts, extra = {}) => ({ pts, jugado: true, acabado: true, empezado: true, ...extra });
+const notas4 = (marca, as, md, sofascore) => ({ marca, as, md, sofascore });
+
+// ---------- pesosDe y pesoFuentes ----------
+test("pesosDe: sin configurar sale 50 % cronistas + 50 % SofaScore", () => {
+  assert.deepEqual(POR_DEFECTO.grupos.map(g => g.peso), [50, 50]);
+  assert.deepEqual(POR_DEFECTO.grupos[1].fuentes, { sofascore: 100 });
+});
+
+test("pesosDe: el formato antiguo (pesos sueltos) pasa a un grupo por fuente", () => {
+  const e = pesosDe({ puntuacion: { marca: 60, sofascore: 40, as: 0 } });
+  assert.deepEqual(e.grupos, [{ peso: 60, fuentes: { marca: 100 } }, { peso: 40, fuentes: { sofascore: 100 } }]);
+});
+
+test("pesosDe: descarta grupos y fuentes sin peso o desconocidas; si no queda nada, la de serie", () => {
+  const e = pesosDe({ puntuacion: { grupos: [{ peso: 0, fuentes: { marca: 100 } }, { peso: 100, fuentes: { marca: 50, inventada: 50, as: 0 } }] } });
+  assert.deepEqual(e.grupos, [{ peso: 100, fuentes: { marca: 50 } }]);
+  assert.deepEqual(pesosDe({ puntuacion: { grupos: [{ peso: 0, fuentes: {} }] } }), POR_DEFECTO);
+});
+
+test("pesoFuentes: la fórmula de serie reparte 17 / 16,5 / 16,5 / 50 y suma 100", () => {
+  const p = pesoFuentes(POR_DEFECTO);
+  assert.deepEqual(p, { marca: 17, as: 16.5, md: 16.5, sofascore: 50 });
+  assert.equal(Object.values(p).reduce((a, b) => a + b, 0), 100);
+});
+
+// ---------- aplicarMezcla ----------
+test("mezcla: con las 4 notas aplica los pesos y guarda los puntos de Mister", () => {
+  const r = aplicarMezcla({ 1: jugado(5) }, { 1: notas4(6, 6, 6, 8) }, POR_DEFECTO)[1];
+  assert.equal(r.pts, 7); // 50 % × 6 + 50 % × 8
+  assert.equal(r.mister, 5);
+  assert.equal(r.provisional, false);
+  assert.deepEqual(r.fuentes, notas4(6, 6, 6, 8));
+});
+
+test("mezcla: redondea a entero como Mister (7,665 → 8)", () => {
+  assert.equal(aplicarMezcla({ 1: jugado(0) }, { 1: notas4(7, 8, 7, 8) }, POR_DEFECTO)[1].pts, 8);
+});
+
+test("mezcla: solo cronistas o solo SofaScore ignoran la otra fuente", () => {
+  const n = { 1: notas4(4, 4, 4, 10) };
+  assert.equal(aplicarMezcla({ 1: jugado(0) }, n, { grupos: [{ peso: 100, fuentes: { marca: 34, as: 33, md: 33 } }] })[1].pts, 4);
+  assert.equal(aplicarMezcla({ 1: jugado(0) }, n, { grupos: [{ peso: 100, fuentes: { sofascore: 100 } }] })[1].pts, 10);
+});
+
+test("mezcla: si falta un grupo entero se reparte entre los demás y queda provisional", () => {
+  const r = aplicarMezcla({ 1: jugado(0) }, { 1: { sofascore: 9 } }, POR_DEFECTO)[1];
+  assert.equal(r.pts, 9);
+  assert.equal(r.provisional, true);
+});
+
+test("mezcla: negativos (expulsión) y notas en texto no rompen nada", () => {
+  assert.equal(aplicarMezcla({ 1: jugado(0) }, { 1: notas4(-2, -2, -2, -4) }, POR_DEFECTO)[1].pts, -3);
+  const raro = aplicarMezcla({ 1: jugado(3) }, { 1: { marca: "x", as: null, md: undefined, sofascore: 6 } }, POR_DEFECTO)[1];
+  assert.equal(raro.pts, 6);
+  assert.ok(Number.isFinite(raro.pts));
+});
+
+test("mezcla: sin notas publicadas (todo a 0) se queda con los puntos de Mister, provisionales", () => {
+  for (const notas of [notas4(0, 0, 0, 0), {}, undefined]) {
+    const r = aplicarMezcla({ 1: jugado(8) }, { 1: notas }, POR_DEFECTO)[1];
+    assert.equal(r.pts, 8);
+    assert.equal(r.provisional, true);
+    assert.deepEqual(r.fuentes, {});
+  }
+});
+
+test("mezcla: en directo vale la nota en vivo de SofaScore hasta que FutbolFantasy publique la suya", () => {
+  const vivo = { 1: { pts: 4, jugado: true, acabado: false, empezado: true, vivo: true, sofa: 6 } };
+  const r = aplicarMezcla(vivo, {}, POR_DEFECTO)[1];
+  assert.equal(r.pts, 6);
+  assert.equal(r.provisional, true);
+  // Ya publicada la de SofaScore: manda esa, no la del directo.
+  assert.equal(aplicarMezcla(vivo, { 1: notas4(8, 8, 8, 10) }, POR_DEFECTO)[1].pts, 9);
+});
+
+test("mezcla: el que no ha jugado pasa tal cual", () => {
+  const d = { pts: 0, jugado: false };
+  assert.deepEqual(aplicarMezcla({ 1: d }, { 1: notas4(9, 9, 9, 9) }, POR_DEFECTO)[1], d);
+});
+
+// ---------- asDeMister ----------
+test("asDeMister: AS = 2 × mixto − SofaScore y el mixto no se guarda", () => {
+  const r = asDeMister({ marca: 5, as: 5, md: 5, sofascore: 4, mixto: 6 });
+  assert.equal(r.as, 8);
+  assert.ok(!("mixto" in r));
+  assert.equal(r.sofascore, 4);
+});
+
+test("asDeMister: usa Biwenger Picas si está a ±1 de esa cuenta; si no, la cuenta", () => {
+  assert.equal(asDeMister({ as: 9, sofascore: 4, mixto: 6 }).as, 9);
+  assert.equal(asDeMister({ as: 7, sofascore: 4, mixto: 6 }).as, 7);
+  assert.equal(asDeMister({ as: 5, sofascore: 4, mixto: 6 }).as, 8);
+});
+
+test("asDeMister: sin mixto o sin SofaScore deja las notas como vienen", () => {
+  assert.deepEqual(asDeMister({ marca: 5, as: 6, md: 5, sofascore: 4 }), { marca: 5, as: 6, md: 5, sofascore: 4 });
+  assert.deepEqual(asDeMister({ as: 6, mixto: 6 }), { as: 6 });
+});
+
+// ---------- onceIdeal ----------
+// Plantilla mínima para 4-4-2 y más: 2 porteros, 5 defensas, 5 medios y 3 delanteros que han jugado.
+function plantilla(extra = {}) {
+  const p = {};
+  const poner = (pre, pos, n) => { for (let i = 0; i < n; i++) p[pre + i] = { pts: 5, pos, jugado: true }; };
+  poner("g", 1, 2); poner("d", 2, 5); poner("m", 3, 5); poner("l", 4, 3);
+  return { ...p, ...extra };
+}
+
+test("once ideal: sin 11 jugadores con puesto no hay once", () => {
+  assert.equal(onceIdeal({}), null);
+  const diez = Object.fromEntries(Object.entries(plantilla()).filter(([id]) => id !== "g1" && id !== "l2" && id !== "m4" && id !== "d4").slice(0, 9));
+  assert.equal(onceIdeal(diez), null);
+  assert.equal(onceIdeal(plantilla({ g0: { pts: 5, pos: 0, jugado: true }, g1: { pts: 5, pos: 1, jugado: false } })), null);
+});
+
+test("once ideal: puntos ausentes o raros cuentan como 0 y no dan NaN", () => {
+  const o = onceIdeal(plantilla({ l0: { pos: 4, jugado: true }, l1: { pts: "x", pos: 4, jugado: true } }));
+  assert.ok(Number.isFinite(o.total));
+  assert.equal(o.jugadores.length, 11);
+});
+
+test("once ideal: el mejor portero y un once siempre de 11 en una formación permitida", () => {
+  const o = onceIdeal(plantilla({ g1: { pts: 12, pos: 1, jugado: true } }));
+  assert.equal(o.jugadores.length, 11);
+  assert.equal(o.jugadores.filter(p => p.pos === 1).length, 1);
+  assert.equal(o.jugadores.find(p => p.pos === 1).id, "g1");
+});
+
+test("once ideal: sale de la puntuación de la liga, no de la de Mister (cambia con la fórmula)", () => {
+  const base = Object.fromEntries(Object.entries(plantilla()).map(([id, v]) => [id, jugado(1, { pos: v.pos })]));
+  const notas = Object.fromEntries(Object.keys(base).map(id => [id, notas4(5, 5, 5, 5)]));
+  notas.g0 = notas4(9, 9, 9, 3);
+  notas.g1 = notas4(3, 3, 3, 9);
+  const soloMarca = { grupos: [{ peso: 100, fuentes: { marca: 100 } }] };
+  const soloSofa = { grupos: [{ peso: 100, fuentes: { sofascore: 100 } }] };
+  const portero = esquema => onceIdeal(aplicarMezcla(base, notas, esquema)).jugadores.find(p => p.pos === 1).id;
+  assert.equal(portero(soloMarca), "g0");
+  assert.equal(portero(soloSofa), "g1");
+});
