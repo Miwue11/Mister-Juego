@@ -1,0 +1,180 @@
+// Pruebas de los casos límite de las jornadas (shared/reglas/jornadas.js) y del cierre de premios del árbitro
+// (sync/arbitro/jornada.mjs): aplazados, adelantados, jornadas vivas, cancelados, y que el premio ni se cobre
+// dos veces ni se cierre con un aplazado abierto. Sin base de datos: se usa una en memoria.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import * as R from "../../shared/reglas.js";
+import { puntuarJornadas } from "../arbitro/jornada.mjs";
+import { now } from "../arbitro/base.mjs";
+
+const D = 864e5, H = 36e5;
+const base = Date.UTC(2026, 2, 14, 18);
+const p = (dias, estado = "fixture", extra = {}) => ({ id: "x" + Math.random(), ts: base + dias * D, estado, ...extra });
+const grueso = (estado = "fixture") => [0, 0.1, 0.2, 1, 1.1, 1.2, 2, 2.1, 2.2].map(d => p(d, estado));
+
+test("bloque de jornada: un partido sin fecha es aplazado", () => {
+  const sinFecha = { id: "s", estado: "postponed" };
+  const b = R.bloqueJornada([...grueso(), sinFecha]);
+  assert.deepEqual(b.aplazados, [sinFecha]);
+  assert.equal(b.principal.length, 9);
+});
+
+test("bloque de jornada: a 5 días justos del grueso sigue siendo del bloque principal; pasado de ahí, no", () => {
+  const medT = base + 1.1 * D;         // mediana con un partido más al final (el quinto de diez)
+  const med = base + 1 * D;            // mediana con un partido más al principio
+  const justo = { id: "j", ts: medT + 5 * D, estado: "fixture" };
+  const pasado = { id: "q", ts: medT + 5 * D + 1, estado: "fixture" };
+  const antesJusto = { id: "a", ts: med - 5 * D, estado: "played" };
+  const antesPasado = { id: "b", ts: med - 5 * D - 1, estado: "played" };
+  assert.equal(R.tipoPartido(justo, [...grueso(), justo]), null);
+  assert.equal(R.tipoPartido(pasado, [...grueso(), pasado]), "aplazado");
+  assert.equal(R.tipoPartido(antesJusto, [...grueso(), antesJusto]), null);
+  assert.equal(R.tipoPartido(antesPasado, [...grueso(), antesPasado]), "adelantado");
+});
+
+test("bloque de jornada: sin ningún partido con fecha todo es principal", () => {
+  const ps = [{ id: "1", estado: "fixture" }, { id: "2", estado: "fixture" }];
+  assert.deepEqual(R.bloqueJornada(ps), { principal: ps, adelantados: [], aplazados: [] });
+  assert.deepEqual(R.bloqueJornada([]), { principal: [], adelantados: [], aplazados: [] });
+});
+
+test("jornada acabada: un aplazado la deja abierta, un cancelado no, y sin partidos jugados nunca", () => {
+  const jugados = grueso("played");
+  assert.equal(R.jornadaAcabada([...jugados, p(20, "postponed")]), false);
+  assert.equal(R.jornadaAcabada([...jugados, p(20, "cancelled")]), true);
+  assert.equal(R.jornadaAcabada([...jugados, p(20, "canceled")]), true);
+  assert.equal(R.jornadaAcabada([p(0, "cancelled")]), false);
+  assert.equal(R.jornadaAcabada([]), false);
+});
+
+test("jornada en juego: un aplazado o un adelantado sueltos no la mantienen en juego", () => {
+  const adelantado = p(-9, "played");
+  const aplazado = p(20, "postponed");
+  assert.equal(R.jornadaEnJuego([adelantado, ...grueso("fixture"), aplazado]), false);
+  assert.equal(R.jornadaEnJuego([adelantado, ...grueso("played"), aplazado]), false);
+  const medio = grueso("played"); medio[8] = p(2.2, "live");
+  assert.equal(R.jornadaEnJuego([adelantado, ...medio, aplazado]), true);
+});
+
+test("jornada adelantada con una sola viva: se atiende hasta que empieza su bloque principal", () => {
+  const adel = p(-9, "fixture");
+  const cal = { 23: { partidos: [adel, ...grueso("fixture")] } };
+  const ahora = adel.ts - 2 * D;     // el adelantado empieza en 2 días (dentro de los 4 de margen)
+  const vivas = R.jornadasVivas(cal, 22, ahora);
+  assert.deepEqual(vivas.map(v => v.numero), [23]);
+  assert.equal(vivas[0].adelantada, true);
+  assert.deepEqual(R.jornadasAdelantadas(cal, 22, ahora).map(v => v.numero), [23]);
+  // Ya ha empezado el bloque principal: deja de ser «adelantada» (pasa a ser la actual).
+  const tarde = base + 0.05 * D;
+  assert.deepEqual(R.jornadasAdelantadas(cal, 22, tarde), []);
+  // La que Mister da como actual nunca se repite en las vivas.
+  assert.deepEqual(R.jornadasVivas(cal, 23, ahora), []);
+});
+
+test("jornadas vivas: un aplazado suelto no revive una jornada jugada hace días", () => {
+  const cal = { 14: { partidos: [...grueso("played"), p(30, "postponed")] } };
+  assert.deepEqual(R.jornadasVivas(cal, 15, base + 5 * D), []);
+});
+
+test("jornadas vivas: lejana o sin fechas, no", () => {
+  const lejana = { 30: { partidos: grueso("fixture").map(x => ({ ...x, ts: x.ts + 60 * D })) } };
+  const sinFechas = { 31: { partidos: [{ id: "1", estado: "fixture" }] } };
+  assert.deepEqual(R.jornadasVivas({ ...lejana, ...sinFechas }, 15, base), []);
+});
+
+test("inicio de jornada con adelantados y aplazados sin fecha: no revienta y no cuenta los cancelados", () => {
+  assert.deepEqual(R.iniciosJornada([]), []);
+  const ini = R.iniciosJornada([p(-9), ...grueso(), p(20, "postponed"), { id: "z", estado: "fixture" }]);
+  assert.deepEqual(ini, [base - 9 * D, base]);
+  assert.deepEqual(R.iniciosJornada([p(-9, "cancelled"), ...grueso()]), [base]);
+});
+
+// ---------- Cierre de premios del árbitro ----------
+
+// Base de datos en memoria: aplica los batch y entiende where("cerrada","==",x).
+function dbMemoria(inicial) {
+  const docs = new Map(Object.entries(inicial));
+  let auto = 0;
+  const instantanea = (ruta) => ({ id: ruta.split("/").pop(), ref: { ruta }, exists: docs.has(ruta), data: () => docs.get(ruta) });
+  const ref = ruta => ({ ruta, get: async () => instantanea(ruta), doc: id => ref(`${ruta}/${id || "auto" + ++auto}`),
+    where: (campo, _op, valor) => ({ get: async () => ({ docs: [...docs.keys()].filter(k => k.startsWith(ruta + "/") && k.split("/").length === ruta.split("/").length + 1 && docs.get(k)[campo] === valor).map(instantanea) }) }) });
+  return {
+    docs, doc: ref, collection: ref,
+    batch: () => { const cola = []; return { set: (r, d, o) => cola.push([r.ruta, d, o]), update: (r, d) => cola.push([r.ruta, d, { merge: true }]), delete: r => cola.push([r.ruta, null]),
+      commit: async () => { for (const [ruta, d, o] of cola) { if (d === null) docs.delete(ruta); else docs.set(ruta, o?.merge ? { ...(docs.get(ruta) || {}), ...d } : d); } } }; }
+  };
+}
+
+// Con un solo titular de once, los 10 huecos restan HUECO_VACIO cada uno: se suma para comparar los puntos del jugador.
+const huecos = 10 * R.HUECO_VACIO;
+const jugador = (id, pts, estado = "played") => ({ id, pts, jugado: true, pos: 2, equipo: 1 });
+// Dos miembros con un solo titular cada uno: Ana saca 8 y Beto 3.
+const al = (id) => ({ formacion: "4-4-2", titulares: [id], banquillo: [], capitan: null, posiciones: { [id]: 2 }, equipos: { [id]: 1 }, plantilla: [id], cero: false, valor: id === "1" ? 9e6 : 4e6 });
+function escenario(partidos, extraMister = {}) {
+  const alin = { Ana: al("1"), Beto: al("2") };
+  return dbMemoria({
+    "juegoJornadas/10": { numero: 10, cerrada: false, alineaciones: alin, fijas: alin },
+    "jornadas/10": { numero: 10, estado: "finished", actualizado: now, partidos, ...extraMister }
+  });
+}
+const partidoJugado = { id: "m1", ts: base, estado: "played", local: 1, visitante: 2, jugadores: { local: [jugador("1", 8), jugador("2", 3)] } };
+const s = () => ({ config: { ...R.CONFIG_INICIAL, desdeJornada: 1 }, miembros: new Set(["Ana", "Beto"]), poolById: { 1: { v: 9e6, n: "Uno", pos: 2 }, 2: { v: 4e6, n: "Dos", pos: 2 } }, ajuste: {},
+  fichajes: { 1: { dueno: "Ana" }, 2: { dueno: "Beto" } }, equipos: { Ana: { inicio: true }, Beto: { inicio: true } } });
+const movs = db => [...db.docs.entries()].filter(([k]) => k.startsWith("juegoMovs/")).map(([, v]) => v);
+const premios = db => movs(db).filter(m => m.tipo === "premio");
+
+test("cierre: con todos los partidos jugados se cierra y paga un premio a cada uno", async () => {
+  const db = escenario([partidoJugado]);
+  await puntuarJornadas(db, s());
+  assert.equal(db.docs.get("juegoJornadas/10").cerrada, true);
+  assert.equal(premios(db).length, 2);
+  const ana = premios(db).find(m => m.member === "Ana"), beto = premios(db).find(m => m.member === "Beto");
+  assert.ok(ana.cantidad > beto.cantidad, "el primero cobra más que el segundo");
+  assert.equal(db.docs.get("juegoJornadas/10").puntos.Ana, 8 + huecos);
+});
+
+test("cierre: con un aplazado sin jugar la jornada sigue abierta y no se paga nada", async () => {
+  const aplazado = { id: "m2", ts: base + 30 * D, estado: "postponed", local: 3, visitante: 4, jugadores: {} };
+  const db = escenario([partidoJugado, aplazado]);
+  await puntuarJornadas(db, s());
+  assert.equal(db.docs.get("juegoJornadas/10").cerrada, false);
+  assert.equal(movs(db).length, 0);
+  assert.equal(db.docs.get("juegoJornadas/10").puntos.Ana, 8 + huecos, "pero los puntos sí se actualizan");
+});
+
+test("cierre: un partido cancelado oficialmente no impide cerrar", async () => {
+  const cancelado = { id: "m2", ts: base + 30 * D, estado: "cancelled", local: 3, visitante: 4, jugadores: {} };
+  const db = escenario([partidoJugado, cancelado]);
+  await puntuarJornadas(db, s());
+  assert.equal(db.docs.get("juegoJornadas/10").cerrada, true);
+  assert.equal(premios(db).length, 2);
+});
+
+test("cierre: no se cobra dos veces aunque el árbitro pase otra vez", async () => {
+  const db = escenario([partidoJugado]);
+  await puntuarJornadas(db, s());
+  const n = movs(db).length;
+  await puntuarJornadas(db, s());
+  await puntuarJornadas(db, s());
+  assert.equal(movs(db).length, n);
+  assert.equal(premios(db).length, 2);
+});
+
+test("cierre: si Mister aún no ha cerrado su jornada, no se cierra la nuestra", async () => {
+  const db = escenario([partidoJugado], { estado: "live" });
+  await puntuarJornadas(db, s());
+  assert.equal(db.docs.get("juegoJornadas/10").cerrada, false);
+  assert.equal(movs(db).length, 0);
+});
+
+test("cierre: un aplazado que se juega después cierra la jornada una sola vez", async () => {
+  const aplazado = { id: "m2", ts: base + 30 * D, estado: "postponed", local: 3, visitante: 4, jugadores: {} };
+  const db = escenario([partidoJugado, aplazado]);
+  await puntuarJornadas(db, s());
+  assert.equal(movs(db).length, 0);
+  db.docs.set("jornadas/10", { ...db.docs.get("jornadas/10"), partidos: [partidoJugado, { ...aplazado, estado: "played" }] });
+  await puntuarJornadas(db, s());
+  await puntuarJornadas(db, s());
+  assert.equal(db.docs.get("juegoJornadas/10").cerrada, true);
+  assert.equal(premios(db).length, 2);
+});
