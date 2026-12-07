@@ -148,54 +148,97 @@ export function asDeMister(notas) {
   return { ...resto, as: Number.isFinite(picas) && Math.abs(picas - deMixto) <= 1 ? picas : deMixto };
 }
 
+// Guardada con un cálculo anterior: se vuelven a leer todos sus partidos.
+function reiniciarSiCambio(doc, now) {
+  if (doc.version === VERSION) return;
+  for (const p of Object.values(doc.partidos || {})) { p.completo = false; p.leido = 0; p.primera = now; }
+  doc.jugadores = {};
+  doc.version = VERSION;
+}
+
+// ¿Hay que volver a mirar el calendario (partidos nuevos o que han terminado)?
+function tocaCalendario(doc, now) {
+  const pendientes = Object.values(doc.partidos || {}).some(p => !p.terminado || !p.completo);
+  return !doc.calendario || !Object.keys(doc.partidos || {}).length || (pendientes && now - doc.calendario > 30 * 6e4);
+}
+
+// ¿Toca leer ya este partido? (terminado, no completo y fuera del margen entre lecturas). Cierra los que llevan demasiado.
+function tocaLeer(p, now) {
+  if (!p.terminado || p.completo) return false;
+  if (p.primera && now - p.primera > HASTA) { p.completo = true; return false; }
+  return !p.leido || now - p.leido >= CADA_PARTIDO;
+}
+
+// El partido de Mister que más nombres comparte con el de FutbolFantasy (al menos 5), o null.
+function partidoDeMister(conNota, misterJug) {
+  let mejor = null, max = 0;
+  for (const m of misterJug) {
+    const c = conNota.filter(f => m.jugadores.some(j => parecido(j.nombre, f.nombre) >= 0.5 || parecido(j.nombre, f.corto) >= 0.5)).length;
+    if (c > max) { max = c; mejor = m; }
+  }
+  return max >= 5 ? mejor : null;
+}
+
+// Completo cuando casi todos los que jugaron tienen las cuatro fuentes (los cronistas publican horas después).
+// Los que solo traen ceros no cuentan: suplentes que no jugaron o notas aún sin publicar.
+function resumenCompleto(conNota) {
+  const jugaron = conNota.filter(f => notasPublicadas(f.notas));
+  const llenos = jugaron.filter(f => ["marca", "as", "md", "sofascore"].every(k => f.notas[k] != null)).length;
+  return { llenos, completo: jugaron.length > 0 && llenos / jugaron.length >= 0.9 };
+}
+
+// Guarda las notas de un partido ya emparejado. Las que están todas a 0 aún no se han publicado:
+// no se guardan, y mientras tanto cuentan los puntos de Mister.
+function guardarParejas(doc, parejas) {
+  for (const [mid, notas] of Object.entries(parejas)) {
+    if (notasPublicadas(notas)) doc.jugadores[mid] = asDeMister(notas);
+    else delete doc.jugadores[mid];
+  }
+}
+
+// Lee un partido de FutbolFantasy y guarda sus notas en doc. Devuelve sus jugadores (para las fotos) o null.
+async function leerPartido(doc, n, id, p, misterJug, now) {
+  let ff;
+  try { ff = jugadoresDePartido(await bajar(p.url)); } catch (e) { log(`partido ${id}: ${e.message}`); return null; }
+  p.primera ||= now;
+  p.leido = now;
+  const conNota = ff.filter(f => Object.keys(f.notas).length);
+  const mejor = partidoDeMister(conNota, misterJug);
+  if (!mejor) { log(`partido ${id}: no encuentro su partido en Mister`); return ff; }
+  const parejas = emparejar(conNota, mejor.jugadores);
+  guardarParejas(doc, parejas);
+  const { llenos, completo } = resumenCompleto(conNota);
+  Object.assign(p, { mister: mejor.id, jugadores: Object.keys(parejas).length, completo });
+  log(`J${n} partido ${id}: ${conNota.length} con nota, ${p.jugadores} emparejados, ${llenos} con las 4 fuentes, ${conNota.filter(f => f.notas.mixto != null).length} con mixto${completo ? " (completo)" : ""}`);
+  return ff;
+}
+
+// Jugadores de cada partido de Mister de la jornada: [{ id, jugadores: [{ id, nombre }] }]
+const jugadoresDeMister = mj => mj.partidos.map(m => ({ id: m.id, jugadores: Object.values(m.jugadores || {}).flat().map(j => ({ id: String(j.id), nombre: j.nombre || "" })) }));
+
+// Actualiza las notas de esas jornadas (solo los partidos que toca leer) y las fotos nuevas. Devuelve cuántos partidos leyó.
 export async function actualizarNotas(db, numeros) {
   const now = Date.now();
-  let calendario = null;
-  let leidos = 0;
+  let calendario = null, leidos = 0;
   const fotosNuevas = {};
   for (const n of numeros) {
     const mj = (await db.doc("jornadas/" + n).get()).data();
     if (!mj?.partidos?.length) continue;
     const ref = db.doc("notas/j" + n);
     const doc = (await ref.get()).data() || { numero: n, partidos: {}, jugadores: {} };
-    // Guardada con un cálculo anterior: se vuelven a leer todos sus partidos.
-    if (doc.version !== VERSION) { for (const p of Object.values(doc.partidos || {})) { p.completo = false; p.leido = 0; p.primera = now; } doc.jugadores = {}; doc.version = VERSION; }
-    const pendientes = Object.values(doc.partidos || {}).some(p => !p.terminado || !p.completo);
-    if (!doc.calendario || (pendientes && now - doc.calendario > 30 * 6e4) || !Object.keys(doc.partidos || {}).length) {
+    reiniciarSiCambio(doc, now);
+    if (tocaCalendario(doc, now)) {
       calendario ||= await bajar(CALENDARIO);
       for (const p of partidosDeJornada(calendario, n)) doc.partidos[p.id] = { ...(doc.partidos[p.id] || {}), url: p.url, terminado: p.terminado };
       doc.calendario = now;
     }
-    const misterJug = mj.partidos.map(m => ({ id: m.id, jugadores: Object.values(m.jugadores || {}).flat().map(j => ({ id: String(j.id), nombre: j.nombre || "" })) }));
+    const misterJug = jugadoresDeMister(mj);
     for (const [id, p] of Object.entries(doc.partidos)) {
-      if (!p.terminado || p.completo) continue;
-      if (p.primera && now - p.primera > HASTA) { p.completo = true; continue; }
-      if (p.leido && now - p.leido < CADA_PARTIDO) continue;
-      let ff;
-      try { ff = jugadoresDePartido(await bajar(p.url)); } catch (e) { log(`partido ${id}: ${e.message}`); continue; }
+      if (!tocaLeer(p, now)) continue;
+      const ff = await leerPartido(doc, n, id, p, misterJug, now);
+      if (!ff) continue;
       Object.assign(fotosNuevas, fotosDe(ff, misterJug));
       leidos++;
-      p.primera ||= now;
-      p.leido = now;
-      const conNota = ff.filter(f => Object.keys(f.notas).length);
-      // El partido de Mister es el que más nombres comparte con este.
-      let mejor = null, max = 0;
-      for (const m of misterJug) {
-        const c = conNota.filter(f => m.jugadores.some(j => parecido(j.nombre, f.nombre) >= 0.5 || parecido(j.nombre, f.corto) >= 0.5)).length;
-        if (c > max) { max = c; mejor = m; }
-      }
-      if (!mejor || max < 5) { log(`partido ${id}: no encuentro su partido en Mister`); continue; }
-      const parejas = emparejar(conNota, mejor.jugadores);
-      // Notas todas a 0: aún sin publicar (no se guardan, así cuentan los puntos de Mister mientras tanto).
-      for (const [mid, notas] of Object.entries(parejas)) { if (notasPublicadas(notas)) doc.jugadores[mid] = asDeMister(notas); else delete doc.jugadores[mid]; }
-      p.mister = mejor.id;
-      p.jugadores = Object.keys(parejas).length;
-      // Completo cuando casi todos tienen las cuatro fuentes (los cronistas publican unas horas después).
-      // (los que solo traen ceros no cuentan: suplentes que no jugaron o notas aún sin publicar)
-      const jugaron = conNota.filter(f => notasPublicadas(f.notas));
-      const llenos = jugaron.filter(f => ["marca", "as", "md", "sofascore"].every(k => f.notas[k] != null)).length;
-      p.completo = jugaron.length > 0 && llenos / jugaron.length >= 0.9;
-      log(`J${n} partido ${id}: ${conNota.length} con nota, ${p.jugadores} emparejados, ${llenos} con las 4 fuentes, ${conNota.filter(f => f.notas.mixto != null).length} con mixto${p.completo ? " (completo)" : ""}`);
       await new Promise(r => setTimeout(r, 800));
     }
     const todos = Object.values(doc.partidos);
