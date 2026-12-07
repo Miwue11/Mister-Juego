@@ -9,7 +9,7 @@ import { BorrarLiga } from "../../components/BorrarLiga.jsx";
 import { useToast } from "../../state/ToastProvider.jsx";
 import { PrimerosPasos } from "../../components/liga/PrimerosPasos.jsx";
 import { OpcionesLiga } from "../../components/liga/Opciones.jsx";
-import { BotonInstalar } from "../../components/Instalar.jsx";
+import { BotonInstalar } from "../../components/BotonInstalar.jsx";
 import { Hero } from "./Hero.jsx";
 
 // Sala de espera: el código para invitar, quién se ha unido y el botón de arrancar (solo el creador).

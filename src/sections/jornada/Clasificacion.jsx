@@ -9,6 +9,7 @@ import { Detalle } from "../../components/jornada/Detalle.jsx";
 import { primerPartido, premiosJornada } from "../../../shared/reglas.js";
 import { esAdelantada } from "../../lib/partidos/partidos.js";
 import { icsJornada } from "../../lib/partidos/ics.js";
+import { ComodinUsado } from "../../components/jornada/ComodinUsado.jsx";
 import { HojaCambio } from "../../components/jornada/HojaCambio.jsx";
 
 // Clasificación de la jornada elegida.
@@ -28,6 +29,7 @@ export function Clasificacion({ j, pts }) {
   const jj = j.jornadaJuego;
   const premios = jj.cerrada && jj.premios ? jj.premios : premiosJornada(Object.fromEntries(Object.entries(pts).map(([m, r]) => [m, r.total])), Object.fromEntries(Object.entries(pts).map(([m, r]) => [m, r.ideal])), Object.fromEntries(Object.entries(pts).map(([m, r]) => [m, r.al.valor || 0])), j.config);
   const orden = Object.keys(pts).sort((a, b) => (premios[a]?.puesto || 9) - (premios[b]?.puesto || 9));
+  const gastado = j.me && pts[j.me] && !jj.cerrada && j.config.comodines > 0 && (j.miEquipo?.cambiosUsados || 0) >= j.config.comodines;
   const puedeCambiar = j.me && pts[j.me] && !jj.cerrada && !pts[j.me].cero && (j.miEquipo?.saldo || 0) >= 0 && (j.miEquipo?.cambiosUsados || 0) < j.config.comodines;
   return (
     <>
@@ -45,6 +47,7 @@ export function Clasificacion({ j, pts }) {
         ))}
       </Card>
       {puedeCambiar && <div className="btns"><button className="btn ghost" onClick={() => setCambio(true)}>Usar comodín (1 por temporada)</button></div>}
+      {gastado && <div className="btns"><ComodinUsado j={j} /></div>}
       {cambio && <HojaCambio j={j} al={pts[j.me].al} onClose={() => setCambio(false)} />}
     </>
   );

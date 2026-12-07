@@ -151,7 +151,7 @@ export function sanearAlineacion(al, propios, posDe) {
 // del comodín (un titular por otro de su puesto, de su plantilla). Cualquier otra cosa se ignora.
 export function alineacionValida(al, fija) {
   if (!fija) return al;
-  if (!al || JSON.stringify(al.titulares) === JSON.stringify(fija.titulares)) return fija;
+  if (!al || !Array.isArray(al.titulares) || JSON.stringify(al.titulares) === JSON.stringify(fija.titulares)) return fija;
   const sale = fija.titulares.filter(x => !al.titulares.includes(x));
   const entra = (al.titulares || []).filter(x => !fija.titulares.includes(x));
   const ok = sale.length === 1 && entra.length === 1 && al.titulares.length === fija.titulares.length
