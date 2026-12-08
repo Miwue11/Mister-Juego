@@ -114,6 +114,15 @@ const CANCELADO = new Set(["cancelled", "canceled"]);
 export const jornadaAcabada = (partidos = []) =>
   partidos.some(p => p.estado === "played") && partidos.every(p => p.estado === "played" || CANCELADO.has(p.estado));
 
+// Cierre con cronistas: unas 12 h después de acabar el último partido (el saque más tardío + 2 h de partido + 12 h),
+// para que ya hayan puesto sus notas, y siempre con las notas completas y estables. A los 3 días se cierra igual.
+export const ESPERA_CIERRE = 14 * 36e5;
+export const MAX_ESPERA_CIERRE = 3 * 864e5;
+export function cierrePermitido(ultimoSaque, notasCompletas, ahora = Date.now()) {
+  const desde = ahora - ultimoSaque;
+  return desde >= MAX_ESPERA_CIERRE || (desde >= ESPERA_CIERRE && !!notasCompletas);
+}
+
 // Jornada en juego: desde que empieza el primer partido hasta que acaba el último (no se puede clausular).
 // Solo cuenta el bloque principal: un adelantado o un aplazado no bloquea los clausulazos durante semanas.
 export const jornadaEnJuego = (partidos = []) => {

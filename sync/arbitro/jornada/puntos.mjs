@@ -1,5 +1,5 @@
 // Puntuación de las jornadas abiertas: puntos de cada miembro, cierre de la jornada, premios y salarios.
-import { aplicarMezcla, alineacionValida, cfg, estadoEquipos, jornadaAcabada, mapaPuntos, onceIdeal, pesosDe, premiosJornada, puntuar, usaNotas } from "../../../shared/reglas.js";
+import { aplicarMezcla, alineacionValida, cfg, cierrePermitido, estadoEquipos, jornadaAcabada, mapaPuntos, onceIdeal, pesosDe, premiosJornada, puntuar, usaNotas } from "../../../shared/reglas.js";
 import { Caja, FV, log, now, valorPlantilla } from "../base.mjs";
 
 // Respaldo sin Mister: si su jornada lleva más de 6 h sin actualizarse (sesión caída), los partidos que
@@ -31,12 +31,12 @@ function puntosDeMiembros(s, jj, pts, mj) {
 }
 
 // Aplazados: la jornada sigue abierta hasta que se jueguen (o se cancelen oficialmente).
-// Con cronistas en la mezcla, se espera a que publiquen (o a 3 días del último partido).
+// Con cronistas en la mezcla, se cierra unas 12 h después del último partido y con sus notas completas (o a los 3 días).
 function jornadaCerrable(mj, partidos, porRespaldo, conNotas, notasDoc) {
   const acabada = jornadaAcabada(partidos) && (mj.estado === "finished" || mj.cerrada || mj.premios || porRespaldo);
-  if (!acabada || !conNotas || notasDoc?.completa) return acabada;
+  if (!acabada || !conNotas) return acabada;
   const ultimo = Math.max(...partidos.filter(p => p.estado === "played").map(p => p.ts || 0));
-  return now - ultimo >= 3 * 864e5;
+  return cierrePermitido(ultimo, notasDoc?.completa, now);
 }
 
 async function pagarPremios(db, s, caja, n, puntos, enIdeal, valor) {
