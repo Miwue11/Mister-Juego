@@ -12,6 +12,12 @@ export { actualizarFotos } from "./notas/fotos.mjs";
 const VERSION = 3;
 const CADA_PARTIDO = 20 * 6e4;   // relee cada partido acabado como mucho cada 20 min
 const HASTA = 4 * 864e5;          // y deja de mirarlo a los 4 días
+// Los cronistas corrigen sus notas horas después de publicarlas (p. ej. suman un gol que faltaba): un partido
+// «completo» se sigue releyendo cada REVISION hasta REVISAR_HASTA, y solo cuenta como completo si lleva
+// ESTABLE sin que cambie ninguna nota. Así los puntos no se cierran con notas viejas.
+const REVISION = 2 * 36e5;
+const REVISAR_HASTA = 36 * 36e5;
+const ESTABLE = 60 * 6e4;
 const log = (...a) => console.log("[notas]", ...a);
 
 // Guardada con un cálculo anterior: se vuelven a leer todos sus partidos.
@@ -28,12 +34,17 @@ function tocaCalendario(doc, now) {
   return !doc.calendario || !Object.keys(doc.partidos || {}).length || (pendientes && now - doc.calendario > 30 * 6e4);
 }
 
-// ¿Toca leer ya este partido? (terminado, no completo y fuera del margen entre lecturas). Cierra los que llevan demasiado.
-function tocaLeer(p, now) {
-  if (!p.terminado || p.completo) return false;
+// ¿Toca leer ya este partido? (terminado y fuera del margen entre lecturas; los completos se revisan más espaciado,
+// durante un tiempo). Cierra los que llevan demasiado.
+export function tocaLeer(p, now) {
+  if (!p.terminado) return false;
   if (p.primera && now - p.primera > HASTA) { p.completo = true; return false; }
-  return !p.leido || now - p.leido >= CADA_PARTIDO;
+  if (p.completo && (!p.primera || now - p.primera > REVISAR_HASTA)) return false;
+  return !p.leido || now - p.leido >= (p.completo ? REVISION : CADA_PARTIDO);
 }
+
+// Completo = casi todas las notas puestas y ninguna ha cambiado en la última hora (sin cambio registrado, estable).
+export const completoEstable = (llenas, p, now) => llenas && (!p.cambio || now - p.cambio >= ESTABLE);
 
 // Completo cuando casi todos los que jugaron tienen las cuatro fuentes (los cronistas publican horas después).
 // Los que solo traen ceros no cuentan: suplentes que no jugaron o notas aún sin publicar.
@@ -44,12 +55,16 @@ function resumenCompleto(conNota) {
 }
 
 // Guarda las notas de un partido ya emparejado. Las que están todas a 0 aún no se han publicado:
-// no se guardan, y mientras tanto cuentan los puntos de Mister.
-function guardarParejas(doc, parejas) {
+// no se guardan, y mientras tanto cuentan los puntos de Mister. Devuelve si cambió alguna nota respecto a lo guardado.
+export function guardarParejas(doc, parejas) {
+  let cambio = false;
   for (const [mid, notas] of Object.entries(parejas)) {
+    const antes = JSON.stringify(doc.jugadores[mid] ?? null);
     if (notasPublicadas(notas)) doc.jugadores[mid] = asDeMister(notas);
     else delete doc.jugadores[mid];
+    if (JSON.stringify(doc.jugadores[mid] ?? null) !== antes) cambio = true;
   }
+  return cambio;
 }
 
 // Lee un partido de FutbolFantasy y guarda sus notas en doc. Devuelve sus jugadores (para las fotos) o null.
@@ -62,8 +77,9 @@ async function leerPartido(doc, n, id, p, misterJug, now) {
   const mejor = partidoDeMister(conNota, misterJug);
   if (!mejor) { log(`partido ${id}: no encuentro su partido en Mister`); return ff; }
   const parejas = emparejar(conNota, mejor.jugadores);
-  guardarParejas(doc, parejas);
-  const { llenos, completo } = resumenCompleto(conNota);
+  if (guardarParejas(doc, parejas)) p.cambio = now;
+  const { llenos, completo: llenas } = resumenCompleto(conNota);
+  const completo = completoEstable(llenas, p, now);
   Object.assign(p, { mister: mejor.id, jugadores: Object.keys(parejas).length, completo });
   log(`J${n} partido ${id}: ${conNota.length} con nota, ${p.jugadores} emparejados, ${llenos} con las 4 fuentes, ${conNota.filter(f => f.notas.mixto != null).length} con mixto${completo ? " (completo)" : ""}`);
   return ff;

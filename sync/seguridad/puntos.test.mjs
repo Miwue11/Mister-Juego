@@ -4,6 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { aplicarMezcla, onceIdeal, pesoFuentes, pesosDe } from "../../shared/reglas.js";
 import { asDeMister } from "../notas/emparejar.mjs";
+import { completoEstable, guardarParejas, tocaLeer } from "../notas.mjs";
 
 const POR_DEFECTO = pesosDe({});
 const jugado = (pts, extra = {}) => ({ pts, jugado: true, acabado: true, empezado: true, ...extra });
@@ -145,4 +146,46 @@ test("once ideal: sale de la puntuación de la liga, no de la de Mister (cambia 
   const portero = esquema => onceIdeal(aplicarMezcla(base, notas, esquema)).jugadores.find(p => p.pos === 1).id;
   assert.equal(portero(soloMarca), "g0");
   assert.equal(portero(soloSofa), "g1");
+});
+
+// ---------- notas que cambian después de publicarse ----------
+const MIN = 6e4, H = 36e5;
+
+test("notas: un cambio en las notas guardadas se detecta; repetir lo mismo no", () => {
+  const doc = { jugadores: {} };
+  assert.equal(guardarParejas(doc, { 1: notas4(8, 8, 8, 9) }), true);
+  assert.equal(guardarParejas(doc, { 1: notas4(8, 8, 8, 9) }), false);
+  assert.equal(guardarParejas(doc, { 1: notas4(18, 8, 8, 9) }), true);
+  assert.equal(doc.jugadores[1].marca, 18);
+  // Todo a 0 = sin publicar: se borra y cuenta como cambio solo si había algo guardado.
+  assert.equal(guardarParejas(doc, { 1: notas4(0, 0, 0, 0), 2: notas4(0, 0, 0, 0) }), true);
+  assert.equal(doc.jugadores[1], undefined);
+  assert.equal(guardarParejas(doc, { 2: notas4(0, 0, 0, 0) }), false);
+});
+
+test("notas: completo solo si las notas llevan una hora sin cambiar", () => {
+  const ahora = 100 * H;
+  assert.equal(completoEstable(true, { cambio: ahora - 10 * MIN }, ahora), false);
+  assert.equal(completoEstable(true, { cambio: ahora - 61 * MIN }, ahora), true);
+  assert.equal(completoEstable(true, {}, ahora), true);
+  assert.equal(completoEstable(false, { cambio: ahora - 5 * H }, ahora), false);
+});
+
+test("notas: un partido completo se sigue revisando cada 2 h hasta 36 h después de leerlo la primera vez", () => {
+  const ahora = 100 * H;
+  const p = (extra = {}) => ({ terminado: true, completo: true, primera: ahora - 10 * H, leido: ahora - 3 * H, ...extra });
+  assert.equal(tocaLeer(p(), ahora), true);
+  assert.equal(tocaLeer(p({ leido: ahora - 1 * H }), ahora), false);
+  assert.equal(tocaLeer(p({ primera: ahora - 40 * H }), ahora), false);
+  assert.equal(tocaLeer(p({ terminado: false }), ahora), false);
+});
+
+test("notas: un partido sin completar se relee cada 20 min y a los 4 días se da por cerrado", () => {
+  const ahora = 100 * H;
+  const p = (extra = {}) => ({ terminado: true, completo: false, primera: ahora - 2 * H, leido: ahora - 30 * MIN, ...extra });
+  assert.equal(tocaLeer(p(), ahora), true);
+  assert.equal(tocaLeer(p({ leido: ahora - 5 * MIN }), ahora), false);
+  const viejo = p({ primera: ahora - 5 * 24 * H });
+  assert.equal(tocaLeer(viejo, ahora), false);
+  assert.equal(viejo.completo, true);
 });
