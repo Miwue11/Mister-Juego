@@ -25,7 +25,7 @@ for (const p of partidosDeJornada(calendario, n)) {
     const juegos = [...new Set([...html.matchAll(/data-juego="([^"]+)"/g)].map(m => m[1]))];
     if (juegos.length) console.log(`JUEGOS partido ${p.id}: ${juegos.join(", ")}`);
     const trozo = html.split('<a class="juggador ').slice(1).find(t => buscar.some(q => norm((t.match(/jugadores\/([^/"]+)/) || [])[1]?.replace(/-/g, " ") || "").includes(q)));
-    if (trozo) console.log(`BLOQUE ${(trozo.match(/data-juego="[^"]+" class="racha-box[^"]*">\s*[^<]*?\s*<\/span>/g) || []).join(" | ")}`);
+    if (trozo) console.log(`BLOQUE ${[...trozo.matchAll(/data-juego="([^"]+)" class="racha-box[^"]*">\s*([^<]*?)\s*<\/span>/g)].map(m => m[1] + "=" + m[2]).join(" ")}`);
   }
   if (soloPartido) for (const f of ff) {
     const mj2 = deMister.find(j => norm(j.nombre) === norm(f.nombre) || norm(j.nombre) === norm(f.corto));
