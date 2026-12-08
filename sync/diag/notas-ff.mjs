@@ -2,6 +2,8 @@
 // frente a lo guardado en notas/j{n}. Sirve para ver si falta la nota en origen o se perdió al emparejar.
 // Uso: node diag/notas-ff.mjs <jornada|actual> <nombre1,nombre2,…>
 import { initDb } from "../lib/firebase.mjs";
+import { asDeMister } from "../notas/emparejar.mjs";
+import { puntosEventos } from "../../shared/reglas.js";
 import { CALENDARIO, bajar, jugadoresDePartido, norm, partidosDeJornada } from "../notas/futbolfantasy.mjs";
 
 const db = initDb();
@@ -25,6 +27,7 @@ for (const p of partidosDeJornada(calendario, n)) {
   for (const f of ff.filter(f => buscar.some(q => norm(f.nombre).includes(q) || norm(f.slug.replace(/-/g, " ")).includes(q)))) {
     const m = deMister.filter(j => norm(j.nombre).split(" ").some(w => w.length > 2 && norm(f.nombre).split(" ").includes(w)));
     console.log(`FF partido ${p.id} (terminado ${p.terminado}) ${f.nombre} [${f.slug}] notas FF ${JSON.stringify(f.notas)}`);
+    for (const j of m) console.log(`   AS con eventos (${puntosEventos(j.eventos, j.pos)}): ${asDeMister(f.notas, puntosEventos(j.eventos, j.pos)).as}`);
     for (const j of m) console.log(`   Mister: ${j.nombre} (${j.id}) pts ${j.pts} · guardado ${JSON.stringify(guardado.jugadores?.[j.id] || null)}`);
   }
   await new Promise(r => setTimeout(r, 800));

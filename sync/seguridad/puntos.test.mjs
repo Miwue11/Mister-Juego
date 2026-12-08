@@ -102,19 +102,25 @@ test("asDeMister: usa Biwenger Picas si está a ±1 de esa cuenta; si no, la cue
   assert.equal(asDeMister({ as: 5, sofascore: 4, mixto: 6 }).as, 8);
 });
 
-test("asDeMister: el AS lleva el mismo resto (mod 4) que Marca y MD; nunca una nota base imposible", () => {
-  // Rubén Vargas (2 goles de un medio): Marca 18, MD 18, SofaScore 19, mixto 18, Biwenger 10 → AS 18 (base 10 + 8), no 17 (base 9).
+test("asDeMister: AS = nota base (−2, 2, 6, 10) + eventos; Biwenger a veces ya los trae y a veces no", () => {
+  // Abde (2 goles de un delantero = 6): Biwenger 10 no puede traer los goles (4 no es base) → 10 + 6 = 16.
+  assert.equal(asDeMister({ marca: 16, as: 10, md: 16, sofascore: 17, mixto: 15 }, 6).as, 16);
+  // Vargas (2 goles de un medio = 8): 10 serviría con base 2 o sin goles (10 + 8); el mixto (≈17) decide → 18, nunca 17.
+  assert.equal(asDeMister({ marca: 18, as: 10, md: 18, sofascore: 19, mixto: 18 }, 8).as, 18);
+  // Suazo (gol de un defensa = 5): 11 ya trae el gol (base 6).
+  assert.equal(asDeMister({ marca: 11, as: 11, md: 11, sofascore: 15, mixto: 12 }, 5).as, 11);
+  // Un gol que Biwenger no contó (delantero, 3): Marca 9, Biwenger 6 → 9.
+  assert.equal(asDeMister({ marca: 9, as: 6, md: 9, sofascore: 8, mixto: 9 }, 3).as, 9);
+  // Sin eventos: la nota de Biwenger tal cual.
+  assert.equal(asDeMister({ marca: 6, as: 6, md: 6, sofascore: 4, mixto: 5 }, 0).as, 6);
+  assert.equal(asDeMister({ marca: -2, as: 2, md: 2, sofascore: 0, mixto: 1 }, 0).as, 2);
+  // Con tarjetas (−3) también: una doble amarilla sobre base 6 → 3.
+  assert.equal(asDeMister({ marca: 3, as: 6, md: 3, sofascore: 2, mixto: 4 }, -3).as, 3);
+});
+
+test("asDeMister: sin eventos conocidos usa el mixto y el resto de Marca y MD entre 4", () => {
   assert.equal(asDeMister({ marca: 18, as: 10, md: 18, sofascore: 19, mixto: 18 }).as, 18);
-  // Abde (2 goles de un delantero): Marca 16, MD 16, SofaScore 17, mixto 15, Biwenger 10 → 12.
-  assert.equal(asDeMister({ marca: 16, as: 10, md: 16, sofascore: 17, mixto: 15 }).as, 12);
-  // Un gol que Biwenger no contó: Marca 9, MD 9, SofaScore 8, mixto 9, Biwenger 6 → 9.
-  assert.equal(asDeMister({ marca: 9, as: 6, md: 9, sofascore: 8, mixto: 9 }).as, 9);
-  // Sin goles Biwenger coincide y se respeta.
-  assert.equal(asDeMister({ marca: 6, as: 6, md: 6, sofascore: 4, mixto: 5 }).as, 6);
-  assert.equal(asDeMister({ marca: -2, as: 2, md: 2, sofascore: 0, mixto: 1 }).as, 2);
-  // Marca y MD con distinto resto: vale solo la cuenta del mixto.
   assert.equal(asDeMister({ marca: 6, as: 2, md: 8, sofascore: 4, mixto: 6 }).as, 8);
-  // El mixto de FutbolFantasy puede andar 1–2 puntos por el redondeo: Suazo (gol de un defensa), Marca 11, MD 11, SofaScore 15, mixto 12, Biwenger 11.
   assert.equal(asDeMister({ marca: 11, as: 11, md: 11, sofascore: 15, mixto: 12 }).as, 11);
 });
 
