@@ -20,6 +20,13 @@ for (const p of partidosDeJornada(calendario, n)) {
   if (soloPartido && p.id !== soloPartido) continue;
   const html = await bajar(p.url);
   const ff = jugadoresDePartido(html);
+  if (buscar.length || soloPartido) {
+    // Todas las columnas de puntos que ofrece la página (nombre de juego y valor del primer jugador buscado).
+    const juegos = [...new Set([...html.matchAll(/data-juego="([^"]+)"/g)].map(m => m[1]))];
+    if (juegos.length) console.log(`JUEGOS partido ${p.id}: ${juegos.join(", ")}`);
+    const trozo = html.split('<a class="juggador ').slice(1).find(t => buscar.some(q => norm((t.match(/jugadores\/([^/"]+)/) || [])[1]?.replace(/-/g, " ") || "").includes(q)));
+    if (trozo) console.log(`BLOQUE ${(trozo.match(/data-juego="[^"]+" class="racha-box[^"]*">\s*[^<]*?\s*<\/span>/g) || []).join(" | ")}`);
+  }
   if (soloPartido) for (const f of ff) {
     const mj2 = deMister.find(j => norm(j.nombre) === norm(f.nombre) || norm(j.nombre) === norm(f.corto));
     console.log(`TODOS ${f.nombre} · FF ${JSON.stringify(f.notas)} · Mister pts ${mj2?.pts ?? "-"} eventos ${JSON.stringify((mj2?.eventos || []).map(e => e.c))} pos ${mj2?.pos ?? "-"}`);
