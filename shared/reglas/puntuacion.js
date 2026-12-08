@@ -14,6 +14,7 @@ export const PRESETS_PUNTUACION = [
   ["Los 4 a partes iguales", { grupos: ["marca", "as", "md", "sofascore"].map(k => ({ peso: 25, fuentes: { [k]: 100 } })) }],
   ["Solo cronistas", { grupos: [{ peso: 100, fuentes: CRONISTAS }] }],
   ["Cronistas 75 % + SofaScore 25 %", { grupos: [{ peso: 75, fuentes: CRONISTAS }, { peso: 25, fuentes: { sofascore: 100 } }] }],
+  ["Mixto 2 de Mister: AS 25 + Marca 25 + SofaScore 50", { grupos: [{ peso: 50, fuentes: { as: 50, marca: 50 } }, { peso: 50, fuentes: { sofascore: 100 } }] }],
   ["Solo SofaScore", { grupos: [{ peso: 100, fuentes: { sofascore: 100 } }] }]
 ];
 

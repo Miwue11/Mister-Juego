@@ -168,7 +168,8 @@ export function puntuar(al, pts, { capitan = true, suplentes = true, formacion, 
   const huecos = Object.values(need).reduce((a, b) => a + b, 0) - (al?.titulares || []).length;
   const usados = new Set();
   const detalle = [];
-  let total = huecos * HUECO_VACIO;
+  // Cada hueco resta 4; con el once entero vacío no se resta nada y se puntúa 0 (reglas de Mister).
+  let total = (al?.titulares || []).length ? huecos * HUECO_VACIO : 0;
   const banquillo = (al?.banquillo || []).map(id => ({ id, pos: al.posiciones?.[id] }));
   for (const id of al?.titulares || []) {
     // Si Mister no lo lista (no convocado), vale el estado del partido de su equipo.

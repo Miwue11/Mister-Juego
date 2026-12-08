@@ -9,7 +9,7 @@ import { fotosDe, guardarFotos, jugadoresDeMister } from "./notas/fotos.mjs";
 export { actualizarFotos } from "./notas/fotos.mjs";
 
 // Versión del cálculo: si cambia, se vuelven a leer los partidos ya guardados de las jornadas que se revisan.
-const VERSION = 3;
+const VERSION = 5;
 const CADA_PARTIDO = 20 * 6e4;   // relee cada partido acabado como mucho cada 20 min
 const HASTA = 4 * 864e5;          // y deja de mirarlo a los 4 días
 // Los cronistas corrigen sus notas horas después de publicarlas (p. ej. suman un gol que faltaba): un partido
@@ -56,11 +56,11 @@ function resumenCompleto(conNota) {
 
 // Guarda las notas de un partido ya emparejado. Las que están todas a 0 aún no se han publicado:
 // no se guardan, y mientras tanto cuentan los puntos de Mister. Devuelve si cambió alguna nota respecto a lo guardado.
-export function guardarParejas(doc, parejas) {
+export function guardarParejas(doc, parejas, ev = {}) {
   let cambio = false;
   for (const [mid, notas] of Object.entries(parejas)) {
     const antes = JSON.stringify(doc.jugadores[mid] ?? null);
-    if (notasPublicadas(notas)) doc.jugadores[mid] = asDeMister(notas);
+    if (notasPublicadas(notas)) doc.jugadores[mid] = asDeMister(notas, ev[mid]);
     else delete doc.jugadores[mid];
     if (JSON.stringify(doc.jugadores[mid] ?? null) !== antes) cambio = true;
   }
@@ -77,7 +77,8 @@ async function leerPartido(doc, n, id, p, misterJug, now) {
   const mejor = partidoDeMister(conNota, misterJug);
   if (!mejor) { log(`partido ${id}: no encuentro su partido en Mister`); return ff; }
   const parejas = emparejar(conNota, mejor.jugadores);
-  if (guardarParejas(doc, parejas)) p.cambio = now;
+  const ev = Object.fromEntries(mejor.jugadores.map(j => [j.id, j.ev]));
+  if (guardarParejas(doc, parejas, ev)) p.cambio = now;
   const { llenos, completo: llenas } = resumenCompleto(conNota);
   const completo = completoEstable(llenas, p, now);
   Object.assign(p, { mister: mejor.id, jugadores: Object.keys(parejas).length, completo });
