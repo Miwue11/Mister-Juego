@@ -25,6 +25,7 @@ for (const p of partidosDeJornada(calendario, n)) {
     const juegos = [...new Set([...html.matchAll(/data-juego="([^"]+)"/g)].map(m => m[1]))];
     if (juegos.length) console.log(`JUEGOS partido ${p.id}: ${juegos.join(", ")}`);
     for (const trozo of html.split('<a class="juggador ').slice(1).filter(t => buscar.some(q => norm((t.match(/jugadores\/([^/"]+)/) || [])[1]?.replace(/-/g, " ") || "").includes(q))))
+      { const c = trozo.replace(/data-src="[^"]*"/g, "").replace(/\s+/g, " "); console.log(`HTML ${c.slice(0, 1800)}`); console.log(`PICAS ${[...c.matchAll(/[^<>]{0,80}pica[^<>]{0,80}/gi)].map(m => m[0]).join(" || ")}`); }
       console.log(`BLOQUE ${(trozo.match(/jugadores\/([^/"]+)/) || [])[1]} ${[...trozo.matchAll(/data-juego="([^"]+)" class="racha-box[^"]*">\s*([^<]*?)\s*<\/span>/g)].map(m => m[1] + "=" + m[2]).join(" ")}`);
   }
   if (soloPartido) for (const f of ff) {
