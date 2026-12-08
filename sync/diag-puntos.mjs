@@ -21,4 +21,13 @@ for (const m of act.partidos || []) {
   for (const p of Object.values(m.jugadores || {}).flat().slice(0, 10))
     console.log(`  ${p.nombre}: pts ${p.pts} mister ${p.ptsMister} nota ${p.nota} jugado ${p.jugado} vivo ${p.vivo} fuente ${p.fuente} · notas ${JSON.stringify(notas.jugadores?.[p.id] || null)} · liga ${JSON.stringify(vivo[p.id])}`);
 }
+// Jugadores que han jugado y no tienen notas guardadas (o solo parte de ellas), por partido y con su equipo: ahí se ve si falla el emparejado o la publicación.
+const buscar = String(process.argv[3] || "").toLowerCase();
+for (const m of act.partidos || []) {
+  const todos = Object.values(m.jugadores || {}).flat().filter(p => p.jugado);
+  const sin = todos.filter(p => !notas.jugadores?.[p.id]);
+  const parcial = todos.filter(p => notas.jugadores?.[p.id] && ["marca", "as", "md", "sofascore"].some(k => notas.jugadores[p.id][k] == null));
+  console.log(`Resumen ${m.id}: jugaron ${todos.length} · sin notas ${sin.length} · parciales ${parcial.length} · ${JSON.stringify(Object.entries(notas.partidos || {}).filter(([, q]) => String(q.mister) === String(m.id)).map(([k, q]) => ({ ff: k, terminado: q.terminado, completo: q.completo, jugadores: q.jugadores, leido: q.leido && Math.round((Date.now() - q.leido) / 6e4) + " min" })))}`);
+  for (const p of [...sin, ...parcial]) console.log(`   ${sin.includes(p) ? "SIN" : "PARCIAL"} ${p.nombre} (${p.id}) pos ${p.pos} pts ${p.pts} ${buscar && p.nombre.toLowerCase().includes(buscar) ? "← buscado" : ""} ${JSON.stringify(notas.jugadores?.[p.id] || null)}`);
+}
 process.exit(0);
