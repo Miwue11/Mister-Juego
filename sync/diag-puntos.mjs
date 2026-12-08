@@ -23,6 +23,11 @@ for (const m of act.partidos || []) {
 }
 // Jugadores que han jugado y no tienen notas guardadas (o solo parte de ellas), por partido y con su equipo: ahí se ve si falla el emparejado o la publicación.
 const buscar = String(process.argv[3] || "").toLowerCase();
+// Nombres sueltos (separados por comas): sus notas guardadas y sus puntos con la fórmula, estén o no en la lista de arriba.
+for (const q of buscar.split(",").map(x => x.trim()).filter(Boolean))
+  for (const m of act.partidos || [])
+    for (const p of Object.values(m.jugadores || {}).flat().filter(p => p.nombre.toLowerCase().includes(q)))
+      console.log(`BUSCADO ${p.nombre} (${p.id}) partido ${m.id} ${m.estado} jugado ${p.jugado} pts ${p.pts} mister ${p.ptsMister} · notas ${JSON.stringify(notas.jugadores?.[p.id] || null)} · liga ${JSON.stringify(vivo[p.id])}`);
 for (const m of act.partidos || []) {
   const todos = Object.values(m.jugadores || {}).flat().filter(p => p.jugado);
   const sin = todos.filter(p => !notas.jugadores?.[p.id]);
