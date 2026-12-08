@@ -7,6 +7,9 @@ on:
       liga:
         description: "Código de la liga"
         required: true
+      jugadores:
+        description: "Nombres a buscar, separados por comas (opcional)"
+        required: false
 
 permissions:
   contents: read
@@ -31,4 +34,5 @@ jobs:
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           LIGA: ${{ inputs.liga }}
-        run: node diag-puntos.mjs "$LIGA"
+          JUGADORES: ${{ inputs.jugadores }}
+        run: node diag-puntos.mjs "$LIGA" "$JUGADORES"
