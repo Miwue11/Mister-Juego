@@ -94,10 +94,10 @@ test("puntuar: cada hueco vacío del once resta 4", () => {
   assert.equal(r.total, 9 * 2 - 8);
 });
 
-test("puntuar: sin ningún titular son 11 huecos", () => {
+test("puntuar: sin ningún titular son 11 huecos y, como en Mister, se puntúa 0 (no −44)", () => {
   const r = puntuar({ formacion: "4-4-2", titulares: [], banquillo: [] }, {});
   assert.equal(r.huecos, 11);
-  assert.equal(r.total, -44);
+  assert.equal(r.total, 0);
 });
 
 test("puntuar: la formación elegida decide cuántos huecos hay", () => {

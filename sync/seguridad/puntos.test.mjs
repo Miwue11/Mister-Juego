@@ -2,7 +2,7 @@
 // y once ideal (onceIdeal) con los puntos de la liga. Sin base de datos ni red.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { aplicarMezcla, cierrePermitido, onceIdeal, pesoFuentes, pesosDe } from "../../shared/reglas.js";
+import { aplicarMezcla, cierrePermitido, onceIdeal, pesoFuentes, pesosDe, puntuar } from "../../shared/reglas.js";
 import { asDeMister } from "../notas/emparejar.mjs";
 import { completoEstable, guardarParejas, tocaLeer } from "../notas.mjs";
 
@@ -216,4 +216,12 @@ test("cierre: unas 12 h después del último partido y con notas completas; a lo
   assert.equal(cierrePermitido(ult, false, ult + 20 * H), false); // notas aún cambiando o incompletas
   assert.equal(cierrePermitido(ult, undefined, ult + 71 * H), false);
   assert.equal(cierrePermitido(ult, false, ult + 72 * H), true);
+});
+
+test("alineación: cada hueco resta 4 y con el once entero vacío se puntúa 0 (reglas de Mister)", () => {
+  const pts = { 1: jugado(8) };
+  const un = puntuar({ formacion: "4-4-2", titulares: [1], banquillo: [], posiciones: { 1: 1 }, equipos: {} }, pts, { capitan: false });
+  assert.equal(un.total, 8 - 40);
+  const vacio = puntuar({ formacion: "4-4-2", titulares: [], banquillo: [], posiciones: {}, equipos: {} }, pts, { capitan: false });
+  assert.equal(vacio.total, 0);
 });
