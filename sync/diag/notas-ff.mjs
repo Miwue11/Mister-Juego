@@ -6,13 +6,22 @@ import { CALENDARIO, bajar, jugadoresDePartido, norm, partidosDeJornada } from "
 
 const db = initDb();
 const n = +process.argv[2] || (await db.doc("jornada/actual").get()).data()?.numero;
-const buscar = String(process.argv[3] || "").split(",").map(norm).filter(Boolean);
+const arg = String(process.argv[3] || "");
+// «partido=<id de FutbolFantasy>» enseña todos los jugadores de ese partido; si no, solo los nombres dados.
+const soloPartido = (arg.match(/^partido=(\d+)$/) || [])[1];
+const buscar = soloPartido ? [] : arg.split(",").map(norm).filter(Boolean);
 const guardado = (await db.doc("notas/j" + n).get()).data() || {};
 const mj = (await db.doc("jornadas/" + n).get()).data() || {};
 const deMister = Object.values(mj.partidos || []).flatMap(m => Object.values(m.jugadores || {}).flat());
 const calendario = await bajar(CALENDARIO);
 for (const p of partidosDeJornada(calendario, n)) {
-  const ff = jugadoresDePartido(await bajar(p.url));
+  if (soloPartido && p.id !== soloPartido) continue;
+  const html = await bajar(p.url);
+  const ff = jugadoresDePartido(html);
+  if (soloPartido) for (const f of ff) {
+    const mj2 = deMister.find(j => norm(j.nombre) === norm(f.nombre) || norm(j.nombre) === norm(f.corto));
+    console.log(`TODOS ${f.nombre} · FF ${JSON.stringify(f.notas)} · Mister pts ${mj2?.pts ?? "-"} eventos ${JSON.stringify((mj2?.eventos || []).map(e => e.c))} pos ${mj2?.pos ?? "-"}`);
+  }
   for (const f of ff.filter(f => buscar.some(q => norm(f.nombre).includes(q) || norm(f.slug.replace(/-/g, " ")).includes(q)))) {
     const m = deMister.filter(j => norm(j.nombre).split(" ").some(w => w.length > 2 && norm(f.nombre).split(" ").includes(w)));
     console.log(`FF partido ${p.id} (terminado ${p.terminado}) ${f.nombre} [${f.slug}] notas FF ${JSON.stringify(f.notas)}`);
