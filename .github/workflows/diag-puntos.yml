@@ -36,3 +36,10 @@ jobs:
           LIGA: ${{ inputs.liga }}
           JUGADORES: ${{ inputs.jugadores }}
         run: node diag-puntos.mjs "$LIGA" "$JUGADORES"
+      - name: Notas de FutbolFantasy de esos jugadores (solo lectura)
+        if: ${{ inputs.jugadores != '' }}
+        working-directory: sync
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          JUGADORES: ${{ inputs.jugadores }}
+        run: node diag/notas-ff.mjs actual "$JUGADORES"
