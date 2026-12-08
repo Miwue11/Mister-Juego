@@ -90,7 +90,7 @@ test("mezcla: el que no ha jugado pasa tal cual", () => {
 
 // ---------- asDeMister ----------
 test("asDeMister: AS = 2 × mixto − SofaScore y el mixto no se guarda", () => {
-  const r = asDeMister({ marca: 5, as: 5, md: 5, sofascore: 4, mixto: 6 });
+  const r = asDeMister({ as: 5, sofascore: 4, mixto: 6 });
   assert.equal(r.as, 8);
   assert.ok(!("mixto" in r));
   assert.equal(r.sofascore, 4);
@@ -100,6 +100,22 @@ test("asDeMister: usa Biwenger Picas si está a ±1 de esa cuenta; si no, la cue
   assert.equal(asDeMister({ as: 9, sofascore: 4, mixto: 6 }).as, 9);
   assert.equal(asDeMister({ as: 7, sofascore: 4, mixto: 6 }).as, 7);
   assert.equal(asDeMister({ as: 5, sofascore: 4, mixto: 6 }).as, 8);
+});
+
+test("asDeMister: el AS lleva el mismo resto (mod 4) que Marca y MD; nunca una nota base imposible", () => {
+  // Rubén Vargas (2 goles de un medio): Marca 18, MD 18, SofaScore 19, mixto 18, Biwenger 10 → AS 18 (base 10 + 8), no 17 (base 9).
+  assert.equal(asDeMister({ marca: 18, as: 10, md: 18, sofascore: 19, mixto: 18 }).as, 18);
+  // Abde (2 goles de un delantero): Marca 16, MD 16, SofaScore 17, mixto 15, Biwenger 10 → 12.
+  assert.equal(asDeMister({ marca: 16, as: 10, md: 16, sofascore: 17, mixto: 15 }).as, 12);
+  // Un gol que Biwenger no contó: Marca 9, MD 9, SofaScore 8, mixto 9, Biwenger 6 → 9.
+  assert.equal(asDeMister({ marca: 9, as: 6, md: 9, sofascore: 8, mixto: 9 }).as, 9);
+  // Sin goles Biwenger coincide y se respeta.
+  assert.equal(asDeMister({ marca: 6, as: 6, md: 6, sofascore: 4, mixto: 5 }).as, 6);
+  assert.equal(asDeMister({ marca: -2, as: 2, md: 2, sofascore: 0, mixto: 1 }).as, 2);
+  // Marca y MD con distinto resto: vale solo la cuenta del mixto.
+  assert.equal(asDeMister({ marca: 6, as: 2, md: 8, sofascore: 4, mixto: 6 }).as, 8);
+  // El mixto de FutbolFantasy puede andar 1–2 puntos por el redondeo: Suazo (gol de un defensa), Marca 11, MD 11, SofaScore 15, mixto 12, Biwenger 11.
+  assert.equal(asDeMister({ marca: 11, as: 11, md: 11, sofascore: 15, mixto: 12 }).as, 11);
 });
 
 test("asDeMister: sin mixto o sin SofaScore deja las notas como vienen", () => {

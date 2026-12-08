@@ -9,7 +9,7 @@ import { fotosDe, guardarFotos, jugadoresDeMister } from "./notas/fotos.mjs";
 export { actualizarFotos } from "./notas/fotos.mjs";
 
 // Versión del cálculo: si cambia, se vuelven a leer los partidos ya guardados de las jornadas que se revisan.
-const VERSION = 3;
+const VERSION = 4;
 const CADA_PARTIDO = 20 * 6e4;   // relee cada partido acabado como mucho cada 20 min
 const HASTA = 4 * 864e5;          // y deja de mirarlo a los 4 días
 // Los cronistas corrigen sus notas horas después de publicarlas (p. ej. suman un gol que faltaba): un partido

@@ -44,12 +44,20 @@ export function partidoDeMister(conNota, misterJug) {
 }
 
 // AS como lo puntúa Mister. FutbolFantasy no da «Mister AS», pero sí «Mister Mixto» (media de AS y SofaScore),
-// así que AS de Mister = 2 × mixto − sofascore (±1 por el redondeo del mixto). Biwenger Picas suele coincidir y
-// no tiene ese redondeo: se usa si cuadra con esa cuenta; si no (Biwenger no contó un gol, por ejemplo), la cuenta.
+// así que AS de Mister ≈ 2 × mixto − sofascore, con ±2 por el redondeo del mixto y de SofaScore. Biwenger Picas suele coincidir pero
+// a veces no cuenta un gol. Para no dar notas imposibles se usa que la nota base de cada cronista solo puede ser
+// −2, 2, 6 o 10 y que los goles y tarjetas suman lo mismo a todos: AS, Marca y MD dan el mismo resto al dividir entre 4.
+// Entre los valores posibles (cuenta ±2) se toma el que tiene el resto de Marca y MD, y Biwenger si es uno de ellos.
+const resto4 = x => ((x % 4) + 4) % 4;
 export function asDeMister(notas) {
-  const { as: picas, mixto, sofascore } = notas;
+  const { as: picas, mixto, sofascore, marca, md } = notas;
   const { mixto: _, ...resto } = notas;
   if (!Number.isFinite(mixto) || !Number.isFinite(sofascore)) return resto;
   const deMixto = 2 * mixto - sofascore;
-  return { ...resto, as: Number.isFinite(picas) && Math.abs(picas - deMixto) <= 1 ? picas : deMixto };
+  const posibles = [deMixto - 2, deMixto - 1, deMixto, deMixto + 1, deMixto + 2];
+  const r = Number.isFinite(marca) && Number.isFinite(md) && resto4(marca) === resto4(md) ? resto4(marca) : null;
+  const validos = r === null ? posibles : posibles.filter(x => resto4(x) === r);
+  if (Number.isFinite(picas) && validos.includes(picas)) return { ...resto, as: picas };
+  const cerca = [...validos].sort((a, b) => Math.abs(a - deMixto) - Math.abs(b - deMixto))[0];
+  return { ...resto, as: cerca ?? (Number.isFinite(picas) && Math.abs(picas - deMixto) <= 1 ? picas : deMixto) };
 }
