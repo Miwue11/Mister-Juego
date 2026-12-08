@@ -89,44 +89,40 @@ test("mezcla: el que no ha jugado pasa tal cual", () => {
 });
 
 // ---------- asDeMister ----------
-test("asDeMister: AS = 2 × mixto − SofaScore y el mixto no se guarda", () => {
-  const r = asDeMister({ as: 5, sofascore: 4, mixto: 6 });
-  assert.equal(r.as, 8);
-  assert.ok(!("mixto" in r));
-  assert.equal(r.sofascore, 4);
+// Datos reales de la J15 (FutbolFantasy): marca, as (Biwenger), md, sofascore, mixto y mixto2 + puntos de los eventos (ev) en Mister.
+const J15 = {
+  abde: [{ marca: 16, as: 10, md: 16, sofascore: 17, mixto: 15, mixto2: 16 }, 6],
+  vargas: [{ marca: 18, as: 10, md: 18, sofascore: 19, mixto: 18, mixto2: 19 }, 8],
+  fofana: [{ marca: 10, as: 10, md: 10, sofascore: 12, mixto: 11, mixto2: 11 }, 4],
+  sucic: [{ marca: 6, as: 6, md: 10, sofascore: 12, mixto: 10, mixto2: 10 }, 4],
+  suazo: [{ marca: 11, as: 11, md: 11, sofascore: 15, mixto: 12, mixto2: 13 }, 5],
+  romero: [{ marca: 9, as: 6, md: 9, sofascore: 8, mixto: 9, mixto2: 9 }, 3]
+};
+const asDe = k => asDeMister(...J15[k]).as;
+
+test("asDeMister: primero la base válida (−2, 0, 2, 6, 10, 14) y luego los eventos", () => {
+  assert.equal(asDe("abde"), 16);   // Biwenger 10 = base 10 sin goles (10 − 6 = 4 no es base): 10 + 6
+  assert.equal(asDe("suazo"), 11);  // Biwenger 11 ya trae el gol: base 6 + 5
+  assert.equal(asDe("romero"), 9);  // Biwenger 6 no trae el gol: base 6 + 3
 });
 
-test("asDeMister: usa Biwenger Picas si está a ±1 de esa cuenta; si no, la cuenta", () => {
-  assert.equal(asDeMister({ as: 9, sofascore: 4, mixto: 6 }).as, 9);
-  assert.equal(asDeMister({ as: 7, sofascore: 4, mixto: 6 }).as, 7);
-  assert.equal(asDeMister({ as: 5, sofascore: 4, mixto: 6 }).as, 8);
+test("asDeMister: si caben dos lecturas decide la que reproduce el mixto y el mixto 2 de FutbolFantasy", () => {
+  assert.equal(asDe("vargas"), 18); // 10 = base 2 con goles, o base 10 sin ellos: son 18 (nunca 17, base 9 imposible)
+  assert.equal(asDe("fofana"), 10); // Biwenger ya trae el gol (base 6 + 4)
+  assert.equal(asDe("sucic"), 10);  // Biwenger no lo trae (base 6 + 4)
 });
 
-test("asDeMister: AS = nota base (−2, 2, 6, 10) + eventos; Biwenger a veces ya los trae y a veces no", () => {
-  // Abde (2 goles de un delantero = 6): Biwenger 10 no puede traer los goles (4 no es base) → 10 + 6 = 16.
-  assert.equal(asDeMister({ marca: 16, as: 10, md: 16, sofascore: 17, mixto: 15 }, 6).as, 16);
-  // Vargas (2 goles de un medio = 8): 10 serviría con base 2 o sin goles (10 + 8); el mixto (≈17) decide → 18, nunca 17.
-  assert.equal(asDeMister({ marca: 18, as: 10, md: 18, sofascore: 19, mixto: 18 }, 8).as, 18);
-  // Suazo (gol de un defensa = 5): 11 ya trae el gol (base 6).
-  assert.equal(asDeMister({ marca: 11, as: 11, md: 11, sofascore: 15, mixto: 12 }, 5).as, 11);
-  // Un gol que Biwenger no contó (delantero, 3): Marca 9, Biwenger 6 → 9.
-  assert.equal(asDeMister({ marca: 9, as: 6, md: 9, sofascore: 8, mixto: 9 }, 3).as, 9);
-  // Sin eventos: la nota de Biwenger tal cual.
-  assert.equal(asDeMister({ marca: 6, as: 6, md: 6, sofascore: 4, mixto: 5 }, 0).as, 6);
-  assert.equal(asDeMister({ marca: -2, as: 2, md: 2, sofascore: 0, mixto: 1 }, 0).as, 2);
-  // Con tarjetas (−3) también: una doble amarilla sobre base 6 → 3.
-  assert.equal(asDeMister({ marca: 3, as: 6, md: 3, sofascore: 2, mixto: 4 }, -3).as, 3);
+test("asDeMister: no guarda los mixtos y sin eventos o con un valor imposible deja la nota como viene", () => {
+  assert.deepEqual(Object.keys(asDeMister(...J15.abde)).sort(), ["as", "marca", "md", "sofascore"]);
+  assert.equal(asDeMister({ marca: 6, as: 6, md: 6, sofascore: 4 }, 0).as, 6);
+  assert.equal(asDeMister({ marca: 6, as: 9, md: 6, sofascore: 4 }, 0).as, 9);
+  assert.equal(asDeMister({ marca: 6, as: 6, md: 6, sofascore: 4 }).as, 6);
+  assert.deepEqual(asDeMister({ as: 6 }, 0), { as: 6 });
 });
 
-test("asDeMister: sin eventos conocidos usa el mixto y el resto de Marca y MD entre 4", () => {
-  assert.equal(asDeMister({ marca: 18, as: 10, md: 18, sofascore: 19, mixto: 18 }).as, 18);
-  assert.equal(asDeMister({ marca: 6, as: 2, md: 8, sofascore: 4, mixto: 6 }).as, 8);
-  assert.equal(asDeMister({ marca: 11, as: 11, md: 11, sofascore: 15, mixto: 12 }).as, 11);
-});
-
-test("asDeMister: sin mixto o sin SofaScore deja las notas como vienen", () => {
-  assert.deepEqual(asDeMister({ marca: 5, as: 6, md: 5, sofascore: 4 }), { marca: 5, as: 6, md: 5, sofascore: 4 });
-  assert.deepEqual(asDeMister({ as: 6, mixto: 6 }), { as: 6 });
+test("asDeMister: tarjetas: doble amarilla (−3) y roja (−6) sobre una base de 2 picas", () => {
+  assert.equal(asDeMister({ marca: 3, as: 6, md: 3, sofascore: 2 }, -3).as, 3);
+  assert.equal(asDeMister({ marca: 0, as: 6, md: 0, sofascore: 0 }, -6).as, 0);
 });
 
 // ---------- onceIdeal ----------

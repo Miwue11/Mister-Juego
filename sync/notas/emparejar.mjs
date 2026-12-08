@@ -43,39 +43,39 @@ export function partidoDeMister(conNota, misterJug) {
   return max >= 5 ? mejor : null;
 }
 
-// AS como lo puntúa Mister: nota base de la crónica (−2, 2, 6 o 10) + los puntos de los eventos del jugador (goles, tarjetas),
-// que suman igual a todas las fuentes. FutbolFantasy no da «Mister AS», solo «Biwenger Picas» (as), que unas veces ya trae
-// los eventos y otras no, y «Mister Mixto» (media de AS y SofaScore, con redondeos).
-const BASES = [-2, 2, 6, 10];
-const resto4 = x => ((x % 4) + 4) % 4;
+// AS como lo puntúa Mister: nota base de la crónica + los puntos de los eventos del jugador (goles, penaltis, tarjetas),
+// que suman igual a todas las fuentes. Según las reglas de Mister, la base solo puede ser −2, 2, 6, 10 o 14 (0 a 4 picas)
+// o 0 (sin calificar). FutbolFantasy no da «Mister AS», solo «Biwenger Picas» (as), que unas veces ya trae los eventos
+// y otras no. Se elige primero la BASE correcta y luego se aplican los eventos:
+//   · si as − ev es una base válida, as ya trae los eventos;  · si as es una base válida, hay que sumárselos.
+// Cuando caben las dos lecturas, decide la que mejor reproduce el «Mister Mixto» (media de las 4 fuentes) y el «Mixto 2»
+// (AS 25 % + Marca 25 % + SofaScore 50 %) que publica FutbolFantasy, redondeados como Mister (0,5 sube).
+const BASES = [-2, 0, 2, 6, 10, 14];
+const redondeo = x => Math.floor(x + 0.5);
 
-// Valores posibles de AS según Biwenger y los eventos (ev): el mismo si ya los trae (su base es válida) o sumándolos si no.
-function porEventos(picas, ev) {
+// Lecturas posibles de la nota de AS: [{ base, as }] con base válida.
+function lecturas(picas, ev) {
   if (!Number.isFinite(picas) || !Number.isFinite(ev)) return [];
-  const c = [];
-  if (BASES.includes(picas - ev)) c.push(picas);
-  if (BASES.includes(picas) && ev !== 0) c.push(picas + ev);
-  return c;
+  const l = [];
+  if (BASES.includes(picas - ev)) l.push({ base: picas - ev, as: picas });
+  if (ev !== 0 && BASES.includes(picas)) l.push({ base: picas, as: picas + ev });
+  return l;
 }
-const masCerca = (lista, objetivo) => [...lista].sort((a, b) => Math.abs(a - objetivo) - Math.abs(b - objetivo))[0];
 
-// Sin eventos conocidos: 2 × mixto − sofascore (±2) y el resto de Marca y MD entre 4 (iguales si no hay AS imposible).
-function porMixto(notas) {
-  const { as: picas, mixto, sofascore, marca, md } = notas;
-  const deMixto = 2 * mixto - sofascore;
-  const posibles = [-2, -1, 0, 1, 2].map(d => deMixto + d);
-  const r = Number.isFinite(marca) && Number.isFinite(md) && resto4(marca) === resto4(md) ? resto4(marca) : null;
-  const validos = r === null ? posibles : posibles.filter(x => resto4(x) === r);
-  if (Number.isFinite(picas) && validos.includes(picas)) return picas;
-  return masCerca(validos, deMixto) ?? (Number.isFinite(picas) && Math.abs(picas - deMixto) <= 1 ? picas : deMixto);
+// Diferencia entre lo que daría ese AS y los mixtos publicados (0 = los reproduce).
+function error(as, n) {
+  const { marca, md, sofascore, mixto, mixto2 } = n;
+  let e = 0;
+  if (Number.isFinite(mixto) && [marca, md, sofascore].every(Number.isFinite)) e += Math.abs(redondeo((as + marca + md + sofascore) / 4) - mixto);
+  if (Number.isFinite(mixto2) && [marca, sofascore].every(Number.isFinite)) e += Math.abs(redondeo(0.25 * as + 0.25 * marca + 0.5 * sofascore) - mixto2);
+  return e;
 }
 
 // ev: puntos de los eventos del jugador en el partido (puntosEventos de las reglas), si se conocen.
 export function asDeMister(notas, ev) {
-  const { as: picas, mixto, sofascore } = notas;
-  const { mixto: _, ...resto } = notas;
-  const hayMixto = Number.isFinite(mixto) && Number.isFinite(sofascore);
-  const c = porEventos(picas, ev);
-  if (c.length) return { ...resto, as: c.length === 1 || !hayMixto ? c[0] : masCerca(c, 2 * mixto - sofascore) };
-  return hayMixto ? { ...resto, as: porMixto(notas) } : resto;
+  const { mixto: _m, mixto2: _m2, ...resto } = notas;
+  const l = lecturas(notas.as, ev);
+  if (!l.length) return resto;
+  const mejor = [...l].sort((a, b) => error(a.as, notas) - error(b.as, notas))[0];
+  return { ...resto, as: mejor.as };
 }
