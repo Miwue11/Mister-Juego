@@ -87,11 +87,14 @@ export function aplicarMezcla(map, notas = {}, esquema = POR_DEFECTO) {
     const suyas = notasPublicadas(notas[id]) ? notas[id] : {};
     const enVivo = d.sofa != null && !Number.isFinite(+suyas.sofascore);
     const n = enVivo ? { ...suyas, sofascore: d.sofa } : suyas;
+    // Un cronista «sin calificar» (n.sc) se ignora como en el Mixto de Mister: no cuenta ni deja la nota en provisional.
+    const sc = Array.isArray(n.sc) ? n.sc : [];
     let total = 0, pesoTotal = 0, completo = !enVivo;
     const fuentes = {};
     for (const g of grupos) {
       let s = 0, w = 0;
       for (const [k, v] of Object.entries(g.fuentes)) {
+        if (sc.includes(k)) continue;
         const x = n[k];
         if (x == null || !Number.isFinite(+x)) { completo = false; continue; }
         s += v * x; w += v; fuentes[k] = +x;
@@ -99,7 +102,7 @@ export function aplicarMezcla(map, notas = {}, esquema = POR_DEFECTO) {
       if (!w) continue;
       total += g.peso * (s / w); pesoTotal += g.peso;
     }
-    out[id] = pesoTotal ? { ...d, pts: Math.round(total / pesoTotal), mister: d.pts, fuentes, provisional: !completo }
+    out[id] = pesoTotal ? { ...d, pts: Math.round(total / pesoTotal), mister: d.pts, fuentes, sc, provisional: !completo }
       : { ...d, provisional: true, mister: d.pts, fuentes: {} };
   }
   return out;

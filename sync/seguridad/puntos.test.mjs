@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { aplicarMezcla, cierrePermitido, onceIdeal, pesoFuentes, pesosDe, puntuar } from "../../shared/reglas.js";
-import { asDeMister } from "../notas/emparejar.mjs";
+import { asDeMister, sinCalificar } from "../notas/emparejar.mjs";
 import { completoEstable, guardarParejas, tocaLeer } from "../notas.mjs";
 
 const POR_DEFECTO = pesosDe({});
@@ -224,4 +224,27 @@ test("alineación: cada hueco resta 4 y con el once entero vacío se puntúa 0 (
   assert.equal(un.total, 8 - 40);
   const vacio = puntuar({ formacion: "4-4-2", titulares: [], banquillo: [], posiciones: {}, equipos: {} }, pts, { capitan: false });
   assert.equal(vacio.total, 0);
+});
+
+test("sin calificar: un cronista con 0 (más eventos) se ignora; una nota real no", () => {
+  assert.deepEqual(sinCalificar({ marca: 0, as: 6, md: 0, sofascore: 4 }, 0), { as: 6, sofascore: 4, sc: ["marca", "md"] });
+  // Con un gol de delantero (3), «sin calificar» llega como 3; un 0 suelto con eventos tampoco es una nota.
+  assert.deepEqual(sinCalificar({ marca: 3, as: 9, md: 0, sofascore: 8 }, 3), { as: 9, sofascore: 8, sc: ["marca", "md"] });
+  // Una roja sobre 2 picas da 0 de verdad (6 − 6).
+  assert.deepEqual(sinCalificar({ marca: 0, as: 0, md: 0, sofascore: -3 }, -6).sc, undefined);
+  const real = { marca: -2, as: 2, md: 6, sofascore: 0 };
+  assert.equal(sinCalificar(real, 0), real);
+});
+
+test("mezcla: un cronista sin calificar se ignora y la nota no queda provisional", () => {
+  const n = { 1: { as: 6, sofascore: 4, sc: ["marca", "md"] } };
+  const r = aplicarMezcla({ 1: jugado(2) }, n, POR_DEFECTO)[1];
+  assert.equal(r.pts, 5); // cronistas = solo AS (6); 50 % × 6 + 50 % × 4
+  assert.equal(r.provisional, false);
+  assert.deepEqual(r.sc, ["marca", "md"]);
+  // Los cuatro a partes iguales: la media de los que puntúan (6 y 4).
+  const igual = { grupos: ["marca", "as", "md", "sofascore"].map(k => ({ peso: 25, fuentes: { [k]: 100 } })) };
+  assert.equal(aplicarMezcla({ 1: jugado(2) }, n, igual)[1].pts, 5);
+  // Todos los cronistas sin calificar: solo cuenta SofaScore.
+  assert.equal(aplicarMezcla({ 1: jugado(2) }, { 1: { sofascore: 4, sc: ["marca", "as", "md"] } }, POR_DEFECTO)[1].pts, 4);
 });

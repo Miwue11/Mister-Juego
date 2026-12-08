@@ -50,7 +50,7 @@ export function PuntosJugador({ j, id, onClose }) {
             <div key={k} className="pj-fila">
               <span>{FUENTES[k]} <small>({coma(w)} %)</small>{k === "sofascore" && v?.nota != null && <small className="nota"> nota {coma(v.nota)}</small>}
                 {x != null && extras.length > 0 && <Desglose base={x - sumaExtras} extras={extras} />}</span>
-              {x != null ? <Pts v={x} /> : <b><small>{!v?.jugado ? "–" : vivo && k !== "sofascore" ? "al acabar" : "pendiente"}</small></b>}
+              {x != null ? <Pts v={x} /> : <b><small>{!v?.jugado ? "–" : v.sc?.includes(k) ? "sin calificar" : vivo && k !== "sofascore" ? "al acabar" : "pendiente"}</small></b>}
             </div>
           );
         })}

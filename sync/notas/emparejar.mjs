@@ -79,3 +79,15 @@ export function asDeMister(notas, ev) {
   const mejor = [...l].sort((a, b) => error(a.as, notas) - error(b.as, notas))[0];
   return { ...resto, as: mejor.as };
 }
+
+// «Sin calificar» (SC): un cronista que no puntúa al jugador (o aún no ha publicado) llega de FutbolFantasy como 0 + los
+// eventos. Una nota real nunca lo es (base −2, 2, 6, 10 o 14), salvo una roja sobre 2 picas (6 − 6 = 0). Como en el Mixto de
+// Mister, un SC se ignora y se promedia solo con los que sí puntúan: se quita de las notas y se apunta en `sc`.
+const CRONISTAS = ["marca", "as", "md"];
+const esSC = (v, ev) => v === (ev || 0) || (v === 0 && !BASES.includes(-(ev || 0)));
+export function sinCalificar(notas, ev) {
+  const sc = CRONISTAS.filter(k => Number.isFinite(notas[k]) && esSC(notas[k], ev));
+  if (!sc.length) return notas;
+  const resto = Object.fromEntries(Object.entries(notas).filter(([k]) => !sc.includes(k)));
+  return { ...resto, sc };
+}
