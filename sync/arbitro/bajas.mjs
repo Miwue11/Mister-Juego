@@ -17,70 +17,88 @@ async function borrarTodos(docs, db) {
   }
 }
 
+// 1. Sus jugadores quedan libres: no entran al mercado de golpe, vuelven a la rotación y saldrán
+//    al azar en los próximos cierres, como cualquier otro libre. Devuelve sus jugadores y lo que queda a la venta.
+async function liberarJugadores(db, s, n) {
+  const suyos = Object.entries(s.fichajes).filter(([, f]) => f.dueno === n);
+  // Los que le había cedido otro vuelven a su dueño.
+  const cedidosAEl = Object.entries(s.fichajes).filter(([, f]) => f.cesion?.a === n && f.dueno !== n);
+  const b = db.batch();
+  suyos.forEach(([id]) => b.delete(db.doc("juegoFichajes/" + id)));
+  cedidosAEl.forEach(([id]) => b.update(db.doc("juegoFichajes/" + id), { cesion: FieldValue.delete() }));
+  // Lo que tenía a la venta sale del mercado (sus pujas se ignoran en el cierre).
+  const items = (s.mercado?.items || []).filter(i => i.vendedor !== n);
+  if (s.mercado) b.update(db.doc("juego/mercado"), { items });
+  b.delete(db.doc("juegoEquipos/" + n));
+  b.delete(db.doc("juegoSaldos/" + n));
+  await b.commit();
+  return { suyos, items };
+}
+
+// 2. Ofertas que él había aceptado: al que ofreció se le devuelve el dinero reservado.
+async function devolverReservas(db, n, quedan) {
+  const acordadas = (await db.collection("juegoOfertas").where("a", "==", n).where("estado", "==", "acordada").get()).docs.map(d => d.data());
+  for (const o of acordadas) {
+    if (!o.reservada || !quedan.includes(o.de)) continue;
+    await db.collection("juegoMovs").add({ member: o.de, cantidad: o.cantidad, concepto: "Devuelto: el vendedor dejó la liga", tipo: "oferta", ts: now });
+    await db.doc("juegoSaldos/" + o.de).set({ saldo: FieldValue.increment(o.cantidad) }, { merge: true });
+  }
+}
+
+// Lo que queda a su nombre: pujas, ventas, ofertas y cesiones.
+async function borrarRastro(db, raiz, n) {
+  const q = (col, campo) => db.collection(col).where(campo, "==", n).get().then(r => r.docs);
+  await borrarTodos([
+    ...await q("juegoPujas", "member"), ...await q("juegoVentas", "vendedor"),
+    ...await q("juegoOfertas", "de"), ...await q("juegoOfertas", "a"),
+    ...await q("juegoCesiones", "de"), ...await q("juegoCesiones", "a")
+  ], raiz);
+}
+
+// 3. Deja de ser miembro (y de ver la liga en sus móviles). Si era el único admin, pasa a serlo el más antiguo.
+async function quitarMiembro(raiz, codigo, liga, n, quedan) {
+  const admins = (liga.admins || []).filter(a => a !== n);
+  if (!admins.length) admins.push([...quedan].sort((a, c) => (liga.miembros[a].unido || 0) - (liga.miembros[c].unido || 0))[0]);
+  const uids = liga.miembros[n].uids || [];
+  await raiz.doc("ligas/" + codigo).update({
+    [`miembros.${n}`]: FieldValue.delete(), admins,
+    ...(uids.length ? { uids: FieldValue.arrayRemove(...uids) } : {}),
+    ...(admins[0] && !liga.miembros[admins[0]]?.admin ? { [`miembros.${admins[0]}.admin`]: true } : {})
+  });
+  for (const u of uids) await raiz.doc("usuarios/" + u).set({ ligas: FieldValue.arrayRemove(codigo) }, { merge: true });
+}
+
+// 4. Aviso en el tablón.
+async function avisarBaja(db, n, quedan, libres) {
+  await db.collection("juegoEventos").add({ tipo: "baja", publico: true, avisado: false, ts: now, autor: n,
+    titulo: "Baja en la liga", texto: `${n} abandona la liga: sus ${libres} jugadores quedan libres y irán saliendo en el mercado`, para: quedan, tab: "mercado" });
+}
+
+// Procesa una baja. Devuelve false si la liga se ha borrado por irse el último miembro.
+async function procesarBaja(db, s, raiz, codigo, p) {
+  const n = p.id;
+  const liga = (await raiz.doc("ligas/" + codigo).get()).data() || {};
+  if (!liga.miembros?.[n]) { await p.ref.delete(); return true; }
+  const quedan = Object.keys(liga.miembros).filter(x => x !== n);
+  if (!quedan.length) { await borrarLiga(raiz, codigo); log(`Liga ${codigo} borrada: se ha ido el último miembro`); return false; }
+  const { suyos, items } = await liberarJugadores(db, s, n);
+  await devolverReservas(db, n, quedan);
+  await borrarRastro(db, raiz, n);
+  await quitarMiembro(raiz, codigo, liga, n, quedan);
+  await avisarBaja(db, n, quedan, suyos.length);
+  await p.ref.delete();
+  log(`Baja procesada: ${suyos.length} jugadores libres`);
+  suyos.forEach(([id]) => delete s.fichajes[id]);
+  if (s.mercado) s.mercado.items = items;
+  s.miembros = s.miembros.filter(x => x !== n);
+  delete s.equipos?.[n];
+  return true;
+}
+
 // Procesa todas las bajas pedidas en la liga. db es la vista de la liga (vistaLiga).
 export async function bajas(db, s, ligaDoc) {
   const pedidas = (await db.collection("juegoBajas").get()).docs;
-  if (!pedidas.length) return;
-  const raiz = db.raiz;
-  const codigo = ligaDoc.id;
   for (const p of pedidas) {
-    const n = p.id;
-    const liga = (await raiz.doc("ligas/" + codigo).get()).data() || {};
-    const m = liga.miembros?.[n];
-    if (!m) { await p.ref.delete(); continue; }
-    const quedan = Object.keys(liga.miembros).filter(x => x !== n);
-    if (!quedan.length) { await borrarLiga(raiz, codigo); log(`Liga ${codigo} borrada: se ha ido el último miembro`); return; }
-
-    // 1. Sus jugadores quedan libres: no entran al mercado de golpe, vuelven a la rotación y saldrán
-    //    al azar en los próximos cierres, como cualquier otro libre.
-    const suyos = Object.entries(s.fichajes).filter(([, f]) => f.dueno === n);
-    // Los que le había cedido otro vuelven a su dueño.
-    const cedidosAEl = Object.entries(s.fichajes).filter(([, f]) => f.cesion?.a === n && f.dueno !== n);
-    const b = db.batch();
-    suyos.forEach(([id]) => b.delete(db.doc("juegoFichajes/" + id)));
-    cedidosAEl.forEach(([id]) => b.update(db.doc("juegoFichajes/" + id), { cesion: FieldValue.delete() }));
-    // Lo que tenía a la venta sale del mercado (sus pujas se ignoran en el cierre).
-    const items = (s.mercado?.items || []).filter(i => i.vendedor !== n);
-    if (s.mercado) b.update(db.doc("juego/mercado"), { items });
-    b.delete(db.doc("juegoEquipos/" + n));
-    b.delete(db.doc("juegoSaldos/" + n));
-    await b.commit();
-
-    // 2. Ofertas que él había aceptado: al que ofreció se le devuelve el dinero reservado.
-    const acordadas = (await db.collection("juegoOfertas").where("a", "==", n).where("estado", "==", "acordada").get()).docs.map(d => d.data());
-    for (const o of acordadas) {
-      if (!o.reservada || !quedan.includes(o.de)) continue;
-      await db.collection("juegoMovs").add({ member: o.de, cantidad: o.cantidad, concepto: "Devuelto: el vendedor dejó la liga", tipo: "oferta", ts: now });
-      await db.doc("juegoSaldos/" + o.de).set({ saldo: FieldValue.increment(o.cantidad) }, { merge: true });
-    }
-
-    // Lo que queda a su nombre: pujas, ventas, ofertas y cesiones.
-    const q = (col, campo) => db.collection(col).where(campo, "==", n).get().then(r => r.docs);
-    await borrarTodos([
-      ...await q("juegoPujas", "member"), ...await q("juegoVentas", "vendedor"),
-      ...await q("juegoOfertas", "de"), ...await q("juegoOfertas", "a"),
-      ...await q("juegoCesiones", "de"), ...await q("juegoCesiones", "a")
-    ], raiz);
-
-    // 3. Deja de ser miembro (y de ver la liga en sus móviles).
-    const admins = (liga.admins || []).filter(a => a !== n);
-    if (!admins.length) admins.push([...quedan].sort((a, c) => (liga.miembros[a].unido || 0) - (liga.miembros[c].unido || 0))[0]);
-    const uids = m.uids || [];
-    await raiz.doc("ligas/" + codigo).update({
-      [`miembros.${n}`]: FieldValue.delete(), admins,
-      ...(uids.length ? { uids: FieldValue.arrayRemove(...uids) } : {}),
-      ...(admins[0] && !liga.miembros[admins[0]]?.admin ? { [`miembros.${admins[0]}.admin`]: true } : {})
-    });
-    for (const u of uids) await raiz.doc("usuarios/" + u).set({ ligas: FieldValue.arrayRemove(codigo) }, { merge: true });
-
-    // 4. Aviso en el tablón y fin.
-    await db.collection("juegoEventos").add({ tipo: "baja", publico: true, avisado: false, ts: now, autor: n,
-      titulo: "Baja en la liga", texto: `${n} abandona la liga: sus ${suyos.length} jugadores quedan libres y irán saliendo en el mercado`, para: quedan, tab: "mercado" });
-    await p.ref.delete();
-    log(`Baja procesada: ${suyos.length} jugadores libres`);
-    suyos.forEach(([id]) => delete s.fichajes[id]);
-    if (s.mercado) s.mercado.items = items;
-    s.miembros = s.miembros.filter(x => x !== n);
-    delete s.equipos?.[n];
+    if (!await procesarBaja(db, s, db.raiz, ligaDoc.id, p)) return;
   }
 }
