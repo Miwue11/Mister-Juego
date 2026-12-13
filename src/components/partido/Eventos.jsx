@@ -2,8 +2,10 @@
 import { Icono } from "../Iconos.jsx";
 
 // Iconos de lo que hizo un jugador: un balón por gol y una portería por penalti (en verde; en rojo si es en propia puerta o penalti fallado), asistencias, tarjetas y cambios.
-export function Eventos({ ev = [] }) {
+// `soloTarjetas`: solo amarilla y roja (la roja incluye la doble amarilla), para los sitios con poco espacio.
+export function Eventos({ ev = [], soloTarjetas = false }) {
   const n = c => ev.filter(e => e.c === c).length;
+  if (soloTarjetas) ev = ev.filter(e => ["yellow", "red", "second_yellow", "double"].includes(e.c));
   const goles = n("goal"), pen = n("penalty"), asis = n("assist"), pp = n("own_goal"), penFallo = n("penalty_failed") + n("missed_penalty"), amarilla = n("yellow"), roja = n("red") + n("second_yellow") + n("double");
   const entra = n("sub_in"), sale = n("sub_out");
   if (!goles && !pen && !asis && !pp && !penFallo && !amarilla && !roja && !entra && !sale) return null;

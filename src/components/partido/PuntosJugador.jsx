@@ -1,6 +1,7 @@
 // Hoja con los puntos de un jugador en la jornada: nota de cada fuente (cronistas, SofaScore) y total.
 import { Escudo, Foto, Hoja, PosTag, Pts } from "../ui.jsx";
 import { CORTO, FUENTES, desgloseEventos, pesoFuentes } from "../../../shared/reglas.js";
+import { Eventos } from "./Eventos.jsx";
 import { Icono } from "../Iconos.jsx";
 import { coma, nombreEq } from "../../lib/partidos/partidos.js";
 
@@ -34,6 +35,7 @@ export function PuntosJugador({ j, id, onClose }) {
     <Hoja title={`${p.n || "Jugador"} (J${j.actual?.numero ?? ""})`} onClose={onClose}>
       <div className="pj-cab">
         <Escudo eq={eq} size={30} /><span className="jfoto big"><Foto p={p} grande /></span><PosTag pos={p.pos ?? v?.pos} />
+        <Eventos ev={yo?.eventos} />
       </div>
       {m && (
         <div className="pj-partido">
