@@ -61,7 +61,7 @@ export function PantallaJugador({ j, id, accion = null, onClose, goTo }) {
       </div>
       <div className="pj-cuerpo">
         <Cabecera p={p} />
-        <Cifras p={p} ficha={ficha} />
+        <Cifras p={p} ficha={ficha} jornadas={ptsLiga ? jornadas : null} />
         <Avisos j={j} p={p} ficha={ficha} />
         <ProximoPartido j={j} p={p} ficha={ficha} onPartido={() => { onClose(); goTo?.("jornada", { n: j.actual?.numero }); }} />
         {jornadas.length > 0 && <section className="pj-sec"><h3>Puntos</h3><PuntosJornadas jornadas={jornadas} onJornada={setVerJ} /></section>}
