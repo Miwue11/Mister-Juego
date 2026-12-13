@@ -3,6 +3,7 @@
 import { Campo } from "../Campo.jsx";
 import { Jugador, Pts } from "../ui.jsx";
 import { useAbrirJugador } from "../../state/pantallaJugador.js";
+import { pendienteDe } from "../../lib/partidos/pendiente.js";
 
 // Puntos que enseñar de un jugador: nada hasta que empieza su partido (o ya tiene puntos).
 const puntosVisibles = (vp, pts) => (vp?.empezado || pts ? pts : null);
@@ -23,10 +24,10 @@ export function OnceCampo({ j, r }) {
   return (
     <>
       <Campo formacion={r.al?.formacion || "4-4-2"} titulares={ids} porId={porId} capitan={capitan} conCapitan={j.config.capitan}
-        onHueco={() => {}} onJugador={abrir} soloVer dato={p => <Pts v={puntosVisibles(j.puntosEnVivo[p.id], pts[p.id])} />} />
+        onHueco={() => {}} onJugador={abrir} soloVer dato={p => <Pts v={puntosVisibles(j.puntosEnVivo[p.id], pts[p.id])} pendiente={pendienteDe(j, p.id)} />} />
       {banquillo.length > 0 && <h3><span>Banquillo</span><span>{banquillo.length}</span></h3>}
       {banquillo.map(id => <Jugador key={id} p={{ ...j.porId[id], id }} onClick={() => abrir(id)}
-        right={<Pts v={puntosVisibles(j.puntosEnVivo[id], j.puntosEnVivo[id]?.pts)} />} />)}
+        right={<Pts v={puntosVisibles(j.puntosEnVivo[id], j.puntosEnVivo[id]?.pts)} pendiente={pendienteDe(j, id)} />} />)}
     </>
   );
 }

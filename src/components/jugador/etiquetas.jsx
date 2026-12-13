@@ -3,8 +3,8 @@ import { POS, nivelPts } from "../../../shared/reglas.js";
 import { displayName, formatMillions } from "../../lib/format.js";
 import { memberStyle } from "../../lib/members.js";
 
-// Puntos en su caja de color (escala Comuniazo).
-export const Pts = ({ v, className = "" }) => <b className={`ptsc ${nivelPts(v)} ${className}`}>{v == null ? "–" : String(v).replace(".", ",")}</b>;
+// Puntos en su caja de color (escala Comuniazo). Sin puntos: «?» si su partido está por jugar (pendiente), «–» si no.
+export const Pts = ({ v, className = "", pendiente = false }) => <b className={`ptsc ${nivelPts(v)} ${className}`}>{v == null ? (pendiente ? "?" : "–") : String(v).replace(".", ",")}</b>;
 
 // Etiqueta del puesto (PT, DF, MC, DL) con su color.
 export const PosTag = ({ pos }) => <span className={`tag pos p${pos}`}>{POS[pos] || "?"}</span>;

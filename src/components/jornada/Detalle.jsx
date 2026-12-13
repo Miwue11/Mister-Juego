@@ -3,6 +3,7 @@
 import { Jugador, Pts } from "../ui.jsx";
 import { Fuentes } from "./Fuentes.jsx";
 import { useAbrirJugador } from "../../state/pantallaJugador.js";
+import { pendienteDe } from "../../lib/partidos/pendiente.js";
 
 // Once de un miembro en la jornada con los puntos de cada jugador.
 export function Detalle({ j, r }) {
@@ -14,7 +15,7 @@ export function Detalle({ j, r }) {
         const vp = j.puntosEnVivo[d.quien];
         return <Jugador key={d.id} p={p} onClick={() => abrir(d.quien)}
           sub={<>{d.cap && <span className="cap">C</span>}{d.quien !== d.id && <span className="tag v">Entra por {j.porId[d.id]?.n}</span>}{vp?.empezado && !vp?.acabado && <span className="tag a">En juego</span>}</>}
-          right={<span className="pts-mezcla"><Pts v={vp?.empezado || d.pts ? d.pts : null} className="big" />{vp?.fuentes && <Fuentes f={vp.fuentes} prov={vp.provisional} />}</span>} />;
+          right={<span className="pts-mezcla"><Pts v={vp?.empezado || d.pts ? d.pts : null} pendiente={pendienteDe(j, d.quien)} className="big" />{vp?.fuentes && <Fuentes f={vp.fuentes} prov={vp.provisional} />}</span>} />;
       })}
       {!r.detalle.length && <p className="note">Sin titulares</p>}
     </div>

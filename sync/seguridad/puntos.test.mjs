@@ -4,6 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { aplicarMezcla, cierrePermitido, onceIdeal, pesoFuentes, pesosDe, puntuar } from "../../shared/reglas.js";
 import { asDeMister, sinCalificar } from "../notas/emparejar.mjs";
+import { pendienteDe } from "../../src/lib/partidos/pendiente.js";
 import { completoEstable, guardarParejas, tocaLeer } from "../notas.mjs";
 
 const POR_DEFECTO = pesosDe({});
@@ -247,4 +248,14 @@ test("mezcla: un cronista sin calificar se ignora y la nota no queda provisional
   assert.equal(aplicarMezcla({ 1: jugado(2) }, n, igual)[1].pts, 5);
   // Todos los cronistas sin calificar: solo cuenta SofaScore.
   assert.equal(aplicarMezcla({ 1: jugado(2) }, { 1: { sofascore: 4, sc: ["marca", "as", "md"] } }, POR_DEFECTO)[1].pts, 4);
+});
+
+test("pendiente: «?» solo si su partido no ha empezado y la jornada sigue abierta", () => {
+  const j = (extra = {}) => ({ porId: { 1: { eq: 10 }, 2: { eq: 20 }, 3: { eq: 30 } }, puntosEnVivo: {},
+    actual: { partidos: [{ local: 10, visitante: 11, estado: "fixture" }, { local: 20, visitante: 21, estado: "played" }, { local: 40, visitante: 41, estado: "live" }] }, ...extra });
+  assert.equal(pendienteDe(j(), 1), true);                                // su partido está por jugar
+  assert.equal(pendienteDe(j(), 2), false);                               // partido ya jugado: sin puntos = «–»
+  assert.equal(pendienteDe(j(), 3), false);                               // su equipo no juega esta jornada
+  assert.equal(pendienteDe(j({ jornadaJuego: { cerrada: true } }), 1), false);
+  assert.equal(pendienteDe({ porId: {}, puntosEnVivo: { 1: { eq: 10 } }, actual: j().actual }, 1), true);
 });
