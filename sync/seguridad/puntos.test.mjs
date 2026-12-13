@@ -279,3 +279,24 @@ test("notas: el partido no está completo mientras FutbolFantasy rellena a un cr
   // Con un 10 % o menos de huecos legítimos (un sin calificar) sigue completo.
   assert.equal(resumenCompleto({ ...publicadas, 0: { marca: 6, as: 6, md: 8, sofascore: 8 } }).completo, true);
 });
+
+// ---- ciclo de amarillas ----
+import { cicloAmarillas } from "../../src/lib/partidos/tarjetas.js";
+const am = n => Array.from({ length: n }, () => ({ c: "yellow" }));
+
+test("cicloAmarillas: la cuarta apercibe y la quinta sanciona", () => {
+  const c4 = cicloAmarillas({ 1: am(1), 2: am(1), 3: am(1), 5: am(1) });
+  assert.equal(c4.apercibido, true);
+  assert.equal(c4.sancionado, false);
+  const c5 = cicloAmarillas({ 1: am(1), 2: am(1), 3: am(1), 4: am(1), 5: am(1) });
+  assert.equal(c5.sancionado, true);
+  assert.equal(c5.apercibido, false);
+});
+
+test("cicloAmarillas: la doble amarilla no suma y el ciclo se reinicia", () => {
+  const doble = cicloAmarillas({ 1: am(1), 2: [{ c: "yellow" }, { c: "second_yellow" }], 3: am(1) });
+  assert.equal(doble.acum, 2);
+  const seis = cicloAmarillas({ 1: am(1), 2: am(1), 3: am(1), 4: am(1), 5: am(1), 6: [] });
+  assert.equal(seis.sancionado, false);
+  assert.equal(seis.resto, 0);
+});
