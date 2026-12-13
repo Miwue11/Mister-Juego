@@ -9,7 +9,7 @@ import { fotosDe, guardarFotos, jugadoresDeMister } from "./notas/fotos.mjs";
 export { actualizarFotos } from "./notas/fotos.mjs";
 
 // Versión del cálculo: si cambia, se vuelven a leer los partidos ya guardados de las jornadas que se revisan.
-const VERSION = 6;
+const VERSION = 7;
 const CADA_PARTIDO = 20 * 6e4;   // relee cada partido acabado como mucho cada 20 min
 const HASTA = 4 * 864e5;          // y deja de mirarlo a los 4 días
 // Los cronistas corrigen sus notas horas después de publicarlas (p. ej. suman un gol que faltaba): un partido
@@ -46,11 +46,15 @@ export function tocaLeer(p, now) {
 // Completo = casi todas las notas puestas y ninguna ha cambiado en la última hora (sin cambio registrado, estable).
 export const completoEstable = (llenas, p, now) => llenas && (!p.cambio || now - p.cambio >= ESTABLE);
 
-// Completo cuando casi todos los que jugaron tienen las cuatro fuentes (los cronistas publican horas después).
+// Completo cuando casi todos los que jugaron tienen las cuatro fuentes y de verdad (los cronistas publican horas después,
+// y mientras FutbolFantasy rellena a su cronista con la nota de SofaScore, que no cuenta: ver sinCalificar).
 // Los que solo traen ceros no cuentan: suplentes que no jugaron o notas aún sin publicar.
-function resumenCompleto(conNota) {
-  const jugaron = conNota.filter(f => notasPublicadas(f.notas));
-  const llenos = jugaron.filter(f => ["marca", "as", "md", "sofascore"].every(k => f.notas[k] != null)).length;
+export function resumenCompleto(parejas, ev = {}) {
+  const jugaron = Object.entries(parejas).filter(([, n]) => notasPublicadas(n));
+  const llenos = jugaron.filter(([mid, n]) => {
+    const v = sinCalificar(asDeMister(n, ev[mid]), ev[mid]);
+    return !v.sc && ["marca", "as", "md", "sofascore"].every(k => v[k] != null);
+  }).length;
   return { llenos, completo: jugaron.length > 0 && llenos / jugaron.length >= 0.9 };
 }
 
@@ -79,7 +83,7 @@ async function leerPartido(doc, n, id, p, misterJug, now) {
   const parejas = emparejar(conNota, mejor.jugadores);
   const ev = Object.fromEntries(mejor.jugadores.map(j => [j.id, j.ev]));
   if (guardarParejas(doc, parejas, ev)) p.cambio = now;
-  const { llenos, completo: llenas } = resumenCompleto(conNota);
+  const { llenos, completo: llenas } = resumenCompleto(parejas, ev);
   const completo = completoEstable(llenas, p, now);
   Object.assign(p, { mister: mejor.id, jugadores: Object.keys(parejas).length, completo });
   log(`J${n} partido ${id}: ${conNota.length} con nota, ${p.jugadores} emparejados, ${llenos} con las 4 fuentes, ${conNota.filter(f => f.notas.mixto != null).length} con mixto${completo ? " (completo)" : ""}`);

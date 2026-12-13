@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { aplicarMezcla, cierrePermitido, onceIdeal, pesoFuentes, pesosDe, puntuar } from "../../shared/reglas.js";
 import { asDeMister, sinCalificar } from "../notas/emparejar.mjs";
 import { pendienteDe } from "../../src/lib/partidos/pendiente.js";
-import { completoEstable, guardarParejas, tocaLeer } from "../notas.mjs";
+import { completoEstable, guardarParejas, resumenCompleto, tocaLeer } from "../notas.mjs";
 
 const POR_DEFECTO = pesosDe({});
 const jugado = (pts, extra = {}) => ({ pts, jugado: true, acabado: true, empezado: true, ...extra });
@@ -107,10 +107,12 @@ test("asDeMister: primero la base válida (−2, 0, 2, 6, 10, 14) y luego los ev
   assert.equal(asDe("romero"), 9);  // Biwenger 6 no trae el gol: base 6 + 3
 });
 
-test("asDeMister: si caben dos lecturas decide la que reproduce el mixto y el mixto 2 de FutbolFantasy", () => {
-  assert.equal(asDe("vargas"), 18); // 10 = base 2 con goles, o base 10 sin ellos: son 18 (nunca 17, base 9 imposible)
-  assert.equal(asDe("fofana"), 10); // Biwenger ya trae el gol (base 6 + 4)
-  assert.equal(asDe("sucic"), 10);  // Biwenger no lo trae (base 6 + 4)
+test("asDeMister: si caben dos lecturas decide la crónica de Marca (la más cercana a su nota)", () => {
+  assert.equal(asDe("vargas"), 18); // Marca 18: base 10 + 8, no base 2 + 8 (que sería 10); nunca 17
+  assert.equal(asDe("fofana"), 10); // Marca 10: Biwenger ya trae el gol (base 6 + 4)
+  assert.equal(asDe("sucic"), 6);   // Marca 6: Biwenger ya trae el gol (base 2 + 4)
+  // Isco J16: 2 picas (6) + gol (4) = 10 en Mister; los «Mixto» de FutbolFantasy (14) no cuentan como guía.
+  assert.equal(asDeMister({ marca: 10, as: 10, md: 14, sofascore: 14, mixto: 14, mixto2: 14 }, 4).as, 10);
 });
 
 test("asDeMister: no guarda los mixtos y sin eventos o con un valor imposible deja la nota como viene", () => {
@@ -172,10 +174,10 @@ const MIN = 6e4, H = 36e5;
 
 test("notas: un cambio en las notas guardadas se detecta; repetir lo mismo no", () => {
   const doc = { jugadores: {} };
-  assert.equal(guardarParejas(doc, { 1: notas4(8, 8, 8, 9) }), true);
-  assert.equal(guardarParejas(doc, { 1: notas4(8, 8, 8, 9) }), false);
-  assert.equal(guardarParejas(doc, { 1: notas4(18, 8, 8, 9) }), true);
-  assert.equal(doc.jugadores[1].marca, 18);
+  assert.equal(guardarParejas(doc, { 1: notas4(6, 6, 6, 9) }), true);
+  assert.equal(guardarParejas(doc, { 1: notas4(6, 6, 6, 9) }), false);
+  assert.equal(guardarParejas(doc, { 1: notas4(14, 6, 6, 9) }), true);
+  assert.equal(doc.jugadores[1].marca, 14);
   // Todo a 0 = sin publicar: se borra y cuenta como cambio solo si había algo guardado.
   assert.equal(guardarParejas(doc, { 1: notas4(0, 0, 0, 0), 2: notas4(0, 0, 0, 0) }), true);
   assert.equal(doc.jugadores[1], undefined);
@@ -237,6 +239,15 @@ test("sin calificar: un cronista con 0 (más eventos) se ignora; una nota real n
   assert.equal(sinCalificar(real, 0), real);
 });
 
+test("sin calificar: un cronista con una nota imposible (FutbolFantasy rellena MD con SofaScore) se ignora", () => {
+  // Dituro, portero sin eventos: MD = SofaScore = 8 no es una base de cronista (−2, 0, 2, 6, 10, 14).
+  assert.deepEqual(sinCalificar({ marca: 2, as: 2, md: 8, sofascore: 8 }, 0), { marca: 2, as: 2, sofascore: 8, sc: ["md"] });
+  // Con eventos la base sale de restarlos: MD 14 con un gol de medio (4) es base 10: nota real.
+  assert.deepEqual(sinCalificar({ marca: 10, as: 10, md: 14, sofascore: 14 }, 4), { marca: 10, as: 10, md: 14, sofascore: 14 });
+  // Y el mismo 14 con un gol de delantero (3) es base 11: no existe, no es nota.
+  assert.deepEqual(sinCalificar({ marca: 9, as: 9, md: 14, sofascore: 14 }, 3).sc, ["md"]);
+});
+
 test("mezcla: un cronista sin calificar se ignora y la nota no queda provisional", () => {
   const n = { 1: { as: 6, sofascore: 4, sc: ["marca", "md"] } };
   const r = aplicarMezcla({ 1: jugado(2) }, n, POR_DEFECTO)[1];
@@ -258,4 +269,13 @@ test("pendiente: «?» solo si su partido no ha empezado y la jornada sigue abie
   assert.equal(pendienteDe(j(), 3), false);                               // su equipo no juega esta jornada
   assert.equal(pendienteDe(j({ jornadaJuego: { cerrada: true } }), 1), false);
   assert.equal(pendienteDe({ porId: {}, puntosEnVivo: { 1: { eq: 10 } }, actual: j().actual }, 1), true);
+});
+
+test("notas: el partido no está completo mientras FutbolFantasy rellena a un cronista con la nota de SofaScore", () => {
+  const placeholder = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [i, { marca: 6, as: 6, md: 8, sofascore: 8 }])); // MD = 8: no es base
+  assert.equal(resumenCompleto(placeholder).completo, false);
+  const publicadas = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [i, { marca: 6, as: 6, md: 10, sofascore: 8 }]));
+  assert.equal(resumenCompleto(publicadas).completo, true);
+  // Con un 10 % o menos de huecos legítimos (un sin calificar) sigue completo.
+  assert.equal(resumenCompleto({ ...publicadas, 0: { marca: 6, as: 6, md: 8, sofascore: 8 } }).completo, true);
 });
