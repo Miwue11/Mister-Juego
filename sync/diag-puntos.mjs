@@ -1,7 +1,7 @@
 // Diagnóstico de solo lectura de los puntos de la jornada actual en una liga: datos de Mister, notas y
 // puntos con la fórmula de la liga, de unos pocos jugadores de cada partido empezado (sin nombres de miembros).
 import { initDb } from "./lib/firebase.mjs";
-import { aplicarMezcla, mapaPuntos, pesosDe } from "../shared/reglas.js";
+import { aplicarMezcla, jornadaAcabada, mapaPuntos, pesosDe, usaNotas } from "../shared/reglas.js";
 
 const codigo = String(process.argv[2] || "").toUpperCase();
 const db = initDb();
@@ -11,6 +11,14 @@ const notas = (await db.doc("notas/j" + act.numero).get()).data() || {};
 const pesos = pesosDe(config);
 const vivo = aplicarMezcla(mapaPuntos(act.partidos), notas.jugadores || {}, pesos);
 console.log(`J${act.numero} · actualizado hace ${Math.round((Date.now() - act.actualizado) / 6e4)} min · pesos ${JSON.stringify(pesos)}`);
+// Condiciones de cierre (premios): partidos por estado, cierre de Mister y notas de los cronistas.
+{
+  const ps = act.partidos || [], por = {};
+  for (const p of ps) por[p.estado] = (por[p.estado] || 0) + 1;
+  const ultimo = Math.max(0, ...ps.filter(p => p.estado === "played").map(p => p.ts || 0));
+  const np = Object.values(notas.partidos || {});
+  console.log(`cierre: partidos ${JSON.stringify(por)} · acabada ${jornadaAcabada(ps)} · mister estado ${act.estado} cerrada ${!!act.cerrada} premios ${!!act.premios} · conNotas ${usaNotas(pesos)} · notas completa ${!!notas.completa} (${np.filter(x => x.terminado).length} terminados, ${np.filter(x => x.completo).length} completos de ${np.length}) · último partido hace ${Math.round((Date.now() - ultimo) / 36e5)} h`);
+}
 const jj = (await db.doc(`ligas/${codigo}/juegoJornadas/${act.numero}`).get()).data();
 const equipos = (await db.collection(`ligas/${codigo}/juegoEquipos`).get()).docs.map(d => d.data());
 console.log(`juegoJornada: ${jj ? `existe · cerrada ${jj.cerrada} · alineaciones ${Object.keys(jj.alineaciones || {}).length} · fijas ${Object.keys(jj.fijas || {}).length} · puntos ${Object.keys(jj.puntos || {}).length} · inicio hace ${Math.round((Date.now() - (jj.inicio || 0)) / 36e5)} h` : "no existe"} · equipos con inicio ${equipos.filter(e => e.inicio).length}/${equipos.length} · desde ${config.desdeJornada}`);
