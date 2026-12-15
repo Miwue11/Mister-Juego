@@ -5,6 +5,7 @@ import { finDePartido, intervaloDe, movimientos, expulsiones } from "./minutos.m
 import { rematesDePartido } from "./remates.mjs";
 import { enCampoDe } from "./enCampo.mjs";
 import { perfilDe } from "./perfil.mjs";
+import { creacionDe, creacionDePartido } from "./creacion.mjs";
 
 const valor = (stats, nombre) => (stats || []).find(s => s.name === nombre)?.value ?? null;
 
@@ -16,22 +17,25 @@ function entradaDe(p, equipo, formacion, ctx) {
     jugador: jugador.nombre, equipo, rol, perfil: perfilDe(p.position?.abbreviation, formacion), partidoTerminado: ctx.partidoTerminado,
     minutos: intervalo ? intervalo.hasta - intervalo.desde : null,
     enCampo: rol === "campo" ? enCampoDe(ctx.remates, equipo, intervalo, ctx.fin, ctx.xg) : null,
+    creacion: rol === "campo" ? creacionDe(ctx.creacion, jugador.nombre) : null,
     estadisticas: {
       faltas: valor(p.stats, "foulsCommitted"), amarillas: valor(p.stats, "yellowCards"), rojas: valor(p.stats, "redCards"),
+      goles: valor(p.stats, "totalGoals"), asistencias: valor(p.stats, "goalAssists"), propias: valor(p.stats, "ownGoals"),
       paradas: rol === "portero" ? valor(p.stats, "saves") : null, golesEncajados: rol === "portero" ? valor(p.stats, "goalsConceded") : null
     }
   };
 }
 
-export function entradasDePartido(summary, { partidoTerminado, xg }) {
+export function entradasDePartido(summary, { partidoTerminado, xg, umbrales = { granOcasionCreada: 0.2, granOcasionFallada: 0.3 } }) {
   const jugadas = summary.commentary || [];
   const fin = finDePartido(jugadas, partidoTerminado);
   const remates = rematesDePartido(jugadas);
+  const creacion = creacionDePartido(remates, jugadas, xg, umbrales);
   return summary.rosters.flatMap(r => {
     const equipo = r.team.displayName;
     const mov = movimientos(jugadas, equipo);
     const rojas = expulsiones(jugadas, equipo, r.roster.map(p => p.athlete.displayName));
     return r.roster.filter(p => valor(p.stats, "appearances") === 1)
-      .map(p => entradaDe(p, equipo, r.formation, { mov, rojas, fin, partidoTerminado, remates, xg }));
+      .map(p => entradaDe(p, equipo, r.formation, { mov, rojas, fin, partidoTerminado, remates, xg, creacion }));
   });
 }

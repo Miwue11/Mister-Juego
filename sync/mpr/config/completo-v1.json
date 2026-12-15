@@ -1,0 +1,20 @@
+{
+  "version": "completo-v1",
+  "minutosCompletos": 60,
+  "umbrales": { "granOcasionCreada": 0.2, "granOcasionFallada": 0.3 },
+  "pesosPorPerfil": {
+    "central":              { "C": 10, "P": 15, "D": 45, "E": 20, "A": 10 },
+    "lateral":              { "C": 20, "P": 20, "D": 30, "E": 20, "A": 10 },
+    "mediocentroDefensivo": { "C": 15, "P": 25, "D": 35, "E": 15, "A": 10 },
+    "mediocentro":          { "C": 25, "P": 30, "D": 20, "E": 15, "A": 10 },
+    "mediapunta":           { "C": 35, "P": 25, "D": 10, "E": 20, "A": 10 },
+    "extremo":              { "C": 35, "P": 20, "D": 10, "E": 20, "A": 15 },
+    "delantero":            { "C": 40, "P": 10, "D": 5,  "E": 20, "A": 25 },
+    "portero":              { "C": 0,  "P": 50, "D": 35, "E": 15, "A": 0 }
+  },
+  "noDisponibles": ["P", "E"],
+  "perfilPorPosicionMister": { "1": "portero", "2": "lateral", "3": "mediocentro", "4": "delantero" },
+  "creacion": { "pesos": { "xa": 0.35, "xg": 0.30, "oc": 0.20, "pc": 0.15 } },
+  "decisivas": { "escala": 45, "gol": 30, "penaltiMarcado": 15, "asistencia": 20, "propia": 35, "penaltiFallado": 25, "granOcasionFallada": 10 },
+  "destacados": { "alto": 65, "bajo": 35 }
+}

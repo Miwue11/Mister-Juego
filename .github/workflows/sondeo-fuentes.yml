@@ -4,7 +4,7 @@ name: Sondeo de fuentes (investigación)
 on:
   push:
     branches: [claude/project-thread-iuejmx]
-    paths: [sync/mpr/calibracion/referencias.mjs, .github/workflows/sondeo-fuentes.yml]
+    paths: [sync/diag/mpr-j16-ejemplos.mjs, .github/workflows/sondeo-fuentes.yml]
 permissions:
   contents: read
 jobs:
@@ -13,4 +13,4 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - run: node sync/mpr/calibracion/referencias.mjs
+      - run: node sync/diag/mpr-j16-ejemplos.mjs

@@ -222,7 +222,10 @@ test("perfil: puestos de ESPN y carrileros según la defensa", () => {
   assert.equal(perfilDe("CD-L", "3-4-3"), "central");
   assert.equal(perfilDe("LM", "3-4-2-1"), "lateral");
   assert.equal(perfilDe("LM", "4-4-2"), "extremo");
-  assert.equal(perfilDe("CF-R", "3-4-3"), "delantero");
+  assert.equal(perfilDe("CF-R", "3-4-3"), "extremo");
+  assert.equal(perfilDe("CF-L", "3-4-2-1"), "mediapunta");
+  assert.equal(perfilDe("CF-R", "4-4-2"), "delantero");
+  assert.equal(perfilDe("F", "3-4-3"), "delantero");
   assert.equal(perfilDe("SUB", "3-4-3"), null);
 });
 

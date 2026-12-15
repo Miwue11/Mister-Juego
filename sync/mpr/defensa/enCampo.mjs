@@ -6,7 +6,9 @@
 // factorPerfil = peso defensivo del perfil / peso del central: un central recibe todo el crédito y un delantero casi nada,
 // porque el dato es del equipo y no de sus acciones. Sin remates en el partido no hay dato: devuelve null (no un cero).
 
+// Con `enCampo.usarFactorPerfil === false` (MPR completo) el factor es 1: el peso del perfil ya lo pone la dimensión defensiva.
 export function factorPerfil(perfil, cfg) {
+  if (cfg.enCampo.usarFactorPerfil === false) return 1;
   const pesos = cfg.pesoPorPerfil;
   return perfil in pesos ? pesos[perfil] / pesos.central : cfg.enCampo.factorPerfilDesconocido;
 }

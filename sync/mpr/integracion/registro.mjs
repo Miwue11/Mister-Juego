@@ -16,11 +16,11 @@ export function registroDe(n) {
 }
 
 // Mezcla las notas nuevas con las guardadas (`corregido` si una disponible cambió) y dice si algo cambió.
-export function fusionar(previos = {}, nuevos) {
+export function fusionar(previos = {}, nuevos, correccion = marcarCorreccion) {
   const jugadores = { ...previos };
   let cambio = false;
   for (const [id, nuevo] of Object.entries(nuevos)) {
-    const final = marcarCorreccion(previos[id], nuevo);
+    const final = correccion(previos[id], nuevo);
     if (JSON.stringify(final) !== JSON.stringify(previos[id])) { jugadores[id] = final; cambio = true; }
   }
   return { jugadores, cambio };
