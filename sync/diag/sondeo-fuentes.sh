@@ -2,3 +2,4 @@
 # Sondeo de solo lectura (segunda ronda): estructura de ESPN, Biwenger y páginas de AS, Marca y MD desde un runner de Actions.
 exec node sync/diag/sondeo-fuentes.mjs
 # ronda 3
+# ronda 4
