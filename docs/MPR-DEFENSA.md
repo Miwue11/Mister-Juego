@@ -1,4 +1,6 @@
 # MPR: bloque defensivo (basado en ESPN)
+> Sustituido en la app por el MPR completo (`docs/MPR-COMPLETO.md`), que lo usa como dimensión D.
+
 
 Módulo independiente en `sync/mpr/`. No importa nada del motor fantasy (`shared/reglas`), de las notas de cronistas ni de SofaScore, y su salida no lleva sus claves; una prueba lo comprueba.
 

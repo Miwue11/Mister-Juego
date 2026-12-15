@@ -2,7 +2,7 @@
 import { Escudo, Foto, Hoja, PosTag, Pts } from "../ui.jsx";
 import { CORTO, FUENTES, desgloseEventos, pesoFuentes } from "../../../shared/reglas.js";
 import { Eventos } from "./Eventos.jsx";
-import { MprDefensa } from "./MprDefensa.jsx";
+import { MprCompleto } from "./MprCompleto.jsx";
 import { Icono } from "../Iconos.jsx";
 import { coma, nombreEq } from "../../lib/partidos/partidos.js";
 
@@ -64,7 +64,7 @@ export function PuntosJugador({ j, id, onClose }) {
         )}
         {!v?.jugado && <p className="note">{empezado ? "No ha jugado (todavía)." : "Su partido no ha empezado."}</p>}
       </div>
-      <MprDefensa numero={j.actual?.numero} id={String(id)} />
+      <MprCompleto numero={j.actual?.numero} id={String(id)} />
     </Hoja>
   );
 }
