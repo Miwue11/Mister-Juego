@@ -9,3 +9,4 @@ exec node sync/diag/sondeo-fuentes.mjs
 # ronda 8
 # ronda 9
 # ronda 10
+# calibracion

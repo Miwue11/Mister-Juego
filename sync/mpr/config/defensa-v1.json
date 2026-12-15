@@ -1,0 +1,21 @@
+{
+  "version": "defensa-v1",
+  "base": 50,
+  "conversion": { "centro": 6.5, "amplitud": 3.5, "escala": 35, "minimo": 3, "maximo": 10 },
+  "campo": {
+    "pesoFalta": 5,
+    "pesoAmarilla": 15,
+    "pesoRoja": 50,
+    "descontarFaltaDeTarjeta": true
+  },
+  "portero": {
+    "tasaParadasEsperada": 0.70,
+    "pesoGolEvitado": 18,
+    "rematesPrior": 4
+  },
+  "confianza": { "minutosCompletos": 60 },
+  "pesoPorPerfil": {
+    "portero": 100, "central": 45, "lateral": 30, "mediocentroDefensivo": 35,
+    "mediocentro": 20, "mediapunta": 10, "extremo": 10, "delantero": 5
+  }
+}
