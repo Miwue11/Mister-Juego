@@ -1,7 +1,7 @@
 // Bloque experimental «MPR» de la hoja de un jugador: nota única de 0 a 10 con creación, defensa y acciones decisivas (datos de ESPN).
 // Es un método aparte (mpr/c{n}): no entra en ninguna fórmula de liga ni cambia los puntos. Sin datos del jugador, no se pinta.
 import { useDoc } from "../../hooks/useDoc.js";
-import { coma } from "../../lib/partidos/partidos.js";
+import { DimMpr, NotaMpr, Pts } from "../jugador/etiquetas.jsx";
 
 const DIMENSIONES = [["C", "Creación"], ["D", "Defensa"], ["A", "Decisivas"]];
 const PERFILES = { portero: "portero", central: "central", lateral: "lateral", mediocentroDefensivo: "pivote", mediocentro: "mediocentro", mediapunta: "mediapunta", extremo: "extremo", delantero: "delantero" };
@@ -11,7 +11,7 @@ function Dimensiones({ r }) {
   return DIMENSIONES.filter(([k]) => r.dim?.[k]).map(([k, nombre]) => (
     <div className="pj-fila" key={k}>
       <span>{nombre} <small>({r.pesos?.[k] ?? 0} % de la nota)</small></span>
-      <b>{r.dim[k].s}</b>
+      <DimMpr v={r.dim[k].s} />
     </div>
   ));
 }
@@ -27,13 +27,13 @@ export function MprCompleto({ numero, id }) {
       <div className="pj-tit"><b>MPR</b><small>experimental</small></div>
       <div className="pj-fila">
         <span>Nota MPR <small>({PERFILES[r.perfil] || "puesto sin fijar"}{r.aprox ? ", aproximado" : ""} · {r.minutos} min · confianza {Math.round(r.confianza)} %)</small></span>
-        {pendiente ? <b><small>pendiente</small></b> : <b>{coma(r.nota.toFixed(1))}</b>}
+        {pendiente ? <b><small>pendiente</small></b> : <NotaMpr v={r.nota} className="big" />}
       </div>
       {!pendiente && <Dimensiones r={r} />}
       {!pendiente && r.pts && (
         <div className="pj-fila">
           <span>Puntos MPR <small>(nota {r.pts.nota >= 0 ? "+" : ""}{r.pts.nota} · eventos {r.pts.eventos >= 0 ? "+" : ""}{r.pts.eventos} · asistencias {r.pts.asistencias >= 0 ? "+" : ""}{r.pts.asistencias} · castigos {r.pts.castigos})</small></span>
-          <b>{r.pts.total}</b>
+          <Pts v={r.pts.total} />
         </div>
       )}
       {!pendiente && r.destacados?.length > 0 && <p className="note">{r.destacados.map(d => (d.s > 0 ? "+ " : "– ") + d.t).join(" · ")}</p>}
@@ -41,7 +41,7 @@ export function MprCompleto({ numero, id }) {
         {pendiente ? "Faltan minutos o estadísticas de ESPN." : faltan ? "Sin progresión ni eficacia (ESPN no las da): su peso se reparte entre lo demás." : ""}
         {!pendiente && r.parcial && " · sin remates del partido"}
         {!pendiente && r.provisional && " · provisional"}
-        {" · No cuenta para los puntos de ninguna liga."}
+        {" · Solo puntúa en las ligas que lo elijan."}
       </p>
     </div>
   );

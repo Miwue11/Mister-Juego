@@ -27,3 +27,9 @@ Además de la nota, cada jugador lleva unos **puntos MPR** de prueba (`config/pu
 - **Eventos del juego** (`puntosEvento`, sin cambiarlo): gol según el puesto, penalti +3, doble amarilla −3, roja −6.
 - **Nuevos solo del MPR**: asistencia +2, penalti fallado −2, gol en propia −2 (−2 es el valor de Comunio).
 - La nota ya baja por rojas, propias y penaltis fallados (dimensiones D y A); el doble efecto es el mismo que tiene Mister, que suma sus eventos encima de la nota.
+
+## Como método de puntuación de una liga
+- Es una fuente más, `mpr` («MPR (experimental)»), junto a Marca, AS, MD y SofaScore. Se elige en la fórmula de la liga: presets «MPR experimental (solo)» y «Mixto 2 de Mister 50 % + MPR 50 %», o a mano como cualquier fuente en un grupo. Cambiar la fórmula sigue pasando por la votación de la liga.
+- El árbitro (`sync/notas.mjs` → `sync/notas/mprFuente.mjs`) copia los puntos MPR de `mpr/c{n}` a `notas/j{n}`. Las ligas que no la usan ni lo notan; el capitán y el resto de reglas se aplican igual que con cualquier fuente.
+- Sin puntos MPR de un jugador (sin pareja o sin datos), la liga usa el respaldo de siempre (puntos de Mister, «provisional»).
+- Colores (`nivelNota`, `nivelDimension`; mismos tonos que los puntos): nota < 5 rojo · 5-6 naranja · 6-7 amarillo · 7-8 verde · 8 o más azul. Dimensiones 0-100: < 30 · < 45 · < 58 · < 70 · 70 o más.

@@ -124,3 +124,24 @@ test("puntos fantasy del MPR: nota → puntos, eventos del juego, asistencia y c
   const t = puntosFantasyMpr({ nota: 7, pos: 3, eventos: [{ c: "goal" }, { c: "penalty" }, { c: "red" }], asistencias: 2, penaltisFallados: 1, propias: 1 }, c);
   assert.deepEqual(t, { nota: 5, eventos: 4 + 3 - 6, asistencias: 4, castigos: -4, total: 5 + 1 + 4 - 4 });
 });
+
+test("MPR como fuente de liga: preset, fórmula, notas/ y colores", async () => {
+  const R = await import("../../shared/reglas.js");
+  const { aplicarMpr } = await import("../notas/mprFuente.mjs");
+  assert.ok(R.FUENTES.mpr && R.CORTO.mpr);
+  const solo = R.PRESETS_PUNTUACION.find(([n]) => /MPR experimental/.test(n))[1];
+  assert.deepEqual(R.pesosDe({ puntuacion: solo }), solo);
+  assert.deepEqual(R.pesoFuentes(solo), { mpr: 100 });
+  const mixto = R.PRESETS_PUNTUACION.find(([n]) => /\+ MPR 50/.test(n))[1];
+  assert.equal(Object.values(R.pesoFuentes(mixto)).reduce((a, b) => a + b, 0), 100);
+  // Se guarda en notas/ junto a lo demás y solo lo usa quien lo ponga en su fórmula.
+  const doc = { jugadores: { 1: { marca: 6, as: 6, md: 6, sofascore: 6 }, 2: {} } };
+  assert.equal(aplicarMpr(doc, { jugadores: { 1: { pts: { total: 11 } }, 2: { pts: null }, 3: { pts: { total: 4 } } } }), 2);
+  assert.equal(doc.jugadores[1].mpr, 11); assert.equal(doc.jugadores[1].marca, 6);
+  const map = { 1: { jugado: true, pts: 3 }, 3: { jugado: true, pts: 3 } };
+  assert.equal(R.aplicarMezcla(map, doc.jugadores, solo)[1].pts, 11);
+  assert.equal(R.aplicarMezcla(map, doc.jugadores, R.pesosDe({}))[1].pts, 6, "las ligas de siempre no cambian");
+  assert.equal(R.aplicarMezcla(map, doc.jugadores, solo)[3].pts, 4);
+  assert.deepEqual([4.9, 5, 6, 7, 8, 9.5, null].map(R.nivelNota), ["neg", "mal", "med", "bien", "top", "top", "nj"]);
+  assert.deepEqual([10, 40, 50, 65, 90].map(R.nivelDimension), ["neg", "mal", "med", "bien", "top"]);
+});

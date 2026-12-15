@@ -21,3 +21,7 @@ export const ARREGLO_PLANTILLA = 1796161200000;
 
 // Escala de color de los puntos, como Comuniazo: rojo (negativo), naranja, amarillo, verde y azul (10 o más).
 export const nivelPts = x => (x == null || !Number.isFinite(+x) ? "nj" : +x < 0 ? "neg" : +x < 2 ? "mal" : +x < 5 ? "med" : +x < 10 ? "bien" : "top");
+// Mismos colores para la nota 0-10 del MPR (como SofaScore): rojo < 5 · naranja 5-6 · amarillo 6-7 · verde 7-8 · azul 8 o más.
+export const nivelNota = x => (x == null || !Number.isFinite(+x) ? "nj" : +x < 5 ? "neg" : +x < 6 ? "mal" : +x < 7 ? "med" : +x < 8 ? "bien" : "top");
+// Y para la puntuación 0-100 de cada dimensión del MPR (50 = jugador medio de su puesto).
+export const nivelDimension = x => (x == null || !Number.isFinite(+x) ? "nj" : +x < 30 ? "neg" : +x < 45 ? "mal" : +x < 58 ? "med" : +x < 70 ? "bien" : "top");

@@ -1,7 +1,7 @@
 // Fuentes de los puntos de un jugador (cronistas, SofaScore o Mister) en pequeño.
 
 // Sigla corta de cada fuente de notas.
-export const SIGLA = { mister: "Mis", marca: "MAR", as: "AS", md: "MD", sofascore: "SOF" };
+export const SIGLA = { mister: "Mis", marca: "MAR", as: "AS", md: "MD", sofascore: "SOF", mpr: "MPR" };
 
 // De dónde salen los puntos de este jugador en la mezcla de la liga.
 export function Fuentes({ f, prov }) {
