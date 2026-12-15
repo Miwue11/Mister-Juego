@@ -25,7 +25,7 @@ function entradaDe(p, equipo, formacion, ctx) {
 
 export function entradasDePartido(summary, { partidoTerminado, xg }) {
   const jugadas = summary.commentary || [];
-  const fin = finDePartido(jugadas);
+  const fin = finDePartido(jugadas, partidoTerminado);
   const remates = rematesDePartido(jugadas);
   return summary.rosters.flatMap(r => {
     const equipo = r.team.displayName;

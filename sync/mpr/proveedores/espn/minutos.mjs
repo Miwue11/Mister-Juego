@@ -5,9 +5,12 @@ import { minutoDe, normalizar } from "./texto.mjs";
 
 const ROJAS = /red-card/;
 
-// Fin del partido: 90 o el último minuto de cualquier jugada (descuentos).
-export function finDePartido(jugadas) {
-  return Math.max(90, ...jugadas.map(j => minutoDe(j.time?.displayValue) ?? 0));
+// Último minuto con jugadas (el «ahora» de un partido en juego).
+export const ultimoMinuto = jugadas => Math.max(0, ...jugadas.map(j => minutoDe(j.time?.displayValue) ?? 0));
+
+// Fin del partido: 90 o el último minuto de cualquier jugada (descuentos). En juego, el último minuto visto.
+export function finDePartido(jugadas, terminado = true) {
+  return terminado ? Math.max(90, ultimoMinuto(jugadas)) : ultimoMinuto(jugadas);
 }
 
 // { nombreNormalizado: { entra, sale } } con los cambios y las expulsiones de un equipo.

@@ -234,7 +234,8 @@ test("texto: minutos con descuentos y nombres sin tildes", () => {
 // ---------- aislamiento ----------
 test("aislamiento: el MPR no importa el motor fantasy, las notas de cronistas ni SofaScore, y no los saca", () => {
   const archivos = dir => readdirSync(dir).flatMap(f => statSync(join(dir, f)).isDirectory() ? archivos(join(dir, f)) : [join(dir, f)]);
-  for (const f of archivos(new URL("../mpr", import.meta.url).pathname).filter(f => f.endsWith(".mjs"))) {
+  // El motor y el adaptador de ESPN; `integracion/` es el pegamento con Mister y sí puede leer sus datos.
+  for (const f of archivos(new URL("../mpr", import.meta.url).pathname).filter(f => f.endsWith(".mjs") && !f.includes("/integracion/"))) {
     const importaciones = readFileSync(f, "utf8").split("\n").filter(l => /^\s*import\b/.test(l)).join("\n");
     assert.doesNotMatch(importaciones, /shared\/|reglas|notas|puntuacion|futbolfantasy/i, f);
   }

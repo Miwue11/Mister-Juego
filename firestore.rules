@@ -219,6 +219,7 @@ service cloud.firestore {
     match /jornadas/{d} { allow read: if signed(); }
     match /fichas/{d} { allow read: if signed(); }
     match /notas/{d} { allow read: if signed(); }
+    match /mpr/{d} { allow read: if signed(); }
     match /fotos/{d} { allow read: if signed(); }
     // Pedir la ficha de un jugador: solo una marca de tiempo.
     match /fichasPedidas/{id} {

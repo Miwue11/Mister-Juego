@@ -46,5 +46,12 @@ Partido real (Celta-Espanyol 1-1, 14-12-2026, fixture `fixtures/espn-celta-espan
 - `sync/mpr/defensa/`: `conversion`, `disciplina`, `estado`, `confianza`, `campo`, `enCampo`, `portero`, `index`.
 - `sync/mpr/modelos/xg.mjs`; `sync/mpr/proveedores/espn/`: `entradas`, `minutos`, `remates`, `enCampo`, `perfil`, `texto`.
 - `sync/mpr/calibracion/`: scripts manuales con StatsBomb abierto; `sync/mpr/fixtures/`: partido real reducido.
-- `sync/seguridad/mpr-defensa.test.mjs` (31 pruebas) y su línea en `.github/workflows/pruebas.yml`.
-- No se ha modificado ningún archivo del motor fantasy.
+- `sync/seguridad/mpr-defensa.test.mjs` (31 pruebas), `sync/seguridad/mpr-integracion.test.mjs` (7) y sus líneas en `.github/workflows/pruebas.yml`.
+- Integración: `sync/mpr.mjs` y `sync/mpr/integracion/` (ESPN, ventana de lectura, emparejado con Mister, registro), `.github/workflows/mpr.yml`, regla de lectura `mpr/{d}` en `firestore.rules` y `src/components/partido/MprDefensa.jsx` (enchufado en `PuntosJugador.jsx`).
+- No se ha modificado ningún archivo del motor fantasy ni `shared/reglas`.
+
+## Cómo se ve y se prueba
+Método independiente y experimental, aparte de Mister, cronistas y mezclas: ninguna liga cambia y los puntos son los de siempre.
+- `mpr.yml` corre cada 20 minutos (y a mano), lee de ESPN los partidos de la jornada actual que están en juego o terminaron hace menos de 36 h y guarda `mpr/j{n}` con una nota por jugador. Fuera de partidos termina en segundos sin llamadas a ESPN. La jornada y los partidos salen de `jornada/actual` y `jornadas/{n}`; los jugadores se emparejan por nombre con las reglas del emparejado existente y los dudosos quedan sin nota.
+- En la app: abre un jugador de la jornada (hoja de puntos) y debajo de «Puntuación» aparece «MPR defensa · experimental» con su nota de 0 a 10, minutos, confianza y qué la explica. Si el jugador no tiene dato, no se pinta.
+- Para quitarlo: borrar `mpr.yml` y la línea de `PuntosJugador.jsx`; no hay nada más enganchado.

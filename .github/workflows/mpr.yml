@@ -1,0 +1,31 @@
+name: MPR experimental
+
+# Método de cálculo independiente (nota defensiva con datos de ESPN). Escribe solo mpr/j{n}; no toca notas ni puntos.
+on:
+  schedule:
+    - cron: "*/20 * * * *"   # cada 20 minutos; sin partidos en juego ni recientes termina en segundos
+  workflow_dispatch: {}
+
+concurrency:
+  group: mpr
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+jobs:
+  mpr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Instalar dependencias
+        working-directory: sync
+        run: npm install --no-audit --no-fund
+      - name: Calcular
+        working-directory: sync
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: node mpr.mjs

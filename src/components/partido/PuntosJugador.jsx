@@ -1,7 +1,8 @@
-// Hoja con los puntos de un jugador en la jornada: nota de cada fuente (cronistas, SofaScore) y total.
+// Hoja con los puntos de un jugador en la jornada: nota de cada fuente (cronistas, SofaScore) y total, más el MPR defensa experimental aparte.
 import { Escudo, Foto, Hoja, PosTag, Pts } from "../ui.jsx";
 import { CORTO, FUENTES, desgloseEventos, pesoFuentes } from "../../../shared/reglas.js";
 import { Eventos } from "./Eventos.jsx";
+import { MprDefensa } from "./MprDefensa.jsx";
 import { Icono } from "../Iconos.jsx";
 import { coma, nombreEq } from "../../lib/partidos/partidos.js";
 
@@ -63,6 +64,7 @@ export function PuntosJugador({ j, id, onClose }) {
         )}
         {!v?.jugado && <p className="note">{empezado ? "No ha jugado (todavía)." : "Su partido no ha empezado."}</p>}
       </div>
+      <MprDefensa numero={j.actual?.numero} id={String(id)} />
     </Hoja>
   );
 }
