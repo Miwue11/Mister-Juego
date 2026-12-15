@@ -2,8 +2,12 @@
 
 // Se aprueba con mayoría absoluta de los miembros de la liga.
 export const mayoria = total => Math.floor(total / 2) + 1;
-export function resultadoVoto(prop, ahora = Date.now(), total = 5) {
-  const votos = Object.values(prop.votos || {});
+// Votos que cuentan: solo los de miembros que siguen en la liga (el de quien se va deja de contar).
+export const votosVigentes = (prop, miembros) => Object.entries(prop.votos || {}).filter(([m]) => !Array.isArray(miembros) || miembros.includes(m)).map(([, v]) => v);
+// miembros: la lista de nombres actuales (o, solo para pruebas, el número de miembros).
+export function resultadoVoto(prop, ahora = Date.now(), miembros = 5) {
+  const total = Array.isArray(miembros) ? miembros.length : miembros;
+  const votos = votosVigentes(prop, miembros);
   const si = votos.filter(v => v === true).length, no = votos.filter(v => v === false).length;
   const necesarios = mayoria(total);
   if (si >= necesarios) return "aprobada";

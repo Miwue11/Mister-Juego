@@ -6,7 +6,7 @@ import { useAccion } from "../../hooks/useAccion.js";
 import { displayName, formatWhen } from "../../lib/format.js";
 import { watchCollection } from "../../services/store.js";
 import { useJuego } from "../../state/JuegoProvider.jsx";
-import { OPCIONES, mayoria } from "../../../shared/reglas.js";
+import { OPCIONES, mayoria, votosVigentes } from "../../../shared/reglas.js";
 
 const valorTxt = (clave, v) => { const o = OPCIONES[clave]; return o?.tipo === "bool" ? (v ? "Sí" : "No") : o?.tipo === "sel" ? (o.valores[v] || String(v)) : String(v); };
 
@@ -40,7 +40,8 @@ export function Votos() {
 function Propuesta({ p, j }) {
   const run = useAccion();
   const votos = p.votos || {};
-  const si = Object.values(votos).filter(v => v === true).length, no = Object.values(votos).filter(v => v === false).length;
+  const vigentes = votosVigentes(p, j.miembros);
+  const si = vigentes.filter(v => v === true).length, no = vigentes.filter(v => v === false).length;
   const mio = votos[j.me];
   return (
     <Card>

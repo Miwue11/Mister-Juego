@@ -1,4 +1,5 @@
 // Barras de puntos por jornada de la ficha (cada barra abre ese partido).
+import { Eventos } from "./partido/Eventos.jsx";
 import { nivelPts as nivel } from "../../shared/reglas.js";
 
 export function PuntosJornadas({ jornadas, onJornada }) {
@@ -17,6 +18,7 @@ export function PuntosJornadas({ jornadas, onJornada }) {
             <span className="v">{j.pts ?? "–"}</span>
             <i className={nivel(j.pts)} style={{ height: `${j.pts == null ? 3 : Math.max(3, (Math.max(0, j.pts) / max) * 56)}px` }} />
             <span className="n">{j.n}</span>
+            <span className="gpt-t"><Eventos ev={j.ev} soloTarjetas /></span>
           </button>
         ))}
       </div>

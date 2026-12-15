@@ -66,6 +66,9 @@ export function comprobarContrato(s) {
     const p = js.find(x => x && x.id != null) || {};
     for (const k of ["id", "n", "pos", "v"]) if (!(k in p)) avisos.push(`pool/actual: a los jugadores les falta «${k}»`);
     if (typeof p.id !== "string") avisos.push(`pool/actual: el id de los jugadores no es texto (${typeof p.id})`);
+    if ("r" in p && !Array.isArray(p.r)) avisos.push("pool/actual: «r» (racha) no es una lista");
+    if ("vp" in p && typeof p.vp !== "number") avisos.push("pool/actual: «vp» (valor anterior) no es un número");
+    for (const k of ["f", "esc"]) if (k in p && p[k] !== null && typeof p[k] !== "string") avisos.push(`pool/actual: «${k}» no es texto ni null`);
   }
   if (s.actual && !Array.isArray(s.actual.partidos)) avisos.push("jornada/actual sin partidos");
   for (const a of avisos) console.warn("AVISO datos de la app de cláusulas:", a);

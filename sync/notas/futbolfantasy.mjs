@@ -2,7 +2,7 @@
 //   marca → «Fantasy Marca Cronistas», as → «Biwenger Picas» (ajustado con «Mister Mixto», ver asDeMister), md → «Mister Cronistas MD», sofascore → «Mister Sofascore».
 export const BASE = "https://www.futbolfantasy.com";
 export const CALENDARIO = BASE + "/laliga/calendario";
-const JUEGO = { marca: "cronistas-marca", as: "modo-picas", md: "mister-cronistas-md", sofascore: "mister-sofascore", mixto: "mister-mixto" };
+const JUEGO = { marca: "cronistas-marca", as: "modo-picas", md: "mister-cronistas-md", sofascore: "mister-sofascore", mixto: "mister-mixto", mixto2: "mister-mixto-2" };
 const HEADERS = {
   "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
   "Accept-Language": "es-ES,es;q=0.9"

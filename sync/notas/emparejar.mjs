@@ -43,13 +43,44 @@ export function partidoDeMister(conNota, misterJug) {
   return max >= 5 ? mejor : null;
 }
 
-// AS como lo puntúa Mister. FutbolFantasy no da «Mister AS», pero sí «Mister Mixto» (media de AS y SofaScore),
-// así que AS de Mister = 2 × mixto − sofascore (±1 por el redondeo del mixto). Biwenger Picas suele coincidir y
-// no tiene ese redondeo: se usa si cuadra con esa cuenta; si no (Biwenger no contó un gol, por ejemplo), la cuenta.
-export function asDeMister(notas) {
-  const { as: picas, mixto, sofascore } = notas;
-  const { mixto: _, ...resto } = notas;
-  if (!Number.isFinite(mixto) || !Number.isFinite(sofascore)) return resto;
-  const deMixto = 2 * mixto - sofascore;
-  return { ...resto, as: Number.isFinite(picas) && Math.abs(picas - deMixto) <= 1 ? picas : deMixto };
+// AS como lo puntúa Mister: nota base de la crónica + los puntos de los eventos del jugador (goles, penaltis, tarjetas),
+// que suman igual a todas las fuentes. Según las reglas de Mister, la base solo puede ser −2, 2, 6, 10 o 14 (0 a 4 picas)
+// o 0 (sin calificar). FutbolFantasy no da «Mister AS», solo «Biwenger Picas» (as), que unas veces ya trae los eventos
+// y otras no. Se elige primero la BASE correcta y luego se aplican los eventos:
+//   · si as − ev es una base válida, as ya trae los eventos;  · si as es una base válida, hay que sumárselos.
+// Cuando caben las dos lecturas decide la crónica de Marca (los cronistas puntúan parecido): la lectura más cercana a su
+// nota. Los «Mixto» de FutbolFantasy no sirven de guía: mientras faltan cronistas los rellena con la nota de SofaScore.
+export const BASES = [-2, 0, 2, 6, 10, 14];
+
+// Lecturas posibles de la nota de AS: [{ base, as }] con base válida.
+function lecturas(picas, ev) {
+  if (!Number.isFinite(picas) || !Number.isFinite(ev)) return [];
+  const l = [];
+  if (BASES.includes(picas - ev)) l.push({ base: picas - ev, as: picas });
+  if (ev !== 0 && BASES.includes(picas)) l.push({ base: picas, as: picas + ev });
+  return l;
+}
+
+// ev: puntos de los eventos del jugador en el partido (puntosEventos de las reglas), si se conocen.
+export function asDeMister(notas, ev) {
+  const { mixto: _m, mixto2: _m2, ...resto } = notas;
+  const l = lecturas(notas.as, ev);
+  if (!l.length) return resto;
+  const marca = Number.isFinite(notas.marca) ? notas.marca : null;
+  const mejor = marca === null ? l[0] : [...l].sort((a, b) => Math.abs(a.as - marca) - Math.abs(b.as - marca))[0];
+  return { ...resto, as: mejor.as };
+}
+
+// «Sin calificar» (SC): un cronista que no puntúa al jugador (o aún no ha publicado) llega de FutbolFantasy como 0 + los
+// eventos. Una nota real nunca lo es (base −2, 2, 6, 10 o 14), salvo una roja sobre 2 picas (6 − 6 = 0). Como en el Mixto de
+// Mister, un SC se ignora y se promedia solo con los que sí puntúan: se quita de las notas y se apunta en `sc`.
+const CRONISTAS = ["marca", "as", "md"];
+// También lo es un valor cuya base (nota − eventos) no existe: FutbolFantasy rellena con la nota de SofaScore al cronista
+// que aún no ha publicado (p. ej. MD = SofaScore = 8), y eso no es una nota de cronista.
+const esSC = (v, ev) => v === (ev || 0) || (v === 0 && !BASES.includes(-(ev || 0))) || !BASES.includes(v - (ev || 0));
+export function sinCalificar(notas, ev) {
+  const sc = CRONISTAS.filter(k => Number.isFinite(notas[k]) && esSC(notas[k], ev));
+  if (!sc.length) return notas;
+  const resto = Object.fromEntries(Object.entries(notas).filter(([k]) => !sc.includes(k)));
+  return { ...resto, sc };
 }

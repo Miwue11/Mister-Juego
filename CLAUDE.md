@@ -19,6 +19,7 @@ Juego fantasy de LaLiga entre amigos. Responde en español, conciso y apto para 
 
 ## Comprobaciones locales (no hay npm ni red)
 - `node --test sync/seguridad/juego.test.mjs`
+- `node scripts/comprobar-diseno.mjs [--lista]` (reglas de DESIGN.md; falla si hay más casos que en `scripts/diseno-base.json`)
 - `node --check <archivo.mjs>`
 - La build real solo la hace CI: un import mal nombrado solo falla allí.
 

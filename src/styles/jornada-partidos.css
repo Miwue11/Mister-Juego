@@ -25,8 +25,6 @@
 .mini-j.col b{padding-top:1px}
 .eventos{display:flex;gap:4px;align-items:center;min-height:12px}
 .ev{font-style:normal;font-size:11px;line-height:1}
-.ev.amarilla,.ev.roja{width:8px;height:11px;border-radius:2px;display:inline-block}
-.ev.amarilla{background:#f2c518}.ev.roja{background:var(--bad)}
 .ev.entra{color:var(--ok)}.ev.sale{color:var(--bad)}
 .dueno{width:8px;height:8px;border-radius:50%;background:var(--mc,var(--mut));display:inline-block;margin-right:5px;vertical-align:1px}
 .pj-cab{display:flex;align-items:center;justify-content:center;gap:14px;margin:4px 0 14px}
@@ -109,7 +107,7 @@ button.fila-partido .res{align-self:center;justify-content:center}
 .eventos .ev.gol{color:#3ddc84}
 .eventos .ev.malo{color:#ff5b5b}
 .eventos .ev.asis{color:#5ac8fa}
-.eventos .ev.amarilla,.eventos .ev.roja{width:9px;height:12px;border-radius:2px}
+.eventos .ev.tarjeta{font-size:11px;letter-spacing:-1px}
 .eventos .ev.entra,.eventos .ev.sale{font-size:11px}
 .eventos .ev.entra{color:#3ddc84}.eventos .ev.sale{color:#ff5b5b}
 .lado-sup{display:block;margin:10px 0 2px;padding-top:8px;border-top:1px solid var(--line);font-size:12px;color:var(--mut)}

@@ -82,7 +82,7 @@ export async function votaciones(db, s) {
   const abiertas = (await db.collection("juegoPropuestas").where("estado", "==", "abierta").get()).docs;
   for (const d of abiertas) {
     const p = d.data();
-    const r = resultadoVoto(p, now, s.miembros.length);
+    const r = resultadoVoto(p, now, s.miembros);
     if (!r) continue;
     const upd = { estado: r, resuelta: now };
     const valorOk = p.cambio ? opcionValida(p.cambio.clave, p.cambio.valor) : null;

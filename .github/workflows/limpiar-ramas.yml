@@ -1,0 +1,37 @@
+name: Limpiar ramas claude
+# Tras publicar bien en main, borra las ramas claude/* que ya están fusionadas (por PR, también con squash, o contenidas en main).
+# Nunca toca main ni una rama con commits sin fusionar. Solo usa el GITHUB_TOKEN.
+on:
+  workflow_run:
+    workflows: ["Publicar el juego"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch: {}
+permissions:
+  contents: write
+  pull-requests: read
+jobs:
+  limpiar:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Borrar ramas claude/* fusionadas
+        run: |
+          ramas=$(gh api --paginate "repos/$REPO/git/matching-refs/heads/claude/" --jq '.[].ref | sub("refs/heads/";"")')
+          for r in $ramas; do
+            case "$r" in claude/*) ;; *) continue ;; esac            # solo claude/*
+            punta=$(gh api "repos/$REPO/git/ref/heads/$r" --jq .object.sha)
+            # Fusionada por PR (también squash): hay un PR fusionado de esa rama con esa misma punta.
+            porPr=$(gh api "repos/$REPO/pulls?state=closed&head=${REPO%%/*}:$r&per_page=100" --jq "[.[]|select(.merged_at!=null and .head.sha==\"$punta\")]|length")
+            # Contenida en main: nada por delante.
+            ahead=$(gh api "repos/$REPO/compare/main...$punta" --jq .ahead_by)
+            if [ "$porPr" -gt 0 ] || [ "$ahead" = "0" ]; then
+              gh api -X DELETE "repos/$REPO/git/refs/heads/$r" && echo "borrada $r"
+            else
+              echo "se queda $r (sin fusionar)"
+            fi
+          done

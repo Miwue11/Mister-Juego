@@ -80,6 +80,42 @@ async function main() {
   process.exit(process.exitCode ?? 0);
 }
 
+// Atiende una liga avisada: la borra, la arranca o hace sus bajas, plantillas aleatorias y avisos.
+async function atenderLiga(db, codigo) {
+  const l = await db.doc("ligas/" + codigo).get();
+  if (!l.exists) return;
+  const v = vistaLiga(db, codigo);
+  const estado = (await v.doc("juego/config").get()).data()?.estado;
+  tick();
+  if (estado === "borrar") { await borrarLiga(db, codigo); log(`Liga ${codigo} borrada a petición del admin`); return; }
+  if (estado === "arrancar") { await arbitrarLiga(db, l); return; }
+  if (estado !== "activa") return;
+  const s = await load(v);
+  s.miembros = Object.keys(l.data().miembros || {});
+  s.codigo = codigo;
+  await bajas(v, s, l);
+  await plantillas(v, s);
+  await avisarEventos(v, l.data(), codigo);
+}
+
+// Escuchas en tiempo real de cada liga: llaman a avisa(codigo) cuando hay algo que atender. Devuelve cómo pararlas.
+function escucharLigas(db, avisa) {
+  const offs = [];
+  const vistas = new Set();
+  const fallo = e => console.error("guardia (escucha):", e.message);
+  offs.push(db.collection("ligas").onSnapshot(q => {
+    for (const l of q.docs) {
+      if (vistas.has(l.id)) continue;
+      vistas.add(l.id);
+      const v = vistaLiga(db, l.id);
+      offs.push(v.collection("juegoEquipos").where("pideAleatorio", "==", true).onSnapshot(r => { if (!r.empty) avisa(l.id); }, fallo));
+      offs.push(v.collection("juegoBajas").onSnapshot(r => { if (!r.empty) avisa(l.id); }, fallo));
+      offs.push(v.doc("juego/config").onSnapshot(d => { if (["arrancar", "borrar"].includes(d.data()?.estado)) avisa(l.id); }, fallo));
+    }
+  }, fallo));
+  return () => offs.forEach(off => off());
+}
+
 // Guardia: GitHub lanza el árbitro cada 10-20 min, así que entre pasada y pasada se queda vigilando
 // las plantillas aleatorias pedidas (y las ligas recién arrancadas) y las atiende en segundos en vez de hacer esperar al jugador.
 // GUARDIA_MIN minutos (0 la desactiva).
@@ -97,41 +133,13 @@ async function guardia(db) {
       while (pendientes.size) {
         const codigo = [...pendientes][0];
         pendientes.delete(codigo);
-        try {
-          const l = await db.doc("ligas/" + codigo).get();
-          if (!l.exists) continue;
-          const v = vistaLiga(db, codigo);
-          const estado = (await v.doc("juego/config").get()).data()?.estado;
-          tick();
-          if (estado === "borrar") { await borrarLiga(db, codigo); log(`Liga ${codigo} borrada a petición del admin`); continue; }
-          if (estado === "arrancar") { await arbitrarLiga(db, l); continue; }
-          if (estado !== "activa") continue;
-          const s = await load(v);
-          s.miembros = Object.keys(l.data().miembros || {});
-          s.codigo = codigo;
-          await bajas(v, s, l);
-          await plantillas(v, s);
-          await avisarEventos(v, l.data(), codigo);
-        } catch (e) { console.error(`[${codigo}] guardia:`, e.message); }
+        try { await atenderLiga(db, codigo); } catch (e) { console.error(`[${codigo}] guardia:`, e.message); }
       }
     } finally { ocupado = false; }
   };
-  const avisa = codigo => { pendientes.add(codigo); procesar(); };
-  const offs = [];
-  const vistas = new Set();
-  const fallo = e => console.error("guardia (escucha):", e.message);
-  offs.push(db.collection("ligas").onSnapshot(q => {
-    for (const l of q.docs) {
-      if (vistas.has(l.id)) continue;
-      vistas.add(l.id);
-      const v = vistaLiga(db, l.id);
-      offs.push(v.collection("juegoEquipos").where("pideAleatorio", "==", true).onSnapshot(r => { if (!r.empty) avisa(l.id); }, fallo));
-      offs.push(v.collection("juegoBajas").onSnapshot(r => { if (!r.empty) avisa(l.id); }, fallo));
-      offs.push(v.doc("juego/config").onSnapshot(d => { if (["arrancar", "borrar"].includes(d.data()?.estado)) avisa(l.id); }, fallo));
-    }
-  }, fallo));
+  const parar = escucharLigas(db, codigo => { pendientes.add(codigo); procesar(); });
   await new Promise(r => setTimeout(r, ms));
-  offs.forEach(off => off());
+  parar();
   while (ocupado) await new Promise(r => setTimeout(r, 1000));
 }
 

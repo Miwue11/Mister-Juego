@@ -76,7 +76,7 @@ export const OPCIONES = {
 
 // Valor permitido para una opción de la liga (votaciones y ajustes): si no encaja, null.
 export function opcionValida(clave, valor) {
-  const o = OPCIONES[clave];
+  const o = Object.hasOwn(OPCIONES, clave) ? OPCIONES[clave] : null; // «__proto__» o «constructor» no son opciones
   if (!o) return null;
   if (o.tipo === "bool") return typeof valor === "boolean" ? valor : null;
   if (o.tipo === "sel") return Object.hasOwn(o.valores, valor) ? valor : null;

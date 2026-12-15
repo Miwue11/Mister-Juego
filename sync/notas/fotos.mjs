@@ -1,4 +1,5 @@
 // Fotos de los jugadores: se emparejan con los de Mister y se guardan en fotos/actual ({ idMister: url }).
+import { puntosEventos } from "../../shared/reglas.js";
 import { CALENDARIO, bajar, jugadoresDePartido, partidosDeJornada } from "./futbolfantasy.mjs";
 import { emparejar, partidoDeMister } from "./emparejar.mjs";
 
@@ -35,5 +36,5 @@ export async function actualizarFotos(db, numeros) {
   return guardarFotos(db, nuevas);
 }
 
-// Jugadores de cada partido de Mister de la jornada: [{ id, jugadores: [{ id, nombre }] }]
-export const jugadoresDeMister = mj => mj.partidos.map(m => ({ id: m.id, jugadores: Object.values(m.jugadores || {}).flat().map(j => ({ id: String(j.id), nombre: j.nombre || "" })) }));
+// Jugadores de cada partido de Mister de la jornada: [{ id, jugadores: [{ id, nombre, ev }] }] (ev = puntos de sus eventos).
+export const jugadoresDeMister = mj => mj.partidos.map(m => ({ id: m.id, jugadores: Object.values(m.jugadores || {}).flat().map(j => ({ id: String(j.id), nombre: j.nombre || "", ev: puntosEventos(j.eventos, j.pos) })) }));
