@@ -15,6 +15,6 @@
   "noDisponibles": ["P", "E"],
   "perfilPorPosicionMister": { "1": "portero", "2": "lateral", "3": "mediocentro", "4": "delantero" },
   "creacion": { "pesos": { "xa": 0.35, "xg": 0.30, "oc": 0.20, "pc": 0.15 } },
-  "decisivas": { "escala": 45, "gol": 30, "penaltiMarcado": 15, "asistencia": 20, "propia": 35, "penaltiFallado": 25, "granOcasionFallada": 10 },
+  "decisivas": { "escala": 45, "gol": 30, "penaltiMarcado": 15, "asistencia": 20, "propia": 45, "penaltiFallado": 40, "roja": 35, "granOcasionFallada": 10 },
   "destacados": { "alto": 65, "bajo": 35 }
 }

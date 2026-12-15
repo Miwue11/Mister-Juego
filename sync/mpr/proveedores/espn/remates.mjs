@@ -19,3 +19,11 @@ export function rematesDePartido(jugadas) {
     }))
     .filter(r => r.minuto != null);
 }
+
+// Goles en propia puerta: ESPN pone en `team` al equipo que se beneficia, así que cuentan como un gol que le marcó ese equipo al otro.
+// No traen coordenadas: llevan un xG fijo (cfg.xgPropiaPuerta). Sin tirador ni asistente: no suman a la creación de nadie.
+export function propiasPuerta(jugadas, xgCfg) {
+  return jugadas
+    .filter(j => j.play?.type?.type === "own-goal" && j.play.team?.displayName && minutoDe(j.time?.displayValue) != null)
+    .map(j => ({ minuto: minutoDe(j.time.displayValue), equipo: j.play.team.displayName, tipo: "own-goal", gol: true, propia: true, cabeza: false, penalti: false, tirador: null, asistente: null, xgFijo: xgCfg.xgPropiaPuerta }));
+}

@@ -11,7 +11,8 @@ export function geometriaDeRemate(x, y, campo) {
   return { distancia: Math.hypot(dx, dy), angulo: Math.atan2(campo.anchoPorteria * dx, dx * dx + dy * dy - (campo.anchoPorteria / 2) ** 2) };
 }
 
-export function xgDeRemate({ x, y, cabeza = false, penalti = false }, cfg) {
+export function xgDeRemate({ x, y, cabeza = false, penalti = false, xgFijo = null }, cfg) {
+  if (xgFijo != null) return xgFijo;
   if (penalti) return cfg.xgPenalti;
   const { distancia, angulo } = geometriaDeRemate(x, y, cfg.campo);
   const [c0, c1, c2, c3] = cfg.coeficientes;

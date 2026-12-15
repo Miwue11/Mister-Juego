@@ -150,3 +150,33 @@ test("asistencia MPR: 2 en portero y defensa, 1 en medio y delantero", async () 
   const a = pos => puntosFantasyMpr({ nota: 6, pos, asistencias: 1 }, cfg.puntos).asistencias;
   assert.deepEqual([1, 2, 3, 4].map(a), [2, 2, 1, 1]);
 });
+
+test("gol en propia: cuenta como gol encajado de su equipo y castiga al culpable", async () => {
+  const { propiasPuerta } = await import("../mpr/proveedores/espn/remates.mjs");
+  const { enCampoDe } = await import("../mpr/proveedores/espn/enCampo.mjs");
+  const { penaltisCometidosDe } = await import("../mpr/proveedores/espn/creacion.mjs");
+  const jugadas = [
+    { text: "Own Goal by Copete, Valencia. Atletico Madrid 1, Valencia 0.", time: { displayValue: "18'" }, play: { type: { type: "own-goal" }, team: { displayName: "Atletico Madrid" }, participants: [{ athlete: { displayName: "Copete" } }] } },
+    { text: "Penalty conceded by Marc Santos (Levante) with a handball in the penalty area.", time: { displayValue: "63'" }, play: { type: { type: "foul" } } }
+  ];
+  const propias = propiasPuerta(jugadas, cfg.xg);
+  assert.equal(propias.length, 1);
+  const val = enCampoDe(propias, "Valencia", { desde: 0, hasta: 90 }, 90, cfg.xg);
+  assert.equal(val.golesEncajados, 1);
+  assert.equal(val.xgEncajado, cfg.xg.xgPropiaPuerta);
+  assert.equal(enCampoDe(propias, "Atletico Madrid", { desde: 0, hasta: 90 }, 90, cfg.xg).golesEncajados, 0, "el que se beneficia no encaja");
+  assert.equal(penaltisCometidosDe(jugadas).get("marc santos"), 1);
+  const limpio = notaCompleta(entrada({ perfil: "central", enCampo: { xgEncajado: 0.6, golesEncajados: 1 } }), cfg);
+  const propia = notaCompleta(entrada({ perfil: "central", enCampo: { xgEncajado: 1.1, golesEncajados: 2 }, estadisticas: { ...entrada().estadisticas, propias: 1 } }), cfg);
+  assert.ok(propia.nota < limpio.nota - 1, `${propia.nota} vs ${limpio.nota}`);
+  const penalti = notaCompleta(entrada({ perfil: "central", enCampo: { xgEncajado: 0.6, golesEncajados: 1 }, estadisticas: { ...entrada().estadisticas, penaltisCometidos: 1 } }), cfg);
+  assert.ok(penalti.nota < limpio.nota && penalti.destacados.some(d => d.texto === "Penalti cometido"));
+});
+
+test("la roja y el penalti fallado también pesan en delanteros (dimensión A)", () => {
+  const base = entrada({ minutos: 30 });
+  const roja = notaCompleta({ ...base, estadisticas: { ...base.estadisticas, rojas: 1 } }, cfg);
+  const falla = notaCompleta({ ...base, creacion: { ...base.creacion, penaltisFallados: 1 } }, cfg);
+  const normal = notaCompleta(base, cfg);
+  assert.ok(roja.nota < normal.nota - 0.8 && falla.nota < normal.nota - 0.8, `${roja.nota} ${falla.nota} ${normal.nota}`);
+});

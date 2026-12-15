@@ -12,6 +12,8 @@
     "pesoFalta": 3,
     "pesoAmarilla": 15,
     "pesoRoja": 50,
+    "pesoPropia": 8,
+    "pesoPenaltiCometido": 10,
     "descontarFaltaDeTarjeta": true,
     "faltasEsperadasPorPerfil": {
       "central": 1.1,

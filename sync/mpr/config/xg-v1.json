@@ -4,5 +4,6 @@
   "ajuste": { "remates": 13355, "goles": 1475, "xgMedio": 0.1102, "tasaGol": 0.1104, "logLoss": 0.2972, "logLossStatsBomb": 0.2717, "correlacionConStatsBomb": 0.787 },
   "coeficientes": [0.9404263575419277, -1.3913802417279453, 1.3422013602412473, -1.4052842882340264],
   "campo": { "largo": 105, "ancho": 68, "anchoPorteria": 7.32 },
-  "xgPenalti": 0.76
+  "xgPenalti": 0.76,
+  "xgPropiaPuerta": 0.5
 }

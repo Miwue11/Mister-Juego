@@ -32,3 +32,13 @@ export function creacionDePartido(remates, jugadas, xgCfg, umbrales) {
 
 // Lo de un jugador (por nombre) o ceros si no tuvo ninguna acción; null si el partido no trae remates.
 export const creacionDe = (porJugador, nombre) => porJugador ? { ...vacio(), ...(porJugador.get(normalizar(nombre)) || {}) } : null;
+
+// Penaltis cometidos por jugador (texto «Penalty conceded by NOMBRE (Equipo)»), también los de mano que ESPN manda sin participantes.
+export function penaltisCometidosDe(jugadas) {
+  const por = new Map();
+  for (const j of jugadas) {
+    const m = String(j.text || "").match(/^Penalty conceded by (.+?) \(/);
+    if (m) por.set(normalizar(m[1]), (por.get(normalizar(m[1])) || 0) + 1);
+  }
+  return por;
+}

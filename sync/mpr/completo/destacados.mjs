@@ -11,6 +11,7 @@ export function destacados(dim, entrada, cfg) {
   if (a?.propias) out.push({ signo: -1, texto: "Gol en propia" });
   if (a?.penaltisFallados) out.push({ signo: -1, texto: "Penalti fallado" });
   if (a?.grandesFalladas) out.push({ signo: -1, texto: `${a.grandesFalladas} gran${a.grandesFalladas === 1 ? "" : "des"} ocasion${a.grandesFalladas === 1 ? "" : "es"} fallada${a.grandesFalladas === 1 ? "" : "s"}` });
+  if (e.penaltisCometidos) out.push({ signo: -1, texto: "Penalti cometido" });
   if (e.rojas) out.push({ signo: -1, texto: "Expulsado" });
   if (dim.D && dim.D.S <= bajo && !e.rojas) out.push({ signo: -1, texto: "Su equipo concedió mucho con él" });
   return out;
