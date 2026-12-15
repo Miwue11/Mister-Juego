@@ -1,6 +1,6 @@
 // Minutos jugados de cada futbolista a partir de las jugadas de ESPN (ESPN no da los minutos): titular desde 0,
 // suplente desde el cambio que lo mete, y hasta el cambio que lo saca, su expulsión o el final del partido.
-// Si un jugador entró o salió pero no se encuentra su jugada, sus minutos quedan en null (pendiente), no en 90.
+// Si un jugador entró o salió pero no se encuentra su jugada, su intervalo queda en null (pendiente), no en 90.
 import { minutoDe, normalizar } from "./texto.mjs";
 
 const ROJAS = /red-card/;
@@ -37,13 +37,14 @@ export function expulsiones(jugadas, equipo, nombres) {
   return out;
 }
 
-export function minutosDe(jugador, mov, rojas, fin) {
+// Intervalo { desde, hasta } en minutos que jugó, o null si no se puede saber (entró o salió y no hay su jugada).
+export function intervaloDe(jugador, mov, rojas, fin) {
   const clave = normalizar(jugador.nombre);
   const m = mov[clave] || {};
-  if (!jugador.titular && !jugador.entra) return 0;
+  if (!jugador.titular && !jugador.entra) return { desde: 0, hasta: 0 };
   if (jugador.entra && m.entra == null) return null;
   if (jugador.sale && m.sale == null && rojas[clave] == null) return null;
   const desde = jugador.titular ? 0 : m.entra;
-  const hasta = rojas[clave] ?? m.sale ?? fin;
-  return Math.max(0, Math.min(hasta, fin) - desde);
+  const hasta = Math.max(desde, Math.min(rojas[clave] ?? m.sale ?? fin, fin));
+  return { desde, hasta };
 }

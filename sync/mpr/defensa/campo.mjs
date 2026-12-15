@@ -1,9 +1,12 @@
-// Bloque defensivo de un jugador de campo, solo con lo que ESPN da por jugador: faltas, amarillas y rojas.
-// bruta = 50 − (pesoFalta·faltasNetas + pesoAmarilla·amarillas + pesoRoja·rojas). Un cero real (sin faltas) da 50 → 6,5.
-// Limitación: la bruta nunca pasa de 50, así que esta nota solo baja de 6,5; no reconoce acciones defensivas buenas
-// (intercepciones, entradas, despejes) porque ESPN no las da por jugador y aquí no se infieren.
+// Bloque defensivo de un jugador de campo. Dos partes, cada evento contado una sola vez:
+//   1) Disciplina (lo único individual que ESPN da por jugador): castigo = 5·faltasNetas + 15·amarillas + 50·rojas.
+//   2) Impacto «en el campo» (ver enCampo.mjs): peligro y goles que el equipo concedió en sus minutos, ponderado por perfil.
+// bruta = 50 + impacto − castigo; nota = conversión común (50 → 6,5). El impacto es lo que deja subir la nota por encima de 6,5.
+// Sin remates del partido no hay impacto: la nota sale solo de la disciplina (techo 6,5), el estado sigue «disponible»,
+// `parcial` es true y la confianza baja. No se infieren intercepciones, entradas ni despejes: ESPN no los da por jugador.
 import { aNota } from "./conversion.mjs";
 import { castigoDisciplina } from "./disciplina.mjs";
+import { impactoEnCampo } from "./enCampo.mjs";
 import { camposFaltantes, estadoInicial } from "./estado.mjs";
 import { confianzaDe } from "./confianza.mjs";
 
@@ -12,9 +15,14 @@ export const REQUERIDOS_CAMPO = ["faltas", "amarillas", "rojas"];
 export function notaCampo(entrada, cfg) {
   const faltantes = camposFaltantes(entrada.estadisticas, REQUERIDOS_CAMPO);
   const estado = estadoInicial({ minutos: entrada.minutos, faltantes });
-  const base = { estado, faltantes, confianza: confianzaDe(entrada.minutos, REQUERIDOS_CAMPO, faltantes, cfg.confianza) };
+  const impacto = estado === "pendiente" ? null : impactoEnCampo({ ...entrada.enCampo, minutos: entrada.minutos, perfil: entrada.perfil }, cfg);
+  const sinImpacto = impacto ? [] : ["enCampo"];
+  const base = {
+    estado, faltantes, parcial: estado !== "pendiente" && !impacto,
+    confianza: confianzaDe(entrada.minutos, [...REQUERIDOS_CAMPO, "enCampo"], [...faltantes, ...sinImpacto], cfg.confianza)
+  };
   if (estado === "pendiente") return { ...base, bruta: null, nota: null, desglose: null };
   const d = castigoDisciplina(entrada.estadisticas, cfg.campo);
-  const bruta = cfg.base - d.castigo;
-  return { ...base, bruta, nota: aNota(bruta, cfg.conversion), desglose: d };
+  const bruta = cfg.base + (impacto?.impacto ?? 0) - d.castigo;
+  return { ...base, bruta, nota: aNota(bruta, cfg.conversion), desglose: { ...d, enCampo: impacto } };
 }
