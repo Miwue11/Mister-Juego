@@ -1,19 +1,21 @@
-// Sondeo de solo lectura (novena ronda): claves de rawStats de Biwenger y stats de equipo. Sin secretos.
+// Sondeo de solo lectura (décima ronda): partido de ESPN reducido a lo necesario para las pruebas del bloque defensivo. Sin secretos.
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
-const log = (...a) => console.log(...a);
-const json = async u => { const r = await fetch(u, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(25000) }); return r.ok ? r.json() : null; };
-const ronda = (await json("https://cf.biwenger.com/api/v2/rounds/la-liga/4914?lang=es&score=3")).data;
-log("home.stats ejemplo:", JSON.stringify(ronda.games[0].home.stats).slice(0, 900));
-const reps = ronda.games.flatMap(g => [...g.home.reports || [], ...g.away.reports || []]);
-const muestra = [...reps.filter(p => p.player.position === 1).slice(0, 6), ...reps.filter(p => p.player.position === 2).slice(0, 14), ...reps.filter(p => p.player.position === 3).slice(0, 10), ...reps.filter(p => p.player.position === 4).slice(0, 8)];
-const claves = {}; const porPos = {};
-for (const p of muestra) {
-  const d = await json(`https://cf.biwenger.com/api/v2/players/la-liga/${p.player.slug}?lang=es&score=3&fields=reports`);
-  const m = d?.data?.reports?.filter(x => x.match?.round?.id === 4914)[0];
-  if (!m?.rawStats) continue;
-  for (const k of Object.keys(m.rawStats)) { claves[k] = (claves[k] || 0) + 1; }
-  (porPos[p.player.position] ||= []).push(Object.keys(m.rawStats).filter(k => !/^(score|pos|price|roundPhase|home|away|lost|tie|won|homeScore|awayScore)/.test(k)).join(","));
-  await new Promise(r => setTimeout(r, 300));
-}
-log("jugadores muestreados:", muestra.length, "| claves de rawStats (veces):", JSON.stringify(claves));
-for (const [pos, l] of Object.entries(porPos)) log("pos", pos, "→", [...new Set(l)].slice(0, 4).join(" || "));
+const json = async u => (await fetch(u, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(25000) })).json();
+const sb = await json("https://site.api.espn.com/apis/site/v2/sports/soccer/esp.1/scoreboard");
+const ev = sb.events[0];
+const s = await json(`https://site.api.espn.com/apis/site/v2/sports/soccer/esp.1/summary?event=${ev.id}`);
+const plano = o => Object.fromEntries((o || []).map(x => [x.name, x.value]));
+const out = {
+  evento: ev.id, estado: ev.status.type.state, marcador: ev.competitions[0].competitors.map(c => [c.homeAway, c.team.displayName, c.score]),
+  rosters: s.rosters.map(r => ({
+    local: r.homeAway, equipo: r.team.displayName, formacion: r.formation,
+    jugadores: r.roster.map(p => ({ id: p.athlete.id, nombre: p.athlete.displayName, pos: p.position?.abbreviation, titular: p.starter, lugar: p.formationPlace,
+      entra: p.subbedIn, sale: p.subbedOut, stats: plano(p.stats) })),
+  })),
+  cambios: s.commentary.filter(c => c.play?.type?.type === "substitution").map(c => ({ t: c.time?.displayValue, texto: c.text, part: (c.play.participants || []).map(x => x.athlete?.displayName) })),
+  tarjetas: s.commentary.filter(c => /card/.test(c.play?.type?.type || "")).map(c => ({ t: c.time?.displayValue, tipo: c.play.type.type, texto: c.text })),
+  goles: s.commentary.filter(c => /goal|penalty/.test(c.play?.type?.type || "")).map(c => ({ t: c.time?.displayValue, tipo: c.play.type.type, texto: c.text })),
+};
+console.log("FIXTURE:" + JSON.stringify(out));
+console.log("MUESTRA entra/sale:", JSON.stringify(s.rosters.flatMap(r => r.roster).filter(p => p.subbedIn || p.subbedOut).slice(0, 3).map(p => ({ n: p.athlete.displayName, entra: p.subbedIn, sale: p.subbedOut }))));
+console.log("POSICIONES:", JSON.stringify([...new Set(s.rosters.flatMap(r => r.roster.map(p => p.position?.abbreviation)))]));
