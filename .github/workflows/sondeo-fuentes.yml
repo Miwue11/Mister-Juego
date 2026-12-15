@@ -1,0 +1,16 @@
+name: Sondeo de fuentes (investigación)
+
+# Solo lectura y temporal (solo en la rama de trabajo): inventario de datos públicos desde un runner. Sin secretos.
+on:
+  push:
+    branches: [claude/project-thread-iuejmx]
+    paths: [sync/diag/sondeo-espn-j16.mjs, .github/workflows/sondeo-fuentes.yml]
+permissions:
+  contents: read
+jobs:
+  sondeo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: node sync/diag/sondeo-espn-j16.mjs
