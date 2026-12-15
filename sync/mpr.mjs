@@ -26,11 +26,13 @@ async function leerPartido(evento, misterJug, cfg) {
 
 async function main() {
   const db = initDb(), cfg = cargarConfig(), ahora = Date.now();
-  const n = (await db.doc("jornada/actual").get()).data()?.numero;
+  // MPR_JORNADA lee esa jornada (aunque ya no sea la actual) y MPR_SIN_VENTANA salta el filtro de tiempo: para probar a mano.
+  const n = +process.env.MPR_JORNADA || (await db.doc("jornada/actual").get()).data()?.numero;
+  const sinVentana = process.env.MPR_SIN_VENTANA === "1";
   const mj = n ? (await db.doc("jornadas/" + n).get()).data() : null;
   if (!mj?.partidos?.length) return log("sin jornada actual");
   const eventos = (await Promise.all(fechasDeJornada(mj.partidos, ahora).map(partidosDelDia))).flat();
-  const pendientes = eventos.filter(e => tocaLeer({ ...e, ts: e.ts }, ahora));
+  const pendientes = eventos.filter(e => sinVentana ? e.estado !== "pre" : tocaLeer(e, ahora));
   if (!pendientes.length) return log(`J${n}: ningún partido en juego ni reciente`);
   const ref = db.doc("mpr/j" + n);
   const doc = (await ref.get()).data() || { numero: n, partidos: {}, jugadores: {} };
