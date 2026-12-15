@@ -1,5 +1,5 @@
 // Bloque defensivo de un jugador de campo. Dos partes, cada evento contado una sola vez:
-//   1) Disciplina (lo único individual que ESPN da por jugador): castigo = 5·faltasNetas + 15·amarillas + 50·rojas.
+//   1) Disciplina (lo único individual que ESPN da por jugador): castigo = 3·(faltasNetas − esperadas del puesto, si sobran) + 15·amarillas + 50·rojas.
 //   2) Impacto «en el campo» (ver enCampo.mjs): peligro y goles que el equipo concedió en sus minutos, ponderado por perfil.
 // bruta = 50 + impacto − castigo; nota = conversión común (50 → 6,5). El impacto es lo que deja subir la nota por encima de 6,5.
 // Sin remates del partido no hay impacto: la nota sale solo de la disciplina (techo 6,5), el estado sigue «disponible»,
@@ -22,7 +22,7 @@ export function notaCampo(entrada, cfg) {
     confianza: confianzaDe(entrada.minutos, [...REQUERIDOS_CAMPO, "enCampo"], [...faltantes, ...sinImpacto], cfg.confianza)
   };
   if (estado === "pendiente") return { ...base, bruta: null, nota: null, desglose: null };
-  const d = castigoDisciplina(entrada.estadisticas, cfg.campo);
+  const d = castigoDisciplina(entrada.estadisticas, cfg.campo, entrada.perfil);
   const bruta = cfg.base + (impacto?.impacto ?? 0) - d.castigo;
   return { ...base, bruta, nota: aNota(bruta, cfg.conversion), desglose: { ...d, enCampo: impacto } };
 }

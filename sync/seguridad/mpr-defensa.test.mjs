@@ -37,9 +37,19 @@ test("conversión: 50 es 6,5, 100 ronda 9,6, 0 ronda 3,4 y se recorta a 3-10", (
 
 // ---------- disciplina ----------
 test("disciplina: la falta que acaba en tarjeta no se cuenta dos veces", () => {
-  const d = castigoDisciplina({ faltas: 3, amarillas: 1, rojas: 0 }, CFG.campo);
-  assert.deepEqual([d.faltasNetas, d.castigo], [2, 5 * 2 + 15]);
-  assert.equal(castigoDisciplina({ faltas: 3, amarillas: 1, rojas: 0 }, { ...CFG.campo, descontarFaltaDeTarjeta: false }).castigo, 5 * 3 + 15);
+  const d = castigoDisciplina({ faltas: 4, amarillas: 1, rojas: 0 }, CFG.campo, "central");
+  assert.deepEqual([d.faltasNetas, d.castigo], [3, 3 * (3 - 1.1) + 15]);
+  const sin = castigoDisciplina({ faltas: 4, amarillas: 1, rojas: 0 }, { ...CFG.campo, descontarFaltaDeTarjeta: false }, "central");
+  assert.equal(sin.castigo, 3 * (4 - 1.1) + 15);
+});
+
+test("disciplina: las faltas normales de su puesto no castigan y el exceso pesa poco", () => {
+  const f = (n, perfil) => castigoDisciplina({ faltas: n, amarillas: 0, rojas: 0 }, CFG.campo, perfil).castigo;
+  assert.equal(f(1, "central"), 0);
+  assert.equal(f(2, "mediocentroDefensivo"), 0);                 // lo normal de un pivote
+  assert.ok(f(2, "central") > 0 && f(2, "central") < 3);         // un central con 2: solo pasa en 0,9
+  assert.ok(f(5, "central") < 12);                               // incluso con 5 faltas es un castigo moderado
+  assert.equal(f(1, null), 0);                                   // perfil desconocido: referencia genérica de 1,5
 });
 
 test("disciplina: nunca hay faltas negativas y una roja directa sin falta cuesta solo la roja", () => {
@@ -54,8 +64,9 @@ test("campo: un cero real (sin faltas ni tarjetas) es 6,5 y disponible", () => {
 });
 
 test("campo: muchas faltas puntúan por debajo de ninguna", () => {
-  const sin = campo("central", 90, null), con = campo("central", 90, null, { faltas: 5, amarillas: 1, rojas: 0 });
-  assert.ok(con.nota < sin.nota - 1.5, `${con.nota} frente a ${sin.nota}`);
+  const sin = campo("central", 90, null), con = campo("central", 90, null, { faltas: 6, amarillas: 1, rojas: 0 });
+  assert.ok(con.nota < sin.nota - 1, `${con.nota} frente a ${sin.nota}`);
+  assert.equal(campo("central", 90, null, { faltas: 1, amarillas: 0, rojas: 0 }).nota, 6.5);   // una falta de un central es lo normal
 });
 
 test("campo: sin datos (minutos o estadísticas) queda pendiente, sin nota ni castigo", () => {
@@ -111,7 +122,7 @@ test("en campo: el impacto está acotado y se mezcla xG con goles sin sumarlos",
 test("en campo: la nota y la disciplina se combinan sin repetir eventos", () => {
   const e = { xgEncajado: 0.5, golesEncajados: 0 };
   const limpio = campo("central", 90, e), sucio = campo("central", 90, e, { faltas: 2, amarillas: 1, rojas: 0 });
-  assert.equal(sucio.bruta, limpio.bruta - 15 - 5);   // una falta neta y una amarilla
+  assert.equal(sucio.bruta, limpio.bruta - 15);   // 2 faltas y 1 amarilla: una falta neta, dentro de lo normal, y la amarilla
 });
 
 // ---------- portero ----------

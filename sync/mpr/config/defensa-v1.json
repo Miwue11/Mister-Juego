@@ -9,10 +9,20 @@
     "maximo": 10
   },
   "campo": {
-    "pesoFalta": 5,
+    "pesoFalta": 3,
     "pesoAmarilla": 15,
     "pesoRoja": 50,
-    "descontarFaltaDeTarjeta": true
+    "descontarFaltaDeTarjeta": true,
+    "faltasEsperadasPorPerfil": {
+      "central": 1.1,
+      "lateral": 1.3,
+      "mediocentroDefensivo": 2.0,
+      "mediocentro": 1.6,
+      "mediapunta": 1.5,
+      "extremo": 1.25,
+      "delantero": 1.4
+    },
+    "faltasEsperadasDesconocido": 1.5
   },
   "portero": {
     "tasaParadasEsperada": 0.7,

@@ -5,7 +5,7 @@ Módulo independiente en `sync/mpr/`. No importa nada del motor fantasy (`shared
 ## Qué mide
 - **Portero**: remates a puerta recibidos = paradas + goles encajados (el `shotsFaced` de ESPN viene siempre a 0). Goles evitados = (1 − 0,70) · remates − goles encajados. `bruta = 50 + 18 · golesEvitados − tarjetas`.
 - **Jugador de campo**: `bruta = 50 + impacto − castigo`.
-  - `castigo = 5 · faltasNetas + 15 · amarillas + 50 · rojas`. Se descuenta una falta por tarjeta (la falta que la provoca ya está en las faltas). ESPN guarda la doble amarilla como una roja, sin la amarilla.
+  - `castigo = 3 · max(0, faltasNetas − faltasEsperadasDelPuesto) + 15 · amarillas + 50 · rojas`. Las faltas no siempre son malas: solo se castiga el exceso sobre lo normal del puesto (central 1,1 · lateral 1,3 · mediocentro defensivo 2,0 · mediocentro 1,6 · mediapunta 1,5 · extremo 1,25 · delantero 1,4 · desconocido 1,5, medias de StatsBomb abierto) y poco. Se descuenta una falta por tarjeta (la falta que la provoca ya está en las faltas). ESPN guarda la doble amarilla como una roja, sin la amarilla.
   - `impacto` (xG encajado en campo, aprobado por Miguel el 15-12-2026): `concedido = 0,7 · xG encajado + 0,3 · goles encajados` mientras estaba en el campo (mezcla de dos medidas del mismo peligro, no suma), `esperado = 1,3 · minutos / 90`, `impacto = clamp(12 · (esperado − concedido) · factorPerfil, ±30)`. `factorPerfil = peso defensivo del perfil / peso del central` (central 1, mediocentro defensivo 0,78, lateral 0,67, mediocentro 0,44, mediapunta y extremo 0,22, delantero 0,11; perfil desconocido 0,25).
 - **Conversión común**: `nota = 6,5 + 3,5 · tanh((bruta − 50) / 35)`, entre 3 y 10, con una décima.
 - **xG propio** (`modelos/xg.mjs`, `config/xg-v1.json`): logística con distancia, ángulo y cabezazo ajustada con 13.355 remates de StatsBomb abierto (LaLiga 2015/16-2020/21). xG medio 0,110 frente a tasa de gol 0,110; correlación 0,79 con el xG de StatsBomb (log-loss 0,297 frente a 0,272). Penalti fijo 0,76.
@@ -16,7 +16,7 @@ Módulo independiente en `sync/mpr/`. No importa nada del motor fantasy (`shared
 - El impacto en campo es una medida del equipo repartida por minutos y perfil, no de acciones individuales: dos centrales con los mismos minutos reciben lo mismo. Con un equipo muy dominante o muy débil el valor de referencia (1,3 xG por 90) sesga la nota; hay que calibrarlo con partidos reales de ESPN.
 - Minutos: ESPN no los da; salen de las jugadas de cambio y expulsión. Los descuentos se suman al minuto (45'+1' = 46). Los puestos de ESPN vistos en un partido real son G, CD(-L/-R), CM(-L/-R), LM, RM, F, CF(-L/-R); los suplentes llegan como «SUB» y su perfil queda sin determinar.
 - Penaltis, errores individuales y goles en propia puerta no se tratan aparte. Un penalti cuenta como remate de 0,76 xG.
-- Faltas: en StatsBomb abierto un titular comete de media 1,1 (central) a 2,0 (mediocentro defensivo) faltas, con p90 de 3 a 4; con 5 puntos por falta, el titular medio ya baja de 6,5. Los pesos 5/15/50 son los iniciales de Miguel, sin cambiar. Referencia por puesto (`calibracion/faltas-statsbomb.mjs`): central 1,10 · lateral 1,33 · mediocentro defensivo 1,96 · mediocentro 1,62 · extremo 1,25 · mediapunta 1,47 · delantero 1,39.
+- Faltas: ajustadas el 15-12-2026 a petición de Miguel (suavizado). El peso inicial 5 por falta castigaba al titular medio; ahora hay una referencia por puesto (`calibracion/faltas-statsbomb.mjs`, p90 de 3 a 4 faltas) y solo se castiga el exceso a 3 puntos por falta. Las referencias salen de partidos de 2015-2021 y del Barcelona en su mayoría: conviene recalcularlas con partidos de ESPN.
 
 ## Ejemplos (bruta, nota, confianza)
 | Caso | Nota | Bruta | Confianza |
@@ -28,7 +28,9 @@ Módulo independiente en `sync/mpr/`. No importa nada del motor fantasy (`shared
 | Mediocentro 90 min, concede 0,5 xG y 0 goles | 7 | 55.1 | 100 |
 | Delantero 90 min, su equipo concede 0,5 xG y 0 goles | 6.6 | 51.3 | 100 |
 | Central 10 min (cameo), sin concesiones | 6.7 | 51.7 | 16.7 |
-| Central 90 min, 0,5 xG, 3 faltas y 1 amarilla | 5.2 | 36.4 | 100 |
+| Central 90 min, 0,5 xG, 3 faltas y 1 amarilla | 5.9 | 43.7 | 100 |
+| Central 90 min, 0,5 xG y 5 faltas | 6.5 | 49.7 | 100 |
+| Mediocentro defensivo 90 min, 0,5 xG y 2 faltas (lo normal de su puesto) | 7.4 | 58.9 | 100 |
 | Central 90 min, 0,5 xG y expulsado (roja) | 3.7 | 11.4 | 100 |
 | Central 90 min sin datos de remates (solo disciplina) | 6.5 | 50.0 | 75 |
 | Central sin minutos conocidos | pendiente | - | 0 |
@@ -44,5 +46,5 @@ Partido real (Celta-Espanyol 1-1, 14-12-2026, fixture `fixtures/espn-celta-espan
 - `sync/mpr/defensa/`: `conversion`, `disciplina`, `estado`, `confianza`, `campo`, `enCampo`, `portero`, `index`.
 - `sync/mpr/modelos/xg.mjs`; `sync/mpr/proveedores/espn/`: `entradas`, `minutos`, `remates`, `enCampo`, `perfil`, `texto`.
 - `sync/mpr/calibracion/`: scripts manuales con StatsBomb abierto; `sync/mpr/fixtures/`: partido real reducido.
-- `sync/seguridad/mpr-defensa.test.mjs` (30 pruebas) y su línea en `.github/workflows/pruebas.yml`.
+- `sync/seguridad/mpr-defensa.test.mjs` (31 pruebas) y su línea en `.github/workflows/pruebas.yml`.
 - No se ha modificado ningún archivo del motor fantasy.
