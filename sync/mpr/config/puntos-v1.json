@@ -1,6 +1,6 @@
 {
-  "version": "puntos-v2",
-  "nota": { "centro": 6, "puntosCentro": 3.5, "puntosPorNota": 2, "minimo": -4, "maximo": 12 },
+  "version": "puntos-v3",
+  "nota": { "centro": 6, "puntosCentro": 3.5, "puntosPorNota": 2, "recortePocosMinutos": 2, "minutosCompletos": 45, "minimo": -4, "maximo": 12 },
   "asistencia": { "1": 2, "2": 2, "3": 1, "4": 1 },
   "penaltiFallado": -2,
   "propia": -2

@@ -8,10 +8,13 @@
 // No se aplica el capitán ni ninguna liga: son puntos base del jugador para probar el método.
 import { puntosEvento } from "../../../shared/reglas.js";
 
-export function puntosFantasyMpr({ nota, eventos = [], pos, asistencias = 0, penaltisFallados = 0, propias = 0 }, cfg) {
+// Con pocos minutos Mister puntúa menos (en la J16, 2,2 de media por debajo de 30 min frente a 4,2 con 75 o más): el centro baja hasta 2 puntos.
+const centroPorMinutos = (n, minutos) => n.puntosCentro - n.recortePocosMinutos * (1 - Math.min(1, (minutos ?? n.minutosCompletos) / n.minutosCompletos));
+
+export function puntosFantasyMpr({ nota, minutos = null, eventos = [], pos, asistencias = 0, penaltisFallados = 0, propias = 0 }, cfg) {
   if (nota == null) return null;
   const n = cfg.nota;
-  const porNota = Math.max(n.minimo, Math.min(n.maximo, Math.round(n.puntosCentro + n.puntosPorNota * (nota - n.centro)) + 0));
+  const porNota = Math.max(n.minimo, Math.min(n.maximo, Math.round(centroPorMinutos(n, minutos) + n.puntosPorNota * (nota - n.centro)) + 0));
   const porEventos = (eventos || []).reduce((s, e) => s + puntosEvento(e.c, pos), 0);
   const porAsistencias = (asistencias || 0) * (cfg.asistencia[pos] ?? 1);
   const porCastigos = (penaltisFallados || 0) * cfg.penaltiFallado + (propias || 0) * cfg.propia;

@@ -180,3 +180,14 @@ test("la roja y el penalti fallado también pesan en delanteros (dimensión A)",
   const normal = notaCompleta(base, cfg);
   assert.ok(roja.nota < normal.nota - 0.8 && falla.nota < normal.nota - 0.8, `${roja.nota} ${falla.nota} ${normal.nota}`);
 });
+
+test("pocos minutos: el centro de los puntos baja (10 min con penalti fallado ≈ −2)", async () => {
+  const { puntosFantasyMpr } = await import("../mpr/integracion/puntosFantasy.mjs");
+  const c = cfg.puntos;
+  const pts = (nota, minutos, extra = {}) => puntosFantasyMpr({ nota, minutos, pos: 4, ...extra }, c);
+  assert.equal(pts(6, 90).nota, 4);
+  assert.equal(pts(6, 45).nota, 4);
+  assert.equal(pts(6, 10).nota, 2);
+  assert.equal(pts(5.2, 10, { penaltisFallados: 1 }).total, -2);
+  assert.equal(pts(6, null).nota, 4, "sin minutos no se recorta");
+});

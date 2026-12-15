@@ -30,7 +30,7 @@ async function leerPartido(evento, misterJug, jugMister, cfg) {
   for (const [id, entrada] of Object.entries(entradasPorId)) {
     const perfil = entrada.perfil ?? cfg.completo.perfilPorPosicionMister[jugMister[id]?.pos] ?? null;
     const nota = notasCompletas([{ ...entrada, perfil }], cfg)[0];
-    const pts = puntosFantasyMpr({ nota: nota.nota, eventos: jugMister[id]?.eventos, pos: jugMister[id]?.pos, asistencias: entrada.estadisticas.asistencias, penaltisFallados: entrada.creacion?.penaltisFallados, propias: entrada.estadisticas.propias }, cfg.puntos);
+    const pts = puntosFantasyMpr({ nota: nota.nota, minutos: nota.minutos, eventos: jugMister[id]?.eventos, pos: jugMister[id]?.pos, asistencias: entrada.estadisticas.asistencias, penaltisFallados: entrada.creacion?.penaltisFallados, propias: entrada.estadisticas.propias }, cfg.puntos);
     porId[id] = { ...registroCompleto({ ...nota, perfilAproximado: !entrada.perfil }), pts };
   }
   return { nuevos: porId, resumen: { mister: partido.id, estado: evento.estado, emparejados: Object.keys(porId).length, sinPareja } };
