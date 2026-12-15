@@ -1,7 +1,7 @@
 // Puntos fantasy EXPERIMENTALES del MPR: nota 0-10 → puntos + eventos que ya puntúan en Mister + asistencias (regla nueva solo del MPR).
 //   puntos de la nota = clamp(round(5·(nota − 6)), −4, 12): 6,0 = 0, 7,0 = 5, 8,0 = 10 (la misma escala que la tabla de SofaScore de Mister).
 //   eventos = goles según el puesto, penalti, doble amarilla y roja, con `puntosEvento` del juego (sin cambiarlo); la nota ya no los cuenta.
-//   asistencias = +2 por asistencia, penalti fallado −2 y gol en propia −2 (reglas nuevas solo del MPR; en Mister no puntúan, −2 es el valor de Comunio).
+//   asistencias = +2 si es portero o defensa y +1 si es centrocampista o delantero, penalti fallado −2 y gol en propia −2 (reglas nuevas solo del MPR; en Mister no puntúan, −2 es el valor de Comunio).
 //   Las rojas y dobles amarillas usan los −6 y −3 del juego. La nota ya baja por estas cosas (dimensiones D y A): se acepta ese doble efecto
 //   porque Mister también suma sus eventos encima de la nota de cada fuente, pero los valores nuevos se dejan pequeños.
 // No se aplica el capitán ni ninguna liga: son puntos base del jugador para probar el método.
@@ -12,7 +12,7 @@ export function puntosFantasyMpr({ nota, eventos = [], pos, asistencias = 0, pen
   const n = cfg.nota;
   const porNota = Math.max(n.minimo, Math.min(n.maximo, Math.round(n.puntosPorNota * (nota - n.centro))));
   const porEventos = (eventos || []).reduce((s, e) => s + puntosEvento(e.c, pos), 0);
-  const porAsistencias = (asistencias || 0) * cfg.asistencia;
+  const porAsistencias = (asistencias || 0) * (cfg.asistencia[pos] ?? 1);
   const porCastigos = (penaltisFallados || 0) * cfg.penaltiFallado + (propias || 0) * cfg.propia;
   return { nota: porNota, eventos: porEventos, asistencias: porAsistencias, castigos: porCastigos, total: porNota + porEventos + porAsistencias + porCastigos };
 }

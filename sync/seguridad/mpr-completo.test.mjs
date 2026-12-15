@@ -122,7 +122,7 @@ test("puntos fantasy del MPR: nota → puntos, eventos del juego, asistencia y c
   assert.equal(puntosFantasyMpr({ nota: 9.5, pos: 4 }, c).nota, 12);
   assert.equal(puntosFantasyMpr({ nota: 3, pos: 4 }, c).nota, -4);
   const t = puntosFantasyMpr({ nota: 7, pos: 3, eventos: [{ c: "goal" }, { c: "penalty" }, { c: "red" }], asistencias: 2, penaltisFallados: 1, propias: 1 }, c);
-  assert.deepEqual(t, { nota: 5, eventos: 4 + 3 - 6, asistencias: 4, castigos: -4, total: 5 + 1 + 4 - 4 });
+  assert.deepEqual(t, { nota: 5, eventos: 4 + 3 - 6, asistencias: 2, castigos: -4, total: 5 + 1 + 2 - 4 });
 });
 
 test("MPR como fuente de liga: preset, fórmula, notas/ y colores", async () => {
@@ -144,4 +144,10 @@ test("MPR como fuente de liga: preset, fórmula, notas/ y colores", async () => 
   assert.equal(R.aplicarMezcla(map, doc.jugadores, solo)[3].pts, 4);
   assert.deepEqual([4.9, 5, 6, 7, 8, 9.5, null].map(R.nivelNota), ["neg", "mal", "med", "bien", "top", "top", "nj"]);
   assert.deepEqual([10, 40, 50, 65, 90].map(R.nivelDimension), ["neg", "mal", "med", "bien", "top"]);
+});
+
+test("asistencia MPR: 2 en portero y defensa, 1 en medio y delantero", async () => {
+  const { puntosFantasyMpr } = await import("../mpr/integracion/puntosFantasy.mjs");
+  const a = pos => puntosFantasyMpr({ nota: 6, pos, asistencias: 1 }, cfg.puntos).asistencias;
+  assert.deepEqual([1, 2, 3, 4].map(a), [2, 2, 1, 1]);
 });
