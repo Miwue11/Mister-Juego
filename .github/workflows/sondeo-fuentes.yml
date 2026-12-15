@@ -4,13 +4,13 @@ name: Sondeo de fuentes (investigación)
 on:
   push:
     branches: [claude/project-thread-iuejmx]
-    paths: [sync/diag/sondeo-espn-j16.mjs, .github/workflows/sondeo-fuentes.yml]
+    paths: [sync/mpr/calibracion/referencias.mjs, .github/workflows/sondeo-fuentes.yml]
 permissions:
   contents: read
 jobs:
   sondeo:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - run: node sync/diag/sondeo-espn-j16.mjs
+      - run: node sync/mpr/calibracion/referencias.mjs
