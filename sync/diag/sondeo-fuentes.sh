@@ -5,3 +5,4 @@ exec node sync/diag/sondeo-fuentes.mjs
 # ronda 4
 # ronda 5
 # ronda 6
+# ronda 7
