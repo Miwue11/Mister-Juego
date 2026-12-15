@@ -5,6 +5,7 @@ import { notasPublicadas } from "../shared/reglas.js";
 import { CALENDARIO, bajar, jugadoresDePartido, partidosDeJornada } from "./notas/futbolfantasy.mjs";
 import { asDeMister, emparejar, partidoDeMister, sinCalificar } from "./notas/emparejar.mjs";
 import { fotosDe, guardarFotos, jugadoresDeMister } from "./notas/fotos.mjs";
+import { aplicarFuentes } from "./notas/fuentesMister.mjs";
 
 export { actualizarFotos } from "./notas/fotos.mjs";
 
@@ -119,6 +120,9 @@ export async function actualizarNotas(db, numeros) {
       leidos++;
       await new Promise(r => setTimeout(r, 800));
     }
+    // Las notas de Mister por fuente (4 ligas de prueba) mandan sobre las de FutbolFantasy.
+    const fu = (await db.doc("fuentes/j" + n).get()).data();
+    if (fu) log(`J${n}: ${aplicarFuentes(doc, fu, misterJug)} jugadores con las notas de Mister por fuente`);
     const todos = Object.values(doc.partidos);
     doc.completa = todos.length > 0 && todos.every(p => p.terminado && p.completo);
     doc.actualizado = now;
