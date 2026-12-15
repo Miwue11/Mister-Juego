@@ -30,12 +30,18 @@ export function MprCompleto({ numero, id }) {
         {pendiente ? <b><small>pendiente</small></b> : <b>{coma(r.nota.toFixed(1))}</b>}
       </div>
       {!pendiente && <Dimensiones r={r} />}
+      {!pendiente && r.pts && (
+        <div className="pj-fila">
+          <span>Puntos MPR <small>(nota {r.pts.nota >= 0 ? "+" : ""}{r.pts.nota} · eventos {r.pts.eventos >= 0 ? "+" : ""}{r.pts.eventos} · asistencias {r.pts.asistencias >= 0 ? "+" : ""}{r.pts.asistencias} · castigos {r.pts.castigos})</small></span>
+          <b>{r.pts.total}</b>
+        </div>
+      )}
       {!pendiente && r.destacados?.length > 0 && <p className="note">{r.destacados.map(d => (d.s > 0 ? "+ " : "– ") + d.t).join(" · ")}</p>}
       <p className="note">
         {pendiente ? "Faltan minutos o estadísticas de ESPN." : faltan ? "Sin progresión ni eficacia (ESPN no las da): su peso se reparte entre lo demás." : ""}
         {!pendiente && r.parcial && " · sin remates del partido"}
         {!pendiente && r.provisional && " · provisional"}
-        {" · No cuenta para los puntos."}
+        {" · No cuenta para los puntos de ninguna liga."}
       </p>
     </div>
   );

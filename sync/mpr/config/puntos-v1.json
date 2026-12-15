@@ -1,0 +1,7 @@
+{
+  "version": "puntos-v1",
+  "nota": { "centro": 6, "puntosPorNota": 5, "minimo": -4, "maximo": 12 },
+  "asistencia": 2,
+  "penaltiFallado": -2,
+  "propia": -2
+}

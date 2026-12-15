@@ -112,3 +112,15 @@ test("aislamiento: sync/mpr/completo no importa nada del motor fantasy ni de las
   const salida = JSON.stringify(notaCompleta(entrada(), cfg));
   assert.ok(!/marca|sofascore|"as"|"md"/.test(salida));
 });
+
+test("puntos fantasy del MPR: nota → puntos, eventos del juego, asistencia y castigos nuevos", async () => {
+  const { puntosFantasyMpr } = await import("../mpr/integracion/puntosFantasy.mjs");
+  const c = cfg.puntos;
+  assert.equal(puntosFantasyMpr({ nota: null, pos: 4 }, c), null);
+  assert.equal(puntosFantasyMpr({ nota: 6, pos: 4 }, c).nota, 0);
+  assert.equal(puntosFantasyMpr({ nota: 8, pos: 4 }, c).nota, 10);
+  assert.equal(puntosFantasyMpr({ nota: 9.5, pos: 4 }, c).nota, 12);
+  assert.equal(puntosFantasyMpr({ nota: 3, pos: 4 }, c).nota, -4);
+  const t = puntosFantasyMpr({ nota: 7, pos: 3, eventos: [{ c: "goal" }, { c: "penalty" }, { c: "red" }], asistencias: 2, penaltisFallados: 1, propias: 1 }, c);
+  assert.deepEqual(t, { nota: 5, eventos: 4 + 3 - 6, asistencias: 4, castigos: -4, total: 5 + 1 + 4 - 4 });
+});

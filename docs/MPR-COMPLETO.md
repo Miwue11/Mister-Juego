@@ -20,3 +20,10 @@ Una nota de 0 a 10 por jugador que une **creación (C)**, **defensa (D)** y **ac
 
 ## Probar
 `node --test sync/seguridad/mpr-completo.test.mjs`. A mano: workflow «MPR experimental» con `jornada` y `sin_ventana=1`. Para quitarlo: borrar `mpr.yml` y la línea de `PuntosJugador.jsx`.
+
+## Puntos fantasy MPR (experimental)
+Además de la nota, cada jugador lleva unos **puntos MPR** de prueba (`config/puntos-v1.json`, `integracion/puntosFantasy.mjs`), sin capitán y sin tocar ninguna liga:
+- **Nota → puntos**: `clamp(round(5·(nota − 6)), −4, 12)`; 6,0 = 0, 7,0 = 5, 8,0 = 10 (como la tabla de SofaScore de Mister).
+- **Eventos del juego** (`puntosEvento`, sin cambiarlo): gol según el puesto, penalti +3, doble amarilla −3, roja −6.
+- **Nuevos solo del MPR**: asistencia +2, penalti fallado −2, gol en propia −2 (−2 es el valor de Comunio).
+- La nota ya baja por rojas, propias y penaltis fallados (dimensiones D y A); el doble efecto es el mismo que tiene Mister, que suma sus eventos encima de la nota.
