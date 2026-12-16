@@ -49,12 +49,19 @@ async function arbitrarLiga(db0, ligaDoc) {
   return ok;
 }
 
+// La config de cada liga, leída una sola vez por pasada (se usa para decidir qué liga atender y qué ligas usan notas).
+async function configsDeLigas(db, ligas) {
+  const lecturas = await Promise.all(ligas.map(l => db.doc(`ligas/${l.id}/juego/config`).get()));
+  return Object.fromEntries(ligas.map((l, i) => [l.id, lecturas[i].data()]));
+}
+
 async function main() {
   const db = initDb();
   const ligas = (await db.collection("ligas").get()).docs;
+  const configs = await configsDeLigas(db, ligas);
   let fallos = 0;
   for (const l of ligas) {
-    const estado = (await db.doc(`ligas/${l.id}/juego/config`).get()).data()?.estado;
+    const estado = configs[l.id]?.estado;
     if (estado === "borrar") { await borrarLiga(db, l.id).then(() => log(`Liga ${l.id} borrada a petición del admin`), e => console.error(`[${l.id}] borrar:`, e.message)); continue; }
     if (!["arrancar", "activa"].includes(estado)) continue;
     log(`— Liga ${l.id} (${l.data().nombre || ""})`);
@@ -64,7 +71,7 @@ async function main() {
   try {
     const usan = [];
     for (const l of ligas) {
-      const c = (await db.doc(`ligas/${l.id}/juego/config`).get()).data();
+      const c = configs[l.id];
       if (c?.estado === "activa" && usaNotas(pesosDe(c))) usan.push(l.id);
     }
     const n = (await db.doc("jornada/actual").get()).data()?.numero;

@@ -15,8 +15,8 @@ export const log = (...a) => console.log(...a);
 
 // El saldo antes iba dentro del equipo (y lo podía leer cualquiera de la liga). Ahora va en
 // juegoSaldos/{nombre}, que solo lee su dueño. Si queda saldo en un equipo, se pasa allí.
-export async function pasarSaldos(db) {
-  for (const d of (await db.collection("juegoEquipos").get()).docs) {
+export async function pasarSaldos(db, docsEquipos) {
+  for (const d of docsEquipos) {
     if (!("saldo" in d.data())) continue;
     await db.raiz.runTransaction(async t => {
       const e = await t.get(d.ref);
@@ -31,13 +31,15 @@ export async function pasarSaldos(db) {
 }
 
 export async function load(db) {
-  await pasarSaldos(db);
+  // Los equipos se leen una sola vez por pasada (antes se leían también dentro de pasarSaldos): ahorra cuota diaria.
+  const equiposS = await db.collection("juegoEquipos").get();
+  await pasarSaldos(db, equiposS.docs);
   const saldosS = await db.collection("juegoSaldos").get();
   const saldos = Object.fromEntries(saldosS.docs.map(d => [d.id, +d.data().saldo || 0]));
   const limites = Object.fromEntries(saldosS.docs.map(d => [d.id, +d.data().limite || 0]));
-  const [configS, poolS, mercadoS, valoresS, equiposS, fichajesS, actualS] = await Promise.all([
+  const [configS, poolS, mercadoS, valoresS, fichajesS, actualS] = await Promise.all([
     db.doc("juego/config").get(), db.doc("pool/actual").get(), db.doc("juego/mercado").get(), db.doc("juego/valores").get(),
-    db.collection("juegoEquipos").get(), db.collection("juegoFichajes").get(), db.doc("jornada/actual").get()
+    db.collection("juegoFichajes").get(), db.doc("jornada/actual").get()
   ]);
   const calendarioS = await db.doc("jornada/calendario").get();
   const ventasS = await db.collection("juegoVentas").get();
