@@ -4,10 +4,10 @@ import { Jugador, M } from "../../components/ui.jsx";
 import { Icono } from "../../components/Iconos.jsx";
 import { displayName, formatMoney } from "../../lib/format.js";
 
-// Línea de arriba: «David · 90.440.220 cláusula», «Tuyo», «En el mercado» o «Libre».
+// Línea de arriba: «David, 90.440.220 cláusula», «Tuyo», «En el mercado» o «Libre».
 function cabecera(j, p) {
   if (p.dueno === j.me) return "Tuyo";
-  if (p.dueno) return `${displayName(p.dueno)} · ${formatMoney(p.clausula)} cláusula`;
+  if (p.dueno) return `${displayName(p.dueno)}, ${formatMoney(p.clausula)} cláusula`;
   return p.item ? "En el mercado" : "Libre";
 }
 

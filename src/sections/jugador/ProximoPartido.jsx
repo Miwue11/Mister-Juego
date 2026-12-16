@@ -16,7 +16,7 @@ export function ProximoPartido({ j, p, ficha, onPartido }) {
     <section className="pj-sec">
       <h3>Próximo partido</h3>
       <div className="pj-partido">
-        <Escudo eq={partido.local} size={32} /><span className="vs">·</span><Escudo eq={partido.visitante} size={32} />
+        <Escudo eq={partido.local} size={32} /><span className="vs">vs</span><Escudo eq={partido.visitante} size={32} />
         <span className="pj-hora">{horaPartido(partido.ts)}</span>
       </div>
       {texto && <button type="button" className={`pj-once ${o.titular ? "si" : "no"} ${o.confirmada ? "conf" : ""}`} onClick={onPartido}><span>{texto}</span><span aria-hidden="true">→</span></button>}

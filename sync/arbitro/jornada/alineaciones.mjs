@@ -10,7 +10,7 @@ async function completarHuecos(x, m, al, libres) {
   if (!r.puestos.length && !r.capitanPuesto) return al;
   const nombres = r.puestos.map(id => s.poolById[id]?.n || id);
   const partes = [nombres.length ? `hemos puesto a ${nombres.join(", ")} en tus huecos` : "", r.capitanPuesto ? `capitán: ${s.poolById[r.al.capitan]?.n || "el de mejor media"}` : ""].filter(Boolean);
-  await caja.evento({ tipo: "aviso", publico: false, titulo: "Once completado", texto: `Jornada ${n}: ${partes.join(" · ")}`, para: [m], tab: "jornada" });
+  await caja.evento({ tipo: "aviso", publico: false, titulo: "Once completado", texto: `Jornada ${n}: ${partes.join(", ")}`, para: [m], tab: "jornada" });
   return r.al;
 }
 

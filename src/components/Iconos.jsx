@@ -1,5 +1,5 @@
 // Iconos de línea de la app (mismo trazo que la barra de abajo), en lugar de emojis.
-// Uso: <Icono n="trofeo" /> · tamaño con `t` (por defecto 1em, sigue al texto) · color = el del texto.
+// Uso: <Icono n="trofeo" />, tamaño con `t` (por defecto 1em, sigue al texto), color = el del texto.
 
 // Trazos de cada icono en una cuadrícula de 24×24.
 const TRAZOS = {

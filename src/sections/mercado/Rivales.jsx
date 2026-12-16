@@ -34,7 +34,7 @@ export function Rivales({ j }) {
         };
         return (
           <Card key={m} className="lineas">
-            <div className="row"><h2><Miembro m={m} /></h2><span className="sub">{al.formacion} · {formatMillions(j.valorPlantilla(m))}</span></div>
+            <div className="row"><h2><Miembro m={m} /></h2><span className="sub">{al.formacion}, {formatMillions(j.valorPlantilla(m))}</span></div>
             <EquipoMiembro j={j} m={m} fila={fila} onJugador={p => abrir(p.id)} dato={p => `Cl. ${formatMillions(p.clausula)}`} />
           </Card>
         );

@@ -90,7 +90,7 @@ test("recordatorios: huecos, lesionados y capitán", () => {
   assert.equal(p.huecos, 9);
   assert.deepEqual(p.lesionados, ["2"]);
   assert.equal(p.sinCapitan, false);
-  assert.match(textoProblemas(s, p, c), /9 huecos \(se rellenarán solos\) · lesionado: Dos/);
+  assert.match(textoProblemas(s, p, c), /9 huecos \(se rellenarán solos\), lesionado: Dos/);
 });
 
 test("ofertas de la liga: solo a jugadores en venta desde antes de la tanda", () => {

@@ -5,11 +5,11 @@ import { useState } from "react";
 const CLAVE = "cantalTutorial";
 
 const PASOS = [
-  ["balon", "Tu equipo", "En «Equipo» eliges 11 titulares. Se guarda de una jornada a otra: si no tocas nada, juega el mismo once."],
-  ["carrito", "El mercado", "Cada día cierra a las 17:00. Pujas sin que nadie vea tu puja y se lo lleva la más alta. Si no ganas, no pagas."],
-  ["cartera", "Tu dinero", "Abajo ves tu saldo, cómo quedará si ganas tus pujas y lo máximo que puedes pujar. En rojo es que estás en negativo."],
-  ["trofeo", "Las jornadas", "Tus jugadores suman los puntos que les da Mister. Los mejores de cada jornada ganan dinero para fichar."],
-  ["campana", "Avisos", "Activa los avisos en el menú ☰ de arriba a la izquierda → Liga. Ahí también están el Tablón y las votaciones. Te avisamos antes de cada jornada, si tienes un lesionado y de las ofertas."]
+  ["balon", "Tu equipo", "En «Equipo» eliges tus 11 titulares. Si no tocas nada, repite el once."],
+  ["carrito", "El mercado", "Cierra cada día a las 17:00. La puja es secreta y gana la más alta. Si no ganas, no pagas."],
+  ["cartera", "Tu dinero", "Abajo ves tu saldo, cómo quedará si ganas y lo máximo que puedes pujar. En rojo estás en negativo."],
+  ["trofeo", "Las jornadas", "Tus jugadores suman los puntos de Mister. Los mejores de cada jornada ganan dinero."],
+  ["campana", "Avisos", "Actívalos en el menú de arriba a la izquierda, en Liga. Te avisamos antes de cada jornada, si tienes un lesionado y cuando te hacen una oferta."]
 ];
 
 // ¿Ya vio el tutorial en este móvil?

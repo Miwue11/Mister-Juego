@@ -14,7 +14,7 @@ export function TuLiga({ j, goTo }) {
   return (
     <Card title={j.liga.nombre}>
       <div className="row"><span className="sub">Código</span><b className="codigo-mini">{j.codigo}</b></div>
-      <div className="miembros">{j.miembros.map(m => <span key={m} className="miembro" style={memberStyle(m)}><i />{displayName(m)}{m === j.me && <small> · tú</small>}</span>)}</div>
+      <div className="miembros">{j.miembros.map(m => <span key={m} className="miembro" style={memberStyle(m)}><i />{displayName(m)}{m === j.me && <small> (tú)</small>}</span>)}</div>
       <Invitar j={j} />
       <div className="btns">
         <button className="btn ghost" onClick={() => (goTo ? goTo("ligas") : j.irAPortada(null))}>Cambiar de liga</button>

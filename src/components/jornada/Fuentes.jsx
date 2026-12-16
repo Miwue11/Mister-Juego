@@ -7,5 +7,5 @@ export const SIGLA = { mister: "Mis", marca: "MAR", as: "AS", md: "MD", sofascor
 export function Fuentes({ f, prov }) {
   const e = Object.entries(f);
   if (!e.length) return <small className="fuentes">esperando notas</small>;
-  return <small className="fuentes">{e.map(([k, v]) => `${SIGLA[k]} ${String(v).replace(".", ",")}`).join(" · ")}{prov ? " · faltan" : ""}</small>;
+  return <small className="fuentes">{e.map(([k, v]) => `${SIGLA[k]} ${String(v).replace(".", ",")}`).join(", ")}{prov ? ", faltan" : ""}</small>;
 }

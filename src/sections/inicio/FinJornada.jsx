@@ -14,7 +14,7 @@ export function FinJornada({ e, j, goTo }) {
         <button key={r.m} className={`act-fila act-rank ${r.m === j.me ? "mio" : ""}`} onClick={() => goTo("tabla")}>
           <span className="act-puesto">{r.puesto}</span>
           <Avatar m={r.m} />
-          <span className="act-info"><b className="act-nombre">{displayName(r.m)}</b><span className="act-premio">+{formatMoney(r.premio)}{r.ideal ? <small> · {r.ideal} en el once ideal</small> : null}</span></span>
+          <span className="act-info"><b className="act-nombre">{displayName(r.m)}</b><span className="act-premio">+{formatMoney(r.premio)}{r.ideal ? <small> ({r.ideal} en el once ideal)</small> : null}</span></span>
           <span className="act-pts"><b>{r.pts}</b> <small>PTS</small></span>
         </button>
       ))}
