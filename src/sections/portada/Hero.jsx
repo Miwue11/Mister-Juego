@@ -3,13 +3,14 @@
 import { Escudo } from "../../components/Escudo.jsx";
 import { Estadio } from "./Estadio.jsx";
 
+// Lo que tiene toda liga; las cifras (saldo, hora de cierre, premios…) las elige cada liga al crearse.
 export const PUNTOS = [
-  ["cartera", "50 M", "para empezar"],
-  ["reloj", "17:00", "cierra el mercado"],
-  ["candado", "Cláusulas", "súbelas como en Mister"],
+  ["escudo", "A medida", "saldo, mercado y premios"],
+  ["reloj", "Mercado", "pujas cada día"],
+  ["candado", "Cláusulas", "y clausulazos"],
   ["traspaso", "Ofertas", "y cesiones"],
   ["trofeo", "Premios", "cada jornada"],
-  ["urna", "Votos", "para cambiar reglas"]
+  ["estrella", "Once ideal", "de cada jornada"]
 ];
 
 // Cartel de la portada: fondo del estadio, escudo, marca, título y texto.
