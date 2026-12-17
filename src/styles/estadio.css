@@ -66,8 +66,7 @@ html[data-theme="dark"] .tag.p1,html[data-theme="dark"] .tag.p2,html[data-theme=
 .gval .dn .area{fill:color-mix(in srgb,var(--bad) 14%,transparent)}.gval .dn .line{stroke:var(--bad)}
 .g-l{display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin-top:3px}
 /* campo */
-.campo{position:relative;background:repeating-linear-gradient(180deg,#1f7a4d 0 34px,#1c7047 34px 68px);border-radius:12px;padding:14px 6px 10px;margin:10px 0 4px;overflow:hidden;display:flex;flex-direction:column;gap:12px}
-html[data-theme="dark"] .campo{background:repeating-linear-gradient(180deg,#123a24 0 34px,#10331f 34px 68px)}
+.campo{position:relative;background:repeating-linear-gradient(180deg,#2d5a30 0 34px,#336434 34px 68px);border-radius:12px;padding:14px 6px 10px;margin:10px 0 4px;overflow:hidden;display:flex;flex-direction:column;gap:12px}
 .campo-lineas i{position:absolute;border:1.5px solid rgba(255,255,255,.28)}
 .campo-lineas .medio{left:0;right:0;top:50%;border-width:1.5px 0 0}
 .campo-lineas .circulo{width:70px;height:70px;border-radius:50%;left:50%;top:50%;transform:translate(-50%,-50%)}

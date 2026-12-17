@@ -33,17 +33,11 @@ html:root .barra-saldo{border-color:rgba(255,255,255,.08)}
 /* Botones y etiquetas: cobre para actuar; verde, rojo y oro solo con su significado */
 html:root .btn,html:root .btn.ok,html:root .seg button.on{background:var(--accent);color:var(--on-accent)}
 html:root .btn.ghost{background:var(--panel2);color:var(--ink);border:1px solid var(--ctl)}
-html:root .tag.v{background:var(--ok-soft);color:var(--ok)}
-html:root .tag.a{background:color-mix(in srgb,var(--gold) 16%,var(--panel));color:var(--gold)}
-html:root .tag.b{background:color-mix(in srgb,var(--bad) 15%,var(--panel));color:var(--bad)}
-html:root .alert{background:color-mix(in srgb,var(--gold) 12%,var(--panel))}
 html:root input:focus,html:root select:focus,html:root button:focus-visible{outline-color:var(--accent)}
 /* Pizarra: franjas duras de césped, iguales en claro y en oscuro */
-html:root .campo,html:root[data-theme="dark"] .campo{background:repeating-linear-gradient(180deg,#2d5a30 0 34px,#336434 34px 68px)}
 html:root .pitch{background:repeating-linear-gradient(180deg,#2d5a30 0 46px,#336434 46px 92px)}
 html:root .delta.up{color:var(--ok);background:var(--ok-soft)}
 html:root .delta.down{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--panel))}
 /* Zonas de la puja en bloques planos: hasta el valor, verde; por encima, oro */
-html:root .puja-range{background:linear-gradient(90deg,var(--ok) 0 var(--zona),var(--gold) var(--zona) 100%)}
 html:root .tuto-bg{background:var(--scrim)}
 html:root .inst-ok{background:var(--ok-soft)}

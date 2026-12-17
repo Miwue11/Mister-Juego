@@ -2,7 +2,7 @@
 export const PAPEL = {
   titular: { texto: "Titular", cls: "v", orden: 0 },
   banquillo: { texto: "Banquillo", cls: "a", orden: 1 },
-  fuera: { texto: "Fuera", cls: "", orden: 2 }
+  fuera: { texto: "No convocado", cls: "", orden: 2 }
 };
 
 // Jugadores de tu plantilla de ese puesto con los que se puede cambiar (sin los cedidos a otros):
