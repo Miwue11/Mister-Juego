@@ -24,7 +24,7 @@ export function EquipoMiembro({ j, m, onJugador, dato, fila }) {
         onHueco={() => {}} onJugador={id => onJugador?.(porId[id])} dato={dato} soloVer />
       {banquillo.length > 0 && <h3><span>Banquillo</span><span>{banquillo.length}</span></h3>}
       {banquillo.map(id => pinta(porId[id]))}
-      {resto.length > 0 && <h3><span>Fuera</span><span>{resto.length}</span></h3>}
+      {resto.length > 0 && <h3><span>No convocados</span><span>{resto.length}</span></h3>}
       {resto.map(pinta)}
     </>
   );
