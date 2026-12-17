@@ -97,7 +97,7 @@ button.act-fila{cursor:pointer}
 @media (min-width:1024px){.prox-tira{margin:0;padding:0 0 4px;flex-wrap:wrap;overflow:visible}}
 
 /* Tarjeta principal del inicio: jornada, tus puntos grandes, progreso de titulares y pie con general y mercado. */
-.hero-j{margin-top:var(--s3);border-radius:12px;padding:var(--s4);background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 16%,var(--panel)),var(--panel) 65%)}
+.hero-j{margin-top:var(--s3);border-radius:12px;padding:var(--s4);background:var(--panel)}
 .hero-j button{all:unset;cursor:pointer;box-sizing:border-box}
 .hero-j button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
 .hero-cab{display:flex;width:100%;justify-content:space-between;align-items:center;gap:var(--s2);font:600 13px var(--font);color:var(--mut)}

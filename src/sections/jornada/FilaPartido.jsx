@@ -12,7 +12,7 @@ export function FilaPartido({ j, m, etiqueta, conDia, onAbrir }) {
   return (
     <button type="button" className="fila-partido" onClick={onAbrir} disabled={!onAbrir || (!empezado && !once)} aria-label={`${nombreEq(j, m.local)} contra ${nombreEq(j, m.visitante)}`}>
       <span className="eq l">{nombreEq(j, m.local)}<Escudo eq={m.local} size={20} /></span>
-      <span className="res">{empezado ? `${m.golesLocal ?? 0} – ${m.golesVisitante ?? 0}` : m.ts ? (conDia ? fecha(m.ts) : new Date(m.ts).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" })) : "–"}
+      <span className={`res ${empezado ? "jugado" : ""}`}>{empezado ? `${m.golesLocal ?? 0} – ${m.golesVisitante ?? 0}` : m.ts ? (conDia ? fecha(m.ts) : new Date(m.ts).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" })) : "–"}
         {etiqueta && <small className="tag a">{etiqueta}</small>}
         {once && <small className={`tag ${m.onceConfirmado ? "v" : ""}`}>{once}</small>}</span>
       <span className="eq"><Escudo eq={m.visitante} size={20} />{nombreEq(j, m.visitante)}</span>
