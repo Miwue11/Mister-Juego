@@ -38,3 +38,25 @@ html:root .tabla-fila.me .tabla-nm b{color:var(--ink)}
 /* Podio: cifras del marcador en las bases */
 .podio-base{font-family:var(--num)}
 @media (max-width:360px){.fm-precio{width:100px}.fm-precio b{font-size:15px}}
+
+/* Jugadores: la cabecera de la ficha es un cromo, de cuero y con costura discontinua */
+html:root .ficha-band{background:#55361c;color:var(--tiza);border-bottom:3px solid #da8f85;outline:2px dashed color-mix(in srgb,var(--tiza) 40%,transparent);outline-offset:-6px;padding:16px}
+html:root .ficha-band .sub{color:var(--tiza-mut)}
+.cifras b{font-weight:700}
+
+/* Inicio: la placa de la jornada, en el verde del apartado con la cifra grande en tiza */
+.hero-j{background:#22472a;color:var(--tiza);border-bottom:3px solid #e38a45}
+.hero-j .hero-cab,.hero-j .hero-pts span,.hero-j .hero-barra small,.hero-j .hero-pie small,.hero-j .hero-pie b span{color:var(--tiza-mut)}
+.hero-j .hero-pts b,.hero-j .hero-pie b{color:var(--tiza)}
+.hero-j .hero-cab{display:flex;width:100%;justify-content:space-between;align-items:center}
+.hero-j .hero-pts{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;margin:12px 0 4px}
+.hero-pts b{font:700 52px/1 var(--num);letter-spacing:0}
+.hero-j .hero-estado{background:var(--carbon);color:var(--tiza)}
+.hero-j .hero-estado.directo{background:var(--carbon);color:#ff8a7a}
+.hero-barra::before{background:color-mix(in srgb,var(--tiza) 22%,transparent)}
+.hero-j .hero-barra i{background:#e38a45}
+.hero-pie{border-top-color:color-mix(in srgb,var(--tiza) 25%,transparent)}
+.hero-j button:focus-visible{outline-color:var(--tiza)}
+
+/* Jornada: cada resultado en una placa de marcador */
+.fila-partido .res.jugado{min-width:64px;padding:2px 10px 0;border-radius:8px;background:#1c2a36;color:var(--tiza);border-bottom:3px solid #8db4cc;font:700 17px/1.4 var(--num)}
