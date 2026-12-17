@@ -2,13 +2,17 @@
 
 // Trazos de los iconos de la barra de abajo (cuadrícula 24×24).
 export const I = {
-  inicio: "M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1v-9Z",
-  mercado: "M3 7h18l-2 12H5L3 7Zm4 0a5 5 0 0 1 10 0",
-  equipo: "M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6l7-3Z",
-  tabla: "M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3",
-  jugadores: "M10 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 11a7 7 0 0 1 14 0M21 21l-3-3m1-4a3 3 0 1 1-6 0 3 3 0 0 1 6 0",
-  mas: "M5 12h.01M12 12h.01M19 12h.01"
+  inicio: "M6 3v18M6 4h12l-3 4 3 4H6",
+  mercado: "M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4ZM15 7v10",
+  equipo: "M3 5h18v14H3ZM12 5v14M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5",
+  tabla: "M3 4h18v12H3ZM9 20h6M12 16v4M7 8h3v4H7ZM14 8h3v4h-3Z",
+  jugadores: "M8 3 3 6l2 4 3-1v11h8V9l3 1 2-4-5-3a4 4 0 0 1-8 0Z",
+  mas: "M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6"
 };
+
+// Rincón del estadio de cada sección (DESIGN.md, «Apartados»): Jornada va con Clasificación y lo del menú
+// «Más» con la Secretaría. Lo usa data-seccion para pintar la cabecera y el botón activo.
+export const identidadDe = tab => (tab === "jornada" ? "tabla" : MAS.some(([id]) => id === tab) ? "mas" : tab);
 
 // La sección Jornada se abre desde Clasificación: en las barras se marca Clasificación.
 export const seccionDe = tab => (tab === "jornada" ? "tabla" : tab);

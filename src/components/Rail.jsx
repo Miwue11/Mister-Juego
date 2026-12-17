@@ -1,5 +1,6 @@
 // Barra lateral de navegación en pantallas anchas (portátil).
 import { I, IM, MAS, PRINCIPALES, seccionDe } from "../lib/navegacion.js";
+import { Escudo } from "./Escudo.jsx";
 import { IconoNav } from "./IconoNav.jsx";
 
 // Menú lateral para portátil y escritorio (≥1024 px): todas las secciones a la vista, sin barra
@@ -14,7 +15,7 @@ export function Rail({ tab, setTab, avisos = {}, nombre }) {
   return (
     <nav className="rail" aria-label="Secciones">
       <div className="rail-cab">
-        <img src="liguilla-v2-192.png" alt="" width="36" height="36" />
+        <Escudo t={34} titulo="" />
         <div><b>{nombre || "La Liguilla"}</b><small>La Liguilla</small></div>
       </div>
       {PRINCIPALES.map(p => boton(p, I[p[0]]))}

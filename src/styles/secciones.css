@@ -1,0 +1,39 @@
+/* Identidad de cada sección (DESIGN.md, «Apartados»): data-seccion en .wrap pone la banda (material) y la
+   luz (acento) del rincón del estadio. La luz solo va en el escudo, la línea de la cabecera y el botón
+   activo de la barra y del menú lateral; nunca en cifras ni textos. Todo plano: patrones SVG y lluvia. */
+[data-seccion]{--sec-banda:var(--band);--sec-luz:var(--band-accent);--sec-mat:none}
+[data-seccion="inicio"]{--sec-banda:#22472a;--sec-luz:#e38a45;
+  --sec-mat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='8'%3E%3Crect x='24' width='24' height='8' fill='%23275030'/%3E%3C/svg%3E")}
+[data-seccion="mercado"]{--sec-banda:#6a2d1d;--sec-luz:#d6b04f;
+  --sec-mat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='20'%3E%3Cpath d='M0 1h40M0 11h40M1 1v10M21 11v10' stroke='%237a3725' stroke-width='2'/%3E%3C/svg%3E")}
+[data-seccion="equipo"]{--sec-banda:#1e2a25;--sec-luz:#8fc77c;
+  --sec-mat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='84'%3E%3Cpath d='M-10 70C40 40 90 80 170 30M20 10c30 8 60-6 100 4' fill='none' stroke='%23f2ead6' stroke-opacity='.06' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E")}
+[data-seccion="tabla"]{--sec-banda:#1c2a36;--sec-luz:#8db4cc;
+  --sec-mat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='14'%3E%3Cpath d='M0 13.5h8' stroke='%23253748' stroke-width='1'/%3E%3C/svg%3E")}
+[data-seccion="jugadores"]{--sec-banda:#55361c;--sec-luz:#da8f85;
+  --sec-mat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%3E%3Ccircle cx='3' cy='3' r='1' fill='%235f3e22'/%3E%3Ccircle cx='9' cy='9' r='1' fill='%235f3e22'/%3E%3C/svg%3E")}
+[data-seccion="mas"]{--sec-banda:#3a3127;--sec-luz:#c2b6a0;
+  --sec-mat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='10'%3E%3Cpath d='M1 0v10' stroke='%23463b2f' stroke-width='2'/%3E%3C/svg%3E")}
+
+/* Cabecera: material de la sección con lluvia encima y la línea de su luz */
+html:root .con-nav>.app-header{background-color:var(--sec-banda);border-bottom:3px solid var(--sec-luz);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='28'%3E%3Cpath d='M11 0 5 28' stroke='%23f2ead6' stroke-opacity='.1' stroke-width='1'/%3E%3C/svg%3E"),var(--sec-mat)}
+.con-nav>.app-header h1{text-transform:uppercase;letter-spacing:.02em;font-size:26px}
+.con-nav>.app-header.plegada h1{font-size:20px}
+.con-nav>.app-header small{color:var(--tiza-mut)}
+.escudo-sec{flex:none;transition:width .2s,height .2s}
+.app-header.plegada .escudo-sec{width:26px;height:29px}
+@media (prefers-reduced-motion:no-preference){.con-nav>.app-header{transition:padding .2s,background-color .15s}}
+
+/* Barra de abajo: solo el activo lleva color, en una píldora con el icono oscuro */
+html:root .bnav{border-top:1px solid rgba(242,234,214,.2)}
+.bnav button svg{width:22px;height:22px;padding:3px 10px;box-sizing:content-box;border-radius:8px}
+html:root .bnav button.on svg{color:var(--carbon);background:var(--sec-luz)}
+html:root .bnav button.on{color:var(--band-ink);font-weight:700}
+html:root .bnav button:focus-visible{outline-color:var(--sec-luz)}
+
+/* Menú lateral: el activo con filo de su luz */
+@media (min-width:1024px){
+  html:root .rail button.on{box-shadow:inset 3px 0 0 var(--sec-luz)}
+  html:root .rail button.on svg{color:var(--sec-luz)}
+}
