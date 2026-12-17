@@ -11,7 +11,6 @@ export function Entrada({ j, setModo, entrar }) {
         <button className="entrada-btn crear" onClick={() => setModo("crear")}><b>Crear liga</b><small>Te damos un código para invitar</small></button>
         <button className="entrada-btn" onClick={() => setModo("unirse")}><b>Unirse</b><small>Con el código de un amigo</small></button>
       </div>
-      <BannerInstalar />
       {(j.misLigas || []).length > 0 && (
         <div className="card">
           <h2>Mis ligas</h2>
@@ -19,6 +18,7 @@ export function Entrada({ j, setModo, entrar }) {
         </div>
       )}
       <div className="feat">{PUNTOS.map(([ic, t, s]) => <div key={t}><span><Icono n={ic} /></span><b>{t}</b><small>{s}</small></div>)}</div>
+      <BannerInstalar />
     </>
   );
 }

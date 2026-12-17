@@ -63,6 +63,7 @@ details.team.me{border-color:var(--ok)}
 .gw-nav{display:flex;align-items:center;gap:6px}
 .gw-nav h2{margin:0;min-width:118px;text-align:center}
 .gw-arrow{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font-size:20px;line-height:1;cursor:pointer}
+.gw-arrow{position:relative}.gw-arrow::after{content:"";position:absolute;inset:-6px}
 .gw-arrow:disabled{opacity:.3;cursor:default}
 .gw-score{position:relative}.gw-score.prized{padding-bottom:18px}.gw-prize{position:absolute;right:10px;bottom:4px;font-size:11px;font-weight:700;color:var(--ok)}.gw-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .star{color:#ffd24a;font-size:13px;margin:0 3px}

@@ -28,7 +28,7 @@ html[data-theme="dark"] .btn.bad{background:transparent;color:var(--bad);border:
 html[data-theme="dark"] .btn.bad-solid{background:var(--bad);color:#fff}
 
 /* ===== Dinero estilo Mister y ofertas ===== */
-.barra-saldo{position:sticky;bottom:calc(70px + env(safe-area-inset-bottom));z-index:6;margin:14px 0 0;display:grid;grid-template-columns:repeat(3,1fr);background:var(--band);color:var(--band-ink);border-radius:14px;padding:10px 6px;border:1px solid rgba(255,255,255,.06);box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.barra-saldo{position:sticky;bottom:calc(70px + env(safe-area-inset-bottom));z-index:6;margin:14px 0 0;display:grid;grid-template-columns:repeat(3,1fr);background:var(--band);color:var(--band-ink);border-radius:14px;padding:10px 6px;border:1px solid rgba(255,255,255,.12)}
 .barra-saldo>div{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
 .barra-saldo b{font:500 15px var(--num);letter-spacing:-.3px;white-space:nowrap}
 .barra-saldo b.neg{color:#ff6b7f}

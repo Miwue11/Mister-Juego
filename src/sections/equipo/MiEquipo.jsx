@@ -2,7 +2,7 @@
 // En portátil y escritorio va a dos columnas: alineación a la izquierda, el resto a la derecha.
 import { useState } from "react";
 import { Card } from "../../components/Card.jsx";
-import { BarraSaldo, Dato, Jugador, M } from "../../components/ui.jsx";
+import { Dato, Jugador, M } from "../../components/ui.jsx";
 import { useAccion } from "../../hooks/useAccion.js";
 import { formatMillions } from "../../lib/format.js";
 import { HojaCambio } from "../../components/jornada/HojaCambio.jsx";
@@ -36,8 +36,7 @@ export function MiEquipo({ j, goTo }) {
 
   return (
     <>
-      <div className="datos">
-        <Dato k="Saldo" v={formatMillions(j.miEquipo.saldo)} cls={j.miEquipo.saldo < 0 ? "bad" : ""} />
+      <div className="datos d2">
         <Dato k="Valor" v={formatMillions(j.valorPlantilla(j.me))} />
         <Dato k="Jugadores" v={`${plantilla.filter(p => !p.cedidoPor).length}/${j.config.maxPlantilla}`} />
       </div>
@@ -59,7 +58,6 @@ export function MiEquipo({ j, goTo }) {
       {elegir && <ElegirTitular pos={elegir} plantilla={plantilla} rol={ed.rol} onElegir={id => { ed.acciones.titular(id); setElegir(null); }} onClose={() => setElegir(null)} />}
       {cambio && porId[cambio] && <HojaIntercambio j={j} p={porId[cambio]} ed={ed} onFicha={() => { abrir(cambio); setCambio(null); }} onClose={() => setCambio(null)} />}
       {comodin && fija && <HojaCambio j={j} al={fija} onClose={() => setComodin(false)} />}
-      <BarraSaldo />
     </>
   );
 }
