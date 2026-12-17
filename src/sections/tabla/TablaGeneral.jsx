@@ -16,7 +16,7 @@ export function TablaGeneral({ j, pts, onMiembro }) {
     <Podio filas={filas} onMiembro={onMiembro} />
     <Card className="tabla">
       {filas.map((f, i) => (
-        <FilaTabla key={f.m} puesto={i + 1} m={f.m} me={j.me} pts={f.total} extra={vivo ? f.jornada : null}
+        <FilaTabla key={f.m} puesto={i + 1} m={f.m} me={j.me} pts={f.total} extra={vivo ? f.jornada : null} ultimo={filas.length > 3 && i === filas.length - 1}
           sub={`${f.n} jugadores, ${formatMoney(f.valor)}`} onClick={() => onMiembro(f.m)} />
       ))}
       {vivo && <p className="note">Con la jornada {j.actual?.numero} en directo</p>}

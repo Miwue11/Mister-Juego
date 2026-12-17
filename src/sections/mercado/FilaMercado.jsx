@@ -1,6 +1,7 @@
 // Un jugador del mercado, calcado de Mister: arriba quién lo vende y cuánto le queda; en la tarjeta, una
 // columna con escudo, puesto y puntos, la foto, el nombre grande, su valor con la flecha del día, la media
-// con la racha y el próximo rival; a la derecha un botón con el precio (o tu puja) que abre la puja.
+// con la racha y el próximo rival. Tiene forma de entrada: a la derecha, la matriz es el botón de puja
+// («Pujar» y el precio, o «Tu puja» en cobre) separada por una línea discontinua.
 import { Escudo, Foto, PosTag, Racha, Rival, Semaforo } from "../../components/jugador/index.js";
 import { displayName, formatMoney, nombreCorto, quedaEn } from "../../lib/format.js";
 
@@ -32,7 +33,8 @@ export function FilaMercado({ j, p, puja, abrir }) {
         </button>
         <button type="button" className={`fm-precio ${puja ? "con-puja" : ""}`} disabled={propio}
           onClick={() => abrir(p.id, "pujar")} aria-label={propio ? "Lo vendes tú" : puja ? "Cambiar tu puja" : "Pujar"}>
-          {propio ? "En venta" : formatMoney(puja ? puja.cantidad : p.valor)}
+          <small>{propio ? "Tuyo" : puja ? "Tu puja" : "Pujar"}</small>
+          <b>{propio ? "En venta" : formatMoney(puja ? puja.cantidad : p.valor)}</b>
         </button>
       </div>
     </div>
