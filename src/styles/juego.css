@@ -171,6 +171,6 @@ html[data-theme="dark"] .dato{border-color:transparent}
 .podio-p b{margin-top:4px;font:600 13px var(--font);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .podio-p small{font:500 11px var(--font);color:var(--mut)}
 .podio-base{display:block;width:100%;margin-top:6px;border-radius:12px 12px 0 0;background:var(--panel);font:700 17px var(--font);color:var(--mut);display:grid;place-items:center}
-.podio-p.p1 .podio-base{height:64px;font-size:20px;color:var(--accent);background:linear-gradient(color-mix(in srgb,var(--accent) 22%,var(--panel)),var(--panel))}
+.podio-p.p1 .podio-base{height:64px;font-size:20px;color:var(--on-accent);background:var(--accent)}
 .podio-p.p2 .podio-base{height:46px}.podio-p.p3 .podio-base{height:34px}
 .tabla-fila.me{background:color-mix(in srgb,var(--accent) 8%,transparent);margin-inline:calc(-1*var(--s4));padding-inline:var(--s4);width:calc(100% + 2*var(--s4))}
