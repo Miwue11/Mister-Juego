@@ -35,18 +35,23 @@ function useFicha(id) {
   return ficha;
 }
 
+// Pantalla a pantalla completa: bloquea el fondo y, con Escape, vuelve (salvo que `puedeCerrar` sea false por tener una hoja abierta).
+function useComoPantalla(puedeCerrar, onClose) {
+  useEffect(() => { bloquearFondo(); return soltarFondo; }, []);
+  useEffect(() => {
+    const k = e => e.key === "Escape" && puedeCerrar && onClose();
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [puedeCerrar, onClose]);
+}
+
 // La pantalla; `onClose` vuelve a donde estabas.
 export function PantallaJugador({ j, id, accion = null, onClose, goTo }) {
   const ficha = useFicha(id);
   const { jornadas, ciclo, conLiga } = useHistorialJugador(j, id, ficha);
   const [hoja, setHoja] = useState(accion);     // acción abierta: pujar, clausular, gestionar o clausula
   const [verJ, setVerJ] = useState(null);       // jornada abierta desde la gráfica de puntos
-  useEffect(() => { bloquearFondo(); return soltarFondo; }, []);
-  useEffect(() => {
-    const k = e => e.key === "Escape" && !hoja && onClose();
-    window.addEventListener("keydown", k);
-    return () => window.removeEventListener("keydown", k);
-  }, [hoja, onClose]);
+  useComoPantalla(!hoja, onClose);
   const p = jugadorCompleto(j, id);
   const modo = modoDe(j, p);
   const cerrarHoja = () => setHoja(null);
