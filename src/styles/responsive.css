@@ -2,7 +2,7 @@
    - móvil pequeño   ≤ 360 px  → menos márgenes y textos algo menores
    - móvil grande    ≥ 431 px  → algo más de aire
    - tablet          ≥ 768 px  → hojas como ventana centrada, contenido más ancho
-   - portátil        ≥ 1024 px → menú lateral fijo (sin barra de abajo ni hamburguesa), dos columnas
+   - portátil        ≥ 1024 px → menú lateral fijo (sin barra de abajo), dos columnas
    - escritorio      ≥ 1440 px → más ancho y más espacio */
 
 /* Menú lateral: solo existe a partir de portátil */
@@ -52,8 +52,8 @@
   .rail button .punto{top:50%;right:12px;transform:translateY(-50%)}
   .rail hr{border:0;border-top:1px solid rgba(255,255,255,.1);margin:10px 8px}
 
-  /* Con menú lateral sobran la barra de abajo y la hamburguesa */
-  .bnav,.hamburguesa{display:none!important}
+  /* Con menú lateral sobra la barra de abajo */
+  .bnav{display:none!important}
   .wrap.con-nav{max-width:none;margin-left:var(--rail);padding:0 clamp(24px,3vw,48px) 48px}
   /* Solo el contenido se centra: las capas fijas (hojas, pantalla del jugador, sorteo…) ocupan toda la ventana */
   .wrap.con-nav>:is(main,.pull){max-width:1100px;margin-inline:auto}

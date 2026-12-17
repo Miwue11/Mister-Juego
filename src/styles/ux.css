@@ -14,17 +14,12 @@ html[data-theme="dark"] .note.warn{color:#f0b84a}
 /* barra inferior */
 .wrap.con-nav{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .tabs{display:none}
-.bnav{position:fixed;left:0;right:0;bottom:0;z-index:15;display:grid;grid-template-columns:repeat(5,1fr);background:var(--band);border-top:2px solid var(--accent);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:15;display:grid;grid-template-columns:repeat(6,1fr);background:var(--band);border-top:2px solid var(--accent);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
 .bnav button{all:unset;cursor:pointer;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:54px;color:var(--band-mut);font:600 11px var(--font);letter-spacing:.3px;border-radius:10px}
 .bnav button.on{color:var(--band-ink)}
 .bnav button.on svg{color:var(--accent)}
 .bnav button:focus-visible{outline:2px solid var(--accent)}
 .punto{position:absolute;top:8px;right:calc(50% - 16px);width:8px;height:8px;border-radius:50%;background:#ff6b5e;box-shadow:0 0 0 2px var(--band)}
-.mas-bg{position:fixed;inset:0;z-index:14}
-.mas{position:fixed;right:8px;bottom:calc(70px + env(safe-area-inset-bottom));background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px;display:flex;flex-direction:column;min-width:170px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
-.mas button{all:unset;cursor:pointer;position:relative;padding:12px 14px;border-radius:10px;font:600 15px var(--font);color:var(--ink)}
-.mas button.on,.mas button:hover{background:var(--panel2)}
-.mas .punto{top:50%;right:12px;transform:translateY(-50%);box-shadow:none}
 /* toast con deshacer */
 .toast{display:flex;align-items:center;gap:14px;bottom:calc(84px + env(safe-area-inset-bottom));overflow:hidden;font-weight:600;font-size:15px}
 .toast-btn{all:unset;cursor:pointer;color:var(--accent);font-weight:700;text-transform:uppercase;font-size:13px;letter-spacing:.5px;padding:4px 2px}

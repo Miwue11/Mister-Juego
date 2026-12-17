@@ -1,4 +1,4 @@
-/* Semáforo, ayuda y tutorial, menú hamburguesa, fotos e «Instalar en tu móvil». */
+/* Semáforo, ayuda y tutorial, menú «Más», fotos e «Instalar en tu móvil». */
 /* Semáforo del jugador */
 .jfoto,.fc-foto{position:relative}
 .semaforo{position:absolute;top:0;left:0;width:12px;height:12px;border-radius:50%;border:2px solid var(--panel);box-sizing:content-box}
@@ -16,25 +16,8 @@
 .tuto-puntos i{width:8px;height:8px;border-radius:50%;background:var(--line)}
 .tuto-puntos i.on{background:var(--accent);width:22px;border-radius:4px}
 
-/* Menú hamburguesa y logo en la cabecera */
+/* Logo en la cabecera */
 .logo-cab{flex:none;width:30px;height:30px;border-radius:8px}
-.hamburguesa{all:unset;cursor:pointer;position:relative;flex:none;display:grid;place-items:center;width:38px;height:38px;margin-left:-6px;border-radius:10px;color:var(--band-ink)}
-.hamburguesa:focus-visible{outline:2px solid var(--accent)}
-.hamburguesa .punto{top:6px;right:5px}
-.cajon-bg{position:fixed;inset:0;z-index:30;background:rgba(5,15,9,.55);animation:cajon-fondo .18s ease-out}
-.cajon{position:absolute;top:0;bottom:0;left:0;width:min(78vw,300px);background:var(--band);color:var(--band-ink);padding:calc(16px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:4px;box-shadow:8px 0 30px rgba(0,0,0,.35);animation:cajon-entra .2s ease-out}
-.cajon-cab{display:flex;align-items:center;gap:12px;padding:4px 8px 16px;margin-bottom:6px;border-bottom:1px solid rgba(255,255,255,.1)}
-.cajon-cab img{border-radius:10px}
-.cajon-cab b{display:block;font:700 17px var(--font);text-transform:uppercase;letter-spacing:.5px}
-.cajon-cab small{color:var(--band-mut);font-size:13px}
-.cajon>button{all:unset;cursor:pointer;position:relative;display:flex;align-items:center;gap:14px;padding:14px 12px;border-radius:12px;font:600 17px var(--font);color:var(--band-ink)}
-.cajon>button.on{background:rgba(255,255,255,.08)}
-.cajon>button.on svg{color:var(--accent)}
-.cajon>button .punto{top:50%;right:14px;transform:translateY(-50%);box-shadow:none}
-.cajon>button.cajon-cerrar{margin-top:auto;justify-content:center;font-size:15px;color:var(--band-mut);border:1px solid rgba(255,255,255,.12)}
-@keyframes cajon-entra{from{transform:translateX(-100%)}to{transform:none}}
-@keyframes cajon-fondo{from{opacity:0}to{opacity:1}}
-@media (prefers-reduced-motion:reduce){.cajon,.cajon-bg{animation:none}}
 .pts-mezcla{display:flex;flex-direction:column;align-items:flex-end;gap:1px}
 .fuentes{font-size:11px;color:var(--mut);white-space:nowrap}
 .puntuacion{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
@@ -66,7 +49,6 @@
 .inst-grande{display:block;width:100%;text-align:center;text-decoration:none;padding:14px;font-size:1.05em;font-weight:700;background:var(--accent)!important;color:var(--on-accent)!important;border-radius:14px}
 .inst-ico{display:inline-block;min-width:1.2em;text-align:center;font-weight:700}
 .inst-ok{background:rgba(61,220,132,.14);border-radius:10px;padding:10px 12px;margin:0 0 10px}
-.cajon .cajon-instalar{margin-top:8px;border-top:1px solid rgba(127,127,127,.18)!important;padding-top:16px!important}
 .inst,.inst-tabs{text-align:left}.inst .muted{text-align:left}
 .liga-fila .liga-der{display:flex;align-items:center;gap:8px;flex-shrink:0}
 .liga-fila.actual{cursor:default}
@@ -92,3 +74,11 @@
 .interruptor input:checked::after{left:21px;background:var(--on-accent)}
 .interruptor input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (prefers-reduced-motion:no-preference){.interruptor input::after{transition:left .15s}}
+
+/* Menú «Más» de la barra de abajo: lista en una hoja, filas de 56 px */
+.mas-lista{display:flex;flex-direction:column}
+.mas-lista button{all:unset;cursor:pointer;position:relative;display:flex;align-items:center;gap:14px;min-height:56px;padding:0 4px;border-top:1px solid var(--line);font:600 17px var(--font);color:var(--ink)}
+.mas-lista button:first-child{border-top:0}
+.mas-lista button.on svg{color:var(--accent)}
+.mas-lista button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:8px}
+.mas-lista .punto{top:50%;right:8px;transform:translateY(-50%);box-shadow:none}

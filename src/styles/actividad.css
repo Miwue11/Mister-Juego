@@ -38,6 +38,7 @@ button.act-fila{cursor:pointer}
 .act-dif.up{color:var(--ok)}.act-dif.down{color:var(--bad)}
 .act-chev{all:unset;cursor:pointer;display:grid;place-items:center;width:28px;height:34px;margin-left:-4px;flex:none;color:var(--mut);border-radius:10px;transition:transform .15s}
 .act-chev.on{transform:rotate(180deg)}
+.act-chev{position:relative}.act-chev::after{content:"";position:absolute;inset:-5px -8px}
 .act-chev:focus-visible{outline:2px solid var(--accent)}
 
 .act-av{display:inline-grid;place-items:center;width:40px;height:40px;flex:none;border-radius:12px;background:var(--mc,#8a6b70);color:var(--mc-on,#fff);font:800 17px var(--head,var(--font));border:1px solid var(--mc-edge,transparent)}

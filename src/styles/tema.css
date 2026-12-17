@@ -4,7 +4,7 @@
    Grises y negros por capas: cuanto más arriba está algo (tarjeta, campo, hoja, menú), más claro en
    oscuro; en claro, cabecera y barra de abajo en grafito. El verde es salvia/oliva, no neón. */
 html:root{color-scheme:light;--bg:#eef0e7;--panel:#fafbf6;--panel2:#e6e9dc;--line:#d3d9c3;--ink:#1c2117;--mut:#5d6551;
-  --accent:#567f22;--accent-soft:#e0ecc9;--on-accent:#ffffff;--ok:#567f22;--bad:#ae3824;--gold:#7f5c0e;--live:#c2412f;--soft:#e3e7d6;
+  --accent:#4a6f1c;--accent-soft:#e0ecc9;--on-accent:#ffffff;--ok:#4a6f1c;--bad:#ae3824;--gold:#7f5c0e;--live:#c2412f;--soft:#e3e7d6;
   --mix-bg:#fafbf6;--mix-ink:#000;--band:#1a1d17;--band-ink:#eceee4;--band-mut:#a3aa96;--band-accent:#9cc251;
   --sunk:#e2e6d6;--scrim:rgba(20,23,17,.55);--sheet:#fafbf6;--stripe:rgba(30,40,20,.035)}
 html:root[data-theme="dark"]{color-scheme:dark;--bg:#121510;--panel:#191d16;--panel2:#21261d;--line:#343b2e;--ink:#eceee4;--mut:#9aa18d;
@@ -14,13 +14,13 @@ html:root[data-theme="dark"]{color-scheme:dark;--bg:#121510;--panel:#191d16;--pa
 /* Lo que va sobre la banda de grafito usa el verde claro, que se lee bien encima */
 html:root .app-header,html:root .ficha-band{border-bottom-color:var(--band-accent)}
 html:root .bnav{border-top-color:var(--band-accent)}
-html:root .bnav button.on svg,html:root .cajon>button.on svg,html:root .app-header .chip b{color:var(--band-accent)}
+html:root .bnav button.on svg,html:root .mas-lista button.on svg,html:root .app-header .chip b{color:var(--band-accent)}
 html:root .tabs button.on{border-color:var(--band-accent)}
 html:root .bnav button:focus-visible{outline-color:var(--band-accent)}
 /* Capas: hundido (selector de pestañas, buscador), hojas y menú encima de un fondo atenuado */
 html:root .seg{background:var(--sunk)}
 html:root input[type="search"]{background:var(--sunk)}
-html:root .hoja-bg,html:root .cajon-bg{background:var(--scrim)}
+html:root .hoja-bg{background:var(--scrim)}
 html:root .hoja{background:var(--sheet);box-shadow:0 -12px 32px rgba(0,0,0,.35);border-top:1px solid var(--line)}
 html:root .barra-saldo{border-color:rgba(255,255,255,.08)}
 /* Botones y etiquetas con los verdes de la paleta */

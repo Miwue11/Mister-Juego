@@ -1,5 +1,6 @@
-// Barra de pestañas abajo (zona del pulgar). Tablón, Votos y Liga van en el menú hamburguesa de arriba.
-
+// Barra de pestañas abajo (zona del pulgar): las cinco secciones principales y «Más», que abre Mis ligas, Tablón, Votos y Liga.
+import { useState } from "react";
+import { MenuMas } from "./MenuMas.jsx";
 
 export const I = {
   inicio: "M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1v-9Z",
@@ -14,6 +15,8 @@ export const seccionDe = tab => (tab === "jornada" ? "tabla" : tab);
 export const Icono = ({ d }) => <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
 
 export const PRINCIPALES = [["inicio", "Inicio"], ["mercado", "Mercado"], ["equipo", "Equipo"], ["tabla", "Clasificación"], ["jugadores", "Jugadores"]];
+// En la barra de abajo caben 6 botones: «Clasificación» se acorta (en la cabecera y el menú lateral va entera).
+const ETIQUETA_BARRA = { tabla: "Tabla" };
 export const MAS = [["ligas", "Mis ligas"], ["muro", "Tablón"], ["votos", "Votos"], ["liga", "Liga"]];
 // Título de cada sección en la barra superior.
 const TITULOS = { ...Object.fromEntries([...PRINCIPALES, ...MAS]), equipo: "Mi equipo", jornada: "Jornada" };
@@ -28,14 +31,23 @@ export const IM = {
 
 // Barra de abajo en el móvil con las cinco secciones principales.
 export function Nav({ tab, setTab, avisos = {} }) {
+  const [mas, setMas] = useState(false);
   tab = seccionDe(tab);
+  const enMas = MAS.some(([id]) => id === tab);
+  const novedades = MAS.filter(([id]) => avisos[id]).length;
   return (
+    <>
     <nav className="bnav" aria-label="Secciones">
       {PRINCIPALES.map(([id, l]) => (
         <button key={id} className={tab === id ? "on" : ""} aria-current={tab === id ? "page" : undefined} onClick={() => setTab(id)}>
-          <Icono d={I[id]} /><span>{l}</span>{avisos[id] ? <span className="punto" /> : null}
+          <Icono d={I[id]} /><span>{ETIQUETA_BARRA[id] || l}</span>{avisos[id] ? <span className="punto" /> : null}
         </button>
       ))}
+      <button className={enMas ? "on" : ""} aria-haspopup="dialog" aria-expanded={mas} aria-label={novedades ? `Más, ${novedades} novedad${novedades === 1 ? "" : "es"}` : "Más"} onClick={() => setMas(true)}>
+        <Icono d={I.mas} /><span>Más</span>{novedades ? <span className="punto" /> : null}
+      </button>
     </nav>
+    {mas && <MenuMas tab={tab} setTab={setTab} avisos={avisos} onClose={() => setMas(false)} />}
+    </>
   );
 }

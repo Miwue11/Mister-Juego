@@ -14,9 +14,14 @@
 
 /* Pestañas subrayadas (todas las .seg) */
 .seg,.seg.seg3{display:flex;gap:22px;background:none;border-radius:0;padding:0;margin-top:10px;border-bottom:1px solid var(--line)}
-.seg button,html:root[data-theme] .seg button.on{flex:none;background:none;border-radius:0;min-height:38px;padding:0 0 2px;color:var(--mut);font:500 14px var(--font);border-bottom:2px solid transparent;margin-bottom:-1px}
+.seg button,html:root[data-theme] .seg button.on{flex:none;background:none;border-radius:0;min-height:44px;padding:0 0 2px;color:var(--mut);font:500 14px var(--font);border-bottom:2px solid transparent;margin-bottom:-1px}
 html:root[data-theme] .seg button.on{color:var(--ink);font-weight:600;border-bottom-color:var(--accent)}
 .card .seg{justify-content:center}
+
+.zona-peligro{margin:28px 0 0;font-size:17px;color:var(--bad)}
+
+/* Botones pequeños: 44 px de alto para el pulgar */
+.btn.sm{min-height:44px}
 
 /* Tira de jornadas: número en Saira, la elegida subrayada */
 .tira{gap:18px;border-bottom:1px solid var(--line);margin:4px 0 6px;padding:0 2px}
@@ -61,7 +66,7 @@ html:root[data-theme] .seg button.on{color:var(--ink);font-weight:600;border-bot
 .tm-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .tm-nom{font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tm-valor{font:600 15px var(--num);color:var(--mut)}
-.tm-flecha.up{color:#3ddc84}.tm-flecha.down{color:#ff5b5b}
+.tm-flecha.up{color:var(--ok)}.tm-flecha.down{color:var(--bad)}
 .tm-linea{display:flex;align-items:center;gap:6px;min-width:0}
 .tm-media{font:700 14px var(--num);background:var(--panel2);border-radius:5px;padding:0 6px}
 .tm-linea .racha{flex:none}
