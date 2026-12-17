@@ -57,12 +57,8 @@ export function resumenCompleto(parejas, ev = {}) {
     const v = sinCalificar(asDeMister(n, ev[mid]), ev[mid]);
     return !v.sc && ["marca", "as", "md", "sofascore"].every(k => v[k] != null);
   }).length;
-  return { llenos, jugaron: jugaron.length, completo: jugaron.length > 0 && llenos / jugaron.length >= 0.9 };
+  return { llenos, completo: jugaron.length > 0 && llenos / jugaron.length >= 0.9 };
 }
-
-// Notas del partido listas: casi todos con las cuatro fuentes reales o, si FutbolFantasy va por detrás (rellena a los cronistas
-// con SofaScore), Mister avisa de que las cuatro fuentes ya han puntuado. Las rellenadas se ignoran en la mezcla (sinCalificar).
-export const partidoCompleto = (llenas, cerradaMister, jugaron) => !!llenas || (!!cerradaMister && jugaron > 0);
 
 // Guarda las notas de un partido ya emparejado. Las que están todas a 0 aún no se han publicado:
 // no se guardan, y mientras tanto cuentan los puntos de Mister. Devuelve si cambió alguna nota respecto a lo guardado.
@@ -89,10 +85,10 @@ async function leerPartido(doc, n, id, p, misterJug, now) {
   const parejas = emparejar(conNota, mejor.jugadores);
   const ev = Object.fromEntries(mejor.jugadores.map(j => [j.id, j.ev]));
   if (guardarParejas(doc, parejas, ev)) p.cambio = now;
-  const { llenos, jugaron, completo: llenas } = resumenCompleto(parejas, ev);
-  const completo = completoEstable(partidoCompleto(llenas, mejor.cerrada, jugaron), p, now);
+  const { llenos, completo: llenas } = resumenCompleto(parejas, ev);
+  const completo = completoEstable(llenas, p, now);
   Object.assign(p, { mister: mejor.id, jugadores: Object.keys(parejas).length, completo });
-  log(`J${n} partido ${id}: ${conNota.length} con nota, ${p.jugadores} emparejados, ${llenos} con las 4 fuentes, ${conNota.filter(f => f.notas.mixto != null).length} con mixto${completo ? (llenas ? " (completo)" : " (completo: Mister dice que ya puntuaron las cuatro fuentes)") : ""}`);
+  log(`J${n} partido ${id}: ${conNota.length} con nota, ${p.jugadores} emparejados, ${llenos} con las 4 fuentes, ${conNota.filter(f => f.notas.mixto != null).length} con mixto${completo ? " (completo)" : ""}`);
   return ff;
 }
 

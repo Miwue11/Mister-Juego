@@ -36,6 +36,5 @@ export async function actualizarFotos(db, numeros) {
   return guardarFotos(db, nuevas);
 }
 
-// Jugadores de cada partido de Mister de la jornada: [{ id, cerrada, jugadores: [{ id, nombre, ev }] }] (ev = puntos de sus eventos;
-// cerrada = Mister avisa de que las cuatro fuentes ya han puntuado el partido).
-export const jugadoresDeMister = mj => mj.partidos.map(m => ({ id: m.id, cerrada: !!mj.cerradas?.[m.id], jugadores: Object.values(m.jugadores || {}).flat().map(j => ({ id: String(j.id), nombre: j.nombre || "", ev: puntosEventos(j.eventos, j.pos) })) }));
+// Jugadores de cada partido de Mister de la jornada: [{ id, jugadores: [{ id, nombre, ev }] }] (ev = puntos de sus eventos).
+export const jugadoresDeMister = mj => mj.partidos.map(m => ({ id: m.id, jugadores: Object.values(m.jugadores || {}).flat().map(j => ({ id: String(j.id), nombre: j.nombre || "", ev: puntosEventos(j.eventos, j.pos) })) }));

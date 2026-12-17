@@ -5,8 +5,7 @@ import assert from "node:assert/strict";
 import { aplicarMezcla, cierrePermitido, onceIdeal, pesoFuentes, pesosDe, puntuar } from "../../shared/reglas.js";
 import { asDeMister, sinCalificar } from "../notas/emparejar.mjs";
 import { pendienteDe } from "../../src/lib/partidos/pendiente.js";
-import { completoEstable, guardarParejas, partidoCompleto, resumenCompleto, tocaLeer } from "../notas.mjs";
-import { jugadoresDeMister } from "../notas/fotos.mjs";
+import { completoEstable, guardarParejas, resumenCompleto, tocaLeer } from "../notas.mjs";
 import { aplicarFuentes } from "../notas/fuentesMister.mjs";
 
 const POR_DEFECTO = pesosDe({});
@@ -301,19 +300,6 @@ test("cicloAmarillas: la doble amarilla no suma y el ciclo se reinicia", () => {
   const seis = cicloAmarillas({ 1: am(1), 2: am(1), 3: am(1), 4: am(1), 5: am(1), 6: [] });
   assert.equal(seis.sancionado, false);
   assert.equal(seis.resto, 0);
-});
-
-// ---- notas cerradas según Mister ----
-test("partidoCompleto: Mister avisa de que las cuatro fuentes puntuaron aunque FutbolFantasy vaya por detrás", () => {
-  assert.equal(partidoCompleto(false, true, 20), true);
-  assert.equal(partidoCompleto(false, false, 20), false);
-  assert.equal(partidoCompleto(false, true, 0), false);
-  assert.equal(partidoCompleto(true, false, 20), true);
-});
-
-test("jugadoresDeMister: marca como cerrados los partidos de jornadas/{n}.cerradas", () => {
-  const mj = { partidos: [{ id: "1", jugadores: {} }, { id: "2", jugadores: {} }], cerradas: { 2: true } };
-  assert.deepEqual(jugadoresDeMister(mj).map(m => m.cerrada), [false, true]);
 });
 
 // ---- notas por fuente de Mister ----
