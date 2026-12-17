@@ -40,7 +40,6 @@ details.team.me{border-color:var(--accent)}
 /* ===== Modo oscuro a juego con el burdeos claro ===== */
 
 html[data-theme="dark"] .btn,html[data-theme="dark"] .seg button.on{background:var(--accent);color:var(--on-accent)}
-html[data-theme="dark"] .btn.ok{color:#08281a}
 html[data-theme="dark"] .tag.v{background:rgba(95,211,154,.15)}html[data-theme="dark"] .tag.a{background:rgba(240,191,98,.15)}
 html[data-theme="dark"] .tag.b{background:rgba(255,122,144,.15)}html[data-theme="dark"] .tag.c{background:rgba(120,170,240,.15);color:#9cc2ff}
 html[data-theme="dark"] .alert{background:rgba(240,191,98,.1)}

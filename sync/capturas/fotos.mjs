@@ -9,7 +9,7 @@ import { chromium } from "playwright";
 const LIGA = process.env.LIGA_PRUEBA || "K7KTZJ";
 const URL = "http://127.0.0.1:4173/";
 const TAMAÑOS = { movil360: [360, 740], movil414: [414, 896], tablet: [768, 1024], portatil: [1280, 800], escritorio: [1600, 960] };
-const PANTALLAS = ["mercado", "equipo", "jornada", "jugadores", "liga"];
+const PANTALLAS = ["inicio", "mercado", "equipo", "tabla", "jornada", "jugadores", "liga"];
 const SALIDA = process.env.SALIDA || "capturas";
 const espera = ms => new Promise(r => setTimeout(r, ms));
 
@@ -61,6 +61,18 @@ for (const [nombre, [w, h]] of Object.entries(TAMAÑOS)) {
     if (errores.length) { console.log("  errores:", errores.splice(0).join(" | ")); }
   }
 }
+// Modo claro y paleta «Cuero y hierba» (solo en móvil), para revisar las dos paletas en los dos modos.
+await pagina.setViewportSize({ width: 414, height: 896 });
+for (const [tema, paleta] of [["light", ""], ["dark", "cuero"], ["light", "cuero"]]) {
+  await pagina.evaluate(([t, c]) => { localStorage.setItem("tema", t); if (c) localStorage.setItem("colores", c); else localStorage.removeItem("colores"); }, [tema, paleta]);
+  for (const p of PANTALLAS) {
+    await pagina.goto(`${URL}?liga=${LIGA}&tab=${p}`);
+    await pagina.waitForSelector(".bnav", { timeout: 20000 }).catch(() => {});
+    await espera(2000);
+    await pagina.screenshot({ path: `${SALIDA}/movil414-${paleta || "lluvia"}-${tema === "light" ? "claro" : "oscuro"}-${p}.png` });
+  }
+}
+await pagina.evaluate(() => { localStorage.setItem("tema", "dark"); localStorage.removeItem("colores"); });
 // Interacciones (solo en móvil): abrir la ficha o la hoja de cada pantalla y comprobar que sale sin errores.
 await pagina.setViewportSize({ width: 414, height: 896 });
 const pruebas = [
@@ -73,7 +85,7 @@ const recorridos = [
   ["jornada", [".tj:has-text('22')", "text=Clasificación", ".rank, .jrow"]],
   ["jornada", ["text=General"]],
   ["mercado", ["text=Rivales", ".rivales-chips .chip-f >> nth=1", ".jrow"]],
-  ["liga", ["text=Grafito"]]
+  ["liga", ["text=Cuero y hierba"]]
 ];
 for (const [tab, sel] of pruebas) {
   await pagina.goto(`${URL}?liga=${LIGA}&tab=${tab}`);

@@ -1,12 +1,5 @@
 /* Ligas: crear, unirse y sala de espera; dinero y ofertas. */
 /* ================= Ligas: crear, unirse, sala ================= */
-.entrada{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
-.entrada-btn{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:4px;padding:18px 14px;border-radius:16px;background:var(--panel);border:1.5px solid var(--line);min-height:92px;justify-content:center}
-.entrada-btn b{font:700 20px var(--font);text-transform:uppercase;letter-spacing:.5px}
-.entrada-btn small{color:var(--mut);font-size:13px;line-height:1.3}
-.entrada-btn.crear{background:var(--band);color:var(--band-ink);border-color:var(--accent)}
-.entrada-btn.crear small{color:var(--band-mut)}
-.entrada-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .form-liga{display:flex;flex-direction:column;gap:6px}
 .form-liga label{margin-top:6px}
 .pin-campo{display:flex;gap:8px;align-items:center}.pin-campo input{flex:1;min-width:0}
@@ -49,7 +42,7 @@ html[data-theme="dark"] .btn.bad-solid{background:var(--bad);color:#fff}
 .oferta-acc .btn.ok{background:transparent;color:var(--accent);border:2px solid var(--accent)}
 .opcion{gap:10px}
 .opcion select,.opcion input{width:auto;max-width:52%;min-height:40px;margin:0}
-.oferta-acc .btn.ok,.oferta-acc .btn.ok:hover{background:var(--accent)!important;color:#06210f!important;border-color:var(--accent)!important}
+.oferta-acc .btn.ok,.oferta-acc .btn.ok:hover{background:var(--accent)!important;color:var(--on-accent)!important;border-color:var(--accent)!important}
 .oferta-acc .btn.ghost{color:var(--ink)!important}
 
 /* Scroll dentro de las hojas sin arrastrar la página de detrás */

@@ -35,7 +35,7 @@ export function Bienvenida({ j }) {
 
   return (
     <div className="landing">
-      <Hero titulo="Vuestra liga, vuestras reglas" texto="Pujas, clausulazos y jornadas puntuadas por cronistas y SofaScore." />
+      <Hero titulo="Vuestra liga, vuestras reglas" texto="Pujas, clausulazos y puntos de cronistas y SofaScore, con las reglas que elijáis." />
       {!modo && <Entrada j={j} setModo={setModo} entrar={entrar} />}
       {modo === "crear" && <FormCrear {...campos} nombreLiga={nombreLiga} setNombreLiga={setNombreLiga} crear={crear} volver={() => setModo(null)} />}
       {modo === "unirse" && <FormUnirse {...campos} codigo={codigo} setCodigo={setCodigo} porEnlace={porEnlace} invit={invit} ficha={ficha} previa={previa}
