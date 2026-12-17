@@ -12,7 +12,7 @@ export function CampoPin({ id, valor, cambiar, nuevo, etiqueta }) {
           maxLength={30} placeholder={nuevo ? "Mínimo 4 números o letras" : "••••"} autoComplete={nuevo ? "new-password" : "current-password"} />
         <button type="button" className="btn ghost sm" onClick={() => setVer(v => !v)} aria-label={ver ? "Ocultar PIN" : "Ver PIN"}>{ver ? "Ocultar" : "Ver"}</button>
       </div>
-      {nuevo && <p className="note">Tu usuario es tu nombre y tu contraseña este PIN: te lo pedirá para entrar desde otro móvil. Nadie más lo ve.</p>}
+      {nuevo && <p className="note">Tu nombre es tu usuario y este PIN tu contraseña. Lo pide al entrar desde otro móvil.</p>}
     </>
   );
 }

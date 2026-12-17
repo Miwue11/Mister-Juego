@@ -20,7 +20,7 @@ export function TablaJornada({ j0, j, n, pts, onSel, onMiembro, goTo }) {
       <Card className="tabla">
         {filas.map((f, i) => (
           <FilaTabla key={f.m} puesto={pts ? i + 1 : "–"} m={f.m} me={j0.me} pts={f.pts}
-            sub={`${f.titulares}/11 jugadores · ${formatMoney(f.valor)}`} onClick={() => onMiembro(f.m)} />
+            sub={`${f.titulares}/11 jugadores, ${formatMoney(f.valor)}`} onClick={() => onMiembro(f.m)} />
         ))}
         {!pts && <p className="note">Empieza con el primer partido</p>}
       </Card>

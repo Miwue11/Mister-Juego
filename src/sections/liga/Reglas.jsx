@@ -9,9 +9,9 @@ export function Reglas({ j }) {
   const c = j.config;
   const items = [
     ["Saldo inicial", formatMillions(c.saldoInicial)],
-    ["Mercado", `${c.tamMercado} jugadores · 48 h · cierra a las ${c.cierreHora}:00`],
+    ["Mercado", `${c.tamMercado} jugadores, 48 h, cierra a las ${c.cierreHora}:00`],
     ["Puja máxima", `saldo + ${c.pujaExtraPct} % de tu plantilla`],
-    ["Cláusula", `${(c.clausulaPct / 100).toLocaleString("es-ES")} × su valor · cada salto suma un tercio de la original y cuesta el 40 % de lo que sube`],
+    ["Cláusula", `${(c.clausulaPct / 100).toLocaleString("es-ES")} × su valor. Cada salto suma un tercio de la original y cuesta el 40 % de lo que sube`],
     ["Blindaje", `${c.blindajeHoras} h tras fichar`],
     ["Puntuación", textoPuntuacion(pesosDe(c))],
     ["Capitán", c.capitan ? "Sí (×2)" : "No"],
@@ -20,9 +20,9 @@ export function Reglas({ j }) {
     ["Banquillo", c.suplentes ? "entra si un titular no juega (misma posición)" : "no puntúa; solo el comodín cambia el once"],
     ["Salarios", c.salarios ? `${c.salarioPct} % por jornada` : "No"],
     ["Venta inmediata", c.ventaInmediata ? `${c.ventaPct} % del valor` : "No"],
-    ["Oferta al vender", `a las 5:00 y 17:00 · ${c.ofertaMaquina === "valor" ? "su valor" : "±5 % de su valor"}`],
+    ["Oferta al vender", `a las 5:00 y 17:00, ${c.ofertaMaquina === "valor" ? "su valor" : "±5 % de su valor"}`],
     ["Plantilla", `máx. ${c.maxPlantilla}`],
-    ["Premios", `${Array.from({ length: 5 }, (_, i) => M(Math.max(c.premioMin, c.premio1 - i * c.premioPaso))).join(" · ")} M${c.premioIdeal ? ` + ${M(c.premioIdeal)} M por once ideal` : ""}`],
+    ["Premios", `${Array.from({ length: 5 }, (_, i) => M(Math.max(c.premioMin, c.premio1 - i * c.premioPaso))).join(", ")} M${c.premioIdeal ? ` + ${M(c.premioIdeal)} M por once ideal` : ""}`],
     ["Saldo", c.negativoCero ? "en positivo 1 h antes del primer partido o 0 puntos" : "puedes jugar en negativo"],
     ["Alineación", "bloqueada con la jornada en juego"],
     ["Comodín", c.comodines ? `${c.comodines} cambio${c.comodines === 1 ? "" : "s"} por temporada en juego, solo en positivo` : "No"],

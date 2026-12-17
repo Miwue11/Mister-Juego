@@ -32,7 +32,7 @@ export function Marcador({ j, goTo }) {
       </button>
       <button className="hero-pts" onClick={() => goTo("tabla")}>
         <b>{mio ? mio.total : general.puesto ? j.equipos[j.me]?.total || 0 : "–"}</b>
-        <span>{mio ? `puntos · ${enJornada.puesto}º en la jornada` : `puntos · ${general.puesto || "–"}º de ${general.de} en la general`}</span>
+        <span>{mio ? `puntos, ${enJornada.puesto}º en la jornada` : `puntos, ${general.puesto || "–"}º de ${general.de} en la general`}</span>
       </button>
       {mio && <div className="hero-barra" role="img" aria-label={`${puntuados} de 11 titulares han puntuado`}>
         <i style={{ width: `${Math.round((puntuados / 11) * 100)}%` }} /><small>{puntuados} de 11 titulares han puntuado</small>

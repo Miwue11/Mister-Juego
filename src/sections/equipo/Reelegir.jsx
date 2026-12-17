@@ -23,7 +23,7 @@ export function Reelegir({ j }) {
     <div className="hoja-bg inicio-bg">
       <div className="hoja inicio" role="dialog" aria-modal="true" aria-labelledby="reelegir-t">
         <h2 id="reelegir-t">Arreglo de un fallo</h2>
-        <p className="note">Hubo un fallo al rellenar equipos automáticamente y algunos se quedaron vacíos. Ya está arreglado: <b>solo esta vez</b> puedes volver a elegir cómo empiezas.</p>
+        <p className="note">Algunos equipos se quedaron vacíos por un fallo. <b>Solo esta vez</b> puedes volver a elegir cómo empiezas.</p>
         <div className="inicio-ops">
           <button type="button" className="inicio-op" disabled={busy || !j.pool.length} onClick={() => go(true)}>
             <b>Rellenar el equipo</b><span>{j.pool.length ? `15 jugadores al azar. Su valor se descuenta de tus ${saldo}.` : "Cargando la lista de jugadores…"}</span>

@@ -30,7 +30,7 @@ export function TuPin({ j }) {
       )}
       {otros.length > 0 && (
         <>
-          <p className="note">¿Alguien ha olvidado su PIN? Reinícialo: se cierra su sesión en sus móviles y vuelve a entrar con su nombre y un PIN nuevo.</p>
+          <p className="note">Si alguien olvida su PIN, reinícialo. Se cierra su sesión y entra con su nombre y un PIN nuevo.</p>
           <div className="btns">
             {otros.map(m => reiniciar === m
               ? <button key={m} className="btn bad" onClick={() => run(() => reiniciarJugador(j.codigo, j.me, m, j.liga.miembros[m]?.uids), `${displayName(m)} reiniciado`, () => setReiniciar(null))}>¿Reiniciar a {displayName(m)}? Sí</button>

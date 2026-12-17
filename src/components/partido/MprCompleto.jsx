@@ -26,22 +26,22 @@ export function MprCompleto({ numero, id }) {
     <div className="pj-mezcla">
       <div className="pj-tit"><b>MPR</b><small>experimental</small></div>
       <div className="pj-fila">
-        <span>Nota MPR <small>({PERFILES[r.perfil] || "puesto sin fijar"}{r.aprox ? ", aproximado" : ""} · {r.minutos} min · confianza {Math.round(r.confianza)} %)</small></span>
+        <span>Nota MPR <small>({PERFILES[r.perfil] || "puesto sin fijar"}{r.aprox ? ", aproximado" : ""}, {r.minutos} min, confianza {Math.round(r.confianza)} %)</small></span>
         {pendiente ? <b><small>pendiente</small></b> : <NotaMpr v={r.nota} className="big" />}
       </div>
       {!pendiente && <Dimensiones r={r} />}
       {!pendiente && r.pts && (
         <div className="pj-fila">
-          <span>Puntos MPR <small>(nota {r.pts.nota >= 0 ? "+" : ""}{r.pts.nota} · eventos {r.pts.eventos >= 0 ? "+" : ""}{r.pts.eventos} · asistencias {r.pts.asistencias >= 0 ? "+" : ""}{r.pts.asistencias} · castigos {r.pts.castigos})</small></span>
+          <span>Puntos MPR <small>(nota {r.pts.nota >= 0 ? "+" : ""}{r.pts.nota}, eventos {r.pts.eventos >= 0 ? "+" : ""}{r.pts.eventos}, asistencias {r.pts.asistencias >= 0 ? "+" : ""}{r.pts.asistencias}, castigos {r.pts.castigos})</small></span>
           <Pts v={r.pts.total} />
         </div>
       )}
-      {!pendiente && r.destacados?.length > 0 && <p className="note">{r.destacados.map(d => (d.s > 0 ? "+ " : "– ") + d.t).join(" · ")}</p>}
+      {!pendiente && r.destacados?.length > 0 && <p className="note">{r.destacados.map(d => (d.s > 0 ? "+ " : "– ") + d.t).join(", ")}</p>}
       <p className="note">
-        {pendiente ? "Faltan minutos o estadísticas de ESPN." : faltan ? "Sin progresión ni eficacia (ESPN no las da): su peso se reparte entre lo demás." : ""}
-        {!pendiente && r.parcial && " · sin remates del partido"}
-        {!pendiente && r.provisional && " · provisional"}
-        {" · Solo puntúa en las ligas que lo elijan."}
+        {pendiente ? "Faltan minutos o estadísticas de ESPN." : faltan ? "ESPN no da progresión ni eficacia, su peso se reparte entre lo demás." : ""}
+        {!pendiente && r.parcial && " Sin remates del partido."}
+        {!pendiente && r.provisional && " Provisional."}
+        {" Solo puntúa en las ligas que lo elijan."}
       </p>
     </div>
   );

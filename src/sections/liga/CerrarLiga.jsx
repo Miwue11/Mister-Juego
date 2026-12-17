@@ -12,7 +12,7 @@ export function CerrarLiga({ j }) {
   const cerrar = () => run(() => cerrarLiga(j.codigo, j.me), "Liga cerrada");
   return (
     <Card title="Cerrar liga" className="zona-peligro">
-      <p className="note">Vuelve a la sala de espera con el mismo código y los mismos jugadores. Al pulsar «Volver a empezar» se borra todo (equipos, dinero, fichajes).</p>
+      <p className="note">Vuelve a la sala de espera con el mismo código y los mismos jugadores. «Volver a empezar» borra equipos, dinero y fichajes.</p>
       <div className="btns">
         {paso === 0 && <button className="btn bad" onClick={() => setPaso(1)}>Cerrar liga</button>}
         {paso === 1 && <><button className="btn bad" onClick={cerrar}>Sí, cerrarla</button><button className="btn ghost" onClick={() => setPaso(0)}>Cancelar</button></>}

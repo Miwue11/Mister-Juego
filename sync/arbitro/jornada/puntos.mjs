@@ -64,7 +64,7 @@ async function anunciarJornada(s, caja, n, premios, detalle) {
   }
   const ultimo = ranking.length > 2 ? ranking[ranking.length - 1] : null;
   await caja.evento({ tipo: "jornada", numero: n, ranking, mejor, ultimo: ultimo?.m || null,
-    texto: `Jornada ${n}: gana ${ranking[0].m} con ${ranking[0].pts} puntos${ultimo ? ` · farolillo rojo: ${ultimo.m}` : ""}`,
+    texto: `Jornada ${n}: gana ${ranking[0].m} con ${ranking[0].pts} puntos${ultimo ? `. Farolillo rojo: ${ultimo.m}` : ""}`,
     titulo: `Jornada ${n}`, para: [...s.miembros], tab: "muro" });
 }
 

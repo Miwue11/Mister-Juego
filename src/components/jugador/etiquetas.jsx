@@ -6,7 +6,7 @@ import { memberStyle } from "../../lib/members.js";
 // Puntos en su caja de color (escala Comuniazo). Sin puntos: «?» si su partido está por jugar (pendiente), «–» si no.
 export const Pts = ({ v, className = "", pendiente = false }) => <b className={`ptsc ${nivelPts(v)} ${className}`}>{v == null ? (pendiente ? "?" : "–") : String(v).replace(".", ",")}</b>;
 
-// Nota 0-10 del MPR en su caja de color (rojo < 5 · naranja · amarillo · verde · azul 8+).
+// Nota 0-10 del MPR en su caja de color (rojo < 5, naranja, amarillo, verde, azul 8+).
 export const NotaMpr = ({ v, className = "" }) => <b className={`ptsc ${nivelNota(v)} ${className}`}>{v == null ? "–" : v.toFixed(1).replace(".", ",")}</b>;
 // Puntuación 0-100 de una dimensión del MPR, con el mismo color.
 export const DimMpr = ({ v }) => <b className={`ptsc ${nivelDimension(v)}`}>{v == null ? "–" : Math.round(v)}</b>;

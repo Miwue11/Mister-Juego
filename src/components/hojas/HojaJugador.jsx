@@ -9,7 +9,7 @@ import { displayName, formatMillions, formatWhen } from "../../lib/format.js";
 import { FormCesion } from "./FormCesion.jsx";
 import { ClausulaSlider } from "./ClausulaSlider.jsx";
 
-// Tres pestañas (Vender · Ceder · Cláusula) para no mostrar muchos botones a la vez.
+// Tres pestañas (Vender, Ceder, Cláusula) para no mostrar muchos botones a la vez.
 export function HojaJugador({ j, p, pestana = "vender", enVenta, onClose }) {
   const run = useAccion();
   const [pest, setPest] = useState(pestana);
@@ -39,7 +39,7 @@ export function HojaJugador({ j, p, pestana = "vender", enVenta, onClose }) {
                 return (
                   <div className={`oferta-card ${o.estado}`} style={{ marginLeft: 0 }}>
                     <div><span className="sub">Oferta de la liga</span><b className="oferta-cant">{o.cantidad.toLocaleString("es-ES")}</b>
-                      <small>{o.estado === "aceptada" ? `Aceptada, cobras a las ${j.config.cierreHora}:00 si nadie puja más` : o.estado === "rechazada" ? `Rechazada · nueva oferta a las ${horaTanda()}` : `${o.cantidad >= p.valor ? "+" : ""}${(((o.cantidad / p.valor) - 1) * 100).toFixed(1).replace(".", ",")} % sobre su valor`}</small></div>
+                      <small>{o.estado === "aceptada" ? `Aceptada, cobras a las ${j.config.cierreHora}:00 si nadie puja más` : o.estado === "rechazada" ? `Rechazada, nueva oferta a las ${horaTanda()}` : `${o.cantidad >= p.valor ? "+" : ""}${(((o.cantidad / p.valor) - 1) * 100).toFixed(1).replace(".", ",")} % sobre su valor`}</small></div>
                     {o.estado === "pendiente" && (
                       <div className="oferta-acc">
                         <button className="btn ghost" aria-label="Rechazar" onClick={() => run(() => j.acc.responderOfertaMaquina(j.me, p.id, false), "Oferta rechazada")}><Icono n="cruz" /></button>

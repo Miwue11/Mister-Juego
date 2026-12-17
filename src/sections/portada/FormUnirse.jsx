@@ -7,7 +7,7 @@ import { limpiarNombre } from "../../../shared/reglas.js";
 // Línea con el nombre de la liga y quiénes juegan.
 function Previa({ previa }) {
   const nombres = Object.keys(previa.miembros || {});
-  return <p className="note ok">{previa.nombre} · {nombres.length} jugador{nombres.length === 1 ? "" : "es"}: {nombres.join(", ")}</p>;
+  return <p className="note ok">{previa.nombre}, {nombres.length} jugador{nombres.length === 1 ? "" : "es"}: {nombres.join(", ")}</p>;
 }
 
 export function FormUnirse({ codigo, setCodigo, porEnlace, invit, ficha, previa, nombre, setNombre, pin, setPin, unirse, volver }) {

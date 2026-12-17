@@ -10,7 +10,7 @@ export function PuntosJornadas({ jornadas, onJornada }) {
   const total = jugadas.reduce((a, j) => a + j.pts, 0);
   return (
     <div className="gpts">
-      <div className="g-h"><span>Puntos por jornada</span><span>{jugadas.length} jugadas · {total} pts</span></div>
+      <div className="g-h"><span>Puntos por jornada</span><span>{jugadas.length} jugadas, {total} pts</span></div>
       <div className="gpts-row" ref={el => { if (el && !el.dataset.ini) { el.dataset.ini = "1"; el.scrollLeft = el.scrollWidth; } }}>
         {rows.map(j => (
           <button type="button" key={j.n} className="gpt" title={`J${j.n}: ${j.pts ?? "no jugó"}`} aria-label={`Jornada ${j.n}: ${j.pts ?? "no jugó"}. Ver el partido`}

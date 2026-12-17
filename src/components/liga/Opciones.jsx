@@ -61,7 +61,7 @@ export function OpcionesLiga({ j }) {
           <div key={titulo} className="op-grupo">
             <h3>{titulo}</h3>
             {ks.map(k => <Opcion key={k} k={k} v={actual[k]} guardar={guardar} />)}
-            {titulo === "Premios" && <p className="note">Por puesto: {premios.map(M).join(" · ")}… M (mínimo {M(actual.premioMin)} M) + {M(actual.premioIdeal)} M por titular en el once ideal.</p>}
+            {titulo === "Premios" && <p className="note">Por puesto: {premios.map(M).join(", ")}… M (mínimo {M(actual.premioMin)} M) y {M(actual.premioIdeal)} M por titular en el once ideal.</p>}
           </div>
         );
       })}

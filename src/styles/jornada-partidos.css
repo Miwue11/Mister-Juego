@@ -50,7 +50,7 @@
 .fila-partido .res{display:flex;flex-direction:column;align-items:center;font-variant-numeric:tabular-nums;font-weight:600;min-width:64px}
 .fila-partido .res .tag{font-size:11px;font-weight:500;margin-top:2px}
 
-/* Escala de puntos tipo Comuniazo: rojo < 0 · naranja 0-1 · amarillo 2-4 · verde 5-9 · azul 10+ */
+/* Escala de puntos tipo Comuniazo: rojo < 0, naranja 0-1, amarillo 2-4, verde 5-9, azul 10+ */
 :root{--p-neg:#d63b2f;--p-mal:#ec7a22;--p-med:#e8b923;--p-bien:#3fa34d;--p-top:#2f6fdc}
 .ptsc{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:6px;
   font:700 15px var(--font),var(--font),sans-serif;font-variant-numeric:tabular-nums;color:#fff;background:var(--panel2)}

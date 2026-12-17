@@ -33,7 +33,7 @@ export function Sala({ j }) {
       <div className="card">
         <div className="row"><h2>Jugadores</h2><span className="sub">{miembros.length}</span></div>
         <div className="miembros">
-          {miembros.map(m => <span key={m} className="miembro" style={memberStyle(m)}><i />{displayName(m)}{j.liga.miembros[m]?.admin && <small> · crea</small>}{m === j.me && <small> · tú</small>}</span>)}
+          {miembros.map(m => <span key={m} className="miembro" style={memberStyle(m)}><i />{displayName(m)}{j.liga.miembros[m]?.admin && <small> (crea)</small>}{m === j.me && <small> (tú)</small>}</span>)}
         </div>
       </div>
       {j.esAdmin && estado !== "arrancar" && <OpcionesLiga j={j} />}

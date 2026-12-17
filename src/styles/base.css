@@ -1,7 +1,7 @@
 /* Base: reset, tipografía y piezas comunes (tarjetas, botones, etiquetas, formularios, avisos). */
 
 /* Tipografía (guías de Apple y Material): Inter, parecida a la letra del sistema, y solo 6 tamaños:
-   28 títulos · 20 secciones · 17 cifras destacadas · 15 texto y nombres · 13 secundario · 11 etiquetas.
+   28 títulos, 20 secciones, 17 cifras destacadas, 15 texto y nombres, 13 secundario, 11 etiquetas.
    Espaciado en múltiplos de 4/8 (--s1…--s6) y cifras tabulares para que los números cuadren en columna. */
 :root{--font:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;--head:var(--font);
   --pad:16px;--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px}

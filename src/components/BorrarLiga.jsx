@@ -15,7 +15,7 @@ export function BorrarLiga({ j }) {
   return (
     <div className="card zona-peligro">
       <h2>Borrar liga</h2>
-      <p className="note">Se borra para siempre para todos: equipos, dinero, fichajes y jornadas. No se puede deshacer.</p>
+      <p className="note">Se borra para todos: equipos, dinero, fichajes y jornadas. No se puede deshacer.</p>
       {!abierto
         ? <div className="btns"><button className="btn bad" onClick={() => setAbierto(true)}>Borrar liga para siempre</button></div>
         : <>

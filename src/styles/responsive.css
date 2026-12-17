@@ -1,9 +1,9 @@
 /* Tamaños de pantalla. La app se diseña para móvil (≈375–430 px) y aquí se adapta al resto:
-   · móvil pequeño   ≤ 360 px  → menos márgenes y textos algo menores
-   · móvil grande    ≥ 431 px  → algo más de aire
-   · tablet          ≥ 768 px  → hojas como ventana centrada, contenido más ancho
-   · portátil        ≥ 1024 px → menú lateral fijo (sin barra de abajo ni hamburguesa), dos columnas
-   · escritorio      ≥ 1440 px → más ancho y más espacio */
+   - móvil pequeño   ≤ 360 px  → menos márgenes y textos algo menores
+   - móvil grande    ≥ 431 px  → algo más de aire
+   - tablet          ≥ 768 px  → hojas como ventana centrada, contenido más ancho
+   - portátil        ≥ 1024 px → menú lateral fijo (sin barra de abajo ni hamburguesa), dos columnas
+   - escritorio      ≥ 1440 px → más ancho y más espacio */
 
 /* Menú lateral: solo existe a partir de portátil */
 .rail{display:none}

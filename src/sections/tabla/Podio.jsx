@@ -1,4 +1,4 @@
-// Podio de los tres primeros de la clasificación (2º · 1º · 3º), con su inicial, nombre y puntos.
+// Podio de los tres primeros de la clasificación (2º, 1º, 3º), con su inicial, nombre y puntos.
 import { Avatar } from "../../components/Avatar.jsx";
 import { displayName } from "../../lib/format.js";
 
