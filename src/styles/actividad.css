@@ -42,7 +42,7 @@ button.act-fila{cursor:pointer}
 .act-chev:focus-visible{outline:2px solid var(--accent)}
 
 .act-av{display:inline-grid;place-items:center;width:40px;height:40px;flex:none;border-radius:12px;background:var(--mc,#8a6b70);color:var(--mc-on,#fff);font:800 17px var(--head,var(--font));border:1px solid var(--mc-edge,transparent)}
-.act-av.sis{background:var(--ok);color:#fff}
+.act-av.sis{background:var(--ok);color:var(--panel)}
 .act-av.mini{width:24px;height:24px;border-radius:7px;font-size:13px}
 .act-av.mini svg{width:14px;height:14px}
 

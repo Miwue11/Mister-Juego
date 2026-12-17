@@ -19,11 +19,11 @@ html[data-theme="dark"] .note.warn{color:#f0b84a}
 .bnav button.on{color:var(--band-ink)}
 .bnav button.on svg{color:var(--accent)}
 .bnav button:focus-visible{outline:2px solid var(--accent)}
-.punto{position:absolute;top:8px;right:calc(50% - 16px);width:8px;height:8px;border-radius:50%;background:#ff6b5e;box-shadow:0 0 0 2px var(--band)}
+.punto{position:absolute;top:8px;right:calc(50% - 16px);width:8px;height:8px;border-radius:50%;background:var(--band-accent);box-shadow:0 0 0 2px var(--band)}
 /* toast con deshacer */
 .toast{display:flex;align-items:center;gap:14px;bottom:calc(84px + env(safe-area-inset-bottom));overflow:hidden;font-weight:600;font-size:15px}
 .toast-btn{all:unset;cursor:pointer;color:var(--accent);font-weight:700;text-transform:uppercase;font-size:13px;letter-spacing:.5px;padding:4px 2px}
-html:not([data-theme="dark"]) .toast-btn{color:#7de2a8}
+html:not([data-theme="dark"]) .toast-btn{color:var(--band-accent)}
 .toast-bar{position:absolute;left:0;bottom:0;height:3px;background:var(--accent);width:100%;transform-origin:left;animation:toastbar linear forwards}
 @keyframes toastbar{to{transform:scaleX(0)}}
 /* esqueleto */
