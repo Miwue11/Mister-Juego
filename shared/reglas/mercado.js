@@ -10,6 +10,15 @@ export function ofertaMaquinaDe(valor, modo = "mister", r = Math.random()) {
 
 export const pujaMaxima = (saldo, valorPlantilla, c) => Math.floor((+saldo || 0) + (cfg(c).pujaExtraPct / 100) * (+valorPlantilla || 0));
 
+// Puja mínima al cierre: el valor que veía quien pujó (guardado en la puja) si es menor que el actual, para que una
+// subida del valor entre la puja y las 17:00 no la anule. Lo guardado no puede bajar de un 90 % del valor actual.
+export const MARGEN_VALOR_VISTO = 0.9;
+export function pujaMinima(valorActual, valorVisto) {
+  const visto = +valorVisto;
+  if (!(visto > 0)) return valorActual;
+  return Math.min(valorActual, Math.max(visto, valorActual * MARGEN_VALOR_VISTO));
+}
+
 function madrid(ts) {
   const parts = Object.fromEntries(new Intl.DateTimeFormat("en-GB", {
     timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit",

@@ -30,7 +30,7 @@ function dbFalsa(colecciones = {}) {
   return { escrito, doc: ref, collection: coleccion, batch };
 }
 
-const puja = (member, playerId, cantidad, ts) => ({ id: `${member}__${playerId}`, datos: { member, playerId, cantidad, ts } });
+const puja = (member, playerId, cantidad, ts, valorVisto) => ({ id: `${member}__${playerId}`, datos: { member, playerId, cantidad, ts, ...(valorVisto ? { valorVisto } : {}) } });
 
 // Liga de prueba: tres miembros con 50 M, jugadores 1 a 3 en el mercado (valen 5 M, 4 M y 3 M) y el cierre ya pasado.
 function liga({ saldos = {}, fichajes = {}, items, config = {} } = {}) {
@@ -86,6 +86,20 @@ test("puja mínima: por debajo del 100 % del valor se anula, justo el valor vale
   assert.deepEqual(r.fichados, { 2: ["Beto", 4e6] }, "el 99,8 % y el 90 % ya no entran; el 100 % sí");
   assert.equal(s.fichajes[1], undefined);
   assert.equal(s.fichajes[3], undefined);
+});
+
+test("el valor sube después de pujar: vale la puja hecha al valor que veía el jugador", async () => {
+  const s = liga();
+  s.pool[0].v = 5.4e6; // Uno valía 5 M al pujar y ahora vale 5,4 M
+  const r = await cierra(s, [puja("Ana", 1, 5e6, 1, 5e6), puja("Beto", 2, 4e6, 2)]);
+  assert.deepEqual(r.fichados, { 1: ["Ana", 5e6], 2: ["Beto", 4e6] });
+});
+
+test("sin valor visto (pujas antiguas) o con uno inventado muy bajo, manda el valor actual", async () => {
+  const s = liga();
+  s.pool[0].v = 5.4e6;
+  const r = await cierra(s, [puja("Ana", 1, 5e6, 1), puja("Beto", 2, 1e6, 2, 1e6), puja("Cris", 3, 2.5e6, 3, 2.5e6)]);
+  assert.deepEqual(r.fichados, {}, "sin valor visto, con 1 M inventado o con un 83 % no entra");
 });
 
 test("si la puja más alta no es válida, gana la siguiente válida", async () => {

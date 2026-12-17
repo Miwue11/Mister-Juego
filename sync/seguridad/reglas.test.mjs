@@ -160,6 +160,7 @@ await prueba("cambiar el voto de otro", "fallar", () => updateDoc(doc(B(), P("ju
 await prueba("un rival no puja en nombre de otro", "fallar", () => setDoc(doc(B(), P("juegoPujas/Ana__9")), { member: "Ana", playerId: 9, cantidad: 1 }));
 await prueba("un rival no borra la puja de otro", "fallar", () => deleteDoc(doc(B(), P("juegoPujas/Ana__5"))));
 await prueba("una puja no puede ser negativa", "fallar", () => setDoc(doc(B(), P("juegoPujas/Beto__5")), { member: "Beto", playerId: 5, cantidad: -5 }));
+await prueba("el valor visto de una puja no puede ser texto", "fallar", () => setDoc(doc(B(), P("juegoPujas/Beto__5")), { member: "Beto", playerId: 5, cantidad: 2000000, valorVisto: "x" }));
 await prueba("no se borran eventos del tablón", "fallar", () => deleteDoc(doc(B(), P("juegoEventos/e1"))));
 await prueba("no se cambian movimientos de dinero", "fallar", () => updateDoc(doc(A(), P("juegoMovs/m1")), { cantidad: 5e6 }));
 await prueba("un extraño no crea invitaciones de una liga ajena", "fallar", () => setDoc(doc(X(), "invitaciones/abcdefghijklmnop1234"), { codigo: L, creada: 1 }));
