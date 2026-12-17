@@ -25,6 +25,7 @@ import { MisLigas } from "./sections/ligas/MisLigas.jsx";
 import { Muro } from "./sections/muro/Muro.jsx";
 import { Votos } from "./sections/votos/Votos.jsx";
 import { useJuego } from "./state/JuegoProvider.jsx";
+import { identidadDe } from "./lib/navegacion.js";
 import { PantallaJugadorCtx } from "./state/pantallaJugador.js";
 import { PantallaJugador } from "./sections/jugador/PantallaJugador.jsx";
 
@@ -46,7 +47,7 @@ export function App() {
   const pendientes = { equipo: (j.ofertasRecibidas || 0) > 0 };
   const listo = activa && j.ready;
   return (
-    <div className={`wrap ${activa ? "con-nav" : ""}`} key={j.codigo || "sin-liga"}>
+    <div className={`wrap ${activa ? "con-nav" : ""}`} data-seccion={activa ? identidadDe(tab) : "portada"} key={j.codigo || "sin-liga"}>
       {tirando > 0 && <div className="pull" style={{ height: tirando }}>{tirando >= UMBRAL * 0.6 ? "Suelta para recargar" : "Tira para recargar"}</div>}
       <Cabecera j={j} activa={activa} tab={tab} />
       <main className={activa ? `sec-${tab}` : "sec-portada"}>

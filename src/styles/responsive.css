@@ -30,7 +30,7 @@
   .wrap{max-width:820px}
   /* Las hojas (ficha de jugador, pujas…) dejan de salir desde abajo: ventana centrada */
   .hoja-bg{align-items:center;padding:24px}
-  .hoja{max-width:640px;border-radius:20px;max-height:86vh;padding-bottom:20px}
+  .hoja{max-width:640px;border-radius:12px;max-height:86vh;padding-bottom:20px}
   .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
   .cajas-liga{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
 }
@@ -41,10 +41,10 @@
   .rail{display:flex;flex-direction:column;gap:2px;position:fixed;top:0;bottom:0;left:0;width:var(--rail);z-index:15;
     background:var(--band);color:var(--band-ink);padding:18px 12px;border-right:2px solid var(--band-accent);overflow-y:auto}
   .rail-cab{display:flex;align-items:center;gap:10px;padding:2px 8px 16px}
-  .rail-cab img{border-radius:9px}
+  .rail-cab img{border-radius:8px}
   .rail-cab b{display:block;font:700 15px/1.15 var(--font);text-transform:uppercase;letter-spacing:.4px;overflow:hidden;text-overflow:ellipsis}
   .rail-cab small{color:var(--band-mut);font-size:13px}
-  .rail button{all:unset;cursor:pointer;position:relative;display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:10px;font:600 15px var(--font);color:var(--band-mut)}
+  .rail button{all:unset;cursor:pointer;position:relative;display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:8px;font:600 15px var(--font);color:var(--band-mut)}
   .rail button:hover{background:rgba(255,255,255,.06);color:var(--band-ink)}
   .rail button.on{background:rgba(255,255,255,.09);color:var(--band-ink)}
   .rail button.on svg{color:var(--band-accent)}

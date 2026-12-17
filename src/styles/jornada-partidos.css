@@ -15,7 +15,7 @@
 .mini-j b{font-variant-numeric:tabular-nums;color:var(--accent)}
 .mini-j b.neg{color:var(--bad)}
 .mini-j.dim{opacity:.5}
-.mini-j:focus-visible{outline:2px solid var(--ok);border-radius:6px}
+.mini-j:focus-visible{outline:2px solid var(--ok);border-radius:8px}
 .todos{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;margin-top:10px}
 .todos .lado{min-width:0}
 .mini-j.col{align-items:center;gap:8px;font-size:14px;padding:8px 0;border-top:1px solid var(--line)}
@@ -52,7 +52,7 @@
 
 /* Escala de puntos tipo Comuniazo: rojo < 0, naranja 0-1, amarillo 2-4, verde 5-9, azul 10+ */
 /* La escala de puntos (--p-*) está en tema.css; la cifra va siempre en --carbon (DESIGN.md). */
-.ptsc{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:6px;
+.ptsc{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:8px;
   font:700 15px var(--font),var(--font),sans-serif;font-variant-numeric:tabular-nums;color:var(--ink);background:var(--panel2)}
 .ptsc.neg{background:var(--p-neg)}.ptsc.mal{background:var(--p-mal)}.ptsc.med{background:var(--p-med)}
 .ptsc.bien{background:var(--p-bien)}.ptsc.top{background:var(--p-top)}
@@ -68,12 +68,12 @@ button.fila-partido:not(:disabled):hover{background:var(--panel2)}
 button.fila-partido:focus-visible{outline:2px solid var(--ok)}
 button.gpt{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer}
 button.gpt:disabled{cursor:default}
-button.gpt:focus-visible{outline:2px solid var(--ok);border-radius:6px}
+button.gpt:focus-visible{outline:2px solid var(--ok);border-radius:8px}
 .seg.segn{overflow-x:auto}
 /* Tira de jornadas */
 .tira{display:flex;gap:6px;overflow-x:auto;scroll-behavior:smooth;scrollbar-width:none;padding:2px 2px 4px;margin:4px -2px 10px;-webkit-overflow-scrolling:touch}
 .tira::-webkit-scrollbar{display:none}
-.tj{all:unset;box-sizing:border-box;flex:none;min-width:52px;padding:6px 8px;border-radius:10px;background:var(--panel2);text-align:center;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px}
+.tj{all:unset;box-sizing:border-box;flex:none;min-width:52px;padding:6px 8px;border-radius:8px;background:var(--panel2);text-align:center;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px}
 .tj b{font:700 17px/1.1 var(--font),var(--font),sans-serif;color:var(--ink)}
 .tj small{font-size:11px;color:var(--mut);white-space:nowrap;display:flex;align-items:center;gap:3px}
 .tj.hecha small{color:var(--ok)}

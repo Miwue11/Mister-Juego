@@ -1,7 +1,7 @@
 /* Tablón de anuncios. */
 /* ===== Tablón de anuncios ===== */
 .tablon-filtros{margin:12px 0 10px}
-.anuncio{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin-bottom:10px}
+.anuncio{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
 .anuncio.mio{border-left:4px solid var(--accent)}
 .anuncio header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
 .anuncio-tipo{font:700 13px var(--head,var(--font));text-transform:uppercase;letter-spacing:.6px;color:var(--mut)}
