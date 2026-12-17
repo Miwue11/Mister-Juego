@@ -64,3 +64,8 @@ html:root .ficha-band .sub{color:var(--tiza-mut)}
 
 /* Listas de jugadores (banquillo, no convocados, pujas): una línea entre cada uno */
 .jrow+.jrow{border-top:1px solid var(--line)}
+
+/* Equipo: cada reserva (banquillo y no convocados) en su propia ficha, separada de las demás */
+html:root .lineas .jrow{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-top:8px}
+html:root .lineas .jrow+.jrow{border-top:1px solid var(--line)}
+.lineas h3{margin-top:18px}
