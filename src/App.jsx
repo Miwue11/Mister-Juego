@@ -48,7 +48,7 @@ export function App() {
   return (
     <div className={`wrap ${activa ? "con-nav" : ""}`} key={j.codigo || "sin-liga"}>
       {tirando > 0 && <div className="pull" style={{ height: tirando }}>{tirando >= UMBRAL * 0.6 ? "Suelta para recargar" : "Tira para recargar"}</div>}
-      <Cabecera j={j} activa={activa} tab={tab} irA={irA} avisos={pendientes} />
+      <Cabecera j={j} activa={activa} tab={tab} />
       <main className={activa ? `sec-${tab}` : "sec-portada"}>
         {j.ready && j.me && j.liga?.miembros?.[j.me] && !j.liga.miembros[j.me].pin && <PonerPin j={j} />}
         {j.authError ? <Empty>No se pudo conectar: {j.authError}</Empty> : !j.ready ? <Esqueleto /> : activa ? <PantallaJugadorCtx.Provider value={abrir}><Section goTo={goTo} params={params} /></PantallaJugadorCtx.Provider> : <Landing />}

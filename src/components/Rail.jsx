@@ -1,13 +1,14 @@
 // Barra lateral de navegación en pantallas anchas (portátil).
-import { I, IM, Icono, MAS, PRINCIPALES, seccionDe } from "./Nav.jsx";
+import { I, IM, MAS, PRINCIPALES, seccionDe } from "../lib/navegacion.js";
+import { IconoNav } from "./IconoNav.jsx";
 
-// Menú lateral para portátil y escritorio (≥1024 px): todas las secciones a la vista, sin hamburguesa
-// ni barra de abajo. En móvil está oculto por CSS (styles/responsive.css).
+// Menú lateral para portátil y escritorio (≥1024 px): todas las secciones a la vista, sin barra
+// de abajo ni menú «Más». En móvil está oculto por CSS (styles/responsive.css).
 export function Rail({ tab, setTab, avisos = {}, nombre }) {
   tab = seccionDe(tab);
   const boton = ([id, l], icono) => (
     <button key={id} className={tab === id ? "on" : ""} aria-current={tab === id ? "page" : undefined} onClick={() => setTab(id)}>
-      <Icono d={icono} /><span>{l}</span>{avisos[id] ? <span className="punto" aria-label="novedades" /> : null}
+      <IconoNav d={icono} /><span>{l}</span>{avisos[id] ? <span className="punto" aria-label="novedades" /> : null}
     </button>
   );
   return (

@@ -1,10 +1,10 @@
 // Barra superior fija: título de la sección con la liga debajo, ayuda y tu saldo. Se encoge al bajar.
-import { tituloDe } from "./Nav.jsx";
+import { tituloDe } from "../lib/navegacion.js";
 import { BotonAyuda } from "./BotonAyuda.jsx";
 import { formatMillions } from "../lib/format.js";
 import { usePlegada } from "../hooks/usePlegada.js";
 
-export function Cabecera({ j, activa, tab, irA, avisos }) {
+export function Cabecera({ j, activa, tab }) {
   const plegada = usePlegada();
   return (
     <header className={`app-header ${plegada ? "plegada" : ""}`}>
