@@ -1,5 +1,5 @@
 // Cierre del mercado (17:00): adjudica las pujas, cobra las ventas a la liga y renueva los jugadores.
-import { cfg, clausulaBaseDe, nuevoAjuste, pujaMaxima } from "../../../shared/reglas.js";
+import { cfg, clausulaBaseDe, nuevoAjuste, pujaMaxima, pujaMinima } from "../../../shared/reglas.js";
 import { ofertasAcordadas } from "../acuerdos.mjs";
 import { Caja, MERCADO_V, fmtM, log, now, plantillaDe, quitarDeAlineacion, valorDe, valorPlantilla } from "../base.mjs";
 import { avisarFavoritos, avisarOfertas, tandaOfertas } from "./ofertas-liga.mjs";
@@ -22,7 +22,7 @@ function pujaValida(x, p, item) {
   if (item.vendedor && item.oferta?.estado === "aceptada" && p.cantidad <= item.oferta.cantidad) return false;
   if (plantillaDe(s, m).length >= c.maxPlantilla) { log(`Puja de ${m} por ${p.playerId} anulada: plantilla llena`); return false; }
   if (p.cantidad > pujaMaxima(saldo[m], valorPlantilla(s, m), c)) { log(`Puja por ${p.playerId} anulada: no le llega al pujador`); return false; }
-  if (p.cantidad < valorDe(s, p.playerId)) { log(`Puja por ${p.playerId} anulada: por debajo de su valor`); return false; }
+  if (p.cantidad < pujaMinima(valorDe(s, p.playerId), p.valorVisto)) { log(`Puja por ${p.playerId} anulada: por debajo de su valor`); return false; }
   return true;
 }
 

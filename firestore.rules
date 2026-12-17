@@ -394,7 +394,8 @@ service cloud.firestore {
         allow read: if soyLee(c, resource.data.member);
         allow create, update: if soy(c, request.resource.data.member)
           && id == request.resource.data.member + '__' + string(request.resource.data.playerId)
-          && request.resource.data.cantidad is int && request.resource.data.cantidad > 0;
+          && request.resource.data.cantidad is int && request.resource.data.cantidad > 0
+          && (!('valorVisto' in request.resource.data) || (request.resource.data.valorVisto is int && request.resource.data.valorVisto > 0));
         allow delete: if soy(c, resource.data.member);
       }
       // Historial de dinero: cada uno solo ve el suyo. Se apunta y no se borra ni se cambia.
