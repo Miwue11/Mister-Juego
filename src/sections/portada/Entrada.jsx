@@ -1,5 +1,6 @@
 // Portada sin elegir nada: botones de crear liga y unirse, instalar la app, tus ligas y los puntos fuertes.
 import { BannerInstalar } from "../../components/BannerInstalar.jsx";
+import { BotonEntrada } from "../../components/BotonEntrada.jsx";
 import { Icono } from "../../components/Iconos.jsx";
 import { ListaLigas } from "../../components/ListaLigas.jsx";
 import { PUNTOS } from "./Hero.jsx";
@@ -8,8 +9,8 @@ export function Entrada({ j, setModo, entrar }) {
   return (
     <>
       <div className="entrada">
-        <button className="entrada-btn crear" onClick={() => setModo("crear")}><b>Crear liga</b><small>Te damos un código para invitar</small></button>
-        <button className="entrada-btn" onClick={() => setModo("unirse")}><b>Unirse</b><small>Con el código de un amigo</small></button>
+        <BotonEntrada principal titulo="Crear liga" texto="Te damos un código para invitar" icono="trofeo" onClick={() => setModo("crear")} />
+        <BotonEntrada titulo="Unirse" texto="Con el código de un amigo" icono="billete" onClick={() => setModo("unirse")} />
       </div>
       {(j.misLigas || []).length > 0 && (
         <div className="card">
@@ -17,7 +18,7 @@ export function Entrada({ j, setModo, entrar }) {
           <ListaLigas j={j} alElegir={entrar} />
         </div>
       )}
-      <div className="feat">{PUNTOS.map(([ic, t, s]) => <div key={t}><span><Icono n={ic} /></span><b>{t}</b><small>{s}</small></div>)}</div>
+      <div className="feat" aria-label="Cómo se juega">{PUNTOS.map(([ic, t, s]) => <div key={t}><span><Icono n={ic} /></span><b>{t}</b><small>{s}</small></div>)}</div>
       <BannerInstalar />
     </>
   );
