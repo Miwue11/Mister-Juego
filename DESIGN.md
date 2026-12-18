@@ -93,7 +93,7 @@ Sobre todas las cabeceras va la lluvia: rayas diagonales de 1 px en tiza al 10 %
 ## 4. Iconos y escudos
 - Iconos de línea de `src/components/Iconos.jsx`, 24 × 24, trazo 2, puntas redondas. Nunca emojis.
 - Iconos de apartado: Inicio banderín de córner, Mercado entrada, Equipo pizarra con campo, Clasificación
-  marcador, Jugadores camiseta, Más sede.
+  marcador, Jugadores camiseta, Más carpeta con pinza (la secretaría).
 - **Escudo de apartado**: silueta de escudo rellena de `--sec-banda`, contorno de 2 px en `--tiza`, icono
   del apartado en `--sec-luz`. Va en la cabecera (40 × 44) y en los vacíos (en gris).
 - **Escudo de la app: la torre de focos en L.** El poste del foco y la línea del suelo forman la L en tiza,
@@ -117,7 +117,7 @@ Sobre todas las cabeceras va la lluvia: rayas diagonales de 1 px en tiza al 10 %
   `--sec-luz`). Al bajar se pliega a una línea y el motivo desaparece.
 - **Barra de abajo** (`Nav.jsx`): fondo `--band`, iconos y etiquetas en `--band-mut`. El activo lleva
   píldora de `--sec-luz` con el icono en `--carbon` y la etiqueta en `--tiza`. Seis botones, 44 px.
-- **Menú lateral** (`Rail.jsx`, ≥ 1024 px): mismo fondo; el activo con fondo de tiza al 10 % y filo
+- **Menú lateral** (`Rail.jsx`, ≥ 1024 px): mismo fondo; el activo sin fondo, con filo
   izquierdo de 3 px en `--sec-luz`.
 - **Botones**: principal `--accent` con `--on-accent`; secundario `--panel2` con borde `--ctl`;
   destructivo con borde y texto `--bad` y su icono. Mínimo 44 px.

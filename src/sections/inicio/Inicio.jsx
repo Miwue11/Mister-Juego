@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import { Empty } from "../../components/Card.jsx";
 import { useEventosLiga } from "../../hooks/useEventosLiga.js";
 import { useJuego } from "../../state/JuegoProvider.jsx";
-import { agrupar } from "./actividad.js";
+import { agrupar, soloUltimoCierre } from "./actividad.js";
 import { Marcador } from "./Marcador.jsx";
 import { AvisoDatos } from "./AvisoDatos.jsx";
 import { PrimerosPasos } from "../../components/liga/PrimerosPasos.jsx";
@@ -20,7 +20,7 @@ export function Inicio({ goTo }) {
   const j = useJuego();
   const [cuantos, setCuantos] = useState(10);
   const { eventos, hayMas } = useEventosLiga(j.codigo, cuantos > 10);
-  const grupos = useMemo(() => agrupar(eventos.filter(e => e.publico && e.tipo !== "aviso")), [eventos]);
+  const grupos = useMemo(() => agrupar(soloUltimoCierre(eventos.filter(e => e.publico && e.tipo !== "aviso"))), [eventos]);
   return (
     <div className="act">
       <AvisoDatos j={j} />

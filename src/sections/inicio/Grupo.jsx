@@ -1,7 +1,7 @@
 // Una tarjeta de la actividad según su grupo: lista (transacciones o cláusulas), fin de jornada o aviso suelto.
 import { Icono } from "../../components/Iconos.jsx";
 import { useState } from "react";
-import { hace } from "./actividad.js";
+import { fecha, hace } from "./actividad.js";
 import { Clausula } from "./Clausula.jsx";
 import { FinJornada } from "./FinJornada.jsx";
 import { Transaccion } from "./Transaccion.jsx";
@@ -41,13 +41,13 @@ function Lista({ gr, j }) {
   );
 }
 
-// Aviso suelto (cierre, votación, baja, arranque…); si tiene sección, tocarlo lleva a ella.
+// Aviso suelto (cierre, votación, baja, arranque…); si tiene sección, tocarlo lleva a ella. El cierre lleva fecha fija.
 function Aviso({ e, goTo }) {
   const [icono, titulo, tab] = AVISOS[e.tipo] || ["megafono", e.titulo || "Aviso", e.tab || null];
   const Tag = tab ? "button" : "div";
   return (
     <section className="act-card">
-      <header><span>{titulo}</span><time>{hace(e.ts)}</time></header>
+      <header><span>{titulo}</span><time>{e.tipo === "cierre" ? fecha(e.ts) : hace(e.ts)}</time></header>
       <Tag className="act-fila act-aviso" {...(tab ? { onClick: () => goTo(tab) } : {})}>
         <span className="act-emoji"><Icono n={icono} /></span><span>{e.texto}</span>
       </Tag>
