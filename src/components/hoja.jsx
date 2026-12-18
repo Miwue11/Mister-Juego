@@ -1,6 +1,7 @@
 // Hojas (ventanas que suben desde abajo en móvil y centradas en pantallas grandes) y confirmaciones.
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useAtrasCierra } from "../hooks/useAtrasCierra.js";
 
 // Mientras haya una hoja abierta, la página de detrás no se mueve (también en iPhone).
 let hojasAbiertas = 0, scrollGuardado = 0;
@@ -31,7 +32,8 @@ function useArrastrar(onClose) {
   return [dy, handlers];
 }
 
-// Hoja con asa, título y botón de cerrar; se cierra con Escape, tocando fuera o deslizándola hacia abajo.
+// Hoja con asa, título y botón de cerrar; se cierra con Escape, tocando fuera, deslizándola hacia abajo
+// o con «atrás» del móvil.
 // Se pinta en <body>: así no hereda el color ni la capa de donde se abre (la ayuda sale de la cabecera).
 export function Hoja({ onClose, children, title }) {
   const [dy, arrastre] = useArrastrar(onClose);
@@ -41,6 +43,7 @@ export function Hoja({ onClose, children, title }) {
     return () => window.removeEventListener("keydown", k);
   }, [onClose]);
   useEffect(() => { bloquearFondo(); return soltarFondo; }, []);
+  useAtrasCierra(onClose);
   return createPortal(
     <div className="hoja-bg" onClick={onClose}>
       <div className="hoja" role="dialog" aria-modal="true" aria-label={typeof title === "string" ? title : undefined} onClick={e => e.stopPropagation()}

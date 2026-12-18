@@ -67,7 +67,7 @@ export function PantallaJugador({ j, id, accion = null, onClose, goTo }) {
         <Cabecera p={p} />
         <Cifras p={p} ficha={ficha} jornadas={conLiga ? jornadas : null} />
         <Avisos j={j} p={p} ficha={ficha} ciclo={ciclo} />
-        <ProximoPartido j={j} p={p} ficha={ficha} onPartido={() => { onClose(); goTo?.("jornada", { n: j.actual?.numero }); }} />
+        <ProximoPartido j={j} p={p} ficha={ficha} onPartido={() => goTo?.("jornada", { n: j.actual?.numero })} />
         {jornadas.length > 0 && <section className="pj-sec"><h3>Puntos</h3><PuntosJornadas jornadas={jornadas} onJornada={setVerJ} /></section>}
         {ficha?.valores?.length > 1 && <section className="pj-sec"><h3>Valor</h3><ValorGrafica valores={ficha.valores} /></section>}
         {(ficha?.edad || ficha?.altura) && (

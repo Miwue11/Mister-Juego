@@ -9,6 +9,7 @@ import { Esqueleto } from "./components/Esqueleto.jsx";
 import { Tutorial, tutorialVisto } from "./components/Tutorial.jsx";
 import { UMBRAL, usePullRefresh } from "./hooks/usePullRefresh.js";
 import { useJugadorAbierto } from "./hooks/useJugadorAbierto.js";
+import { useSeccion } from "./hooks/useSeccion.js";
 import { Equipo } from "./sections/equipo/Equipo.jsx";
 import { ElegirInicio } from "./sections/equipo/ElegirInicio.jsx";
 import { Reelegir, puedeReelegir } from "./sections/equipo/Reelegir.jsx";
@@ -34,13 +35,12 @@ const SECTIONS = { inicio: Inicio, mercado: Mercado, equipo: Equipo, jugadores: 
 // La app: elige qué se ve según haya liga, esté en marcha o no, y la pestaña activa.
 export function App() {
   const j = useJuego();
-  const [tab, setTabRaw] = useState(tabInicial);
-  const [params, setParams] = useState({});
-  const goTo = (t, p = {}) => { setParams(p); setTabRaw(t); window.scrollTo(0, 0); };
+  const [inicial] = useState(tabInicial);
+  const { tab, params, goTo } = useSeccion(inicial);
   const tirando = usePullRefresh();
-  const { jugador, accion, abrir, cerrar } = useJugadorAbierto();
-  // Cambiar de sección desde el menú cierra la pantalla del jugador si estaba abierta.
-  const irA = t => { if (jugador) cerrar(); goTo(t); };
+  const { jugador, accion, abrir, cerrar, soltar } = useJugadorAbierto();
+  // Cambiar de sección desde el menú cierra la pantalla del jugador si estaba abierta (la sección ocupa su entrada).
+  const irA = (t, p) => { if (jugador) soltar(); goTo(t, p); };
   const [tuto, setTuto] = useState(() => !tutorialVisto());
   const Section = SECTIONS[tab];
   const activa = j.configRaw?.estado === "activa" && !!j.me;
@@ -54,7 +54,7 @@ export function App() {
         {j.ready && j.me && j.liga?.miembros?.[j.me] && !j.liga.miembros[j.me].pin && <PonerPin j={j} />}
         {j.authError ? <Empty>No se pudo conectar: {j.authError}</Empty> : !j.ready ? <Esqueleto /> : activa ? <PantallaJugadorCtx.Provider value={abrir}><Section goTo={goTo} params={params} /></PantallaJugadorCtx.Provider> : <Landing />}
       </main>
-      {listo && jugador && <PantallaJugador key={jugador} j={j} id={jugador} accion={accion} onClose={cerrar} goTo={goTo} />}
+      {listo && jugador && <PantallaJugador key={jugador} j={j} id={jugador} accion={accion} onClose={cerrar} goTo={irA} />}
       {listo && <Bloqueos j={j} tuto={tuto} finTuto={() => setTuto(false)} />}
       {listo && <Nav tab={tab} setTab={irA} avisos={pendientes} />}
       {listo && <Rail tab={tab} setTab={irA} avisos={pendientes} nombre={j.liga?.nombre} />}

@@ -13,7 +13,7 @@ let codigo = (() => {
       localStorage.setItem(CLAVE, p);
       // El código no se queda en la barra; el resto (por ejemplo ?tab=) sí, que lo usa la app al arrancar.
       q.delete("liga");
-      window.history.replaceState(null, "", window.location.pathname + (q.toString() ? "?" + q : ""));
+      window.history.replaceState(window.history.state, "", window.location.pathname + (q.toString() ? "?" + q : ""));
       return p;
     }
     return localStorage.getItem(CLAVE);

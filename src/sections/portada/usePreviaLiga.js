@@ -12,7 +12,7 @@ export function useInvitacion(ficha, alCodigo, alFallar) {
     codigoDeInvitacion(ficha).then(c => {
       if (!vivo) return;
       c ? alCodigo(c) : alFallar();
-      window.history.replaceState(null, "", window.location.pathname);
+      window.history.replaceState(window.history.state, "", window.location.pathname);
     }).catch(() => vivo && alFallar());
     return () => { vivo = false; };
   }, []);
