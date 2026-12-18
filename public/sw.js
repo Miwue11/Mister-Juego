@@ -10,8 +10,8 @@ self.addEventListener("push", e => {
   e.waitUntil(self.registration.showNotification(m.title || "La Liguilla", {
     body: m.body || "",
     tag: m.tag || undefined,
-    icon: "liguilla-v2-192.png",
-    badge: "liguilla-v2-192.png",
+    icon: "liguilla-v3-192.png",
+    badge: "liguilla-v3-192.png",
     data: { url: m.url || "" }
   }));
 });

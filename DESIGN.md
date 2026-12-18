@@ -96,8 +96,9 @@ Sobre todas las cabeceras va la lluvia: rayas diagonales de 1 px en tiza al 10 %
   marcador, Jugadores camiseta, Más sede.
 - **Escudo de apartado**: silueta de escudo rellena de `--sec-banda`, contorno de 2 px en `--tiza`, icono
   del apartado en `--sec-luz`. Va en la cabecera (40 × 44) y en los vacíos (en gris).
-- **Escudo de la app**: franjas de césped, torre de focos, lluvia, balón y veta de cobre. Formas grandes:
-  debe leerse a 32 px. Es también el icono de la app.
+- **Escudo de la app: la torre de focos en L.** El poste del foco y la línea del suelo forman la L en tiza,
+  con el balón en la esquina, sobre franjas de césped y una veta de cobre. Sin letras: debe leerse a 16 px.
+  El icono de la app es la misma L sin la silueta del escudo (`scripts/iconos-app.cjs` genera los PNG).
 
 ## 5. Forma y superficies
 - Dos radios: **12 px** tarjetas y hojas; **8 px** botones, campos, etiquetas y placas. 50 % solo en
