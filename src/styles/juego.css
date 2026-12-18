@@ -19,7 +19,7 @@ html[data-theme="dark"] .tag.p3{color:#6fd68c}html[data-theme="dark"] .tag.p4{co
 .dato .k{font-size:13px;color:var(--mut)}
 .dato .n{font:700 20px/1.1 var(--font);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dato.bad .n{color:var(--bad)}
-.hoja-bg{position:fixed;inset:0;background:rgba(5,15,9,.5);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.hoja-bg{position:fixed;inset:0;background:rgba(5,15,9,.5);z-index:30;display:flex;align-items:flex-end;justify-content:center}
 .hoja{background:var(--panel);width:100%;max-width:760px;max-height:88vh;overflow:auto;border-radius:12px 12px 0 0;padding:16px var(--pad) calc(20px + env(safe-area-inset-bottom))}
 .btn.sm{min-height:36px;padding:6px 12px;font-size:15px}
 .lineas h3{font:700 15px var(--font);color:var(--mut);margin:14px 0 2px;display:flex;justify-content:space-between}

@@ -106,6 +106,13 @@ try {
     await ana.goBack(); await espera(800);
     (await ana.locator(".hoja").count()) ? fallo("atrás no cierra la hoja de ayuda") : bien("atrás cierra la hoja de ayuda");
   } else fallo("no se abrió la ayuda");
+
+  console.log("Pujar desde la ficha del jugador");
+  await ana.goto(`${URL}?tab=mercado`); await espera(3000);
+  await ana.getByRole("button", { name: /Pujar/i }).first().click().catch(() => {}); await espera(1200);
+  await ana.locator(".hoja .btn.ok.cta").first().click({ timeout: 5000 }).catch(() => {}); await espera(2500);
+  const pujas = await db.collection(`ligas/${codigo}/juegoPujas`).get();
+  pujas.size > 0 ? bien("la puja se guarda") : fallo("no deja pujar (la hoja no responde)");
 } catch (e) {
   fallo("la prueba se cortó: " + e.message.split("\n")[0]);
 } finally {
