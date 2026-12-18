@@ -8,7 +8,7 @@ import { avisarEventos } from "./lib/avisos.mjs";
 import { actualizarNotas } from "./notas.mjs";
 import { jornadasVivas, pesosDe, usaNotas } from "../shared/reglas.js";
 import { cesiones, ofertas, votaciones } from "./arbitro/acuerdos.mjs";
-import { chequeoSaldo, fijarAlineaciones, puntuarJornadas, recordatorios } from "./arbitro/jornada.mjs";
+import { chequeoSaldo, fijarAlineaciones, publicarTemporada, puntuarJornadas, recordatorios } from "./arbitro/jornada.mjs";
 import { iniciar } from "./arbitro/inicio.mjs";
 import { comprobarContrato, jornadasEnCurso, load, log, now, tick, vistaLiga } from "./arbitro/base.mjs";
 import { mercado, plantillas, publicarValores } from "./arbitro/mercado.mjs";
@@ -21,7 +21,8 @@ import { resumenErrores } from "./arbitro/errores.mjs";
 // La jornada actual y las que empiezan antes con partidos adelantados (con su once fijo desde entonces).
 const cadaJornada = fn => async (db, s) => { for (const j of jornadasEnCurso(s)) await fn(db, s, j); };
 
-async function arbitrarLiga(db0, ligaDoc) {
+// estado: lo leído de juego/config y juego/arbitro al empezar la pasada (ver estadosDeLigas).
+async function arbitrarLiga(db0, ligaDoc, estado) {
   const codigo = ligaDoc.id;
   const liga = ligaDoc.data();
   const db = vistaLiga(db0, codigo);
@@ -29,6 +30,7 @@ async function arbitrarLiga(db0, ligaDoc) {
   comprobarContrato(s);
   s.miembros = Object.keys(liga.miembros || {});
   s.codigo = codigo;
+  s.temporadaLista = !!estado?.temporadaLista;
   if (!(await iniciar(db, s))) return true;
   // Bajas pedidas desde la app, antes de nada (sus jugadores entran en el mercado de hoy).
   await bajas(db, s, ligaDoc).catch(e => console.error(`[${codigo}] ERROR en bajas:`, e.message));
@@ -44,13 +46,13 @@ async function arbitrarLiga(db0, ligaDoc) {
     const pt = s.pool.filter(p => +p.pos === 1 && !ocup.has(String(p.id)));
     log(`Porteros libres: titulares (1–10 M) ${pt.filter(p => p.v > 1e6 && p.v < 1e7).length}, suplentes (≤200.000) ${pt.filter(p => p.v <= 2e5).length}`);
   }
-  const pasos = [["valores", publicarValores], ["plantillas", plantillas], ["mercado", mercado], ["valores", publicarValores], ["cesiones", cesiones], ["saldo", cadaJornada(chequeoSaldo)], ["recordatorios", cadaJornada(recordatorios)], ["alineaciones", cadaJornada(fijarAlineaciones)], ["puntos", puntuarJornadas], ["votaciones", votaciones], ["ofertas", ofertas], ["avisos", d => avisarEventos(d, liga, codigo)]];
+  const pasos = [["valores", publicarValores], ["plantillas", plantillas], ["mercado", mercado], ["valores", publicarValores], ["cesiones", cesiones], ["saldo", cadaJornada(chequeoSaldo)], ["recordatorios", cadaJornada(recordatorios)], ["alineaciones", cadaJornada(fijarAlineaciones)], ["puntos", puntuarJornadas], ["temporada", publicarTemporada], ["votaciones", votaciones], ["ofertas", ofertas], ["avisos", d => avisarEventos(d, liga, codigo)]];
   let ok = true;
   for (const [nombre, fn] of pasos) {
     try { await fn(db, s); } catch (e) { ok = false; console.error(`[${codigo}] ERROR en ${nombre}:`, e.message); }
   }
   // cierreOnce: hasta cuándo las reglas dejan cambiar el once (ver firestore.rules, onceAbierto).
-  await db.doc("juego/arbitro").set({ ultimaRevision: now, ok, miembros: s.miembros.length, cierreOnce: cierreOnce(s) });
+  await db.doc("juego/arbitro").set({ ultimaRevision: now, ok, miembros: s.miembros.length, cierreOnce: cierreOnce(s), temporadaLista: !!s.temporadaLista });
   return ok;
 }
 
@@ -58,7 +60,7 @@ async function arbitrarLiga(db0, ligaDoc) {
 async function estadosDeLigas(db, ligas) {
   const leer = l => Promise.all([db.doc(`ligas/${l.id}/juego/config`).get(), db.doc(`ligas/${l.id}/juego/arbitro`).get()]);
   const lecturas = await Promise.all(ligas.map(leer));
-  return Object.fromEntries(ligas.map((l, i) => [l.id, { config: lecturas[i][0].data(), ultima: ultimaBuena(lecturas[i][1].data()) }]));
+  return Object.fromEntries(ligas.map((l, i) => [l.id, { config: lecturas[i][0].data(), ultima: ultimaBuena(lecturas[i][1].data()), temporadaLista: !!lecturas[i][1].data()?.temporadaLista }]));
 }
 
 // Hora de la última revisión correcta (0 si no la hay o falló: así se reintenta en la pasada siguiente).
@@ -93,7 +95,7 @@ async function main() {
     if (puedeEsperar(estado, horas)) { esperan++; continue; }
     log(`— Liga ${l.id} (${l.data().nombre || ""})`);
     revisadas.push(l.id);
-    if (!(await arbitrarLiga(db, l).catch(e => { console.error(e); return false; }))) fallos++;
+    if (!(await arbitrarLiga(db, l, estado).catch(e => { console.error(e); return false; }))) fallos++;
     const errores = await resumenErrores(db, l.id).catch(() => null);
     if (errores) log(`Errores en los móviles (24 h): ${errores}`);
   }

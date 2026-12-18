@@ -11,3 +11,5 @@ export * from "./reglas/jornadas.js";
 export * from "./reglas/votaciones.js";
 export * from "./reglas/onceIdeal.js";
 export * from "./reglas/avisos.js";
+export * from "./reglas/cronica.js";
+export * from "./reglas/temporada.js";

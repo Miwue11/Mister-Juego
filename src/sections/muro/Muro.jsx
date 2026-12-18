@@ -7,6 +7,8 @@ import { Foto, Miembro, PosTag } from "../../components/ui.jsx";
 import { useEventosLiga } from "../../hooks/useEventosLiga.js";
 import { displayName, formatMillions, formatWhen } from "../../lib/format.js";
 import { useJuego } from "../../state/JuegoProvider.jsx";
+import { Cronica } from "../../components/jornada/Cronica.jsx";
+import { cronicaDeEvento } from "../../lib/cronica/deEvento.js";
 
 const TIPO = {
   fichaje: ["Fichaje", "fichaje"], clausulazo: ["Clausulazo", "rayo"], venta: ["Venta", "billete"], traspaso: ["Traspaso", "traspaso"],
@@ -99,7 +101,7 @@ function Anuncio({ e, j }) {
 }
 
 // Un anuncio del tablón (fichaje, venta, clausulazo…).
-// Anuncio de fin de jornada: clasificación y premios.
+// Anuncio de fin de jornada: clasificación, premios y la crónica.
 function AnuncioJornada({ e, j }) {
   const [abierto, setAbierto] = useState(false);
   const lista = abierto ? e.ranking : e.ranking.slice(0, 3);
@@ -126,6 +128,7 @@ function AnuncioJornada({ e, j }) {
           {e.ultimo && <span><Icono n="bajada" /> Farolillo rojo: <b>{displayName(e.ultimo)}</b></span>}
         </div>
       )}
+      {cronicaDeEvento(j, e) && <Cronica j={j} c={cronicaDeEvento(j, e)} />}
     </article>
   );
 }

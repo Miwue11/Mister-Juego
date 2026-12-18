@@ -5,7 +5,7 @@ import { setColores } from "../lib/members.js";
 
 export function construirValor(ses, d) {
   const { uid, authError, codigo, liga, cambiarLiga, irAPortada, portada, acc } = ses;
-  const { usuario, config, mercado, valores, pool, estadoMister, fotos, actual, laliga, calendario, arbitro, equiposRows, fichajesRows,
+  const { usuario, config, mercado, valores, pool, estadoMister, fotos, actual, laliga, calendario, arbitro, temporada, equiposRows, fichajesRows,
     miSaldo, misFavoritos, pujasRows, ofertasRows, cesionesRows, ventasRows, perfilesRows, jornadaJuego, notas } = d;
   const pesos = pesosDe(config);
   // Quién soy en esta liga: el miembro que tiene el uid de este móvil.
@@ -34,7 +34,7 @@ export function construirValor(ses, d) {
     esAdmin: !!(me && miembrosLiga[me]?.admin), config: c, configRaw: config, mercado: merc, pool: jugadores, porId, valorDe,
     // Fuente de los datos de Mister: respaldo de FutbolFantasy si la sesión ha caído, y cuándo caduca.
     fuenteValores: pool?.fuente || "mister", misterOk: estadoMister?.ok !== false, misterCaduca: estadoMister?.caduca || null,
-    fichajes, equipos, miEquipo, plantillaDe, valorPlantilla, laliga, calendario, actual, jornadaJuego, arbitro,
+    fichajes, equipos, miEquipo, plantillaDe, valorPlantilla, laliga, calendario, actual, jornadaJuego, arbitro, temporada: temporada || null,
     misPujas: (pujasRows || []).filter(p => p.member === me),
     misVentas: (merc?.items || []).filter(i => me && i.vendedor === me),
     ofertas: ofertasRows || [], cesiones: cesionesRows || [],

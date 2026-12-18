@@ -18,7 +18,7 @@ export async function vaciar(db) {
       const b = db.batch(); docs.forEach(d => b.delete(d.ref)); await b.commit();
     }
   }
-  await Promise.all(["juego/mercado", "juego/valores", "juego/arbitro"].map(p => db.doc(p).delete().catch(() => {})));
+  await Promise.all(["juego/mercado", "juego/valores", "juego/arbitro", "juego/temporada"].map(p => db.doc(p).delete().catch(() => {})));
 }
 
 export async function iniciar(db, s) {
