@@ -1,10 +1,10 @@
 // Contador de errores de los móviles por código (ligas/{c}/juegoErrores/{código}): sin nombres ni datos
 // personales, solo cuántas veces, cuándo fue la última y en qué versión. El árbitro lo resume en su registro.
-/* global __VERSION__ */
 import { doc, increment, serverTimestamp, setDoc } from "firebase/firestore";
 import { db } from "../config/firebase.js";
+import { ACTUAL } from "../lib/actualizar.js";
 
-const VERSION = typeof __VERSION__ === "string" ? __VERSION__.slice(0, 7) : "dev";
+const VERSION = ACTUAL.slice(0, 7);
 const ESPERA = 60000;          // como mucho un aviso por minuto y código en cada móvil
 const ultimos = new Map();     // código → ms del último aviso desde este móvil
 
