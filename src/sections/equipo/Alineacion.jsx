@@ -1,4 +1,5 @@
-// Tarjeta de la alineación: formación, campo con el once, banquillo y el resto de la plantilla.
+// Tarjeta de la alineación: formación, campo con el once (con la media de puntos de cada uno), banquillo
+// y el resto de la plantilla.
 // Con la jornada en juego se ve la alineación fijada (solo lectura) y el botón del comodín.
 import { Card } from "../../components/Card.jsx";
 import { Campo } from "../../components/Campo.jsx";
@@ -9,6 +10,7 @@ import { AlineacionFija } from "./AlineacionFija.jsx";
 import { Reservas } from "./Reservas.jsx";
 import { LeyendaOnce } from "./LeyendaOnce.jsx";
 import { MarcaOnce } from "./MarcaOnce.jsx";
+import { Media } from "../../components/jugador/index.js";
 import { EquipoVacio } from "./EquipoVacio.jsx";
 
 // La tarjeta de la alineación (editable o fijada por la jornada); sin jugadores, la invitación a fichar.
@@ -31,7 +33,7 @@ export function Alineacion({ j, ed, fija, enVenta, onJugador, onHueco, onComodin
         </select>
       </div>
       {fija ? <AlineacionFija j={j} fija={fija} porId={porId} marca={marca} onJugador={onJugador} onComodin={onComodin} />
-        : <Campo formacion={al.formacion} titulares={al.titulares} porId={porId} capitan={al.capitan} conCapitan={j.config.capitan} onHueco={onHueco} onJugador={onJugador} marca={marca} />}
+        : <Campo formacion={al.formacion} titulares={al.titulares} porId={porId} capitan={al.capitan} conCapitan={j.config.capitan} onHueco={onHueco} onJugador={onJugador} marca={marca} dato={p => <Media v={p.avg} />} />}
       {partidos.some(m => m.estado === "fixture" && m.once) && <LeyendaOnce />}
       <Reservas conSuplentes={!!j.config.suplentes} banquillo={banquillo} resto={resto} enOnce={vista.titulares.length} total={plantilla.length} fila={fila} />
       {sucio && !fija && (
