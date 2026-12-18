@@ -46,6 +46,12 @@ export const sembrar = async () => {
     await setDoc(doc(db, "pool/actual"), { jugadores: [] });
     await setDoc(doc(db, "usuarios/ana"), { ligas: [L] });
     await setDoc(doc(db, "jugadores/x"), { nombre: "x" });
+    // App de cláusulas: Ana tiene su móvil vinculado (y copiado por el árbitro en liga/amigos); Beto está libre.
+    await setDoc(doc(db, "miembros/Ana"), { uid: "ana", desde: 1 });
+    await setDoc(doc(db, "miembros/Beto"), { uid: null, desde: 1 });
+    await setDoc(doc(db, "liga/amigos"), { uids: ["ana"] });
+    await setDoc(doc(db, "mister/estado"), { ok: true });
+    await setDoc(doc(db, "avisos/Ana"), { tokens: ["t"] });
   });
 };
 

@@ -14,6 +14,8 @@ import { comprobarContrato, jornadasEnCurso, load, log, now, tick, vistaLiga } f
 import { mercado, plantillas, publicarValores } from "./arbitro/mercado.mjs";
 import { bajas } from "./arbitro/bajas.mjs";
 import { horasDePartidos, tocaPasada } from "./arbitro/ritmo.mjs";
+import { copiarAmigos, escucharAmigos } from "./arbitro/amigos.mjs";
+import { cierreOnce } from "./arbitro/jornada/cierreOnce.mjs";
 
 // La jornada actual y las que empiezan antes con partidos adelantados (con su once fijo desde entonces).
 const cadaJornada = fn => async (db, s) => { for (const j of jornadasEnCurso(s)) await fn(db, s, j); };
@@ -46,7 +48,8 @@ async function arbitrarLiga(db0, ligaDoc) {
   for (const [nombre, fn] of pasos) {
     try { await fn(db, s); } catch (e) { ok = false; console.error(`[${codigo}] ERROR en ${nombre}:`, e.message); }
   }
-  await db.doc("juego/arbitro").set({ ultimaRevision: now, ok, miembros: s.miembros.length });
+  // cierreOnce: hasta cuándo las reglas dejan cambiar el once (ver firestore.rules, onceAbierto).
+  await db.doc("juego/arbitro").set({ ultimaRevision: now, ok, miembros: s.miembros.length, cierreOnce: cierreOnce(s) });
   return ok;
 }
 
@@ -75,6 +78,7 @@ async function notasDeLigas(db, estados, revisadas, calendario) {
 
 async function main() {
   const db = initDb();
+  try { log(`Móviles de la app de cláusulas: ${(await copiarAmigos(db)).length}`); } catch (e) { console.error("amigos:", e.message); }
   const ligas = (await db.collection("ligas").get()).docs;
   const estados = await estadosDeLigas(db, ligas);
   const calendario = (await db.doc("jornada/calendario").get()).data()?.jornadas;
@@ -155,8 +159,10 @@ async function guardia(db) {
     } finally { ocupado = false; }
   };
   const parar = escucharLigas(db, codigo => { pendientes.add(codigo); procesar(); });
+  const pararAmigos = escucharAmigos(db, e => console.error("guardia (amigos):", e.message));
   await new Promise(r => setTimeout(r, ms));
   parar();
+  pararAmigos();
   while (ocupado) await new Promise(r => setTimeout(r, 1000));
 }
 
