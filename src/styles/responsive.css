@@ -78,3 +78,7 @@
   /* Listas largas de jugadores (mercado, jugadores) en dos columnas */
   main.sec-mercado .card:has(>.jrow),main.sec-jugadores .card:has(>.jrow){display:grid;grid-template-columns:1fr 1fr;column-gap:24px}
 }
+
+/* Cabecera: título corto en móvil cuando el largo no cabe (Cabecera.jsx). */
+.app-header .t-corto{display:none}
+@media (max-width:430px){.app-header .t-largo{display:none}.app-header .t-corto{display:inline}}

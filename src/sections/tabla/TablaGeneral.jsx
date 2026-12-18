@@ -11,12 +11,14 @@ export function TablaGeneral({ j, pts, onMiembro }) {
     .map(([m, e]) => ({ m, total: (e.total || 0) + (vivo ? pts[m]?.total || 0 : 0), jornada: pts?.[m]?.total, valor: j.valorPlantilla(m), n: j.plantillaDe(m).filter(p => !p.cedidoA).length }))
     .sort((a, b) => b.total - a.total || b.valor - a.valor);
   if (!filas.length) return <Empty>Aún no hay equipos.</Empty>;
+  // Antes de que nadie puntúe, el podio y el farolillo no dicen nada: se esconden.
+  const empezada = filas.some(f => f.total !== 0);
   return (
     <>
-    <Podio filas={filas} onMiembro={onMiembro} />
+    {empezada && <Podio filas={filas} onMiembro={onMiembro} />}
     <Card className="tabla">
       {filas.map((f, i) => (
-        <FilaTabla key={f.m} puesto={i + 1} m={f.m} me={j.me} pts={f.total} extra={vivo ? f.jornada : null} ultimo={filas.length > 3 && i === filas.length - 1}
+        <FilaTabla key={f.m} puesto={i + 1} m={f.m} me={j.me} pts={f.total} extra={vivo ? f.jornada : null} ultimo={empezada && filas.length > 3 && i === filas.length - 1}
           sub={`${f.n} jugadores, ${formatMoney(f.valor)}`} onClick={() => onMiembro(f.m)} />
       ))}
       {vivo && <p className="note">Con la jornada {j.actual?.numero} en directo</p>}
