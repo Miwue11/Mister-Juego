@@ -11,6 +11,8 @@ export const nuevoCodigo = () => {
 };
 export const limpiarNombre = n => String(n || "").replace(/[\/.#$\[\]]/g, "").replace(/\s+/g, " ").trim().slice(0, 18);
 export const POS = { 1: "PT", 2: "DF", 3: "MC", 4: "DL" };
+// Nombre del puesto en singular y plural, para títulos y frases.
+export const PUESTO = { 1: ["portero", "porteros"], 2: ["defensa", "defensas"], 3: ["centrocampista", "centrocampistas"], 4: ["delantero", "delanteros"] };
 
 // Opciones de la liga. Se guardan en juego/config y se cambian por votación.
 export const CONFIG_INICIAL = {

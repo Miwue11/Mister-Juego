@@ -32,7 +32,9 @@ export function MiEquipo({ j, goTo }) {
   const fija = enJuego ? j.jornadaJuego.alineaciones[j.me] : null;
   // Tocar un jugador: con la alineación editable, cambios de su puesto; bloqueada, su ficha.
   const tocar = id => (fija || porId[id]?.cedidoA ? abrir(id) : setCambio(id));
-  const guardar = () => run(() => j.acc.guardarAlineacion(j.me, al, plantilla), "Alineación guardada", null, () => j.acc.guardarAlineacion(j.me, guardada, plantilla));
+  // Ya empezó la jornada pero el árbitro aún no ha fijado el once: las reglas no dejan guardarlo (cierreOnce).
+  const cerrado = !fija && j.arbitro?.cierreOnce && Date.now() >= j.arbitro.cierreOnce;
+  const guardar = () => run(() => j.acc.guardarAlineacion(j.me, al, plantilla, cerrado), "Alineación guardada", null, () => j.acc.guardarAlineacion(j.me, guardada, plantilla, cerrado));
 
   return (
     <>

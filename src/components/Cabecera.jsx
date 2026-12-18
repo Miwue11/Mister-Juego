@@ -1,6 +1,6 @@
 // Barra superior fija: escudo de la sección, su título y un dato vivo debajo, ayuda y tu saldo. Lleva el
 // material de la sección (secciones.css) y se encoge al bajar.
-import { identidadDe, tituloDe } from "../lib/navegacion.js";
+import { ETIQUETA_BARRA, identidadDe, tituloDe } from "../lib/navegacion.js";
 import { datoCabecera } from "../lib/datoCabecera.js";
 import { EscudoSeccion } from "./EscudoSeccion.jsx";
 import { BotonAyuda } from "./BotonAyuda.jsx";
@@ -10,12 +10,15 @@ import { usePlegada } from "../hooks/usePlegada.js";
 
 export function Cabecera({ j, activa, tab }) {
   const plegada = usePlegada();
+  const titulo = activa ? tituloDe(tab) : "La Liguilla";
+  // En móvil, los títulos que no caben («Clasificación») usan la etiqueta corta de la barra de abajo.
+  const corto = activa ? ETIQUETA_BARRA[tab] : null;
   return (
     <header className={`app-header ${plegada ? "plegada" : ""}`}>
       {!activa && <Escudo t={28} titulo="" />}
       {activa && <EscudoSeccion seccion={identidadDe(tab)} />}
       <div className="ab-tit">
-        <h1>{activa ? tituloDe(tab) : "La Liguilla"}</h1>
+        <h1>{corto ? <><span className="t-largo">{titulo}</span><span className="t-corto">{corto}</span></> : titulo}</h1>
         {activa && <small>{datoCabecera(tab, { liga: j.liga, config: j.config, jornada: j.jornadaJuego?.numero, jugadores: j.pool?.length })}</small>}
       </div>
       {activa && <BotonAyuda tab={tab} />}
