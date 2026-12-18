@@ -494,4 +494,14 @@ await prueba("clausulazo pagándole menos al otro", "fallar", () => lote(B(), (b
   b.set(...parte(d, 7, { tipo: "clausulazo", autor: "Beto", otro: "Ana", precio: 1500000, delta: { Beto: -1500000, Ana: 1500000 } }));
 }));
 
+// Contador de errores de los móviles.
+const contar = (db, codigo = "unavailable", extra = {}) => setDoc(doc(db, P("juegoErrores/" + codigo)), { n: increment(1), ts: serverTimestamp(), v: "abc1234", ...extra }, { merge: true });
+await prueba("contar un error de tu móvil", "pasar", () => contar(A()));
+await prueba("contar dos veces el mismo error", "pasar", async () => { await contar(A()); await contar(B()); });
+await prueba("contar errores de una liga ajena", "fallar", () => contar(X()));
+await prueba("poner el contador a mano", "fallar", () => setDoc(doc(A(), P("juegoErrores/unavailable")), { n: 50, ts: serverTimestamp(), v: "abc1234" }));
+await prueba("meter datos de más en el contador", "fallar", () => contar(A(), "unavailable", { quien: "Ana" }));
+await prueba("código de error raro", "fallar", () => contar(A(), "Hola Ana"));
+await prueba("leer los errores desde un móvil", "fallar", () => getDoc(doc(A(), P("juegoErrores/unavailable"))));
+
 await fin();

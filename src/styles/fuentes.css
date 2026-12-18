@@ -1,0 +1,6 @@
+/* Fuentes servidas desde la propia app (antes venían de Google y bloqueaban el pintado): Inter variable
+   400-800 y Saira Semi Condensed 500/600/700, solo el juego latino (castellano incluido). Licencia SIL OFL 1.1. */
+@font-face{font-family:"Inter";font-style:normal;font-weight:400 800;font-display:swap;src:url("../assets/fuentes/inter-latin.woff2") format("woff2")}
+@font-face{font-family:"Saira Semi Condensed";font-style:normal;font-weight:500;font-display:swap;src:url("../assets/fuentes/saira-500.woff2") format("woff2")}
+@font-face{font-family:"Saira Semi Condensed";font-style:normal;font-weight:600;font-display:swap;src:url("../assets/fuentes/saira-600.woff2") format("woff2")}
+@font-face{font-family:"Saira Semi Condensed";font-style:normal;font-weight:700;font-display:swap;src:url("../assets/fuentes/saira-700.woff2") format("woff2")}

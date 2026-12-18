@@ -16,6 +16,7 @@ import { bajas } from "./arbitro/bajas.mjs";
 import { horasDePartidos, tocaPasada } from "./arbitro/ritmo.mjs";
 import { copiarAmigos, escucharAmigos } from "./arbitro/amigos.mjs";
 import { cierreOnce } from "./arbitro/jornada/cierreOnce.mjs";
+import { resumenErrores } from "./arbitro/errores.mjs";
 
 // La jornada actual y las que empiezan antes con partidos adelantados (con su once fijo desde entonces).
 const cadaJornada = fn => async (db, s) => { for (const j of jornadasEnCurso(s)) await fn(db, s, j); };
@@ -93,6 +94,8 @@ async function main() {
     log(`— Liga ${l.id} (${l.data().nombre || ""})`);
     revisadas.push(l.id);
     if (!(await arbitrarLiga(db, l).catch(e => { console.error(e); return false; }))) fallos++;
+    const errores = await resumenErrores(db, l.id).catch(() => null);
+    if (errores) log(`Errores en los móviles (24 h): ${errores}`);
   }
   try { if (revisadas.length) await notasDeLigas(db, estados, revisadas, calendario); } catch (e) { console.warn("Notas:", e.message); }
   log(`Ligas revisadas: ${revisadas.length} de ${ligas.length} (${esperan} esperan a la próxima pasada fría)`);

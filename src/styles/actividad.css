@@ -119,3 +119,10 @@ button.act-fila{cursor:pointer}
 @media (prefers-reduced-motion:reduce){.hero-estado i{animation:none}}
 
 @keyframes prox-latido{50%{opacity:.3}}
+/* Tira «Pendiente» de Inicio */
+.pendiente{display:flex;align-items:center;gap:10px;margin:12px 2px 0}
+.pendiente-k{font:700 12px var(--font);text-transform:uppercase;letter-spacing:.4px;color:var(--mut);flex:none}
+.pendiente .chips{flex:1;min-width:0;padding-bottom:2px}
+.pendiente .chip-f{min-height:36px}
+.pendiente .chip-f.aviso{border-color:var(--bad);color:var(--bad)}
+.act-pie{margin-top:22px}

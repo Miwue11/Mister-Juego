@@ -1,5 +1,5 @@
 // Sección «Liga»: pestañas Yo (perfil, PIN, avisos, tema), Liga (la liga, movimientos, reglas) y Admin (opciones y zona peligrosa).
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Segmented } from "../../components/Segmented.jsx";
 import { formatWhen } from "../../lib/format.js";
 import { useJuego } from "../../state/JuegoProvider.jsx";
@@ -7,10 +7,12 @@ import { PestanaYo } from "./PestanaYo.jsx";
 import { PestanaLiga } from "./PestanaLiga.jsx";
 import { PestanaAdmin } from "./PestanaAdmin.jsx";
 
-// Sección Liga en tres pestañas: Yo, Liga y Admin (solo para el admin). Sin vincular, empieza en «Liga».
-export function Liga({ goTo }) {
+// Sección Liga en tres pestañas: Yo, Liga y Admin (solo para el admin). Sin vincular, empieza en «Liga»;
+// desde el saldo de la cabecera llega con params.vista = "liga" (tus movimientos).
+export function Liga({ goTo, params }) {
   const j = useJuego();
-  const [vista, setVista] = useState(j.me ? "yo" : "liga");
+  const [vista, setVista] = useState(params?.vista || (j.me ? "yo" : "liga"));
+  useEffect(() => { if (params?.vista) setVista(params.vista); }, [params]);
   const opciones = [{ value: "yo", label: "Yo" }, { value: "liga", label: "Liga" }, ...(j.esAdmin ? [{ value: "admin", label: "Admin" }] : [])];
   return (
     <>

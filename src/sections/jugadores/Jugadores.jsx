@@ -1,5 +1,6 @@
-// Todos los jugadores de LaLiga, con buscador y filtros (como la pestaña Jugadores de Mister).
+// Todos los jugadores de LaLiga, con buscador y filtros (como la pestaña Jugadores de Mister), pintados por tramos.
 import { useFavoritos } from "../../hooks/useFavoritos.js";
+import { useTramos } from "../../hooks/useTramos.js";
 import { FilaBuscador } from "./FilaBuscador.jsx";
 import { useMemo, useState } from "react";
 import { Card, Empty } from "../../components/Card.jsx";
@@ -30,10 +31,11 @@ export function Jugadores() {
       })
       .filter(p => (!pos || p.pos === pos) && (!t || sinTilde(p.n).includes(t)))
       .filter(p => filtro === "todos" || (filtro === "libres" && !p.dueno) || (filtro === "mercado" && p.item) || (filtro === "rivales" && !!p.dueno && p.dueno !== j.me) || (filtro === "mios" && !!j.me && p.dueno === j.me) || (filtro === "favoritos" && favs.has(String(p.id))))
-      .sort((a, b) => ORDEN[orden][1](b) - ORDEN[orden][1](a))
-      .slice(0, 80);
+      .sort((a, b) => ORDEN[orden][1](b) - ORDEN[orden][1](a));
   }, [j.pool, j.fichajes, j.valorDe, j.me, enMercado, q, pos, filtro, orden, favs]);
 
+  // Se pintan de 40 en 40 y se vuelve al principio al cambiar los filtros.
+  const tramos = useTramos(lista.length, 40, [q, pos, filtro, orden].join("|"));
   const abrirJ = useAbrirJugador();
   const abrir = p => abrirJ(p.id);
   return (
@@ -54,7 +56,8 @@ export function Jugadores() {
       </div>
       {lista.length ? (
         <Card>
-          {lista.map(p => <FilaBuscador key={p.id} j={j} p={p} fav={favs.has(String(p.id))} onFav={() => alternarFav(p.id)} onAbrir={() => abrir(p)} />)}
+          {lista.slice(0, tramos.cuantos).map(p => <FilaBuscador key={p.id} j={j} p={p} fav={favs.has(String(p.id))} onFav={() => alternarFav(p.id)} onAbrir={() => abrir(p)} />)}
+          {tramos.hayMas && <button ref={tramos.marcador} className="act-mas-grande" onClick={tramos.mas}>Ver más jugadores</button>}
         </Card>
       ) : <Empty>Ningún jugador con esos filtros.</Empty>}
     </>
