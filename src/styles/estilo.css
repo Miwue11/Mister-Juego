@@ -87,6 +87,7 @@ img.act-av.foto{object-fit:cover;border-radius:50%;padding:0;background:var(--pa
 
 /* El perfil de un jugador va por encima de las hojas desde las que se abre (partido, clasificación…);
    sus propias hojas (pujar, cláusula) siguen encima de él. */
+/* Capas: barra 15, pantalla del jugador 25, hojas 30 (también las que se abren desde el jugador), avisos 45, tutorial 40. */
 .pj{z-index:25}
 .pj-top{display:flex;justify-content:space-between;align-items:center}
 .pj-fav{width:44px;height:44px;border:0;border-radius:12px;background:var(--panel2);color:var(--mut);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
