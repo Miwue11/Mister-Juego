@@ -17,7 +17,8 @@ export function useAccion() {
     try {
       const r = await fn();
       vibrar();
-      if (ok) toast(typeof ok === "function" ? ok(r) : ok, deshacer ? {
+      const texto = typeof ok === "function" ? ok(r) : ok;   // sin texto (p. ej. compartir cancelado), sin aviso
+      if (texto) toast(texto, deshacer ? {
         label: "Deshacer",
         fn: async () => { try { await deshacer(r); toast("Deshecho"); } catch (e) { toast(friendlyError(e)); } }
       } : null);

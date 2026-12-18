@@ -16,6 +16,8 @@ export function useDatosLiga(uid, codigo, liga) {
   // Calendario de todas las jornadas (lo guarda la app de cláusulas leyendo Mister), con adelantados y aplazados.
   const calendario = useWatchDoc(uid ? "jornada/calendario" : null);
   const arbitro = useWatchDoc(L("juego/arbitro"));
+  // Resumen de la temporada y crónica de la última jornada (lo escribe el árbitro al cerrar cada jornada).
+  const temporada = useWatchDoc(L("juego/temporada"));
 
   const equiposRows = useWatchCol(L("juegoEquipos"));
   const fichajesRows = useWatchCol(L("juegoFichajes"));
@@ -33,6 +35,6 @@ export function useDatosLiga(uid, codigo, liga) {
   const n = actual?.numero;
   const jornadaJuego = useWatchDoc(n ? L("juegoJornadas/" + n) : null);
   const notas = useWatchDoc(uid && n && usaNotas(pesosDe(config)) ? "notas/j" + n : null);
-  return { usuario, config, mercado, valores, pool, estadoMister, fotos, actual, laliga, calendario, arbitro, equiposRows, fichajesRows,
+  return { usuario, config, mercado, valores, pool, estadoMister, fotos, actual, laliga, calendario, arbitro, temporada, equiposRows, fichajesRows,
     miSaldo, misFavoritos, pujasRows, ofertasRows, cesionesRows, ventasRows, perfilesRows, jornadaJuego, notas };
 }
