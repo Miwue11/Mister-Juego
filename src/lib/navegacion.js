@@ -7,7 +7,7 @@ export const I = {
   equipo: "M3 5h18v14H3ZM12 5v14M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5",
   tabla: "M3 4h18v12H3ZM9 20h6M12 16v4M7 8h3v4H7ZM14 8h3v4h-3Z",
   jugadores: "M8 3 3 6l2 4 3-1v11h8V9l3 1 2-4-5-3a4 4 0 0 1-8 0Z",
-  mas: "M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6"
+  mas: "M8 3h8v4H8ZM8 5H5v16h14V5h-3M8 12h8M8 16h5"
 };
 
 // Rincón del estadio de cada sección (DESIGN.md, «Apartados»): Jornada va con Clasificación y lo del menú

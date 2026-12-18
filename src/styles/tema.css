@@ -25,7 +25,6 @@ html:root .bnav button:focus-visible{outline-color:var(--band-accent)}
 /* Pestañas sobre el fondo: subrayado de acción */
 html:root .tabs button.on{border-color:var(--accent)}
 /* Capas: hundido (selector de pestañas, buscador), hojas y menú encima de un fondo atenuado */
-html:root .seg{background:var(--sunk)}
 html:root input[type="search"]{background:var(--sunk)}
 html:root .hoja-bg{background:var(--scrim)}
 html:root .hoja{background:var(--sheet);border-top:1px solid var(--line)}
