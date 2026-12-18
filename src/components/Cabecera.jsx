@@ -8,7 +8,8 @@ import { Escudo } from "./Escudo.jsx";
 import { formatMillions } from "../lib/format.js";
 import { usePlegada } from "../hooks/usePlegada.js";
 
-export function Cabecera({ j, activa, tab }) {
+// Saldo: al tocarlo lleva a tus movimientos de dinero (Liga → Liga).
+export function Cabecera({ j, activa, tab, goTo }) {
   const plegada = usePlegada();
   const titulo = activa ? tituloDe(tab) : "La Liguilla";
   // En móvil, los títulos que no caben («Clasificación») usan la etiqueta corta de la barra de abajo.
@@ -22,7 +23,7 @@ export function Cabecera({ j, activa, tab }) {
         {activa && <small>{datoCabecera(tab, { liga: j.liga, config: j.config, jornada: j.jornadaJuego?.numero, jugadores: j.pool?.length })}</small>}
       </div>
       {activa && <BotonAyuda tab={tab} />}
-      {j.miEquipo && <span className="saldo" aria-label="Tu saldo"><i aria-hidden="true" />{formatMillions(j.miEquipo.saldo)}</span>}
+      {j.miEquipo && <button className="saldo" aria-label="Tu saldo: ver movimientos" onClick={() => goTo?.("liga", { vista: "liga" })}><i aria-hidden="true" />{formatMillions(j.miEquipo.saldo)}</button>}
     </header>
   );
 }

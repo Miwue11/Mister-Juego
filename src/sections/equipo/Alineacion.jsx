@@ -9,10 +9,12 @@ import { AlineacionFija } from "./AlineacionFija.jsx";
 import { Reservas } from "./Reservas.jsx";
 import { LeyendaOnce } from "./LeyendaOnce.jsx";
 import { MarcaOnce } from "./MarcaOnce.jsx";
+import { EquipoVacio } from "./EquipoVacio.jsx";
 
-// La tarjeta de la alineación (editable o fijada por la jornada).
-export function Alineacion({ j, ed, fija, enVenta, onJugador, onHueco, onComodin, onGuardar }) {
+// La tarjeta de la alineación (editable o fijada por la jornada); sin jugadores, la invitación a fichar.
+export function Alineacion({ j, ed, fija, enVenta, onJugador, onHueco, onComodin, onGuardar, onMercado }) {
   const { al, porId, plantilla, sucio, acciones } = ed;
+  if (!plantilla.length) return <EquipoVacio onMercado={onMercado} />;
   const vista = fija || al;
   const banquillo = vista.banquillo.filter(id => porId[id]).map(id => porId[id]);
   const resto = plantilla.filter(p => !vista.titulares.includes(p.id) && !vista.banquillo.includes(p.id));

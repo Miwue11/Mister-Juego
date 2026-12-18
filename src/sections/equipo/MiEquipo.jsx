@@ -45,7 +45,7 @@ export function MiEquipo({ j, goTo }) {
       <AvisosEquipo j={j} al={al} plantilla={plantilla} porId={porId} need={need} fija={fija} onCambiar={abrir} goTo={goTo} />
 
       <div className="equipo-cols">
-        <Alineacion j={j} ed={ed} fija={fija} enVenta={enVenta} onJugador={tocar} onHueco={setElegir} onComodin={() => setComodin(true)} onGuardar={guardar} />
+        <Alineacion j={j} ed={ed} fija={fija} enVenta={enVenta} onJugador={tocar} onHueco={setElegir} onComodin={() => setComodin(true)} onGuardar={guardar} onMercado={() => goTo("mercado")} />
         <div>
           {cesiones.map(c => <Cesion key={c.id} c={c} j={j} run={run} />)}
           <OfertasEquipo j={j} run={run} />

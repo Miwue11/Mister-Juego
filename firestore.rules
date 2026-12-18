@@ -11,6 +11,11 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     function signed() { return request.auth != null; }
+    // Contador de errores: n entero, ts de ahora y versión corta.
+    function errorOk() {
+      return request.resource.data.keys().hasOnly(['n', 'ts', 'v']) && request.resource.data.n is int
+        && request.resource.data.ts == request.time && request.resource.data.v is string && request.resource.data.v.size() <= 12;
+    }
     function uid() { return request.auth.uid; }
     function ruta(c, p) { return path('/databases/' + database + '/documents/ligas/' + c + '/' + p); }
     function ligaRef(c) { return /databases/$(database)/documents/ligas/$(c); }
@@ -325,6 +330,12 @@ service cloud.firestore {
       // y solo cambia con un parte de esta misma escritura en el que aparezca.
       // Foto de perfil de cada miembro: la ven todos los de la liga y solo la cambia su dueño.
       // Es un JPEG pequeño en texto (data:image/jpeg;base64,…) de menos de 60 000 caracteres.
+      // Contador de errores de los móviles por código: solo sumar 1, sin nombres; lo lee el árbitro.
+      match /juegoErrores/{k} {
+        allow read, delete: if false;
+        allow create: if miembro(c) && k.matches('[a-z0-9-]{1,40}') && errorOk() && request.resource.data.n == 1;
+        allow update: if miembro(c) && errorOk() && request.resource.data.n == resource.data.n + 1;
+      }
       // Favoritos de cada miembro: solo los ve y los cambia él (el árbitro los lee para avisarle).
       match /juegoFavoritos/{n} {
         allow read, delete: if soyLee(c, n);

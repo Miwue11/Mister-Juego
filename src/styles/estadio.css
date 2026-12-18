@@ -12,7 +12,7 @@
 .app-header.plegada{padding-block:calc(6px + env(safe-area-inset-top)) 6px}
 .app-header.plegada h1{font-size:20px}
 .app-header.plegada small{display:none}
-.saldo{flex:none;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);font:600 15px var(--font);color:var(--band-ink)}
+.saldo{cursor:pointer;flex:none;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);font:600 15px var(--font);color:var(--band-ink)}
 .saldo i{width:8px;height:8px;border-radius:50%;background:var(--band-accent,var(--accent))}
 @media (prefers-reduced-motion:reduce){.app-header,.app-header h1{transition:none}}
 /* pestañas bajo la barra */

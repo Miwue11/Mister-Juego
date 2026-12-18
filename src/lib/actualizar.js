@@ -2,7 +2,7 @@
 // y, si la hay, recarga. No recarga mientras escribes en un campo, para no perder lo escrito.
 /* global __VERSION__ */
 // @ts-ignore: lo pone Vite al compilar (vite.config.js)
-const ACTUAL = typeof __VERSION__ === "string" ? __VERSION__ : "dev";
+export const ACTUAL = typeof __VERSION__ === "string" ? __VERSION__ : "dev";
 let mirando = false;
 
 // ¿Hay una versión nueva publicada? Si la hay, recarga.

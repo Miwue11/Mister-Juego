@@ -1,0 +1,116 @@
+// Prueba de humo de la app entera (dentro del emulador de Firebase, con datos inventados): dos móviles crean
+// y se unen a una liga, la arrancan, eligen plantilla, el árbitro fija la jornada en directo y se recorren
+// todas las secciones. Falla si hay errores de la página, desbordes a lo ancho o algo que no aparece.
+// Deja capturas en capturas-humo/*.png (sin datos reales). Uso: emulators:exec "node humo.mjs".
+import { spawn, spawnSync } from "node:child_process";
+import { mkdirSync } from "node:fs";
+import admin from "firebase-admin";
+import { chromium } from "playwright";
+import { sembrar } from "./sembrar.mjs";
+
+const URL = "http://127.0.0.1:4173/";
+const SALIDA = process.env.SALIDA || "capturas-humo";
+const PROYECTO = "demo-liguilla";
+const SECCIONES = ["inicio", "mercado", "equipo", "tabla", "jornada", "jugadores", "muro", "votos", "liga"];
+const espera = ms => new Promise(r => setTimeout(r, ms));
+const fallos = [];
+
+// Apunta un fallo (no para: así se ven todos de una vez).
+const fallo = txt => { fallos.push(txt); console.log("  ✗ " + txt); };
+const bien = txt => console.log("  ✓ " + txt);
+
+// Una pasada del árbitro contra el emulador.
+function arbitro() {
+  const r = spawnSync("node", ["arbitro.mjs"], { cwd: "..", encoding: "utf8", env: { ...process.env, GCLOUD_PROJECT: PROYECTO, GUARDIA_MIN: "0" } });
+  const salida = (r.stdout + r.stderr).split("\n").filter(l => /^(—|Jornada|Equipos|Plantilla|Ligas)/.test(l));
+  salida.forEach(l => console.log("    árbitro: " + l));
+  if (r.status !== 0) fallo("el árbitro terminó con error");
+}
+
+// Un móvil (contexto de navegador propio) que anota los errores de la página.
+async function movil(nombre) {
+  const ctx = await navegador.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  const p = await ctx.newPage();
+  p.on("pageerror", e => fallo(`${nombre}: error de la página: ${e.message.slice(0, 160)}`));
+  await p.goto(URL);
+  await p.evaluate(() => localStorage.setItem("cantalTutorial", "1"));
+  await p.reload();
+  await espera(2500);
+  return p;
+}
+
+// Comprueba que no hay nada más ancho que la pantalla (salvo las tiras que se deslizan).
+async function sinDesborde(p, donde) {
+  const d = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  if (d > 1) fallo(`${donde}: desborda ${d}px a lo ancho`);
+}
+
+admin.initializeApp({ projectId: PROYECTO });
+const db = admin.firestore();
+await sembrar(db);
+const servidor = spawn("npx", ["vite", "preview", "--port", "4173", "--strictPort", "--host", "127.0.0.1"], { cwd: process.env.RAIZ || "../..", stdio: "ignore" });
+await espera(4000);
+const navegador = await chromium.launch();
+mkdirSync(SALIDA, { recursive: true });
+
+try {
+  console.log("Crear y unirse");
+  const ana = await movil("Ana");
+  await ana.getByRole("button", { name: /crear/i }).first().click();
+  await ana.fill("#nl", "Liga de humo"); await ana.fill("#tn", "Ana"); await ana.fill("#pn", "1234");
+  await ana.getByRole("button", { name: /Crear y obtener/ }).click(); await espera(2500);
+  const codigo = await ana.evaluate(() => localStorage.getItem("ligaActual"));
+  codigo?.length === 6 ? bien(`liga creada (${codigo})`) : fallo("no se creó la liga");
+  const beto = await movil("Beto");
+  await beto.getByRole("button", { name: /unirse/i }).first().click(); await espera(400);
+  await beto.fill("#cod", codigo || ""); await espera(1500);
+  await beto.fill("#tn2", "Beto"); await beto.fill("#pn2", "1234");
+  await beto.getByRole("button", { name: /Unirme/ }).click(); await espera(2500);
+  (await beto.locator(".codigo-card").count()) ? bien("Beto en la sala") : fallo("Beto no llegó a la sala");
+
+  console.log("Arrancar");
+  await ana.reload(); await espera(2500);
+  await ana.getByRole("button", { name: /^Jugar$/ }).click(); await espera(500);
+  await ana.getByRole("button", { name: /Empezamos/ }).click(); await espera(2000);
+  arbitro();
+  for (const p of [ana, beto]) {
+    await p.reload(); await espera(3000);
+    await p.getByRole("radio").first().click(); await espera(300);
+    await p.locator(".btn.ok.cta").first().click(); await espera(2500);
+  }
+  arbitro();
+  await db.doc(`ligas/${codigo}/juego/config`).update({ desdeJornada: 16 });
+  arbitro();
+  const jj = (await db.doc(`ligas/${codigo}/juegoJornadas/16`).get()).data();
+  Object.keys(jj?.alineaciones || {}).length === 2 ? bien("jornada 16 con las 2 alineaciones fijadas") : fallo("el árbitro no fijó la jornada 16");
+
+  console.log("Secciones");
+  await ana.reload(); await espera(3500);
+  for (const s of SECCIONES) {
+    await ana.goto(`${URL}?tab=${s}`); await espera(2500);
+    const titulo = await ana.locator(".app-header h1").innerText().catch(() => "");
+    titulo ? bien(`${s}: «${titulo.trim()}»`) : fallo(`${s}: sin cabecera`);
+    await sinDesborde(ana, s);
+    await ana.screenshot({ path: `${SALIDA}/${s}.png` });
+  }
+
+  console.log("Jornada en directo y botón atrás");
+  await ana.goto(`${URL}?tab=equipo`); await espera(2500);
+  const cajas = await ana.locator(".fc-v .ptsc").count();
+  cajas > 0 ? bien(`Mi equipo enseña ${cajas} cajas de puntos en directo`) : fallo("Mi equipo no enseña puntos en directo");
+  await ana.locator("nav").getByRole("button", { name: /Mercado/ }).first().click(); await espera(1200);
+  await ana.goBack(); await espera(1200);
+  /equipo/i.test(await ana.locator(".app-header h1").innerText()) ? bien("atrás vuelve a Mi equipo") : fallo("atrás no vuelve a la sección anterior");
+  await ana.locator(".btn-ayuda").first().click().catch(() => {}); await espera(800);
+  if (await ana.locator(".hoja").count()) {
+    await ana.goBack(); await espera(800);
+    (await ana.locator(".hoja").count()) ? fallo("atrás no cierra la hoja de ayuda") : bien("atrás cierra la hoja de ayuda");
+  } else fallo("no se abrió la ayuda");
+} catch (e) {
+  fallo("la prueba se cortó: " + e.message.split("\n")[0]);
+} finally {
+  await navegador.close();
+  servidor.kill();
+}
+console.log(fallos.length ? `\n${fallos.length} fallos` : "\nTodo bien");
+process.exit(fallos.length ? 1 : 0);

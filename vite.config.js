@@ -13,5 +13,9 @@ export default defineConfig({
   }],
   define: { __VERSION__: JSON.stringify(VERSION) },
   base: "./",
-  build: { outDir: "dist", emptyOutDir: true }
+  // Firebase y React van en archivos aparte: cambian poco, así cada publicación solo hace bajar el código del juego.
+  build: {
+    outDir: "dist", emptyOutDir: true,
+    rollupOptions: { output: { manualChunks: { firebase: ["firebase/app", "firebase/auth", "firebase/firestore"], react: ["react", "react-dom"] } } }
+  }
 });
