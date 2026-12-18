@@ -28,7 +28,7 @@ export function Bienvenida({ j }) {
   const [previa, setPrevia] = usePreviaLiga(codigo);
   useInvitacion(ficha, setCodigo, () => { setPorEnlace(false); setPrevia(false); });
 
-  const entrar = c => { if (window.location.search) window.history.replaceState(null, "", window.location.pathname); j.cambiarLiga(c); };
+  const entrar = c => { if (window.location.search) window.history.replaceState(window.history.state, "", window.location.pathname); j.cambiarLiga(c); };
   const crear = () => run(async () => { recordar(nombre); return crearLiga(j.uid, nombreLiga, nombre, pin); }, "Liga creada", c => entrar(c));
   const unirse = () => run(async () => { recordar(nombre); return unirseLiga(j.uid, codigo, nombre, pin); }, "Dentro de la liga", r => { setPin(""); entrar(r.codigo); });
   const campos = { nombre, setNombre, pin, setPin };

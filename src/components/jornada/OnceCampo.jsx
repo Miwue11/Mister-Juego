@@ -6,9 +6,7 @@ import { useAbrirJugador } from "../../state/pantallaJugador.js";
 import { Eventos } from "../partido/Eventos.jsx";
 import { eventosDe } from "../../lib/partidos/eventosDe.js";
 import { pendienteDe } from "../../lib/partidos/pendiente.js";
-
-// Puntos que enseñar de un jugador: nada hasta que empieza su partido (o ya tiene puntos).
-const puntosVisibles = (vp, pts) => (vp?.empezado || pts ? pts : null);
+import { puntosVisibles } from "../../lib/partidos/puntosVisibles.js";
 
 // Titulares que han puntuado (con el cambio de comodín aplicado) y sus puntos, desde el detalle de la jornada.
 export function titularesDe(r) {
