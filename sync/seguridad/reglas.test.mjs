@@ -410,8 +410,9 @@ await prueba("usar más comodines de los que tiene la liga", "fallar", async () 
 });
 await prueba("liga con 2 comodines: usar el segundo", "pasar", async () => {
   await env.withSecurityRulesDisabled(async ctx => {
-    await updateDoc(doc(ctx.firestore(), P("juegoEquipos/Ana")), { cambiosUsados: 1 });
-    await updateDoc(doc(ctx.firestore(), P("juego/config")), { comodines: 2 });
+    const db = ctx.firestore();   // una sola vez por contexto (el SDK 11.0.2 de la app no deja pedirla dos veces)
+    await updateDoc(doc(db, P("juegoEquipos/Ana")), { cambiosUsados: 1 });
+    await updateDoc(doc(db, P("juego/config")), { comodines: 2 });
   });
   await comodin(A());
 });
