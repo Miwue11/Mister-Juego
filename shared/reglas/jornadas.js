@@ -144,6 +144,16 @@ export function iniciosJornada(partidos = []) {
 // Cerrados si alguna jornada empieza dentro de las próximas 24 h (y aún no ha empezado).
 export const clausulasCerradas = (jornadas = [], ahora = Date.now()) =>
   jornadas.filter(Boolean).some(jn => iniciosJornada(jn.partidos).some(t => ahora >= t - CIERRE_CLAUSULAS_MS && ahora < t));
+// La ventana de clausulazos cerrados que está en curso o es la próxima: { desde, hasta } (ms), o null si no hay.
+// Une las ventanas que se tocan (jornadas adelantadas). La publica el árbitro y la comprueban las reglas de Firestore.
+export function ventanaClausulas(jornadas = [], ahora = Date.now()) {
+  const ventanas = jornadas.filter(Boolean).flatMap(jn => iniciosJornada(jn.partidos)).map(t => [t - CIERRE_CLAUSULAS_MS, t])
+    .filter(([, hasta]) => hasta > ahora).sort((a, b) => a[0] - b[0]);
+  if (!ventanas.length) return null;
+  let [desde, hasta] = ventanas[0];
+  for (const [d, h] of ventanas.slice(1)) { if (d > hasta) break; hasta = Math.max(hasta, h); }
+  return { desde, hasta };
+}
 // Jornadas que mirar para cerrar los clausulazos: la actual y todo el calendario.
 export const jornadasClausulas = (actual, cal = {}) => [actual || null, ...Object.values(cal || {})];
 

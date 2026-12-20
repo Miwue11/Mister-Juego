@@ -78,3 +78,6 @@ html:not([data-theme="dark"]) .toast-btn{color:var(--band-accent)}
 .rivales-chips{margin-top:10px}
 .rivales-chips .chip-f{border-left:4px solid var(--mc,var(--line))}
 .seg.seg3{grid-template-columns:repeat(3,1fr)}
+
+/* Aviso de lecturas fallidas (AvisoLectura) */
+.aviso-lectura{background:color-mix(in srgb,var(--bad) 14%,var(--panel));color:var(--ink);border:1px solid var(--bad);border-radius:8px;font-size:13px;padding:8px 12px;margin:8px 12px}

@@ -4,6 +4,7 @@ import { Suspense, useState } from "react";
 import { Empty } from "./components/Card.jsx";
 import { Nav } from "./components/Nav.jsx";
 import { Rail } from "./components/Rail.jsx";
+import { AvisoLectura } from "./components/AvisoLectura.jsx";
 import { Cabecera } from "./components/Cabecera.jsx";
 import { Esqueleto } from "./components/Esqueleto.jsx";
 import { Tutorial, tutorialVisto } from "./components/Tutorial.jsx";
@@ -52,6 +53,7 @@ export function App() {
     <div className={`wrap ${activa ? "con-nav" : ""}`} data-seccion={activa ? identidadDe(tab) : "portada"} key={j.codigo || "sin-liga"}>
       {tirando > 0 && <div className="pull" style={{ height: tirando }}>{tirando >= UMBRAL * 0.6 ? "Suelta para recargar" : "Tira para recargar"}</div>}
       <Cabecera j={j} activa={activa} tab={tab} goTo={activa ? irA : null} />
+      <AvisoLectura />
       <main className={activa ? `sec-${tab}` : "sec-portada"}>
         {j.ready && j.me && j.liga?.miembros?.[j.me] && !j.liga.miembros[j.me].pin && <PonerPin j={j} />}
         {j.authError ? <Empty>No se pudo conectar: {j.authError}</Empty> : !j.ready ? <Esqueleto /> : activa ? <PantallaJugadorCtx.Provider value={abrir}><Suspense fallback={<Esqueleto />}><Section goTo={goTo} params={params} /></Suspense></PantallaJugadorCtx.Provider> : <Landing />}

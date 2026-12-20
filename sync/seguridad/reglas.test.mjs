@@ -514,4 +514,48 @@ await prueba("meter datos de más en el contador", "fallar", () => contar(A(), "
 await prueba("código de error raro", "fallar", () => contar(A(), "Hola Ana"));
 await prueba("leer los errores desde un móvil", "fallar", () => getDoc(doc(A(), P("juegoErrores/unavailable"))));
 
+// ---- Auditoría: reglas que antes solo comprobaba el móvil ----
+console.log("\nReglas de la auditoría");
+const conArbitro = datos => env.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), P("juego/arbitro")), datos));
+const ventana = (desde, hasta) => ({ cierreClausulas: { desde, hasta } });
+const clausulazoBeto = (precio = 1500000) => lote(B(), (b, d) => {
+  b.set(d("juegoFichajes/7"), { id: 7, dueno: "Beto", compra: precio, fecha: 2, clausulaBase: Math.round(Math.max(precio, 1000000) * 1.5), subidas: 0, invertido: 0, blindadoHasta: Date.now() + 864e5, cesion: null, origen: "clausulazo" });
+  b.set(d("juegoSaldos/Beto"), { saldo: 50000000 - precio, op: "7" }, { merge: true });
+  b.set(d("juegoSaldos/Ana"), { saldo: 50000000 + precio, op: "7" }, { merge: true });
+  b.update(d("juegoEquipos/Ana"), { alineacion: { titulares: [], banquillo: [] }, op: "7" });
+  b.set(...parte(d, 7, { tipo: "clausulazo", autor: "Beto", otro: "Ana", precio, delta: { Beto: -precio, Ana: precio } }));
+});
+await prueba("clausulazo dentro de las 24 h antes de la jornada", "fallar", async () => { await conArbitro(ventana(Date.now() - 1000, Date.now() + 36e5)); await clausulazoBeto(); });
+await prueba("clausulazo con la ventana ya pasada o aún lejos", "pasar", async () => { await conArbitro(ventana(Date.now() + 36e5, Date.now() + 2 * 36e5)); await clausulazoBeto(); });
+await prueba("clausulazo en la ventana si la liga lo permite (clausulasEnJornada)", "pasar", async () => {
+  await conArbitro(ventana(Date.now() - 1000, Date.now() + 36e5));
+  await env.withSecurityRulesDisabled(ctx => updateDoc(doc(ctx.firestore(), P("juego/config")), { clausulasEnJornada: true }));
+  await clausulazoBeto();
+});
+await prueba("miembro número 13", "fallar", async () => {
+  await env.withSecurityRulesDisabled(async ctx => {
+    const m = {}; for (let i = 0; i < 12; i++) m["M" + i] = { uids: ["u" + i], admin: i === 0, pin: true };
+    await updateDoc(doc(ctx.firestore(), "ligas", L), { miembros: m, uids: Object.keys(m).map((_, i) => "u" + i), admins: ["M0"] });
+  });
+  const b = writeBatch(X());
+  b.update(doc(X(), "ligas", L), { "miembros.Dani": { uids: ["extrano"], admin: false, pin: true }, uids: arrayUnion("extrano"), acceso: "Dani" });
+  b.set(doc(X(), P("claves/Dani")), { h: huella(L, "Dani", "555555"), creada: serverTimestamp() });
+  await b.commit();
+});
+await prueba("movimiento inventado junto a una operación legítima", "fallar", () => lote(A(), (b, d) => {
+  b.update(d("juegoFichajes/7"), { subidas: 1, invertido: 200000 });
+  b.set(d("juegoSaldos/Ana"), { saldo: 50000000 - 200000, op: "7" }, { merge: true });
+  b.set(...parte(d, 7, { tipo: "subida", autor: "Ana", precio: 200000, delta: { Ana: -200000 } }));
+  b.set(doc(A(), P("juegoMovs/falso")), { member: "Ana", cantidad: 99000000, concepto: "Premio inventado", tipo: "premio", ts: Date.now() });
+}));
+await prueba("movimiento con la cantidad del parte pero un tipo inventado", "fallar", () => lote(A(), (b, d) => {
+  b.update(d("juegoFichajes/7"), { subidas: 1, invertido: 200000 });
+  b.set(d("juegoSaldos/Ana"), { saldo: 50000000 - 200000, op: "7" }, { merge: true });
+  b.set(...parte(d, 7, { tipo: "subida", autor: "Ana", precio: 200000, delta: { Ana: -200000 } }));
+  b.set(doc(A(), P("juegoMovs/falso2")), { member: "Ana", cantidad: -200000, concepto: "x", tipo: "premio", ts: Date.now() });
+}));
+await prueba("puja con un valor visto inventado muy bajo", "fallar", () => setDoc(doc(B(), P("juegoPujas/Beto__7")), { member: "Beto", playerId: 7, cantidad: 900000, valorVisto: 500000, ts: Date.now() }));
+await prueba("puja con el valor visto real", "pasar", () => setDoc(doc(B(), P("juegoPujas/Beto__7")), { member: "Beto", playerId: 7, cantidad: 1000000, valorVisto: 1000000, ts: Date.now() }));
+await prueba("puja con un valor visto algo más alto (el valor bajó)", "pasar", () => setDoc(doc(B(), P("juegoPujas/Beto__7")), { member: "Beto", playerId: 7, cantidad: 1100000, valorVisto: 1100000, ts: Date.now() }));
+
 await fin();
