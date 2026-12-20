@@ -62,10 +62,13 @@ service cloud.firestore {
         || (n in am && !(uid() in au) && du == au.concat([uid()]) && am[n].get('pin', false) == true
           && dm[n].diff(am[n]).affectedKeys().hasOnly(['uids']) && dm[n].uids == am[n].get('uids', []).concat([uid()])
           && pinOk(c, n))
-        // Volver tras un reinicio del admin (ficha sin móviles): pones un PIN nuevo.
-        || (n in am && !(uid() in au) && am[n].get('uids', []).size() == 0 && du == au.concat([uid()])
-          && dm[n].diff(am[n]).affectedKeys().hasOnly(['uids', 'pin']) && dm[n].uids == [uid()] && dm[n].pin == true
-          && claveNueva(c, n))
+        // Volver tras un reinicio del admin (ficha sin móviles): hay que traer el PIN provisional que te dio el admin.
+        // El admin deja en la ficha la huella de ese PIN (reinicio); tu PIN nuevo es ese mismo, así que la huella de tu
+        // clave tiene que ser idéntica. Quien no conozca el PIN provisional no puede quedarse la ficha.
+        || (n in am && !(uid() in au) && am[n].get('uids', []).size() == 0 && am[n].get('reinicio', null) is string
+          && du == au.concat([uid()])
+          && dm[n].diff(am[n]).affectedKeys().hasOnly(['uids', 'pin', 'reinicio']) && dm[n].uids == [uid()] && dm[n].pin == true
+          && !('reinicio' in dm[n]) && claveNueva(c, n) && getAfter(clave(c, n)).data.h == am[n].reinicio)
         // Poner o cambiar tu PIN.
         || (n in am && uid() in am[n].get('uids', []) && du == au
           && dm[n].diff(am[n]).affectedKeys().hasOnly(['pin']) && dm[n].pin == true && claveNueva(c, n))
@@ -75,7 +78,8 @@ service cloud.firestore {
         // El admin reinicia a otro (PIN olvidado): le quita los móviles y el PIN.
         || (d.get('resetPor', null) is string && d.resetPor != n && d.resetPor in a.get('admins', [])
           && d.resetPor in am && uid() in am[d.resetPor].get('uids', []) && n in am
-          && dm[n].diff(am[n]).affectedKeys().hasOnly(['uids', 'pin']) && dm[n].uids.size() == 0 && dm[n].pin == false
+          && dm[n].diff(am[n]).affectedKeys().hasOnly(['uids', 'pin', 'reinicio']) && dm[n].uids.size() == 0 && dm[n].pin == false
+          && dm[n].get('reinicio', null) is string && dm[n].reinicio.matches('[0-9a-f]{64}')
           && du == au.removeAll(am[n].get('uids', [])))
       );
     }
@@ -479,6 +483,11 @@ service cloud.firestore {
       match /juegoPropuestas/{id} {
         allow read: if lee(c);
         allow create: if soy(c, request.resource.data.autor) && request.resource.data.estado == 'abierta'
+          && request.resource.data.keys().hasOnly(['autor', 'titulo', 'texto', 'cambio', 'creada', 'plazo', 'votos', 'estado'])
+          && request.resource.data.titulo is string && request.resource.data.titulo.size() <= 120
+          // El plazo es el de ahora: entre 1 hora y 7 días (con margen de reloj).
+          && request.resource.data.plazo is int && request.resource.data.plazo > request.time.toMillis() + 3000000
+          && request.resource.data.plazo < request.time.toMillis() + 7 * 86400000 + 300000
           && request.resource.data.votos.keys().hasOnly([request.resource.data.autor]);
         allow update: if soy(c, request.resource.data.ultimoVoto) && resource.data.estado == 'abierta'
           && cambia(['votos', 'ultimoVoto'])

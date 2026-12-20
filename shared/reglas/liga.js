@@ -32,11 +32,8 @@ export const CONFIG_INICIAL = {
   blindajeHoras: 24,
   pujaExtraPct: 25,          // puja máxima = saldo + 25 % del valor de la plantilla (como Mister)
   cierreHora: 17,            // cierre del mercado (hora de Madrid)
-  horasEnMercado: 48,
   votoHoras: 24,
-  votosParaAprobar: 3,
   clausulaPct: 150,          // cláusula = 150 % del valor (×1,5)
-  subidaPct: 20,             // cada subida de cláusula suma un 20 % de la cláusula base
   premio1: 7e6,              // premio al 1º de la jornada
   premioPaso: 0.5e6,         // cada puesto cobra esto menos que el anterior…
   premioMin: 2e6,            // …hasta este mínimo
@@ -65,7 +62,6 @@ export const OPCIONES = {
   saldoInicial: { label: "Saldo inicial (M)", tipo: "millones", min: 10e6, max: 300e6, paso: 1e6 },
   cierreHora: { label: "Hora de cierre del mercado", tipo: "num", min: 0, max: 23 },
   clausulaPct: { label: "Cláusula (% del valor)", tipo: "num", min: 110, max: 300 },
-  subidaPct: { label: "Cada subida de cláusula (+%)", tipo: "num", min: 5, max: 50 },
   premio1: { label: "Premio al 1º (M)", tipo: "millones", min: 0, max: 20e6, paso: 0.5e6 },
   premioPaso: { label: "Cada puesto cobra menos (M)", tipo: "millones", min: 0, max: 5e6, paso: 0.5e6 },
   premioMin: { label: "Premio mínimo (M)", tipo: "millones", min: 0, max: 20e6, paso: 0.5e6 },

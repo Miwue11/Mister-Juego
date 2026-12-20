@@ -2,7 +2,7 @@
 // Intentan ataques típicos (leer o cambiar ligas ajenas, darse dinero, suplantar a otro…)
 // y comprueban que el juego normal sigue funcionando.
 import {
-  arrayRemove, arrayUnion, collection, deleteDoc, doc, getDoc, getDocs, increment, query, serverTimestamp, setDoc, updateDoc, where, writeBatch
+  arrayRemove, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, getDocs, increment, query, serverTimestamp, setDoc, updateDoc, where, writeBatch
 } from "firebase/firestore";
 import { A, B, C, F7, F9, L, P, X, como, env, fin, huella, lote, parte, prueba, pruebaPin } from "./entorno.mjs";
 
@@ -208,12 +208,20 @@ await prueba("cambiar tu PIN", "pasar", () => {
   b.update(doc(B(), "ligas", L), { "miembros.Beto.pin": true, acceso: "Beto" });
   return b.commit();
 });
-await prueba("el admin reinicia a quien olvidó el PIN y este vuelve con uno nuevo", "pasar", async () => {
-  await updateDoc(doc(A(), "ligas", L), { "miembros.Beto.uids": [], "miembros.Beto.pin": false, uids: arrayRemove("beto"), acceso: "Beto", resetPor: "Ana" });
+const reinicia = pin => updateDoc(doc(A(), "ligas", L), { "miembros.Beto.uids": [], "miembros.Beto.pin": false, "miembros.Beto.reinicio": huella(L, "Beto", pin), uids: arrayRemove("beto"), acceso: "Beto", resetPor: "Ana" });
+const reclama = (pin, borraReinicio = true) => {
   const b = writeBatch(X());
-  b.update(doc(X(), "ligas", L), { "miembros.Beto.uids": ["extrano"], "miembros.Beto.pin": true, uids: arrayUnion("extrano"), acceso: "Beto" });
-  b.set(doc(X(), P("claves/Beto")), { h: huella(L, "Beto", "1111"), creada: serverTimestamp() });
-  await b.commit();
+  b.update(doc(X(), "ligas", L), { "miembros.Beto.uids": ["extrano"], "miembros.Beto.pin": true, ...(borraReinicio ? { "miembros.Beto.reinicio": deleteField() } : {}), uids: arrayUnion("extrano"), acceso: "Beto" });
+  b.set(doc(X(), P("claves/Beto")), { h: huella(L, "Beto", pin), creada: serverTimestamp() });
+  return b.commit();
+};
+await prueba("el admin reinicia a quien olvidó el PIN y este vuelve con el PIN provisional", "pasar", async () => { await reinicia("PROV123456"); await reclama("PROV123456"); });
+await prueba("tras un reinicio, quedarse la ficha sin el PIN provisional", "fallar", async () => { await reinicia("PROV123456"); await reclama("0000"); });
+await prueba("tras un reinicio, quedarse la ficha dejando el reinicio puesto", "fallar", async () => { await reinicia("PROV123456"); await reclama("PROV123456", false); });
+await prueba("reiniciar a otro sin dejar una huella válida", "fallar", () => updateDoc(doc(A(), "ligas", L), { "miembros.Beto.uids": [], "miembros.Beto.pin": false, "miembros.Beto.reinicio": "x", uids: arrayRemove("beto"), acceso: "Beto", resetPor: "Ana" }));
+await prueba("ficha sin móvil ni reinicio: nadie se la queda", "fallar", async () => {
+  await env.withSecurityRulesDisabled(ctx => updateDoc(doc(ctx.firestore(), "ligas", L), { "miembros.Beto.uids": [], "miembros.Beto.pin": false, uids: ["ana", "ana2", "ceci"] }));
+  await reclama("1111", false);
 });
 
 // ---- PIN: ataques ----
@@ -376,8 +384,10 @@ await prueba("apuntar un evento", "pasar", async () => {
 });
 await prueba("votar y proponer", "pasar", async () => {
   await updateDoc(doc(B(), P("juegoPropuestas/p1")), { "votos.Beto": false, ultimoVoto: "Beto" });
-  await setDoc(doc(C(), P("juegoPropuestas/p2")), { autor: "Ceci", titulo: "x", estado: "abierta", votos: { Ceci: true }, creada: 1, plazo: 2 });
+  await setDoc(doc(C(), P("juegoPropuestas/p2")), { autor: "Ceci", titulo: "x", estado: "abierta", votos: { Ceci: true }, creada: Date.now(), plazo: Date.now() + 864e5 });
 });
+await prueba("proponer con un plazo inventado (años)", "fallar", () => setDoc(doc(C(), P("juegoPropuestas/p3")), { autor: "Ceci", titulo: "x", estado: "abierta", votos: { Ceci: true }, creada: 1, plazo: 4e12 }));
+await prueba("proponer con campos de más", "fallar", () => setDoc(doc(C(), P("juegoPropuestas/p4")), { autor: "Ceci", titulo: "x", estado: "abierta", votos: { Ceci: true }, creada: 1, plazo: Date.now() + 864e5, aplicada: true }));
 await prueba("el admin cambia opciones de juego", "pasar", () => setDoc(doc(A(), P("juego/config")), { onceAuto: false, cambiadaPor: "Ana" }, { merge: true }));
 await prueba("el admin cierra la liga y la vuelve a arrancar", "pasar", async () => {
   await setDoc(doc(A(), P("juego/config")), { estado: "espera", cerrada: 1, cerradaPor: "Ana" }, { merge: true });

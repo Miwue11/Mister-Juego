@@ -48,7 +48,10 @@ async function devolverReservas(db, n, quedan) {
 // Lo que queda a su nombre: pujas, ventas, ofertas y cesiones.
 async function borrarRastro(db, raiz, n) {
   const q = (col, campo) => db.collection(col).where(campo, "==", n).get().then(r => r.docs);
+  // Movimientos, foto y favoritos también: quien entre después con el mismo nombre no hereda nada de él.
+  const suyos = (await Promise.all([db.doc("juegoPerfiles/" + n).get(), db.doc("juegoFavoritos/" + n).get()])).filter(d => d.exists);
   await borrarTodos([
+    ...suyos, ...await q("juegoMovs", "member"),
     ...await q("juegoPujas", "member"), ...await q("juegoVentas", "vendedor"),
     ...await q("juegoOfertas", "de"), ...await q("juegoOfertas", "a"),
     ...await q("juegoCesiones", "de"), ...await q("juegoCesiones", "a")
