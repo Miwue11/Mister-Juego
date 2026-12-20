@@ -23,6 +23,7 @@ function dbFalsa(colecciones = {}) {
   const coleccion = nombre => ({ ...consulta(nombre), doc: () => ref(`${nombre}/auto${++n}`) });
   const batch = () => ({
     set: (r, datos, op) => escrito.push({ ruta: r.ruta, datos, op }),
+    create: (r, datos) => escrito.push({ ruta: r.ruta, datos }),
     update: (r, datos) => escrito.push({ ruta: r.ruta, datos, update: true }),
     delete: r => escrito.push({ ruta: r.ruta, borrar: true }),
     commit: async () => {}
@@ -152,4 +153,20 @@ test("sin pujas el mercado se cierra sin fichajes", async () => {
   const r = await cierra(s, []);
   assert.deepEqual(r.fichados, {});
   assert.equal(r.cobros.length, 0);
+});
+
+test("reintento tras un cierre cortado: un jugador que ya tiene dueño no se vuelve a cobrar", async () => {
+  // El cierre anterior dejó fichado a Uno (Beto) pero lo dejó en la lista del mercado.
+  const s = liga({ fichajes: { 1: { id: 1, dueno: "Beto", compra: 7e6, clausulaBase: 7e6, subidas: 0, invertido: 0, blindadoHasta: 0, cesion: null } } });
+  const r = await cierra(s, [puja("Ana", 1, 8e6, 1)]);
+  assert.deepEqual(r.cobros, [], "no hay cobro por un jugador ya vendido");
+  assert.equal(s.fichajes[1].dueno, "Beto");
+});
+
+test("las pujas de un jugador se borran en el mismo lote que su fichaje", async () => {
+  const s = liga();
+  const r = await cierra(s, [puja("Ana", 1, 6e6, 1), puja("Beto", 1, 7e6, 2)]);
+  const orden = r.db.escrito.map(e => (e.borrar && e.ruta.startsWith("juegoPujas/") ? "borra" : e.ruta === "juegoFichajes/1" ? "fichaje" : null)).filter(Boolean);
+  assert.deepEqual(orden.sort(), ["borra", "borra", "fichaje"]);
+  assert.equal(r.borradas.length, 2, "cada puja se borra una sola vez");
 });
