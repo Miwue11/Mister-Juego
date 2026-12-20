@@ -28,6 +28,7 @@ const TRAZOS = {
   check: "M5 12l5 5L20 7",
   cruz: "M6 6l12 12M18 6L6 18",
   lesion: "M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z",
+  duda: "M9 9.5a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4M12 18h.01",
   bajada: "M3 7l6 6l4-4l8 8M21 11v6h-6",
   punto: "M12 11a1 1 0 1 0 0 2a1 1 0 0 0 0-2",
   descarga: "M12 3v12m0 0-4-4m4 4 4-4M7 21h10a2 2 0 0 0 2-2v-2M5 17v2a2 2 0 0 0 2 2",

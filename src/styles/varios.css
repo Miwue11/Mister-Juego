@@ -3,6 +3,9 @@
 .jfoto,.fc-foto{position:relative}
 .semaforo{position:absolute;top:0;left:0;width:12px;height:12px;border-radius:50%;border:2px solid var(--panel);box-sizing:content-box}
 .semaforo.verde{background:#3ccf6e}.semaforo.ambar{background:#f0b429}.semaforo.rojo{background:#e5484d}
+.semaforo.lesion,.semaforo.duda{display:grid;place-items:center;width:16px;height:16px}
+.semaforo.lesion{background:#e5484d;color:#fff}.semaforo.duda{background:#f0b429;color:#1a1008}
+.semaforo .icono{width:12px;height:12px;stroke-width:3}
 .fc-foto .semaforo{top:-2px;left:-2px;border-color:#1d4d2b}
 /* Ayuda y tutorial */
 .btn-ayuda{flex:none;width:34px;height:34px;border-radius:50%;border:1.5px solid rgba(255,255,255,.25);background:transparent;color:var(--band-ink);font:700 17px var(--font);cursor:pointer}

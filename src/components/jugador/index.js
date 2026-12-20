@@ -6,4 +6,5 @@ export * from "./etiquetas.jsx";
 export * from "./Racha.jsx";
 export * from "./Rival.jsx";
 export * from "./Semaforo.jsx";
+export * from "./TextoLesion.jsx";
 export * from "./Jugador.jsx";
