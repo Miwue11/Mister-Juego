@@ -87,6 +87,9 @@ export const fmtM = n => `${(n / 1e6).toLocaleString("es-ES", { maximumFractionD
 export class Caja {
   constructor(db) { this.db = db; this.batch = db.batch(); this.n = 0; }
   async flush() { if (this.n) await this.batch.commit(); this.batch = this.db.batch(); this.n = 0; }
+  // Antes de un grupo de operaciones que tienen que ir juntas (k como mucho): si no caben en este lote, se
+  // cierra el lote antes, para que nunca queden partidas entre dos.
+  async asegurar(k) { if (this.n + k > 400) await this.flush(); }
   async op(fn) { fn(this.batch); if (++this.n >= 400) await this.flush(); }
   mov(member, cantidad, concepto, tipo) {
     return this.op(b => {
@@ -105,12 +108,17 @@ export const valorDe = (s, id) => valorJuego(s.poolById[id]?.v, s.ajuste[id]);
 export const plantillaDe = (s, m) => Object.entries(s.fichajes).filter(([, f]) => f.dueno === m).map(([id]) => id);
 export const valorPlantilla = (s, m) => plantillaDe(s, m).reduce((a, id) => a + valorDe(s, id), 0);
 
+// Quita a un jugador del once, el banquillo y el capitán de un miembro. Se escribe solo eso (arrayRemove sobre
+// cada lista) y no la alineación entera leída al empezar la pasada, así un cambio que el miembro haga mientras
+// el árbitro trabaja no se pisa con una copia vieja.
 export async function quitarDeAlineacion(caja, s, m, id) {
   const al = s.equipos[m]?.alineacion;
   if (!al) return;
-  const limpia = { ...al, titulares: (al.titulares || []).filter(x => x !== id), banquillo: (al.banquillo || []).filter(x => x !== id), capitan: al.capitan === id ? null : al.capitan };
-  s.equipos[m].alineacion = limpia;
-  await caja.op(b => b.set(caja.db.doc("juegoEquipos/" + m), { alineacion: limpia }, { merge: true }));
+  s.equipos[m].alineacion = { ...al, titulares: (al.titulares || []).filter(x => x !== id), banquillo: (al.banquillo || []).filter(x => x !== id), capitan: al.capitan === id ? null : al.capitan };
+  // El id puede estar guardado como número o como texto.
+  const ids = [id, ...(Number.isFinite(+id) ? [+id, String(id)] : [])];
+  const quitar = FV.arrayRemove(...new Set(ids));
+  await caja.op(b => b.update(caja.db.doc("juegoEquipos/" + m), { "alineacion.titulares": quitar, "alineacion.banquillo": quitar, ...(al.capitan === id ? { "alineacion.capitan": null } : {}) }));
 }
 
 // ---------- Jornada ----------

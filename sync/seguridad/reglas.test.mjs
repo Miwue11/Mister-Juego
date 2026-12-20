@@ -2,7 +2,7 @@
 // Intentan ataques típicos (leer o cambiar ligas ajenas, darse dinero, suplantar a otro…)
 // y comprueban que el juego normal sigue funcionando.
 import {
-  arrayRemove, arrayUnion, collection, deleteDoc, doc, getDoc, getDocs, increment, query, serverTimestamp, setDoc, updateDoc, where, writeBatch
+  arrayRemove, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, getDocs, increment, query, serverTimestamp, setDoc, updateDoc, where, writeBatch
 } from "firebase/firestore";
 import { A, B, C, F7, F9, L, P, X, como, env, fin, huella, lote, parte, prueba, pruebaPin } from "./entorno.mjs";
 
@@ -208,12 +208,20 @@ await prueba("cambiar tu PIN", "pasar", () => {
   b.update(doc(B(), "ligas", L), { "miembros.Beto.pin": true, acceso: "Beto" });
   return b.commit();
 });
-await prueba("el admin reinicia a quien olvidó el PIN y este vuelve con uno nuevo", "pasar", async () => {
-  await updateDoc(doc(A(), "ligas", L), { "miembros.Beto.uids": [], "miembros.Beto.pin": false, uids: arrayRemove("beto"), acceso: "Beto", resetPor: "Ana" });
+const reinicia = pin => updateDoc(doc(A(), "ligas", L), { "miembros.Beto.uids": [], "miembros.Beto.pin": false, "miembros.Beto.reinicio": huella(L, "Beto", pin), uids: arrayRemove("beto"), acceso: "Beto", resetPor: "Ana" });
+const reclama = (pin, borraReinicio = true) => {
   const b = writeBatch(X());
-  b.update(doc(X(), "ligas", L), { "miembros.Beto.uids": ["extrano"], "miembros.Beto.pin": true, uids: arrayUnion("extrano"), acceso: "Beto" });
-  b.set(doc(X(), P("claves/Beto")), { h: huella(L, "Beto", "1111"), creada: serverTimestamp() });
-  await b.commit();
+  b.update(doc(X(), "ligas", L), { "miembros.Beto.uids": ["extrano"], "miembros.Beto.pin": true, ...(borraReinicio ? { "miembros.Beto.reinicio": deleteField() } : {}), uids: arrayUnion("extrano"), acceso: "Beto" });
+  b.set(doc(X(), P("claves/Beto")), { h: huella(L, "Beto", pin), creada: serverTimestamp() });
+  return b.commit();
+};
+await prueba("el admin reinicia a quien olvidó el PIN y este vuelve con el PIN provisional", "pasar", async () => { await reinicia("PROV123456"); await reclama("PROV123456"); });
+await prueba("tras un reinicio, quedarse la ficha sin el PIN provisional", "fallar", async () => { await reinicia("PROV123456"); await reclama("0000"); });
+await prueba("tras un reinicio, quedarse la ficha dejando el reinicio puesto", "fallar", async () => { await reinicia("PROV123456"); await reclama("PROV123456", false); });
+await prueba("reiniciar a otro sin dejar una huella válida", "fallar", () => updateDoc(doc(A(), "ligas", L), { "miembros.Beto.uids": [], "miembros.Beto.pin": false, "miembros.Beto.reinicio": "x", uids: arrayRemove("beto"), acceso: "Beto", resetPor: "Ana" }));
+await prueba("ficha sin móvil ni reinicio: nadie se la queda", "fallar", async () => {
+  await env.withSecurityRulesDisabled(ctx => updateDoc(doc(ctx.firestore(), "ligas", L), { "miembros.Beto.uids": [], "miembros.Beto.pin": false, uids: ["ana", "ana2", "ceci"] }));
+  await reclama("1111", false);
 });
 
 // ---- PIN: ataques ----
@@ -376,8 +384,10 @@ await prueba("apuntar un evento", "pasar", async () => {
 });
 await prueba("votar y proponer", "pasar", async () => {
   await updateDoc(doc(B(), P("juegoPropuestas/p1")), { "votos.Beto": false, ultimoVoto: "Beto" });
-  await setDoc(doc(C(), P("juegoPropuestas/p2")), { autor: "Ceci", titulo: "x", estado: "abierta", votos: { Ceci: true }, creada: 1, plazo: 2 });
+  await setDoc(doc(C(), P("juegoPropuestas/p2")), { autor: "Ceci", titulo: "x", estado: "abierta", votos: { Ceci: true }, creada: Date.now(), plazo: Date.now() + 864e5 });
 });
+await prueba("proponer con un plazo inventado (años)", "fallar", () => setDoc(doc(C(), P("juegoPropuestas/p3")), { autor: "Ceci", titulo: "x", estado: "abierta", votos: { Ceci: true }, creada: 1, plazo: 4e12 }));
+await prueba("proponer con campos de más", "fallar", () => setDoc(doc(C(), P("juegoPropuestas/p4")), { autor: "Ceci", titulo: "x", estado: "abierta", votos: { Ceci: true }, creada: 1, plazo: Date.now() + 864e5, aplicada: true }));
 await prueba("el admin cambia opciones de juego", "pasar", () => setDoc(doc(A(), P("juego/config")), { onceAuto: false, cambiadaPor: "Ana" }, { merge: true }));
 await prueba("el admin cierra la liga y la vuelve a arrancar", "pasar", async () => {
   await setDoc(doc(A(), P("juego/config")), { estado: "espera", cerrada: 1, cerradaPor: "Ana" }, { merge: true });
@@ -400,8 +410,9 @@ await prueba("usar más comodines de los que tiene la liga", "fallar", async () 
 });
 await prueba("liga con 2 comodines: usar el segundo", "pasar", async () => {
   await env.withSecurityRulesDisabled(async ctx => {
-    await updateDoc(doc(ctx.firestore(), P("juegoEquipos/Ana")), { cambiosUsados: 1 });
-    await updateDoc(doc(ctx.firestore(), P("juego/config")), { comodines: 2 });
+    const db = ctx.firestore();   // una sola vez por contexto (el SDK 11.0.2 de la app no deja pedirla dos veces)
+    await updateDoc(doc(db, P("juegoEquipos/Ana")), { cambiosUsados: 1 });
+    await updateDoc(doc(db, P("juego/config")), { comodines: 2 });
   });
   await comodin(A());
 });
@@ -503,5 +514,49 @@ await prueba("poner el contador a mano", "fallar", () => setDoc(doc(A(), P("jueg
 await prueba("meter datos de más en el contador", "fallar", () => contar(A(), "unavailable", { quien: "Ana" }));
 await prueba("código de error raro", "fallar", () => contar(A(), "Hola Ana"));
 await prueba("leer los errores desde un móvil", "fallar", () => getDoc(doc(A(), P("juegoErrores/unavailable"))));
+
+// ---- Auditoría: reglas que antes solo comprobaba el móvil ----
+console.log("\nReglas de la auditoría");
+const conArbitro = datos => env.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), P("juego/arbitro")), datos));
+const ventana = (desde, hasta) => ({ cierreClausulas: { desde, hasta } });
+const clausulazoBeto = (precio = 1500000) => lote(B(), (b, d) => {
+  b.set(d("juegoFichajes/7"), { id: 7, dueno: "Beto", compra: precio, fecha: 2, clausulaBase: Math.round(Math.max(precio, 1000000) * 1.5), subidas: 0, invertido: 0, blindadoHasta: Date.now() + 864e5, cesion: null, origen: "clausulazo" });
+  b.set(d("juegoSaldos/Beto"), { saldo: 50000000 - precio, op: "7" }, { merge: true });
+  b.set(d("juegoSaldos/Ana"), { saldo: 50000000 + precio, op: "7" }, { merge: true });
+  b.update(d("juegoEquipos/Ana"), { alineacion: { titulares: [], banquillo: [] }, op: "7" });
+  b.set(...parte(d, 7, { tipo: "clausulazo", autor: "Beto", otro: "Ana", precio, delta: { Beto: -precio, Ana: precio } }));
+});
+await prueba("clausulazo dentro de las 24 h antes de la jornada", "fallar", async () => { await conArbitro(ventana(Date.now() - 1000, Date.now() + 36e5)); await clausulazoBeto(); });
+await prueba("clausulazo con la ventana ya pasada o aún lejos", "pasar", async () => { await conArbitro(ventana(Date.now() + 36e5, Date.now() + 2 * 36e5)); await clausulazoBeto(); });
+await prueba("clausulazo en la ventana si la liga lo permite (clausulasEnJornada)", "pasar", async () => {
+  await conArbitro(ventana(Date.now() - 1000, Date.now() + 36e5));
+  await env.withSecurityRulesDisabled(ctx => updateDoc(doc(ctx.firestore(), P("juego/config")), { clausulasEnJornada: true }));
+  await clausulazoBeto();
+});
+await prueba("miembro número 13", "fallar", async () => {
+  await env.withSecurityRulesDisabled(async ctx => {
+    const m = {}; for (let i = 0; i < 12; i++) m["M" + i] = { uids: ["u" + i], admin: i === 0, pin: true };
+    await updateDoc(doc(ctx.firestore(), "ligas", L), { miembros: m, uids: Object.keys(m).map((_, i) => "u" + i), admins: ["M0"] });
+  });
+  const b = writeBatch(X());
+  b.update(doc(X(), "ligas", L), { "miembros.Dani": { uids: ["extrano"], admin: false, pin: true }, uids: arrayUnion("extrano"), acceso: "Dani" });
+  b.set(doc(X(), P("claves/Dani")), { h: huella(L, "Dani", "555555"), creada: serverTimestamp() });
+  await b.commit();
+});
+await prueba("movimiento inventado junto a una operación legítima", "fallar", () => lote(A(), (b, d) => {
+  b.update(d("juegoFichajes/7"), { subidas: 1, invertido: 200000 });
+  b.set(d("juegoSaldos/Ana"), { saldo: 50000000 - 200000, op: "7" }, { merge: true });
+  b.set(...parte(d, 7, { tipo: "subida", autor: "Ana", precio: 200000, delta: { Ana: -200000 } }));
+  b.set(doc(A(), P("juegoMovs/falso")), { member: "Ana", cantidad: 99000000, concepto: "Premio inventado", tipo: "premio", ts: Date.now() });
+}));
+await prueba("movimiento con la cantidad del parte pero un tipo inventado", "fallar", () => lote(A(), (b, d) => {
+  b.update(d("juegoFichajes/7"), { subidas: 1, invertido: 200000 });
+  b.set(d("juegoSaldos/Ana"), { saldo: 50000000 - 200000, op: "7" }, { merge: true });
+  b.set(...parte(d, 7, { tipo: "subida", autor: "Ana", precio: 200000, delta: { Ana: -200000 } }));
+  b.set(doc(A(), P("juegoMovs/falso2")), { member: "Ana", cantidad: -200000, concepto: "x", tipo: "premio", ts: Date.now() });
+}));
+await prueba("puja con un valor visto inventado muy bajo", "fallar", () => setDoc(doc(B(), P("juegoPujas/Beto__7")), { member: "Beto", playerId: 7, cantidad: 900000, valorVisto: 500000, ts: Date.now() }));
+await prueba("puja con el valor visto real", "pasar", () => setDoc(doc(B(), P("juegoPujas/Beto__7")), { member: "Beto", playerId: 7, cantidad: 1000000, valorVisto: 1000000, ts: Date.now() }));
+await prueba("puja con un valor visto algo más alto (el valor bajó)", "pasar", () => setDoc(doc(B(), P("juegoPujas/Beto__7")), { member: "Beto", playerId: 7, cantidad: 1100000, valorVisto: 1100000, ts: Date.now() }));
 
 await fin();

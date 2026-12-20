@@ -57,14 +57,14 @@ try {
   console.log("Crear y unirse");
   const ana = await movil("Ana");
   await ana.getByRole("button", { name: /crear/i }).first().click();
-  await ana.fill("#nl", "Liga de humo"); await ana.fill("#tn", "Ana"); await ana.fill("#pn", "1234");
+  await ana.fill("#nl", "Liga de humo"); await ana.fill("#tn", "Ana"); await ana.fill("#pn", "123456");
   await ana.getByRole("button", { name: /Crear y obtener/ }).click(); await espera(2500);
   const codigo = await ana.evaluate(() => localStorage.getItem("ligaActual"));
   codigo?.length === 6 ? bien(`liga creada (${codigo})`) : fallo("no se creó la liga");
   const beto = await movil("Beto");
   await beto.getByRole("button", { name: /unirse/i }).first().click(); await espera(400);
   await beto.fill("#cod", codigo || ""); await espera(1500);
-  await beto.fill("#tn2", "Beto"); await beto.fill("#pn2", "1234");
+  await beto.fill("#tn2", "Beto"); await beto.fill("#pn2", "123456");
   await beto.getByRole("button", { name: /Unirme/ }).click(); await espera(2500);
   (await beto.locator(".codigo-card").count()) ? bien("Beto en la sala") : fallo("Beto no llegó a la sala");
 

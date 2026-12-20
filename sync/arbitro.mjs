@@ -6,7 +6,7 @@ import { initDb } from "./lib/firebase.mjs";
 import { borrarLiga } from "./arbitro/borrar.mjs";
 import { avisarEventos } from "./lib/avisos.mjs";
 import { actualizarNotas } from "./notas.mjs";
-import { jornadasVivas, pesosDe, usaNotas } from "../shared/reglas.js";
+import { jornadasClausulas, jornadasVivas, pesosDe, usaNotas, ventanaClausulas } from "../shared/reglas.js";
 import { cesiones, ofertas, votaciones } from "./arbitro/acuerdos.mjs";
 import { chequeoSaldo, fijarAlineaciones, publicarTemporada, puntuarJornadas, recordatorios } from "./arbitro/jornada.mjs";
 import { iniciar } from "./arbitro/inicio.mjs";
@@ -52,7 +52,8 @@ async function arbitrarLiga(db0, ligaDoc, estado) {
     try { await fn(db, s); } catch (e) { ok = false; console.error(`[${codigo}] ERROR en ${nombre}:`, e.message); }
   }
   // cierreOnce: hasta cuándo las reglas dejan cambiar el once (ver firestore.rules, onceAbierto).
-  await db.doc("juego/arbitro").set({ ultimaRevision: now, ok, miembros: s.miembros.length, cierreOnce: cierreOnce(s), temporadaLista: !!s.temporadaLista });
+  // cierreClausulas: la ventana de las 24 h antes de la jornada en la que no se puede clausular (clausulasAbiertas).
+  await db.doc("juego/arbitro").set({ ultimaRevision: now, ok, miembros: s.miembros.length, cierreOnce: cierreOnce(s), cierreClausulas: ventanaClausulas(jornadasClausulas(s.actual, s.calendario?.jornadas), now), temporadaLista: !!s.temporadaLista });
   return ok;
 }
 

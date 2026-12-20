@@ -2,7 +2,7 @@
 // ligas/{código}: { nombre, codigo, creada, creador, miembros: { nombre: { uids, color, admin, unido, pin } } }
 // ligas/{código}/claves/{nombre}: el PIN (solo su huella; nadie lo lee). Usuario = tu nombre, contraseña = tu PIN.
 // usuarios/{uid}: { ligas: [códigos] } para que cada móvil recuerde sus ligas.
-import { arrayRemove, arrayUnion, doc, getDoc, runTransaction, serverTimestamp, setDoc, updateDoc, writeBatch } from "firebase/firestore";
+import { arrayRemove, arrayUnion, deleteField, doc, getDoc, runTransaction, serverTimestamp, setDoc, updateDoc, writeBatch } from "firebase/firestore";
 import { db } from "../config/firebase.js";
 import { UserError } from "../lib/errors.js";
 import { COLORES, MAX_MIEMBROS, limpiarNombre, nuevoCodigo } from "../../shared/reglas.js";
@@ -16,10 +16,10 @@ const hex = buf => Array.from(new Uint8Array(buf), b => b.toString(16).padStart(
 const sha = async t => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)));
 const prueba = (codigo, nombre, pin) => sha(`liguilla|${codigo}|${nombre}|${pin}`);
 const huella = async (codigo, nombre, pin) => sha(await prueba(codigo, nombre, pin));
-// Un PIN vale si tiene de 4 a 30 caracteres sin espacios.
-export const pinValido = p => /^\S{4,30}$/.test(String(p || ""));
+// Un PIN vale si tiene de 6 a 30 caracteres sin espacios (más corto se adivinaría con tiempo; los PIN ya creados siguen valiendo).
+export const pinValido = p => /^\S{6,30}$/.test(String(p || ""));
 // Lanza un error claro si el PIN no vale.
-function exigirPin(pin) { if (!pinValido(pin)) throw new UserError("El PIN tiene que tener al menos 4 caracteres, sin espacios"); }
+function exigirPin(pin) { if (!pinValido(pin)) throw new UserError("El PIN tiene que tener al menos 6 caracteres, sin espacios"); }
 const claveRef = (codigo, n) => doc(db, "ligas", codigo, "claves", n);
 const espera = ms => new Promise(r => setTimeout(r, ms));
 const denegado = e => /permission|insufficient/i.test(String(e?.code || e?.message || ""));
@@ -65,7 +65,8 @@ export async function unirseLiga(uid, codigoRaw, nombre, pin) {
   const m = miembros[n];
   if (yaSoy) await setDoc(usuario(uid), { ligas: arrayUnion(codigo) }, { merge: true });
   else if (!m) await entrarNuevo(ref, uid, codigo, n, pin);
-  else if (!(m.uids || []).length && !m.pin) await volverTrasReinicio(ref, uid, codigo, n, pin);
+  else if (!(m.uids || []).length && !m.pin && m.reinicio) await volverTrasReinicio(ref, uid, codigo, n, pin);
+  else if (!(m.uids || []).length && !m.pin) throw new UserError(`${n} no tiene móvil ni PIN. Que el admin le reinicie y te dé el PIN provisional.`);
   else if (!m.pin) throw new UserError(`${n} todavía no tiene PIN. Que entre en la app desde su móvil y lo ponga (o que el admin le reinicie).`);
   else await entrarDesdeOtroMovil(ref, uid, codigo, n, pin);
   return { codigo, nombre: n };
@@ -90,10 +91,11 @@ async function entrarNuevo(ref, uid, codigo, n, pin) {
   });
 }
 
-// Ficha reiniciada por el admin: vuelves con un PIN nuevo.
+// Ficha reiniciada por el admin: vuelves con el PIN provisional que te dio (después lo cambias en tu perfil).
+// Las reglas comparan su huella con la que dejó el admin en la ficha: sin ese PIN nadie puede quedársela.
 async function volverTrasReinicio(ref, uid, codigo, n, pin) {
   const b = writeBatch(db);
-  b.update(ref, { [`miembros.${n}.uids`]: [uid], [`miembros.${n}.pin`]: true, uids: arrayUnion(uid), acceso: n });
+  b.update(ref, { [`miembros.${n}.uids`]: [uid], [`miembros.${n}.pin`]: true, [`miembros.${n}.reinicio`]: deleteField(), uids: arrayUnion(uid), acceso: n });
   b.set(claveRef(codigo, n), { h: await huella(codigo, n, pin), creada: serverTimestamp() });
   b.set(usuario(uid), { ligas: arrayUnion(codigo) }, { merge: true });
   await b.commit();
@@ -127,12 +129,18 @@ export async function ponerPin(codigo, nombre, pin) {
   await b.commit();
 }
 
-// El admin reinicia a otro jugador que ha olvidado su PIN: le saca de sus móviles y puede volver con uno nuevo.
+// PIN provisional de 10 caracteres (del alfabeto de los códigos de liga) para quien vuelve tras un reinicio.
+const pinProvisional = () => nuevoCodigo() + nuevoCodigo().slice(0, 4);
+
+// El admin reinicia a otro jugador que ha olvidado su PIN: le saca de sus móviles y le deja un PIN provisional
+// (solo se guarda su huella). Devuelve el PIN para que el admin se lo diga; sin él nadie puede quedarse la ficha.
 export async function reiniciarJugador(codigo, admin, nombre, uidsDeEl) {
+  const provisional = pinProvisional();
   await updateDoc(doc(db, "ligas", codigo), {
-    [`miembros.${nombre}.uids`]: [], [`miembros.${nombre}.pin`]: false,
+    [`miembros.${nombre}.uids`]: [], [`miembros.${nombre}.pin`]: false, [`miembros.${nombre}.reinicio`]: await huella(codigo, nombre, provisional),
     uids: arrayRemove(...(uidsDeEl || [])), acceso: nombre, resetPor: admin
   });
+  return provisional;
 }
 
 // Sale de una liga en este móvil (tu nombre sigue en la liga).

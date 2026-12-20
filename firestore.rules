@@ -56,16 +56,19 @@ service cloud.firestore {
       let du = d.get('uids', []);
       return n is string && n in dm && dm.diff(am).affectedKeys().hasOnly([n]) && (
         // Entrar nuevo: tu ficha, solo tu móvil y tu PIN creado a la vez.
-        (!(n in am) && !(uid() in au) && du == au.concat([uid()]) && dm[n].uids == [uid()]
+        (!(n in am) && !(uid() in au) && dm.size() <= 12 && du == au.concat([uid()]) && dm[n].uids == [uid()]
           && dm[n].get('admin', false) == false && dm[n].get('pin', false) == true && claveNueva(c, n))
         // Entrar desde otro móvil: con tu PIN.
         || (n in am && !(uid() in au) && du == au.concat([uid()]) && am[n].get('pin', false) == true
           && dm[n].diff(am[n]).affectedKeys().hasOnly(['uids']) && dm[n].uids == am[n].get('uids', []).concat([uid()])
           && pinOk(c, n))
-        // Volver tras un reinicio del admin (ficha sin móviles): pones un PIN nuevo.
-        || (n in am && !(uid() in au) && am[n].get('uids', []).size() == 0 && du == au.concat([uid()])
-          && dm[n].diff(am[n]).affectedKeys().hasOnly(['uids', 'pin']) && dm[n].uids == [uid()] && dm[n].pin == true
-          && claveNueva(c, n))
+        // Volver tras un reinicio del admin (ficha sin móviles): hay que traer el PIN provisional que te dio el admin.
+        // El admin deja en la ficha la huella de ese PIN (reinicio); tu PIN nuevo es ese mismo, así que la huella de tu
+        // clave tiene que ser idéntica. Quien no conozca el PIN provisional no puede quedarse la ficha.
+        || (n in am && !(uid() in au) && am[n].get('uids', []).size() == 0 && am[n].get('reinicio', null) is string
+          && du == au.concat([uid()])
+          && dm[n].diff(am[n]).affectedKeys().hasOnly(['uids', 'pin', 'reinicio']) && dm[n].uids == [uid()] && dm[n].pin == true
+          && !('reinicio' in dm[n]) && claveNueva(c, n) && getAfter(clave(c, n)).data.h == am[n].reinicio)
         // Poner o cambiar tu PIN.
         || (n in am && uid() in am[n].get('uids', []) && du == au
           && dm[n].diff(am[n]).affectedKeys().hasOnly(['pin']) && dm[n].pin == true && claveNueva(c, n))
@@ -75,7 +78,8 @@ service cloud.firestore {
         // El admin reinicia a otro (PIN olvidado): le quita los móviles y el PIN.
         || (d.get('resetPor', null) is string && d.resetPor != n && d.resetPor in a.get('admins', [])
           && d.resetPor in am && uid() in am[d.resetPor].get('uids', []) && n in am
-          && dm[n].diff(am[n]).affectedKeys().hasOnly(['uids', 'pin']) && dm[n].uids.size() == 0 && dm[n].pin == false
+          && dm[n].diff(am[n]).affectedKeys().hasOnly(['uids', 'pin', 'reinicio']) && dm[n].uids.size() == 0 && dm[n].pin == false
+          && dm[n].get('reinicio', null) is string && dm[n].reinicio.matches('[0-9a-f]{64}')
           && du == au.removeAll(am[n].get('uids', [])))
       );
     }
@@ -85,6 +89,13 @@ service cloud.firestore {
     function conf(c) { return get(ruta(c, 'juego/config')).data; }
     function valor(c, id) { return get(ruta(c, 'juego/valores')).data.valor[id]; }
     function mayor(a, b) { return a > b ? a : b; }
+    // Clausulazos: cerrados las 24 h antes de cada jornada (ventana que publica el árbitro en juego/arbitro.cierreClausulas),
+    // salvo que la liga tenga activada la opción clausulasEnJornada.
+    function clausulasAbiertas(c) {
+      let a = ruta(c, 'juego/arbitro');
+      return conf(c).get('clausulasEnJornada', false) == true || !exists(a) || get(a).data.get('cierreClausulas', null) == null
+        || !(request.time.toMillis() >= get(a).data.cierreClausulas.desde && request.time.toMillis() < get(a).data.cierreClausulas.hasta);
+    }
 
     // Cláusula con el % de la liga (por defecto 150 % del valor). Como en Mister: cada salto suma un tercio
     // de la inicial y cuesta el 40 % de lo que sube (las mismas cuentas que shared/reglas/valor-clausulas.js).
@@ -152,7 +163,7 @@ service cloud.firestore {
           && solo1(o) && o.delta[o.autor] == o.precio && paga(c, o.autor, o.precio)
           && !existsAfter(fRef))
         // Clausulazo: pagas su cláusula al dueño.
-        || (o.tipo == 'clausulazo' && solo2(o) && f.dueno == o.otro && f.get('blindadoHasta', 0) <= request.time.toMillis()
+        || (o.tipo == 'clausulazo' && solo2(o) && f.dueno == o.otro && f.get('blindadoHasta', 0) <= request.time.toMillis() && clausulasAbiertas(c)
           && o.precio == clausula(c, f, valor(c, id))
           && o.delta[o.autor] == -o.precio && o.delta[o.otro] == o.precio
           && paga(c, o.autor, -o.precio) && paga(c, o.otro, o.precio)
@@ -416,7 +427,9 @@ service cloud.firestore {
           && request.resource.data.ts is int && request.resource.data.ts > request.time.toMillis() - 300000
           && request.resource.data.ts < request.time.toMillis() + 300000
           && request.resource.data.cantidad is int && request.resource.data.cantidad > 0
-          && (!('valorVisto' in request.resource.data) || (request.resource.data.valorVisto is int && request.resource.data.valorVisto > 0));
+          // El valor que dice haber visto no puede ser mucho menor que el publicado (así no se baja la puja mínima).
+          && (!('valorVisto' in request.resource.data) || (request.resource.data.valorVisto is int && request.resource.data.valorVisto > 0
+            && request.resource.data.valorVisto >= 0.99 * get(ruta(c, 'juego/valores')).data.get('valor', {}).get(string(request.resource.data.playerId), 0)));
         allow delete: if soy(c, resource.data.member);
       }
       // Historial de dinero: cada uno solo ve el suyo. Se apunta y no se borra ni se cambia.
@@ -425,13 +438,17 @@ service cloud.firestore {
       function movOk(c, m) {
         let s = ruta(c, 'juegoSaldos/' + m);
         return m is string && existsAfter(s) && (
-          (request.resource.data.tipo == 'inicio' && soy(c, m) && !exists(s))
-          || (getAfter(s).data.get('op', null) is string && parteAhora(c, getAfter(s).data.op) && enParte(c, getAfter(s).data.op, m)));
+          (request.resource.data.tipo == 'inicio' && soy(c, m) && !exists(s) && request.resource.data.cantidad == conf(c).get('saldoInicial', 50000000))
+          // El movimiento es por lo que el parte mueve a ese miembro: no se inventan cantidades.
+          || (getAfter(s).data.get('op', null) is string && parteAhora(c, getAfter(s).data.op) && enParte(c, getAfter(s).data.op, m)
+            && request.resource.data.cantidad == getAfter(ruta(c, 'juegoOps/' + getAfter(s).data.op)).data.delta[m]));
       }
       match /juegoMovs/{id} {
         allow read: if soyLee(c, resource.data.member);
         allow create: if miembro(c) && request.resource.data.keys().hasOnly(['member', 'cantidad', 'concepto', 'tipo', 'ts'])
-          && request.resource.data.cantidad is int && movOk(c, request.resource.data.member);
+          && request.resource.data.cantidad is int && request.resource.data.concepto is string && request.resource.data.concepto.size() <= 120
+          && request.resource.data.tipo in ['inicio', 'venta', 'clausula', 'clausulazo', 'oferta', 'cesion']
+          && request.resource.data.ts is int && movOk(c, request.resource.data.member);
       }
       // Tablón y avisos al móvil: firmados por quien los escribe, cortos y sin enlaces raros.
       match /juegoEventos/{id} {
@@ -479,6 +496,11 @@ service cloud.firestore {
       match /juegoPropuestas/{id} {
         allow read: if lee(c);
         allow create: if soy(c, request.resource.data.autor) && request.resource.data.estado == 'abierta'
+          && request.resource.data.keys().hasOnly(['autor', 'titulo', 'texto', 'cambio', 'creada', 'plazo', 'votos', 'estado'])
+          && request.resource.data.titulo is string && request.resource.data.titulo.size() <= 120
+          // El plazo es el de ahora: entre 1 hora y 7 días (con margen de reloj).
+          && request.resource.data.plazo is int && request.resource.data.plazo > request.time.toMillis() + 3000000
+          && request.resource.data.plazo < request.time.toMillis() + 7 * 86400000 + 300000
           && request.resource.data.votos.keys().hasOnly([request.resource.data.autor]);
         allow update: if soy(c, request.resource.data.ultimoVoto) && resource.data.estado == 'abierta'
           && cambia(['votos', 'ultimoVoto'])
