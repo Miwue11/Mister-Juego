@@ -1,8 +1,5 @@
 // Arranque de una liga: vaciar lo anterior y aplicar las opciones elegidas.
-import {
-  OPCIONES, cfg, parseFormacion, aplicarMezcla, pesosDe, usaNotas, ofertaMaquinaDe, ultimaTandaOfertas, completarOnce, clausulaBaseDe, estadoEquipos, mapaPuntos, nuevoAjuste, premiosJornada, proximoCierre,
-  primeraSinEmpezar, puntuar, pujaMaxima, sanearAlineacion, alineacionValida, opcionValida, plantillaAleatoria, resultadoVoto, valorJuego, CONFIG_INICIAL
-} from "../../shared/reglas.js";
+import { primeraSinEmpezar, opcionValida, CONFIG_INICIAL } from "../../shared/reglas.js";
 import { firstMatch, log, now } from "./base.mjs";
 
 // ---------- Inicio ----------

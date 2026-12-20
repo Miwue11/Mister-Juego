@@ -1,7 +1,6 @@
 // Acuerdos entre jugadores y liga: cesiones, ofertas que caducan y votaciones.
 import {
-  OPCIONES, cfg, parseFormacion, aplicarMezcla, pesosDe, usaNotas, ofertaMaquinaDe, ultimaTandaOfertas, completarOnce, clausulaBaseDe, estadoEquipos, mapaPuntos, nuevoAjuste, premiosJornada, proximoCierre,
-  puntuar, pujaMaxima, sanearAlineacion, alineacionValida, opcionValida, plantillaAleatoria, resultadoVoto, valorJuego, CONFIG_INICIAL
+  cfg, clausulaBaseDe, opcionValida, resultadoVoto
 } from "../../shared/reglas.js";
 import { Caja, fmtM, log, now, plantillaDe, quitarDeAlineacion, valorDe } from "./base.mjs";
 
