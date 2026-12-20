@@ -95,7 +95,7 @@ label{font-size:13px}
 .delta{font:600 11px var(--font);white-space:nowrap}.delta.up{color:#2a9d4b}.delta.down{color:#d9534a}
 .rival{display:inline-flex;align-items:center;gap:3px;color:var(--mut);font-size:11px}
 .les{color:#d9534a;font-size:11px;margin-right:4px;vertical-align:1px}
-.les-t{color:#d9534a;font-weight:600;font-size:13px}
+.les-t{color:#d9534a;font-weight:600;font-size:13px}.les-t.duda{color:var(--gold)}
 .crest{vertical-align:middle}
 .ficha{margin-top:4px}
 .ficha-top{display:flex;gap:12px;align-items:center}

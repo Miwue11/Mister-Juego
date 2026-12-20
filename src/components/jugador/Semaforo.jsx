@@ -1,18 +1,23 @@
-// Estado de un jugador (jugó, no jugó, lesionado) y su punto de color.
+// Estado de un jugador y su círculo: cruz roja si está lesionado, «?» amarillo si está en duda, y si no un punto
+// de color (verde jugó la última jornada, ámbar no jugó).
+import { tipoLesion } from "../../../shared/reglas.js";
+import { Icono } from "../Iconos.jsx";
 
-
-// Fila de jugador al estilo Mister: foto con puesto, nombre, equipo y rival, racha, puntos y media; a la derecha lo que haga falta.
-// Semáforo del jugador: rojo lesionado, ámbar no jugó la última jornada, verde jugó.
+// Estado del jugador: [clase, texto] o null si no hay nada que decir.
 export function estadoJugador(p) {
   if (!p) return null;
-  if (p.les) return ["rojo", `Lesionado: ${p.les}`];
+  const tipo = tipoLesion(p.les);
+  if (tipo === "duda") return ["duda", `En duda: ${p.les}`];
+  if (tipo === "lesion") return ["lesion", `Lesionado: ${p.les}`];
   const r = p.r || [];
   if (!r.length) return null;
   return r[r.length - 1] == null ? ["ambar", "No jugó la última jornada"] : ["verde", "Jugó la última jornada"];
 }
 
-// Punto de color con el estado del jugador (jugó, duda, lesionado, sancionado…).
+// Círculo con el estado del jugador; lesión y duda llevan su icono dentro.
 export function Semaforo({ p }) {
   const e = estadoJugador(p);
-  return e ? <span className={`semaforo ${e[0]}`} role="img" aria-label={e[1]} title={e[1]} /> : null;
+  if (!e) return null;
+  const icono = e[0] === "lesion" || e[0] === "duda" ? <Icono n={e[0]} t="100%" /> : null;
+  return <span className={`semaforo ${e[0]}`} role="img" aria-label={e[1]} title={e[1]}>{icono}</span>;
 }

@@ -6,7 +6,7 @@ import { Hoja } from "./ui.jsx";
 const TEXTOS = {
   inicio: ["Inicio", "Lo último de la liga: mercado, fichajes, cláusulas y fin de jornada.", "Toca la flecha de un fichaje para ver cuánto pujó cada uno."],
   mercado: ["Mercado", "Toca un jugador para pujar. Gana la puja más alta a las 17:00. Si no ganas, no pagas.", "Arriba, las ofertas por tus jugadores. Abajo, tu dinero."],
-  equipo: ["Tu equipo", "Toca un hueco para poner un jugador. Cada hueco vacío resta 4 puntos.", "Punto verde: jugó la última jornada. Ámbar: no jugó. Rojo: lesionado."],
+  equipo: ["Tu equipo", "Toca un hueco para poner un jugador. Cada hueco vacío resta 4 puntos.", "Punto verde: jugó la última jornada. Ámbar: no jugó. Cruz roja: lesionado. «?» amarillo: en duda."],
   tabla: ["Clasificación", "La general y la de cada jornada. Toca a alguien para ver su equipo.", "Desde Jornada ves los partidos y los puntos de cada jugador."],
   jornada: ["Jornada", "Los puntos de todos en directo. Al acabar, los primeros ganan dinero.", "El comodín cambia un jugador con la jornada empezada, una vez por temporada."],
   jugadores: ["Jugadores", "Todos los jugadores de LaLiga. Busca por nombre y toca uno para ver puntos y valor.", "Si es de otro de la liga, puedes ofertar o pagar su cláusula."],
