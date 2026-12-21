@@ -1,7 +1,8 @@
 // Estado de la alineación que estás editando: parte de la guardada y lleva la cuenta de titulares,
 // banquillo, capitán y formación, con las acciones para mover jugadores. No guarda nada por sí solo.
 import { useEffect, useMemo, useState } from "react";
-import { MAX_BANQUILLO, parseFormacion } from "../../../shared/reglas.js";
+import { MAX_BANQUILLO, parseFormacion, sinJugador } from "../../../shared/reglas.js";
+import { intercambiar, recortarOnce } from "../../lib/alinear.js";
 
 const VACIA = { formacion: "4-4-2", titulares: [], banquillo: [], capitan: null };
 
@@ -33,20 +34,12 @@ export function useAlineacion(j) {
     // Al banquillo (deja de ser capitán si lo era).
     suplente: id => banquillo.length < MAX_BANQUILLO && set({ banquillo: [...banquillo.filter(x => x !== id), id], titulares: titulares.filter(x => x !== id), capitan: al.capitan === id ? null : al.capitan }),
     // Fuera de la convocatoria.
-    fuera: id => set({ titulares: titulares.filter(x => x !== id), banquillo: banquillo.filter(x => x !== id), capitan: al.capitan === id ? null : al.capitan }),
+    fuera: id => set(sinJugador({ ...al, titulares, banquillo }, id)),
     capitan: id => set({ capitan: id }),
-    // Intercambia los papeles de dos jugadores (titular, banquillo o fuera), cada uno en el sitio del otro.
-    // Si el capitán deja el once, la capitanía pasa al que entra por él.
-    intercambiar: (a, b) => {
-      const cambia = lista => lista.map(x => (x === a ? b : x === b ? a : x));
-      const t2 = cambia(titulares);
-      const capitan = al.capitan === a && !t2.includes(a) ? b : al.capitan === b && !t2.includes(b) ? a : al.capitan;
-      set({ titulares: t2, banquillo: cambia(banquillo), capitan: t2.includes(capitan) ? capitan : null });
-    },
+    intercambiar: (a, b) => set(intercambiar({ titulares, banquillo, capitan: al.capitan }, a, b)),
     // Cambiar de formación: se quedan los titulares que caben en la nueva.
     formacion: f => {
-      const n2 = parseFormacion(f), cuenta = {};
-      const quedan = titulares.filter(id => { const ps = porId[id]?.pos; cuenta[ps] = (cuenta[ps] || 0) + 1; return cuenta[ps] <= n2[ps]; });
+      const quedan = recortarOnce(titulares, f, id => porId[id]?.pos);
       set({ formacion: f, titulares: quedan, capitan: quedan.includes(al.capitan) ? al.capitan : null });
     },
     deshacer: () => setAl(guardada)
