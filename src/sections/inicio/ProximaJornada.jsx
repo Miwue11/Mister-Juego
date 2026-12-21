@@ -1,5 +1,7 @@
 // Partidos de la jornada que se juega en una tira que se desliza, bajo la tarjeta principal del inicio;
-// tocar uno lleva a la sección Jornada.
+// tocar uno abre ese partido en una hoja (marcador, quién juega de la liga y puntos de cada jugador).
+import { useState } from "react";
+import { HojaPartido } from "../../components/partido/HojaPartido.jsx";
 import { useAhora } from "../../components/dinero.jsx";
 import { Escudo } from "../../components/ui.jsx";
 import { enDirecto, nombreEq } from "../../lib/partidos/partidos.js";
@@ -7,15 +9,17 @@ import { horaPartido, ordenTira } from "../../lib/partidos/proxima.js";
 
 
 // Tira de partidos de la jornada.
-export function ProximaJornada({ j, goTo }) {
+export function ProximaJornada({ j }) {
   const ahora = useAhora(30000);
+  const [abierto, setAbierto] = useState(null);
   const partidos = j.actual?.partidos || [];
   if (!j.actual?.numero || !partidos.length) return null;
   return (
     <section className="prox" aria-label={`Jornada ${j.actual.numero}`}>
       <div className="prox-tira">
-        {ordenTira(partidos).map(m => <PartidoMini key={m.id} j={j} m={m} ahora={ahora} onClick={() => goTo("jornada", { n: j.actual.numero })} />)}
+        {ordenTira(partidos).map(m => <PartidoMini key={m.id} j={j} m={m} ahora={ahora} onClick={() => setAbierto(m)} />)}
       </div>
+      {abierto && <HojaPartido n={j.actual.numero} partido={abierto} onClose={() => setAbierto(null)} />}
     </section>
   );
 }
