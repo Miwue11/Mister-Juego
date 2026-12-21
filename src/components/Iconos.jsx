@@ -35,6 +35,9 @@ const TRAZOS = {
 };
 
 // Un icono por su nombre; si el nombre no existe pinta un punto.
+// Trazo SVG de un icono (para dibujarlo fuera de React, p. ej. en la imagen de la crónica).
+export const trazoIcono = n => TRAZOS[n];
+
 export function Icono({ n, t = "1em", className = "", titulo }) {
   return (
     <svg className={`icono ${className}`} viewBox="0 0 24 24" width={t} height={t} fill="none" stroke="currentColor" strokeWidth="1.8"
