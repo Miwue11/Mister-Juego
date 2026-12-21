@@ -5,7 +5,7 @@ const KEY_P = "colores";
 // Paletas de colores (los estilos están en styles/paletas.css, con data-paleta). barra = color de la barra del
 // sistema en claro y en oscuro (el de la cabecera).
 export const PALETAS = [
-  { id: "noche", nombre: "Noche de estadio", fondo: "#0e1419", acento: "#f2b544", barra: ["#0b2230", "#0b2230"] },
+  { id: "noche", nombre: "Noche de estadio", fondo: "#0c1218", acento: "#d9824a", barra: ["#12283d", "#0d1f2d"] },
   { id: "lluvia", nombre: "Tarde de lluvia", fondo: "#132a1b", acento: "#e08d56", barra: ["#1d3a24", "#132a1b"] },
   { id: "cuero", nombre: "Cuero y hierba", fondo: "#2b1a10", acento: "#e29a5c", barra: ["#3a2416", "#2b1a10"] },
 ];

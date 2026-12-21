@@ -24,12 +24,12 @@ Maqueta de referencia: https://claude.ai/artifact/BXJk4zxF2RTVkJ2EDhYkrE
 ## 2. Color
 
 ### Paletas
-Tres paletas del mismo sistema, cada una con claro y oscuro. **N «Noche de estadio»** es la de serie (azul
-noche y ámbar de focos, en `paletas.css`); **H «Tarde de lluvia»** (base verde) son los tokens base de
+Tres paletas del mismo sistema, cada una con claro y oscuro. **N «Noche de estadio»** es la de serie (medianoche y cobre
+en oscuro, azul Prusia y mandarina en claro; en `paletas.css`); **H «Tarde de lluvia»** (base verde) son los tokens base de
 `tema.css`; **I «Cuero y hierba mojada»** (base tostada) es la otra alternativa. Se elige en Liga → Tema.
-N claro: bg #e6eaee, panel #f5f7f9, ink #0f1a24, accent #8a5a00, banda #0b2230. N oscuro: bg #0e1419,
-panel #151e26, ink #e9edf0, accent #f2b544 (texto #1a1205 encima), banda #0b2230. Inicio toma la banda
-azul noche con luz ámbar; el resto de apartados conserva su material.
+N claro: bg #e9ecef, panel #f7f8f9, ink #0f1b29, accent #b8541c, banda #12283d con luz #ef8a4a. N oscuro: bg #0c1218,
+panel #141c25, ink #ecebe6, accent #d9824a (texto #1a0c04 encima), banda #0d1f2d. Inicio toma la banda de la paleta
+con su luz; el resto de apartados conserva su material.
 Los nombres de token son los que ya usa el código, para no tocar componentes.
 
 | Token | Uso | H oscuro | H claro | I oscuro | I claro |
