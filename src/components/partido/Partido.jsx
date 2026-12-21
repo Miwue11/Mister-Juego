@@ -8,10 +8,14 @@ import { estadoTexto, fecha, nombreEq } from "../../lib/partidos/partidos.js";
 import { OnceEquipos } from "./OnceEquipos.jsx";
 import { MiLiga } from "./MiLiga.jsx";
 import { Todos } from "./Todos.jsx";
+import { PuntosJugador } from "./PuntosJugador.jsx";
 
 // Marcador del partido y sus jugadores: Mi liga, Alineaciones (en el campo) o Todos.
 // Antes de empezar, si Mister ya da la alineación probable o confirmada, se abre en Alineaciones.
-export function Partido({ j, m, tipo, pts, onVer, inicial = "liga" }) {
+// Tocar un jugador abre su hoja de puntos en este partido (provisional si está en juego) encima de la hoja actual.
+export function Partido({ j, m, tipo, pts, inicial = "liga" }) {
+  const [ver, setVer] = useState(null);
+  const onVer = setVer;
   const empezado = m.estado !== "fixture";
   const pierde = perdedor(m);
   const [vista, setVista] = useState(!empezado && m.once ? "once" : inicial);
@@ -29,6 +33,7 @@ export function Partido({ j, m, tipo, pts, onVer, inicial = "liga" }) {
       </div>
       <Segmented className="seg3" options={[{ value: "liga", label: "Mi liga" }, { value: "once", label: "Alineaciones" }, { value: "todos", label: "Todos" }]} value={vista} onChange={setVista} />
       {vista === "liga" ? <MiLiga j={j} m={m} pts={pts} onVer={onVer} /> : vista === "once" ? <OnceEquipos j={j} m={m} onVer={onVer} /> : <Todos j={j} m={m} onVer={onVer} />}
+      {ver != null && <PuntosJugador j={j} id={ver} onClose={() => setVer(null)} />}
     </Card>
   );
 }
