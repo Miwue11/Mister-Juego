@@ -1,18 +1,17 @@
 // Imagen de la crónica para mandarla al grupo: un cartel de 1080×1350 como el programa de un partido.
 // Arriba, la banda de césped con lluvia, el escudo y «Jornada N»; en medio, sobre papel, el ganador con
 // sus puntos en una placa de marcador y el resto de líneas en cromos de dos en dos; abajo, el pie del club.
-// Colores fijos de la identidad (DESIGN.md), iguales en tema claro y oscuro. Sale como PNG (Blob).
+// Toma los colores del tema de quien la comparte (lib/cronica/colores.js). Sale como PNG (Blob).
 import { createElement } from "react";
 import { trazoIcono } from "../../components/Iconos.jsx";
 import { Escudo } from "../../components/Escudo.jsx";
 import { memberColor, memberStyle } from "../members.js";
+import { coloresTema } from "./colores.js";
 
 const ANCHO = 1080, ALTO = 1350, M = 64;
 const BANDA = 400, PIE = 90;
-const C = { verde: "#22472a", franja: "#2a5432", tiza: "#f2ead6", tizaMut: "#d2cbb6", cobre: "#e38a45", carbon: "#1a1008",
-  papel: "#f2ead6", cromo: "#fbf7ec", borde: "#d2c6aa", tinta: "#1a1008", suave: "#5a4c3a", placa: "#1c2a36", filo: "#8db4cc" };
-// Colores de cada tono de línea, oscuros para leerse sobre el papel (≥ 4,5:1).
-const TONO = { oro: "#7a5600", cobre: "#a3481a", bien: "#2d6a35", mal: "#b3261e" };
+// Colores del tema puesto; se leen al hacer cada imagen.
+let C = {}, TONO = {};
 const SAIRA = '"Saira Semi Condensed", sans-serif', INTER = "Inter, sans-serif";
 
 // Corta un texto con «…» para que quepa en el ancho dado.
@@ -120,6 +119,7 @@ function pie(ctx, numero) {
 // lineas: las de lineasCronica(); devuelve una promesa con el PNG.
 export async function imagenCronica({ liga, numero, lineas }) {
   await document.fonts?.ready;
+  ({ C, TONO } = coloresTema());
   const escudo = await imagenEscudo().catch(() => null);
   const lienzo = document.createElement("canvas");
   lienzo.width = ANCHO; lienzo.height = ALTO;
