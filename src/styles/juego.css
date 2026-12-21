@@ -174,3 +174,6 @@ html[data-theme="dark"] .dato{border-color:transparent}
 .podio-p.p1 .podio-base{height:64px;font-size:20px;color:var(--on-accent);background:var(--accent)}
 .podio-p.p2 .podio-base{height:46px}.podio-p.p3 .podio-base{height:34px}
 .tabla-fila.me{background:color-mix(in srgb,var(--accent) 8%,transparent);margin-inline:calc(-1*var(--s4));padding-inline:var(--s4);width:calc(100% + 2*var(--s4))}
+/* Hoja «alta»: ocupa todo el alto como la del equipo de un miembro, aunque tenga poco contenido. */
+.hoja.alta{min-height:88vh}
+@media (min-width:768px){.hoja.alta{min-height:86vh}}

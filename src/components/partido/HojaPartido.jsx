@@ -20,7 +20,7 @@ export function HojaPartido({ n, partido, jugador, eq, onClose }) {
     || (eq && ps.find(x => x.local === eq || x.visitante === eq))
     || partido;
   return (
-    <Hoja title={`Jornada ${n}`} onClose={onClose}>
+    <Hoja title={`Jornada ${n}`} onClose={onClose} alta>
       {j.cargando ? <p className="note">Cargando…</p>
         : !m ? <p className="note">No hay datos de este partido.</p>
         : <Partido j={j} m={m} pts={pts} onVer={id => abrir(id)} inicial="todos" />}

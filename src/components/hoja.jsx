@@ -35,7 +35,7 @@ function useArrastrar(onClose) {
 // Hoja con asa, título y botón de cerrar; se cierra con Escape, tocando fuera, deslizándola hacia abajo
 // o con «atrás» del móvil.
 // Se pinta en <body>: así no hereda el color ni la capa de donde se abre (la ayuda sale de la cabecera).
-export function Hoja({ onClose, children, title }) {
+export function Hoja({ onClose, children, title, alta }) {
   const [dy, arrastre] = useArrastrar(onClose);
   useEffect(() => {
     const k = e => e.key === "Escape" && onClose();
@@ -46,7 +46,7 @@ export function Hoja({ onClose, children, title }) {
   useAtrasCierra(onClose);
   return createPortal(
     <div className="hoja-bg" onClick={onClose}>
-      <div className="hoja" role="dialog" aria-modal="true" aria-label={typeof title === "string" ? title : undefined} onClick={e => e.stopPropagation()}
+      <div className={`hoja ${alta ? "alta" : ""}`} role="dialog" aria-modal="true" aria-label={typeof title === "string" ? title : undefined} onClick={e => e.stopPropagation()}
         style={dy ? { transform: `translateY(${dy}px)`, transition: "none" } : undefined}>
         <div className="hoja-cab" {...arrastre}>
           <span className="hoja-asa" aria-hidden="true" />
