@@ -7,9 +7,6 @@ input:focus,select:focus,button:focus-visible{outline-color:var(--accent)}
 .btn{background:var(--accent);color:var(--on-accent)}
 .btn.ok{background:var(--ok);color:var(--on-accent)}
 .seg button.on{background:var(--accent);color:var(--on-accent)}
-.tag.v{background:#dcefe4;color:var(--ok)}.tag.a{background:#f6e6cc;color:var(--gold)}
-.tag.b{background:#f7dde2;color:var(--bad)}.tag.c{background:#dde8f7;color:#2f5fa8}
-.alert{background:#fbf0dc}
 .pb{color:#2a0f17}.pb-excellent{background:#7cc4ee}.pb-good{background:#6fd3a0}.pb-fair{background:#f3d36b}.pb-poor{background:#f5ab6b}.pb-failing{background:#f08aa0}.pb-pending{background:var(--soft);color:var(--mut)}
 .pb-live{box-shadow:0 0 0 2px var(--live)}
 @keyframes pbLive{50%{box-shadow:0 0 0 2px rgba(168,50,77,.15)}}
@@ -34,16 +31,12 @@ details.team .t-avatar{background:var(--mc,var(--soft));color:#fff}
 details.team.me{border-color:var(--accent)}
 .prize-bar i{background:var(--mc,var(--accent))}.prize-row.me .prize-n{color:var(--accent)}
 .card.squad>.row h2{display:flex;align-items:center;gap:8px}
-.card.squad>.row h2::before{content:"";width:12px;height:12px;border-radius:4px;background:var(--mc)}
+.card.squad>.row h2::before{content:"";width:12px;height:12px;border-radius:8px;background:var(--mc)}
 .tok .tag.own{background:color-mix(in srgb,var(--mc) 70%,#fff);color:#fff}
 
 /* ===== Modo oscuro a juego con el burdeos claro ===== */
 
 html[data-theme="dark"] .btn,html[data-theme="dark"] .seg button.on{background:var(--accent);color:var(--on-accent)}
-html[data-theme="dark"] .btn.ok{color:#08281a}
-html[data-theme="dark"] .tag.v{background:rgba(95,211,154,.15)}html[data-theme="dark"] .tag.a{background:rgba(240,191,98,.15)}
-html[data-theme="dark"] .tag.b{background:rgba(255,122,144,.15)}html[data-theme="dark"] .tag.c{background:rgba(120,170,240,.15);color:#9cc2ff}
-html[data-theme="dark"] .alert{background:rgba(240,191,98,.1)}
 html[data-theme="dark"] .t-excellent{color:#7cc4ee}html[data-theme="dark"] .t-good{color:#6fd3a0}html[data-theme="dark"] .t-fair{color:#f3d36b}html[data-theme="dark"] .t-poor{color:#f5ab6b}html[data-theme="dark"] .t-failing{color:#f08aa0}
 html[data-theme="dark"] .ev-goal{background:rgba(124,196,238,.15);color:#7cc4ee}html[data-theme="dark"] .ev-assist{background:rgba(111,211,160,.15);color:#6fd3a0}
 html[data-theme="dark"] .ev-yellow{background:rgba(243,211,107,.15);color:#f3d36b}html[data-theme="dark"] .ev-red,html[data-theme="dark"] .ev-bad{background:rgba(255,122,144,.15);color:#ff7a90}

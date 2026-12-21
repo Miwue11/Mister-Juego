@@ -5,15 +5,13 @@ const KEY_P = "colores";
 // Paletas de colores (los estilos están en styles/paletas.css, con data-paleta). barra = color de la barra del
 // sistema en claro y en oscuro (el de la cabecera).
 export const PALETAS = [
-  { id: "grafito", nombre: "Blanco", fondo: "#111111", acento: "#e8e8e8", barra: ["#1a1a1a", "#080808"] },
-  { id: "oliva", nombre: "Oliva", fondo: "#121510", acento: "#9cc251", barra: ["#1a1d17", "#0b0d0a"] },
-  { id: "neon", nombre: "Neón", fondo: "#0e1120", acento: "#20d38c", barra: ["#141a2e", "#090b16"] },
-  { id: "celeste", nombre: "Azul", fondo: "#0e1519", acento: "#6ec1f0", barra: ["#14202a", "#080d10"] },
+  { id: "lluvia", nombre: "Tarde de lluvia", fondo: "#132a1b", acento: "#e08d56", barra: ["#1d3a24", "#132a1b"] },
+  { id: "cuero", nombre: "Cuero y hierba", fondo: "#2b1a10", acento: "#e29a5c", barra: ["#3a2416", "#2b1a10"] },
 ];
-// La que se usa si no se ha elegido ninguna (o la guardada ya no existe).
-export const PALETA_DEF = "grafito";
+// La que se usa si no se ha elegido ninguna (o la guardada ya no existe, como las paletas antiguas).
+export const PALETA_DEF = "lluvia";
 
-// Paleta guardada en este móvil (la blanca si no hay).
+// Paleta guardada en este móvil (Tarde de lluvia si no hay).
 export function getPaletaPref() {
   try { const p = localStorage.getItem(KEY_P); return PALETAS.some(x => x.id === p) ? p : PALETA_DEF; } catch { return PALETA_DEF; }
 }
@@ -35,7 +33,7 @@ export function applyTheme(pref = getThemePref()) {
   const dark = pref === "dark" || (pref === "auto" && !!media()?.matches);
   const pal = PALETAS.find(x => x.id === getPaletaPref()) || PALETAS[0];
   document.documentElement.dataset.theme = dark ? "dark" : "light";
-  if (pal.id === "oliva") delete document.documentElement.dataset.paleta; else document.documentElement.dataset.paleta = pal.id;
+  if (pal.id === PALETA_DEF) delete document.documentElement.dataset.paleta; else document.documentElement.dataset.paleta = pal.id;
   // Color de la barra del sistema = el de la cabecera.
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", pal.barra[dark ? 1 : 0]);
 }

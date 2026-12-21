@@ -14,9 +14,17 @@
 
 /* Pestañas subrayadas (todas las .seg) */
 .seg,.seg.seg3{display:flex;gap:22px;background:none;border-radius:0;padding:0;margin-top:10px;border-bottom:1px solid var(--line)}
-.seg button,html:root[data-theme] .seg button.on{flex:none;background:none;border-radius:0;min-height:38px;padding:0 0 2px;color:var(--mut);font:500 14px var(--font);border-bottom:2px solid transparent;margin-bottom:-1px}
+.seg button,html:root[data-theme] .seg button.on{flex:none;background:none;border-radius:0;min-height:44px;padding:0 0 2px;color:var(--mut);font:500 14px var(--font);border-bottom:2px solid transparent;margin-bottom:-1px}
 html:root[data-theme] .seg button.on{color:var(--ink);font-weight:600;border-bottom-color:var(--accent)}
 .card .seg{justify-content:center}
+/* Al tocar una pestaña no sale recuadro; con teclado se marca subrayando la etiqueta */
+.seg button:focus:not(:focus-visible){outline:none}
+.seg button:focus-visible{outline:none;text-decoration:underline 2px var(--accent);text-underline-offset:4px}
+
+.zona-peligro{margin:28px 0 0;font-size:17px;color:var(--bad)}
+
+/* Botones pequeños: 44 px de alto para el pulgar */
+.btn.sm{min-height:44px}
 
 /* Tira de jornadas: número en Saira, la elegida subrayada */
 .tira{gap:18px;border-bottom:1px solid var(--line);margin:4px 0 6px;padding:0 2px}
@@ -52,7 +60,7 @@ html:root[data-theme] .seg button.on{color:var(--ink);font-weight:600;border-bot
 .tm{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:0;border:0;background:none;color:inherit;text-align:left;cursor:pointer}
 .tm-izq{flex:none;width:30px;display:flex;flex-direction:column;align-items:center;gap:4px}
 .tm-izq .tag.pos{font-size:11px;padding:1px 4px}
-.tm-pts{font:700 14px/1.2 var(--num);background:var(--ink);color:var(--bg);border-radius:5px;padding:0 5px;min-width:24px;text-align:center}
+.tm-pts{font:700 14px/1.2 var(--num);background:var(--ink);color:var(--bg);border-radius:8px;padding:0 5px;min-width:24px;text-align:center}
 .tm-foto{position:relative;flex:none;width:60px;height:60px;border-radius:12px;overflow:hidden;background:var(--panel2)}
 .tm-foto .ph{width:100%;height:100%;border-radius:0;object-fit:cover;object-position:top}
 .tm-foto .ph.ph-ff{background:transparent}
@@ -61,9 +69,9 @@ html:root[data-theme] .seg button.on{color:var(--ink);font-weight:600;border-bot
 .tm-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .tm-nom{font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tm-valor{font:600 15px var(--num);color:var(--mut)}
-.tm-flecha.up{color:#3ddc84}.tm-flecha.down{color:#ff5b5b}
+.tm-flecha.up{color:var(--ok)}.tm-flecha.down{color:var(--bad)}
 .tm-linea{display:flex;align-items:center;gap:6px;min-width:0}
-.tm-media{font:700 14px var(--num);background:var(--panel2);border-radius:5px;padding:0 6px}
+.tm-media{font:700 14px var(--num);background:var(--panel2);border-radius:8px;padding:0 6px}
 .tm-linea .racha{flex:none}
 
 /* Revisión de interfaz (Web Interface Guidelines): controles nativos en oscuro, toques sin retraso ni
@@ -82,6 +90,7 @@ img.act-av.foto{object-fit:cover;border-radius:50%;padding:0;background:var(--pa
 
 /* El perfil de un jugador va por encima de las hojas desde las que se abre (partido, clasificación…);
    sus propias hojas (pujar, cláusula) siguen encima de él. */
+/* Capas: barra 15, pantalla del jugador 25, hojas 30 (también las que se abren desde el jugador), avisos 45, tutorial 40. */
 .pj{z-index:25}
 .pj-top{display:flex;justify-content:space-between;align-items:center}
 .pj-fav{width:44px;height:44px;border:0;border-radius:12px;background:var(--panel2);color:var(--mut);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}

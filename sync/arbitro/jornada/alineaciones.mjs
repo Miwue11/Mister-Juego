@@ -10,7 +10,7 @@ async function completarHuecos(x, m, al, libres) {
   if (!r.puestos.length && !r.capitanPuesto) return al;
   const nombres = r.puestos.map(id => s.poolById[id]?.n || id);
   const partes = [nombres.length ? `hemos puesto a ${nombres.join(", ")} en tus huecos` : "", r.capitanPuesto ? `capitán: ${s.poolById[r.al.capitan]?.n || "el de mejor media"}` : ""].filter(Boolean);
-  await caja.evento({ tipo: "aviso", publico: false, titulo: "Once completado", texto: `Jornada ${n}: ${partes.join(" · ")}`, para: [m], tab: "jornada" });
+  await caja.evento({ tipo: "aviso", publico: false, titulo: "Once completado", texto: `Jornada ${n}: ${partes.join(", ")}`, para: [m], tab: "jornada" });
   return r.al;
 }
 
@@ -35,7 +35,7 @@ export async function fijarAlineaciones(db, s, j = s.actual) {
   if (!(now >= inicio)) return;
   const ref = db.doc("juegoJornadas/" + n);
   const snap = await ref.get();
-  if (snap.exists && snap.data().alineaciones) return;
+  if (snap.exists && snap.data().alineaciones) { (s.fijadas ||= new Set()).add(n); return; }
   const negativos = snap.exists ? snap.data().negativos : null;
   const x = { s, n, c: cfg(s.config), caja: new Caja(db) };
   const alineaciones = {};
@@ -49,5 +49,6 @@ export async function fijarAlineaciones(db, s, j = s.actual) {
   // «fijas» es la copia que nadie puede tocar: con ella se comprueba el cambio del comodín al puntuar.
   await ref.set({ numero: n, inicio, alineaciones, fijas: alineaciones, creada: now, cerrada: false }, { merge: true });
   await x.caja.flush();
+  (s.fijadas ||= new Set()).add(n);
   log(`Jornada ${n}: alineaciones fijadas (${Object.keys(alineaciones).length} equipos)`);
 }

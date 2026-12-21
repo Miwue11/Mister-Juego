@@ -1,5 +1,4 @@
 // Ficha completa de un jugador: cifras, gráficas de puntos y valor, y sus próximos partidos.
-import { Icono } from "./Iconos.jsx";
 import { useEffect, useState } from "react";
 import { formatMillions } from "../lib/format.js";
 import { useJuego } from "../state/JuegoProvider.jsx";
@@ -9,7 +8,7 @@ import { watchDoc } from "../services/store.js";
 import { PuntosJornadas } from "./PuntosJornadas.jsx";
 import { ValorGrafica } from "./ValorGrafica.jsx";
 import { HojaPartido } from "./partido/HojaPartido.jsx";
-import { Foto, Escudo, PosTag, Miembro, Racha, Delta } from "./jugador/index.js";
+import { Foto, Escudo, PosTag, Miembro, Racha, Delta, TextoLesion } from "./jugador/index.js";
 
 // Ficha completa del jugador (como la de Mister): cabecera tipo marcador, cifras, próximo partido,
 // puntos de todas las jornadas y evolución del valor. El historial sale de fichas/m{id}; si aún no
@@ -37,7 +36,7 @@ export function Ficha({ p, valor }) {
         <div className="ficha-id">
           <b className="ficha-nom">{p.n}</b>
           <span className="sub"><Escudo eq={p.eq} esc={p.esc} size={16} />{ficha?.edad ? <span>{ficha.edad} años</span> : null}{ficha?.altura ? <span>{ficha.altura} cm</span> : null}{dueno && <Miembro m={dueno} />}</span>
-          {(p.les || ficha?.lesion) && <span className="les-t"><Icono n="lesion" /> {ficha?.lesion || p.les}</span>}
+          {(p.les || ficha?.lesion) && <TextoLesion texto={ficha?.lesion || p.les} />}
         </div>
       </div>
       <div className="cifras">

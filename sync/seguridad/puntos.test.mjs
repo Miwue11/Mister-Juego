@@ -6,6 +6,7 @@ import { aplicarMezcla, cierrePermitido, onceIdeal, pesoFuentes, pesosDe, puntua
 import { asDeMister, sinCalificar } from "../notas/emparejar.mjs";
 import { pendienteDe } from "../../src/lib/partidos/pendiente.js";
 import { completoEstable, guardarParejas, resumenCompleto, tocaLeer } from "../notas.mjs";
+import { aplicarFuentes } from "../notas/fuentesMister.mjs";
 
 const POR_DEFECTO = pesosDe({});
 const jugado = (pts, extra = {}) => ({ pts, jugado: true, acabado: true, empezado: true, ...extra });
@@ -299,4 +300,21 @@ test("cicloAmarillas: la doble amarilla no suma y el ciclo se reinicia", () => {
   const seis = cicloAmarillas({ 1: am(1), 2: am(1), 3: am(1), 4: am(1), 5: am(1), 6: [] });
   assert.equal(seis.sancionado, false);
   assert.equal(seis.resto, 0);
+});
+
+// ---- notas por fuente de Mister ----
+test("aplicarFuentes: las notas de Mister mandan sobre las de FutbolFantasy y dan el partido por completo", () => {
+  const doc = { jugadores: { 340: { marca: 10, as: 14, md: 14, sofascore: 14 } }, partidos: { a: { mister: "39709", completo: false }, b: { mister: "5", completo: false } } };
+  const mj = [{ id: "39709", jugadores: [{ id: "340", nombre: "x", ev: 4 }] }];
+  const n = aplicarFuentes(doc, { jugadores: { 340: { as: 10, marca: 10, md: 14, sofascore: 15 }, 999: { as: 2, marca: 2, md: 2, sofascore: 2 } }, partidos: ["39709"] }, mj);
+  assert.equal(n, 1);
+  assert.deepEqual(doc.jugadores[340], { marca: 10, as: 10, md: 14, sofascore: 15 });
+  assert.equal(doc.partidos.a.completo, true);
+  assert.equal(doc.partidos.b.completo, false);
+});
+
+test("aplicarFuentes: un cronista sin calificar (puntos = solo eventos) queda como sin calificar", () => {
+  const doc = { jugadores: {}, partidos: {} };
+  aplicarFuentes(doc, { jugadores: { 7: { as: 4, marca: 10, md: 4, sofascore: 9 } }, partidos: [] }, [{ id: "1", jugadores: [{ id: "7", nombre: "y", ev: 4 }] }]);
+  assert.deepEqual(doc.jugadores[7].sc, ["as", "md"]);
 });

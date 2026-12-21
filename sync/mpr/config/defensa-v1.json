@@ -1,0 +1,54 @@
+{
+  "version": "defensa-v1",
+  "base": 50,
+  "conversion": {
+    "centro": 6.5,
+    "amplitud": 3.5,
+    "escala": 35,
+    "minimo": 3,
+    "maximo": 10
+  },
+  "campo": {
+    "pesoFalta": 3,
+    "pesoAmarilla": 15,
+    "pesoRoja": 50,
+    "pesoPropia": 8,
+    "pesoPenaltiCometido": 10,
+    "descontarFaltaDeTarjeta": true,
+    "faltasEsperadasPorPerfil": {
+      "central": 1.1,
+      "lateral": 1.3,
+      "mediocentroDefensivo": 2.0,
+      "mediocentro": 1.6,
+      "mediapunta": 1.5,
+      "extremo": 1.25,
+      "delantero": 1.4
+    },
+    "faltasEsperadasDesconocido": 1.5
+  },
+  "portero": {
+    "tasaParadasEsperada": 0.7,
+    "pesoGolEvitado": 18,
+    "rematesPrior": 4
+  },
+  "confianza": {
+    "minutosCompletos": 60
+  },
+  "pesoPorPerfil": {
+    "portero": 100,
+    "central": 45,
+    "lateral": 30,
+    "mediocentroDefensivo": 35,
+    "mediocentro": 20,
+    "mediapunta": 10,
+    "extremo": 10,
+    "delantero": 5
+  },
+  "enCampo": {
+    "referenciaPor90": 1.3,
+    "pesoGoles": 0.3,
+    "puntosPorXg": 12,
+    "maximo": 30,
+    "factorPerfilDesconocido": 0.25
+  }
+}

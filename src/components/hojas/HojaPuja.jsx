@@ -58,7 +58,6 @@ export function HojaPuja({ j, p, puja, onClose, sinFicha }) {
             {puja ? "Cambiar puja a" : "Pujar"} {formatMillions(cant)}
           </button>
           {puja && <button className="btn ghost cta2" onClick={() => run(() => j.acc.quitarPuja(j.me, p.id), "Puja retirada", onClose, () => j.acc.pujar(j.me, p.id, puja.cantidad, j))}>Retirar puja de {formatMillions(puja.cantidad)}</button>}
-          <p className="note">Puja secreta. Cierra a las {j.config.cierreHora}:00.</p>
         </div>
       )}
       {!sinFicha && <Ficha p={p} valor={valor} />}

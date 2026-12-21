@@ -62,8 +62,8 @@ export function ListaLigas({ j, alElegir }) {
         <span>
           <b>{f.nombre || f.codigo}</b>
           <small>
-            {f.yo ? `eres ${displayName(f.yo)}` : ""}{f.jugadores ? ` · ${f.jugadores} jugador${f.jugadores === 1 ? "" : "es"}` : ""}
-            {f.saldo != null ? ` · ${formatMillions(f.saldo)}` : ""}{f.puesto ? ` · ${f.puesto}º de ${f.de}` : ""}
+            {f.yo ? `eres ${displayName(f.yo)}` : ""}{f.jugadores ? `, ${f.jugadores} jugador${f.jugadores === 1 ? "" : "es"}` : ""}
+            {f.saldo != null ? `, ${formatMillions(f.saldo)}` : ""}{f.puesto ? `, ${f.puesto}º de ${f.de}` : ""}
           </small>
         </span>
         <span className="liga-der">

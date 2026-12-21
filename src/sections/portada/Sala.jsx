@@ -23,7 +23,6 @@ export function Sala({ j }) {
   return (
     <div className="landing">
       <Hero titulo={j.liga.nombre} texto={j.configRaw?.cerrada ? "Liga cerrada. Podéis volver a empezar cuando queráis." : "Comparte el código y, cuando estéis todos, a jugar."} />
-      <PrimerosPasos j={j} />
       <div className="codigo-card">
         <span className="k">Código de la liga</span>
         <button className="codigo" onClick={copiar} aria-label={`Copiar código ${j.codigo}`}>{j.codigo.split("").map((c, i) => <span key={i}>{c}</span>)}</button>
@@ -33,7 +32,7 @@ export function Sala({ j }) {
       <div className="card">
         <div className="row"><h2>Jugadores</h2><span className="sub">{miembros.length}</span></div>
         <div className="miembros">
-          {miembros.map(m => <span key={m} className="miembro" style={memberStyle(m)}><i />{displayName(m)}{j.liga.miembros[m]?.admin && <small> · crea</small>}{m === j.me && <small> · tú</small>}</span>)}
+          {miembros.map(m => <span key={m} className="miembro" style={memberStyle(m)}><i />{displayName(m)}{j.liga.miembros[m]?.admin && <small> (crea)</small>}{m === j.me && <small> (tú)</small>}</span>)}
         </div>
       </div>
       {j.esAdmin && estado !== "arrancar" && <OpcionesLiga j={j} />}
@@ -48,6 +47,7 @@ export function Sala({ j }) {
       ) : (
         <p className="note center">Esperando a que {Object.keys(j.liga.miembros).find(m => j.liga.miembros[m].admin) || "el creador"} arranque la liga.</p>
       )}
+      <PrimerosPasos j={j} />
       {j.esAdmin && estado !== "arrancar" && <BorrarLiga j={j} />}
       <div className="btns center">
         <button className="btn ghost sm" onClick={() => j.irAPortada(null)}>Mis ligas</button>

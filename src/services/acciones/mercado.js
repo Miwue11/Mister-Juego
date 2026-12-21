@@ -16,7 +16,7 @@ export function accionesMercado(c) {
     if (cantidad < valor) throw new UserError("La puja mínima es su valor");
     if (cantidad > j.pujaMax) throw new UserError("Supera tu puja máxima");
     if (j.plantillaDe(me).filter(p => !p.cedidoPor).length >= j.config.maxPlantilla) throw new UserError("Tienes la plantilla llena");
-    await setDoc(doc(db, "juegoPujas", `${me}__${id}`), { member: me, playerId: id, cantidad: Math.round(cantidad), ts: Date.now() });
+    await setDoc(doc(db, "juegoPujas", `${me}__${id}`), { member: me, playerId: id, cantidad: Math.round(cantidad), valorVisto: Math.round(valor), ts: Date.now() });
   }
 
   const quitarPuja = (me, id) => deleteDoc(doc(db, "juegoPujas", `${me}__${id}`));

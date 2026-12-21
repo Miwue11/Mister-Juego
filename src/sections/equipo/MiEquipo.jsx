@@ -2,7 +2,7 @@
 // En portátil y escritorio va a dos columnas: alineación a la izquierda, el resto a la derecha.
 import { useState } from "react";
 import { Card } from "../../components/Card.jsx";
-import { BarraSaldo, Dato, Jugador, M } from "../../components/ui.jsx";
+import { Dato, Jugador, M } from "../../components/ui.jsx";
 import { useAccion } from "../../hooks/useAccion.js";
 import { formatMillions } from "../../lib/format.js";
 import { HojaCambio } from "../../components/jornada/HojaCambio.jsx";
@@ -32,19 +32,20 @@ export function MiEquipo({ j, goTo }) {
   const fija = enJuego ? j.jornadaJuego.alineaciones[j.me] : null;
   // Tocar un jugador: con la alineación editable, cambios de su puesto; bloqueada, su ficha.
   const tocar = id => (fija || porId[id]?.cedidoA ? abrir(id) : setCambio(id));
-  const guardar = () => run(() => j.acc.guardarAlineacion(j.me, al, plantilla), "Alineación guardada", null, () => j.acc.guardarAlineacion(j.me, guardada, plantilla));
+  // Ya empezó la jornada pero el árbitro aún no ha fijado el once: las reglas no dejan guardarlo (cierreOnce).
+  const cerrado = !fija && j.arbitro?.cierreOnce && Date.now() >= j.arbitro.cierreOnce;
+  const guardar = () => run(() => j.acc.guardarAlineacion(j.me, al, plantilla, cerrado), "Alineación guardada", null, () => j.acc.guardarAlineacion(j.me, guardada, plantilla, cerrado));
 
   return (
     <>
-      <div className="datos">
-        <Dato k="Saldo" v={formatMillions(j.miEquipo.saldo)} cls={j.miEquipo.saldo < 0 ? "bad" : ""} />
+      <div className="datos d2">
         <Dato k="Valor" v={formatMillions(j.valorPlantilla(j.me))} />
         <Dato k="Jugadores" v={`${plantilla.filter(p => !p.cedidoPor).length}/${j.config.maxPlantilla}`} />
       </div>
       <AvisosEquipo j={j} al={al} plantilla={plantilla} porId={porId} need={need} fija={fija} onCambiar={abrir} goTo={goTo} />
 
       <div className="equipo-cols">
-        <Alineacion j={j} ed={ed} fija={fija} enVenta={enVenta} onJugador={tocar} onHueco={setElegir} onComodin={() => setComodin(true)} onGuardar={guardar} />
+        <Alineacion j={j} ed={ed} fija={fija} enVenta={enVenta} onJugador={tocar} onHueco={setElegir} onComodin={() => setComodin(true)} onGuardar={guardar} onMercado={() => goTo("mercado")} />
         <div>
           {cesiones.map(c => <Cesion key={c.id} c={c} j={j} run={run} />)}
           <OfertasEquipo j={j} run={run} />
@@ -59,7 +60,6 @@ export function MiEquipo({ j, goTo }) {
       {elegir && <ElegirTitular pos={elegir} plantilla={plantilla} rol={ed.rol} onElegir={id => { ed.acciones.titular(id); setElegir(null); }} onClose={() => setElegir(null)} />}
       {cambio && porId[cambio] && <HojaIntercambio j={j} p={porId[cambio]} ed={ed} onFicha={() => { abrir(cambio); setCambio(null); }} onClose={() => setCambio(null)} />}
       {comodin && fija && <HojaCambio j={j} al={fija} onClose={() => setComodin(false)} />}
-      <BarraSaldo />
     </>
   );
 }

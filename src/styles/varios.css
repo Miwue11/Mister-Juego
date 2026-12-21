@@ -1,40 +1,26 @@
-/* Semáforo, ayuda y tutorial, menú hamburguesa, fotos e «Instalar en tu móvil». */
+/* Semáforo, ayuda y tutorial, menú «Más», fotos e «Instalar en tu móvil». */
 /* Semáforo del jugador */
 .jfoto,.fc-foto{position:relative}
 .semaforo{position:absolute;top:0;left:0;width:12px;height:12px;border-radius:50%;border:2px solid var(--panel);box-sizing:content-box}
 .semaforo.verde{background:#3ccf6e}.semaforo.ambar{background:#f0b429}.semaforo.rojo{background:#e5484d}
+.semaforo.lesion,.semaforo.duda{display:grid;place-items:center;width:16px;height:16px}
+.semaforo.lesion{background:#e5484d;color:#fff}.semaforo.duda{background:#f0b429;color:#1a1008}
+.semaforo .icono{width:12px;height:12px;stroke-width:3}
 .fc-foto .semaforo{top:-2px;left:-2px;border-color:#1d4d2b}
 /* Ayuda y tutorial */
 .btn-ayuda{flex:none;width:34px;height:34px;border-radius:50%;border:1.5px solid rgba(255,255,255,.25);background:transparent;color:var(--band-ink);font:700 17px var(--font);cursor:pointer}
 .ayuda-p{font-size:15px;line-height:1.5;margin:10px 0}
 .tuto-bg{position:fixed;inset:0;z-index:40;background:rgba(5,15,9,.72);display:flex;align-items:center;justify-content:center;padding:20px}
-.tuto{background:var(--panel);border-radius:22px;padding:26px 22px 18px;max-width:380px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+.tuto{background:var(--panel);border-radius:12px;padding:26px 22px 18px;max-width:380px;width:100%;text-align:center;box-shadow:0 0 0 1px var(--line)}
 .tuto-ic{font-size:34px;line-height:1}
 .tuto h2{margin:10px 0 6px;font-size:20px}
 .tuto p{font-size:17px;line-height:1.5;margin:0 0 14px;color:var(--ink)}
 .tuto-puntos{display:flex;gap:6px;justify-content:center;margin-bottom:6px}
 .tuto-puntos i{width:8px;height:8px;border-radius:50%;background:var(--line)}
-.tuto-puntos i.on{background:var(--accent);width:22px;border-radius:4px}
+.tuto-puntos i.on{background:var(--accent);width:22px;border-radius:8px}
 
-/* Menú hamburguesa y logo en la cabecera */
+/* Logo en la cabecera */
 .logo-cab{flex:none;width:30px;height:30px;border-radius:8px}
-.hamburguesa{all:unset;cursor:pointer;position:relative;flex:none;display:grid;place-items:center;width:38px;height:38px;margin-left:-6px;border-radius:10px;color:var(--band-ink)}
-.hamburguesa:focus-visible{outline:2px solid var(--accent)}
-.hamburguesa .punto{top:6px;right:5px}
-.cajon-bg{position:fixed;inset:0;z-index:30;background:rgba(5,15,9,.55);animation:cajon-fondo .18s ease-out}
-.cajon{position:absolute;top:0;bottom:0;left:0;width:min(78vw,300px);background:var(--band);color:var(--band-ink);padding:calc(16px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:4px;box-shadow:8px 0 30px rgba(0,0,0,.35);animation:cajon-entra .2s ease-out}
-.cajon-cab{display:flex;align-items:center;gap:12px;padding:4px 8px 16px;margin-bottom:6px;border-bottom:1px solid rgba(255,255,255,.1)}
-.cajon-cab img{border-radius:10px}
-.cajon-cab b{display:block;font:700 17px var(--font);text-transform:uppercase;letter-spacing:.5px}
-.cajon-cab small{color:var(--band-mut);font-size:13px}
-.cajon>button{all:unset;cursor:pointer;position:relative;display:flex;align-items:center;gap:14px;padding:14px 12px;border-radius:12px;font:600 17px var(--font);color:var(--band-ink)}
-.cajon>button.on{background:rgba(255,255,255,.08)}
-.cajon>button.on svg{color:var(--accent)}
-.cajon>button .punto{top:50%;right:14px;transform:translateY(-50%);box-shadow:none}
-.cajon>button.cajon-cerrar{margin-top:auto;justify-content:center;font-size:15px;color:var(--band-mut);border:1px solid rgba(255,255,255,.12)}
-@keyframes cajon-entra{from{transform:translateX(-100%)}to{transform:none}}
-@keyframes cajon-fondo{from{opacity:0}to{opacity:1}}
-@media (prefers-reduced-motion:reduce){.cajon,.cajon-bg{animation:none}}
 .pts-mezcla{display:flex;flex-direction:column;align-items:flex-end;gap:1px}
 .fuentes{font-size:11px;color:var(--mut);white-space:nowrap}
 .puntuacion{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
@@ -46,27 +32,26 @@
 .puntuacion .total.ok b{color:var(--accent)}.puntuacion .total.bad b{color:#e5484d}
 .puntuacion .pct input{width:72px;min-width:72px;max-width:none;padding:6px 10px;text-align:right;-moz-appearance:textfield}
 .puntuacion .pct input::-webkit-outer-spin-button,.puntuacion .pct input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
-.puntuacion .grupo{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:10px 0;background:var(--panel2)}
+.puntuacion .grupo{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0;background:var(--panel2)}
 .puntuacion .grupo-cab{display:flex;align-items:center;gap:10px;margin-bottom:8px}
 .puntuacion .grupo-cab b{flex:1}
 .puntuacion .grupo .chips{margin-bottom:4px}
-.puntuacion .formula{font:500 15px var(--num);background:var(--panel2);border-radius:10px;padding:10px 12px;margin:10px 0 4px;line-height:1.5}
+.puntuacion .formula{font:500 15px var(--num);background:var(--panel2);border-radius:8px;padding:10px 12px;margin:10px 0 4px;line-height:1.5}
 /* Fotos de FutbolFantasy (medio cuerpo): zoom a la cara */
 .ph.ph-ff{display:block;position:relative;overflow:hidden;background:#e4e6e5}
 .ph.ph-ff img{position:absolute;width:170%;max-width:none;left:-35%;top:-4%;height:auto}
 
 /* Instalar en tu móvil */
 .inst-tabs{display:flex;gap:6px;background:var(--soft);padding:4px;border-radius:12px;margin:4px 0 14px}
-.inst-tabs button{flex:1;border:0;background:none;color:inherit;font:inherit;font-weight:600;padding:9px 6px;border-radius:9px;cursor:pointer;opacity:.7}
+.inst-tabs button{flex:1;border:0;background:none;color:inherit;font:inherit;font-weight:600;padding:9px 6px;border-radius:8px;cursor:pointer;opacity:.7}
 .inst-tabs button.on{background:var(--accent);color:var(--on-accent);opacity:1}
 .inst ol{margin:12px 0;padding-left:22px;line-height:1.5}
 .inst ol li{margin:8px 0}
 .inst .muted{font-size:.9em;opacity:.75}
 .inst a{color:var(--accent)}
-.inst-grande{display:block;width:100%;text-align:center;text-decoration:none;padding:14px;font-size:1.05em;font-weight:700;background:var(--accent)!important;color:var(--on-accent)!important;border-radius:14px}
+.inst-grande{display:block;width:100%;text-align:center;text-decoration:none;padding:14px;font-size:1.05em;font-weight:700;background:var(--accent)!important;color:var(--on-accent)!important;border-radius:12px}
 .inst-ico{display:inline-block;min-width:1.2em;text-align:center;font-weight:700}
-.inst-ok{background:rgba(61,220,132,.14);border-radius:10px;padding:10px 12px;margin:0 0 10px}
-.cajon .cajon-instalar{margin-top:8px;border-top:1px solid rgba(127,127,127,.18)!important;padding-top:16px!important}
+.inst-ok{background:rgba(61,220,132,.14);border-radius:8px;padding:10px 12px;margin:0 0 10px}
 .inst,.inst-tabs{text-align:left}.inst .muted{text-align:left}
 .liga-fila .liga-der{display:flex;align-items:center;gap:8px;flex-shrink:0}
 .liga-fila.actual{cursor:default}
@@ -86,9 +71,17 @@
 .pasos-pie{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px;border-top:1px solid var(--line);font-size:13px;color:var(--mut)}
 /* Interruptor (avisos de una liga). */
 .interruptor{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px;font-size:15px;cursor:pointer}
-.interruptor input{appearance:none;flex:none;width:46px;height:28px;border-radius:14px;background:var(--soft);border:1px solid var(--line);position:relative;cursor:pointer;margin:0}
+.interruptor input{appearance:none;flex:none;width:46px;height:28px;border-radius:12px;background:var(--soft);border:1px solid var(--line);position:relative;cursor:pointer;margin:0}
 .interruptor input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--mut)}
 .interruptor input:checked{background:var(--accent);border-color:var(--accent)}
 .interruptor input:checked::after{left:21px;background:var(--on-accent)}
 .interruptor input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (prefers-reduced-motion:no-preference){.interruptor input::after{transition:left .15s}}
+
+/* Menú «Más» de la barra de abajo: lista en una hoja, filas de 56 px */
+.mas-lista{display:flex;flex-direction:column}
+.mas-lista button{all:unset;cursor:pointer;position:relative;display:flex;align-items:center;gap:14px;min-height:56px;padding:0 4px;border-top:1px solid var(--line);font:600 17px var(--font);color:var(--ink)}
+.mas-lista button:first-child{border-top:0}
+.mas-lista button.on svg{color:var(--accent)}
+.mas-lista button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:8px}
+.mas-lista .punto{top:50%;right:8px;transform:translateY(-50%);box-shadow:none}

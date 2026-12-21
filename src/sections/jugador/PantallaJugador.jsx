@@ -1,7 +1,7 @@
 // Pantalla completa de un jugador (como la de Mister), que se desliza en vertical: cabecera con foto, cifras,
 // avisos, próximo partido (y si sale de titular), puntos por jornada, evolución del valor, detalles y últimos
 // movimientos. Abajo, fija, la barra con lo que puedes hacer: pujar, clausular/ofertar o gestionarlo si es tuyo.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { doc, setDoc } from "firebase/firestore";
 import { db } from "../../config/firebase.js";
 import { watchDoc } from "../../services/store.js";
@@ -20,8 +20,7 @@ import { Cifras } from "./Cifras.jsx";
 import { Movimientos } from "./Movimientos.jsx";
 import { ProximoPartido } from "./ProximoPartido.jsx";
 import { jugadorCompleto, modoDe } from "./datos.js";
-import { usePuntosLiga } from "./usePuntosLiga.js";
-import { cicloAmarillas } from "../../lib/partidos/tarjetas.js";
+import { useHistorialJugador } from "./useHistorialJugador.js";
 
 // Historial del jugador (fichas/m{id}); si aún no existe, se pide a la app de cláusulas.
 function useFicha(id) {
@@ -36,21 +35,23 @@ function useFicha(id) {
   return ficha;
 }
 
+// Pantalla a pantalla completa: bloquea el fondo y, con Escape, vuelve (salvo que `puedeCerrar` sea false por tener una hoja abierta).
+function useComoPantalla(puedeCerrar, onClose) {
+  useEffect(() => { bloquearFondo(); return soltarFondo; }, []);
+  useEffect(() => {
+    const k = e => e.key === "Escape" && puedeCerrar && onClose();
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [puedeCerrar, onClose]);
+}
+
 // La pantalla; `onClose` vuelve a donde estabas.
 export function PantallaJugador({ j, id, accion = null, onClose, goTo }) {
   const ficha = useFicha(id);
-  const hist = usePuntosLiga(j, id, ficha?.jornadas);
-  const ptsLiga = hist.pts;
-  const jornadas = useMemo(() => (ficha?.jornadas || []).map(x => ({ ...x, ev: hist.eventos[x.n], ...(ptsLiga && ptsLiga[x.n] != null ? { pts: ptsLiga[x.n] } : {}) })), [ficha, ptsLiga, hist.eventos]);
-  const ciclo = useMemo(() => cicloAmarillas(hist.eventos), [hist.eventos]);
+  const { jornadas, ciclo, conLiga } = useHistorialJugador(j, id, ficha);
   const [hoja, setHoja] = useState(accion);     // acción abierta: pujar, clausular, gestionar o clausula
   const [verJ, setVerJ] = useState(null);       // jornada abierta desde la gráfica de puntos
-  useEffect(() => { bloquearFondo(); return soltarFondo; }, []);
-  useEffect(() => {
-    const k = e => e.key === "Escape" && !hoja && onClose();
-    window.addEventListener("keydown", k);
-    return () => window.removeEventListener("keydown", k);
-  }, [hoja, onClose]);
+  useComoPantalla(!hoja, onClose);
   const p = jugadorCompleto(j, id);
   const modo = modoDe(j, p);
   const cerrarHoja = () => setHoja(null);
@@ -64,9 +65,9 @@ export function PantallaJugador({ j, id, accion = null, onClose, goTo }) {
       </div>
       <div className="pj-cuerpo">
         <Cabecera p={p} />
-        <Cifras p={p} ficha={ficha} jornadas={ptsLiga ? jornadas : null} />
+        <Cifras p={p} ficha={ficha} jornadas={conLiga ? jornadas : null} />
         <Avisos j={j} p={p} ficha={ficha} ciclo={ciclo} />
-        <ProximoPartido j={j} p={p} ficha={ficha} onPartido={() => { onClose(); goTo?.("jornada", { n: j.actual?.numero }); }} />
+        <ProximoPartido j={j} p={p} ficha={ficha} onPartido={() => goTo?.("jornada", { n: j.actual?.numero })} />
         {jornadas.length > 0 && <section className="pj-sec"><h3>Puntos</h3><PuntosJornadas jornadas={jornadas} onJornada={setVerJ} /></section>}
         {ficha?.valores?.length > 1 && <section className="pj-sec"><h3>Valor</h3><ValorGrafica valores={ficha.valores} /></section>}
         {(ficha?.edad || ficha?.altura) && (

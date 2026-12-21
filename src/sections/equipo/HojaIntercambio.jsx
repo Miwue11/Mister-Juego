@@ -1,7 +1,7 @@
 // Hoja que se abre al tocar un jugador de tu alineación: enseña los demás de su puesto para cambiarlo
 // con uno (titular ↔ banquillo ↔ fuera) de un toque, y debajo capitán, quitar y la ficha completa.
 import { Hoja, Jugador, M } from "../../components/ui.jsx";
-import { POS } from "../../../shared/reglas.js";
+import { PUESTO } from "../../../shared/reglas.js";
 import { PAPEL, opcionesCambio } from "./papeles.js";
 
 // Etiqueta del papel (Titular / Banquillo / Fuera).
@@ -16,9 +16,9 @@ export function HojaIntercambio({ j, p, ed, onFicha, onClose }) {
   const hecho = fn => () => { fn(); onClose(); };
 
   return (
-    <Hoja title={`Cambiar ${POS[p.pos].toLowerCase()}`} onClose={onClose}>
+    <Hoja title={`Cambiar ${PUESTO[p.pos][0]}`} onClose={onClose}>
       <Jugador p={p} className="cambio-actual" sub={<Papel rol={mio} />} right={<M v={p.valor} />} onClick={onFicha} />
-      <h3 className="cambio-h">{opciones.length ? (mio === "titular" ? "Elige quién entra" : "Elige por quién cambiarlo") : `No tienes más ${POS[p.pos].toLowerCase()}s`}</h3>
+      <h3 className="cambio-h">{opciones.length ? (mio === "titular" ? "Elige quién entra" : "Elige por quién cambiarlo") : `No tienes más ${PUESTO[p.pos][1]}`}</h3>
       {opciones.map(o => (
         <Jugador key={o.p.id} p={o.p} sub={<Papel rol={o.rol} />} onClick={hecho(() => acciones.intercambiar(p.id, o.p.id))}
           right={<span className="cambio-flecha" aria-hidden="true">⇄</span>} />

@@ -1,0 +1,76 @@
+/* Piezas propias de cada apartado (DESIGN.md, «Piezas propias»): la entrada del Mercado, la pizarra
+   de Equipo y el marcador de la Tabla. Todo plano: sin sombras ni degradados. */
+
+/* Mercado: cada jugador es una entrada con matriz a la derecha, línea discontinua y dos muescas */
+.fm{border-top:0;padding:8px 0}
+.fm-fila{position:relative;gap:0;align-items:stretch;background:var(--panel2);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.fm-fila .tm{padding:10px 8px 10px 10px}
+.fm-fila .tm-valor{white-space:nowrap}
+.fm-precio{position:relative;align-self:stretch;height:auto;min-height:80px;width:104px;max-width:38%;padding:0 8px;border-radius:0;border-left:2px dashed var(--ctl);background:color-mix(in srgb,var(--accent) 16%,var(--panel2));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;overflow:visible}
+.fm-precio::before,.fm-precio::after{content:"";position:absolute;left:-9px;width:16px;height:16px;border-radius:50%;background:var(--panel);border:1px solid var(--line)}
+.fm-precio::before{top:-9px}.fm-precio::after{bottom:-9px}
+.fm-precio small{font:700 11px var(--font);text-transform:uppercase;letter-spacing:.5px;color:var(--accent)}
+.fm-precio b{font:700 15px var(--num);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.fm-precio.con-puja{background:var(--accent);border-left-color:var(--on-accent)}
+.fm-precio.con-puja small,.fm-precio.con-puja b{color:var(--on-accent)}
+.fm-precio:disabled small{color:var(--mut)}.fm-precio:disabled b{color:var(--mut);font-size:14px}
+.fm-precio:focus-visible{outline:2px solid var(--accent);outline-offset:-4px}
+
+/* Equipo: la pizarra, con borde grueso, cal en tiza y el nombre en una placa oscura */
+html:root .campo{border:3px solid var(--sec-banda,#1e2a25);border-radius:12px}
+.campo-lineas i{border-color:color-mix(in srgb,var(--tiza) 50%,transparent)}
+.fc-n{background:var(--carbon);color:var(--tiza)}
+.fc-v{color:var(--tiza)}
+
+/* Tabla: los puntos en una placa de marcador, medalla para el podio y tu fila marcada */
+.tabla-pts{flex:none;min-width:64px}
+.tabla-pts b{display:block;min-width:64px;padding:2px 8px 0;border-radius:8px;background:#1c2a36;color:var(--tiza);border-bottom:3px solid #8db4cc;text-align:center;font-size:22px;line-height:1.3}
+.tabla-pts b small{color:var(--tiza-mut)}
+.tabla-pts>small{margin-top:3px;font-family:var(--num);font-weight:600}
+.tabla-puesto{font-family:var(--num);font-weight:700}
+.tabla-puesto.m1,.tabla-puesto.m2,.tabla-puesto.m3{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:15px;color:var(--carbon);flex:none}
+.tabla-puesto.m1{background:#d6b04f}.tabla-puesto.m2{background:#c2b6a0}.tabla-puesto.m3{background:#c98a5a}
+html:root .tabla-fila.me{background:transparent;border:2px solid var(--accent);border-radius:12px;margin-inline:0;width:100%;padding-inline:10px}
+html:root .tabla-fila.me+.tabla-fila{border-top:0}
+html:root .tabla-fila.me .tabla-nm b{color:var(--ink)}
+.tabla-tu{display:inline-block;margin-left:6px;padding:0 6px;border-radius:8px;background:var(--accent);color:var(--on-accent);font:700 11px/1.6 var(--font);vertical-align:2px}
+.tabla-ultimo{color:var(--bad)}
+
+/* Podio: cifras del marcador en las bases */
+.podio-base{font-family:var(--num)}
+@media (max-width:360px){.fm-precio{width:92px}.fm-precio b{font-size:14px}}
+
+/* Jugadores: la cabecera de la ficha es un cromo, de cuero y con costura discontinua */
+html:root .ficha-band{background:#55361c;color:var(--tiza);border-bottom:3px solid #da8f85;outline:2px dashed color-mix(in srgb,var(--tiza) 40%,transparent);outline-offset:-6px;padding:16px}
+html:root .ficha-band .sub{color:var(--tiza-mut)}
+.cifras b{font-weight:700}
+
+/* Inicio: la placa de la jornada, en el verde del apartado con la cifra grande en tiza */
+.hero-j{background:#22472a;color:var(--tiza);border-bottom:3px solid #e38a45}
+.hero-j .hero-cab,.hero-j .hero-pts span,.hero-j .hero-barra small,.hero-j .hero-pie small,.hero-j .hero-pie b span{color:var(--tiza-mut)}
+.hero-j .hero-pts b,.hero-j .hero-pie b{color:var(--tiza)}
+.hero-j .hero-cab{display:flex;width:100%;justify-content:space-between;align-items:center}
+.hero-j .hero-pts{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;margin:12px 0 4px}
+.hero-pts b{font:700 52px/1 var(--num);letter-spacing:0}
+.hero-j .hero-estado{background:var(--carbon);color:var(--tiza)}
+.hero-j .hero-estado.directo{background:var(--carbon);color:#ff8a7a}
+.hero-barra::before{background:color-mix(in srgb,var(--tiza) 22%,transparent)}
+.hero-j .hero-barra i{background:#e38a45}
+.hero-pie{border-top-color:color-mix(in srgb,var(--tiza) 25%,transparent)}
+.hero-j button:focus-visible{outline-color:var(--tiza)}
+
+/* Jornada: cada resultado en una placa de marcador */
+.fila-partido .res.jugado{min-width:64px;padding:2px 10px 0;border-radius:8px;background:#1c2a36;color:var(--tiza);border-bottom:3px solid #8db4cc;font:700 17px/1.4 var(--num)}
+
+/* Listas de jugadores (banquillo, no convocados, pujas): una línea entre cada uno */
+.jrow+.jrow{border-top:1px solid var(--line)}
+
+/* Equipo: cada reserva (banquillo y no convocados) en su propia ficha, separada de las demás */
+html:root .lineas .jrow{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-top:8px}
+html:root .lineas .jrow+.jrow{border-top:1px solid var(--line)}
+.lineas h3{margin-top:18px}
+.equipo-vacio{display:flex;flex-direction:column;align-items:center;gap:10px;padding:24px 16px}
+
+/* Equipo: media de puntos en el campo, con el color de la escala en la cifra sobre una placa oscura */
+.media-c{display:inline-block;margin-top:1px;padding:0 6px;border-radius:8px;background:var(--carbon);font:700 13px/1.5 var(--num);color:var(--tiza);font-variant-numeric:tabular-nums}
+.media-c.neg{color:var(--p-neg)}.media-c.mal{color:var(--p-mal)}.media-c.med{color:var(--p-med)}.media-c.bien{color:var(--p-bien)}.media-c.top{color:var(--p-top)}

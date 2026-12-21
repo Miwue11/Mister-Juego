@@ -1,4 +1,5 @@
 // Avisos del jugador en tarjetas: lesión, de quién es y cuándo lo fichó, blindaje, cesión, si está a la venta y tu puja.
+import { tipoLesion } from "../../../shared/reglas.js";
 import { Icono } from "../../components/Iconos.jsx";
 import { Eventos } from "../../components/partido/Eventos.jsx";
 import { Avatar } from "../../components/Avatar.jsx";
@@ -18,7 +19,7 @@ export function Avisos({ j, p, ficha, ciclo }) {
   const lesion = ficha?.lesion || p.les;
   return (
     <div className="pj-avisos">
-      {lesion && <Aviso icono={<Icono n="lesion" />} tono="mal"><b>{lesion}</b></Aviso>}
+      {lesion && <Aviso icono={<Icono n={tipoLesion(lesion) || "lesion"} />} tono="mal"><b>{tipoLesion(lesion) === "duda" ? "En duda" : "Lesionado"}</b>: {lesion}</Aviso>}
       {ciclo?.sancionado && <Aviso icono={<Eventos ev={AMARILLA} />} tono="mal">Sancionado por acumulación: se pierde su próximo partido.</Aviso>}
       {ciclo?.apercibido && !ciclo.sancionado && <Aviso icono={<Eventos ev={AMARILLA} />} tono="mal">Apercibido: <b>{ciclo.resto} amarillas</b> en el ciclo, con otra se pierde el siguiente partido.</Aviso>}
       {p.dueno && <Aviso icono={<Avatar m={p.dueno} mini />}>De <b>{p.dueno === j.me ? "ti" : displayName(p.dueno)}</b>{p.fecha ? `, fichado el ${fechaCorta(p.fecha)}` : ""}{p.compra ? ` por ${formatMillions(p.compra)}` : ""}</Aviso>}

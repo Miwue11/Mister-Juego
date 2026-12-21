@@ -27,7 +27,7 @@ export function OfertasEquipo({ j, run }) {
       {ofertas.map(o => (
         <div key={o.id}>
           <Jugador p={{ ...j.porId[o.playerId], id: o.playerId }}
-            sub={<>{o.a === j.me ? "De" : "A"} <Miembro m={o.a === j.me ? o.de : o.a} />{o.estado === "acordada" && <span className="tag v">Aceptada · se completa {cierre}</span>}</>}
+            sub={<>{o.a === j.me ? "De" : "A"} <Miembro m={o.a === j.me ? o.de : o.a} />{o.estado === "acordada" && <span className="tag v">Aceptada, se completa {cierre}</span>}</>}
             right={<M v={o.cantidad} />} />
           <div className="btns" style={{ marginTop: 0, marginBottom: 8 }}><Botones o={o} j={j} run={run} /></div>
         </div>

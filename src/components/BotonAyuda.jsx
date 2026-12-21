@@ -4,15 +4,15 @@ import { verTutorialOtraVez } from "./Tutorial.jsx";
 import { Hoja } from "./ui.jsx";
 
 const TEXTOS = {
-  inicio: ["Inicio", "Lo último de la liga: jugadores nuevos en el mercado, fichajes, cláusulas y el final de cada jornada.", "Toca la flecha de un fichaje para ver cuánto pujó cada uno."],
-  mercado: ["Mercado", "Toca un jugador para pujar. La puja es secreta y gana la más alta al cierre de las 17:00. Si no ganas, no pierdes el dinero.", "Arriba ves las ofertas que te hacen por tus jugadores en venta; abajo, tu dinero."],
-  equipo: ["Tu equipo", "Toca un hueco del campo para poner un jugador. Cada hueco vacío resta 4 puntos, así que llena los 11.", "El punto de color de cada jugador: verde jugó la última jornada, ámbar no jugó, rojo está lesionado."],
-  tabla: ["Clasificación", "La general de la temporada y la de cada jornada. Toca a alguien para ver su equipo.", "Desde la vista Jornada entras a los partidos y a los puntos de cada jugador."],
-  jornada: ["Jornada", "Aquí ves los puntos de todos en directo. Al acabar la jornada, los primeros ganan dinero.", "El comodín te deja cambiar un jugador con la jornada empezada, una sola vez en toda la temporada."],
-  jugadores: ["Jugadores", "Todos los jugadores de LaLiga. Busca por nombre y toca uno para ver sus puntos y su valor.", "Si es de otro jugador de la liga, puedes hacerle una oferta o pagar su cláusula."],
-  muro: ["Tablón", "Todo lo que pasa en la liga: fichajes, ventas, clausulazos y el resumen de cada jornada.", "En los fichajes, toca «ver las de los demás» para ver cuánto pujó cada uno."],
-  votos: ["Votos", "Para cambiar una regla, alguien la propone y se vota. Sale si vota a favor más de la mitad.", null],
-  liga: ["Liga", "Tus movimientos de dinero, los avisos al móvil y las reglas de la liga.", "Si eres admin, aquí cambias las opciones de la liga."]
+  inicio: ["Inicio", "Lo último de la liga: mercado, fichajes, cláusulas y fin de jornada.", "Toca la flecha de un fichaje para ver cuánto pujó cada uno."],
+  mercado: ["Mercado", "Toca un jugador para pujar. Gana la puja más alta a las 17:00. Si no ganas, no pagas.", "Arriba, las ofertas por tus jugadores. Abajo, tu dinero."],
+  equipo: ["Tu equipo", "Toca un hueco para poner un jugador. Cada hueco vacío resta 4 puntos.", "Punto verde: jugó la última jornada. Ámbar: no jugó. Cruz roja: lesionado. «?» amarillo: en duda."],
+  tabla: ["Clasificación", "La general y la de cada jornada. Toca a alguien para ver su equipo.", "Desde Jornada ves los partidos y los puntos de cada jugador."],
+  jornada: ["Jornada", "Los puntos de todos en directo. Al acabar, los primeros ganan dinero.", "El comodín cambia un jugador con la jornada empezada, una vez por temporada."],
+  jugadores: ["Jugadores", "Todos los jugadores de LaLiga. Busca por nombre y toca uno para ver puntos y valor.", "Si es de otro de la liga, puedes ofertar o pagar su cláusula."],
+  muro: ["Tablón", "Fichajes, ventas, clausulazos y resumen de cada jornada.", "En un fichaje, toca «ver las de los demás» para ver cuánto pujó cada uno."],
+  votos: ["Votos", "Alguien propone un cambio de regla y se vota. Sale con más de la mitad a favor.", null],
+  liga: ["Liga", "Tu dinero, los avisos al móvil y las reglas.", "Si eres admin, aquí cambias las opciones."]
 };
 
 export function BotonAyuda({ tab }) {

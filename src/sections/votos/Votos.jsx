@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Card, Empty } from "../../components/Card.jsx";
 import { Cuenta, Miembro } from "../../components/ui.jsx";
 import { useAccion } from "../../hooks/useAccion.js";
-import { displayName, formatWhen } from "../../lib/format.js";
+import { displayName } from "../../lib/format.js";
 import { watchCollection } from "../../services/store.js";
 import { useJuego } from "../../state/JuegoProvider.jsx";
 import { OPCIONES, mayoria, votosVigentes } from "../../../shared/reglas.js";
@@ -26,7 +26,7 @@ export function Votos() {
         <Card title="Resueltas">
           {cerradas.map(p => (
             <div key={p.id} className="pl">
-              <div className="row"><b>{p.titulo}</b><span className={`tag ${p.estado === "aprobada" ? "v" : ""}`}>{p.estado === "aprobada" ? (p.paraArbitro ? "Aprobada · al árbitro" : "Aprobada") : "Rechazada"}</span></div>
+              <div className="row"><b>{p.titulo}</b><span className={`tag ${p.estado === "aprobada" ? "v" : ""}`}>{p.estado === "aprobada" ? (p.paraArbitro ? "Aprobada, al árbitro" : "Aprobada") : "Rechazada"}</span></div>
               {p.cambio && <div className="sub">{OPCIONES[p.cambio.clave]?.label}: {valorTxt(p.cambio.clave, p.cambio.valor)}</div>}
             </div>
           ))}
@@ -49,7 +49,7 @@ function Propuesta({ p, j }) {
       {p.texto && <p className="note">{p.texto}</p>}
       {p.cambio && <p><span className="tag a">{OPCIONES[p.cambio.clave]?.label}: {valorTxt(p.cambio.clave, j.configRaw?.[p.cambio.clave])} → {valorTxt(p.cambio.clave, p.cambio.valor)}</span></p>}
       <div className="vbar"><i style={{ width: `${(si / j.miembros.length) * 100}%` }} /><i className="no" style={{ width: `${(no / j.miembros.length) * 100}%` }} /></div>
-      <div className="sub">{si} sí · {no} no · se aprueba con {mayoria(j.miembros.length)} · de {displayName(p.autor)}</div>
+      <div className="sub">{si} sí, {no} no. Se aprueba con {mayoria(j.miembros.length)}. De {displayName(p.autor)}</div>
       <div className="voto">{j.miembros.map(m => votos[m] !== undefined && <span key={m} className={votos[m] ? "" : "dim"}><Miembro m={m} /></span>)}</div>
       {j.me && (
         <div className="btns">
@@ -93,7 +93,6 @@ function Nueva({ j }) {
         <button className="btn ok" onClick={() => run(() => j.acc.proponer(j.me, { titulo, texto, cambio }, j.config.votoHoras), "Propuesta abierta", reset)}>Proponer</button>
         <button className="btn ghost" onClick={reset}>Cancelar</button>
       </div>
-      <p className="note">Votación abierta {j.config.votoHoras} h. Hasta {formatWhen(Date.now() + j.config.votoHoras * 36e5)}.</p>
     </Card>
   );
 }

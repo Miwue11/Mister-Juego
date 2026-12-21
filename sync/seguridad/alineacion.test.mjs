@@ -263,3 +263,19 @@ test("sanear: una alineación ya válida queda igual y no se cambia la original"
   assert.deepEqual(a, copia);
   assert.deepEqual(original, copia);
 });
+
+test("sinJugador: sale del once, del banquillo y de la capitanía", async () => {
+  const { sinJugador } = await import("../../shared/reglas.js");
+  const al = { formacion: "4-4-2", titulares: [1, 2], banquillo: [3], capitan: 2 };
+  assert.deepEqual(sinJugador(al, 2), { formacion: "4-4-2", titulares: [1], banquillo: [3], capitan: null });
+  assert.deepEqual(sinJugador(al, 3).banquillo, []);
+  assert.equal(sinJugador(undefined, 1), undefined);
+});
+
+test("intercambiar: el capitán que sale del once pasa la capitanía al que entra", async () => {
+  const { intercambiar, recortarOnce } = await import("../../src/lib/alinear.js");
+  const r = intercambiar({ titulares: [1, 2], banquillo: [3], capitan: 2 }, 2, 3);
+  assert.deepEqual(r, { titulares: [1, 3], banquillo: [2], capitan: 3 });
+  const pos = { 1: 1, 2: 2, 3: 2, 4: 2, 5: 2, 6: 2 };
+  assert.deepEqual(recortarOnce([1, 2, 3, 4, 5, 6], "3-4-3", id => pos[id]), [1, 2, 3, 4]);
+});

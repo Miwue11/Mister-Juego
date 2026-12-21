@@ -1,8 +1,5 @@
 // Arranque de una liga: vaciar lo anterior y aplicar las opciones elegidas.
-import {
-  OPCIONES, cfg, parseFormacion, aplicarMezcla, pesosDe, usaNotas, ofertaMaquinaDe, ultimaTandaOfertas, completarOnce, clausulaBaseDe, estadoEquipos, mapaPuntos, nuevoAjuste, premiosJornada, proximoCierre,
-  primeraSinEmpezar, puntuar, pujaMaxima, sanearAlineacion, alineacionValida, opcionValida, plantillaAleatoria, resultadoVoto, valorJuego, CONFIG_INICIAL
-} from "../../shared/reglas.js";
+import { primeraSinEmpezar, opcionValida, CONFIG_INICIAL } from "../../shared/reglas.js";
 import { firstMatch, log, now } from "./base.mjs";
 
 // ---------- Inicio ----------
@@ -18,7 +15,7 @@ export async function vaciar(db) {
       const b = db.batch(); docs.forEach(d => b.delete(d.ref)); await b.commit();
     }
   }
-  await Promise.all(["juego/mercado", "juego/valores", "juego/arbitro"].map(p => db.doc(p).delete().catch(() => {})));
+  await Promise.all(["juego/mercado", "juego/valores", "juego/arbitro", "juego/temporada"].map(p => db.doc(p).delete().catch(() => {})));
 }
 
 export async function iniciar(db, s) {

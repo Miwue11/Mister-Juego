@@ -1,5 +1,5 @@
 // Cierre del mercado (17:00): adjudica las pujas, cobra las ventas a la liga y renueva los jugadores.
-import { cfg, clausulaBaseDe, nuevoAjuste, pujaMaxima } from "../../../shared/reglas.js";
+import { cfg, clausulaBaseDe, nuevoAjuste, pujaMaxima, pujaMinima } from "../../../shared/reglas.js";
 import { ofertasAcordadas } from "../acuerdos.mjs";
 import { Caja, MERCADO_V, fmtM, log, now, plantillaDe, quitarDeAlineacion, valorDe, valorPlantilla } from "../base.mjs";
 import { avisarFavoritos, avisarOfertas, tandaOfertas } from "./ofertas-liga.mjs";
@@ -22,12 +22,16 @@ function pujaValida(x, p, item) {
   if (item.vendedor && item.oferta?.estado === "aceptada" && p.cantidad <= item.oferta.cantidad) return false;
   if (plantillaDe(s, m).length >= c.maxPlantilla) { log(`Puja de ${m} por ${p.playerId} anulada: plantilla llena`); return false; }
   if (p.cantidad > pujaMaxima(saldo[m], valorPlantilla(s, m), c)) { log(`Puja por ${p.playerId} anulada: no le llega al pujador`); return false; }
-  if (p.cantidad < valorDe(s, p.playerId)) { log(`Puja por ${p.playerId} anulada: por debajo de su valor`); return false; }
+  if (p.cantidad < pujaMinima(valorDe(s, p.playerId), p.valorVisto)) { log(`Puja por ${p.playerId} anulada: por debajo de su valor`); return false; }
   return true;
 }
 
 async function registrarFichaje(x, p, item) {
   const { db, s, c, caja, pujas } = x, m = p.member, valor = valorDe(s, p.playerId);
+  // Cobro, fichaje y borrado de las pujas de ese jugador van en el mismo lote: si la pasada se corta, el
+  // reintento no vuelve a cobrar un fichaje ya hecho (sus pujas ya no existen y el jugador ya tiene dueño).
+  await caja.asegurar(40);
+  for (const y of pujas) if (y.playerId === p.playerId) await caja.op(b => b.delete(y.ref));
   x.vendidos.add(p.playerId);
   x.saldo[m] -= p.cantidad;
   const nombre = nombreDe(s, p.playerId);
@@ -40,7 +44,8 @@ async function registrarFichaje(x, p, item) {
   const f = { id: p.playerId, dueno: m, compra: p.cantidad, fecha: now, clausulaBase: clausulaBaseDe(p.cantidad, valor, c),
     subidas: 0, invertido: 0, blindadoHasta: now + c.blindajeHoras * 36e5, cesion: null, origen: item.vendedor ? "venta" : "mercado" };
   s.fichajes[p.playerId] = f;
-  await caja.op(b => b.set(db.doc("juegoFichajes/" + p.playerId), f));
+  // Un jugador del mercado no tiene dueño: si lo tiene, los datos de la pasada están viejos y el lote falla entero (sin pisar nada).
+  await caja.op(b => (item.vendedor ? b.set(db.doc("juegoFichajes/" + p.playerId), f) : b.create(db.doc("juegoFichajes/" + p.playerId), f)));
   s.ajuste[p.playerId] = nuevoAjuste(s.ajuste[p.playerId], p.cantidad, valor);
   x.ventas.push({ id: p.playerId, nombre, comprador: m, vendedor: item.vendedor || null, cantidad: p.cantidad, pujas: pujas.filter(y => y.playerId === p.playerId).length });
   await caja.evento({ tipo: "fichaje", jugador: p.playerId, autor: m, otro: item.vendedor || null, cantidad: p.cantidad, pujas: pujasDe(pujas, p.playerId), desde: item.vendedor ? "jugador" : "mercado",
@@ -56,7 +61,8 @@ async function adjudicarPujas(x) {
     if (!item || x.vendidos.has(p.playerId) || !pujaValida(x, p, item)) continue;
     await registrarFichaje(x, p, item);
   }
-  for (const p of x.pujas) await x.caja.op(b => b.delete(p.ref));
+  // Las pujas que no ganaron nada (las de los jugadores adjudicados ya se borraron con su fichaje).
+  for (const p of x.pujas) if (!x.vendidos.has(p.playerId)) await x.caja.op(b => b.delete(p.ref));
 }
 
 // Ventas a la liga: ofertas aceptadas que nadie ha superado. Se cobran ahora, al cierre.
@@ -112,7 +118,9 @@ async function avisarCierre(x, nuevos, quedan) {
 async function contextoCierre(db, s, caja) {
   // Primero las ofertas entre jugadores ya aceptadas; si alguno estaba en venta, sale del mercado.
   const traspasados = new Set(await ofertasAcordadas(db, s, caja));
-  s.mercado.items = (s.mercado.items || []).filter(i => !(i.vendedor && traspasados.has(String(i.id))));
+  // Sale del mercado lo traspasado entre jugadores y lo que ya tiene dueño sin ser venta de un jugador (un cierre
+  // anterior cortado a medias lo dejó fichado pero aún en la lista).
+  s.mercado.items = (s.mercado.items || []).filter(i => !(i.vendedor && traspasados.has(String(i.id))) && (i.vendedor || !s.fichajes[String(i.id)]));
   return { db, s, c: cfg(s.config), caja, pujas: await leerPujas(db), items: [...(s.mercado.items || [])],
     saldo: Object.fromEntries(Object.entries(s.equipos).map(([m, e]) => [m, +e.saldo || 0])), vendidos: new Set(), ventas: [] };
 }

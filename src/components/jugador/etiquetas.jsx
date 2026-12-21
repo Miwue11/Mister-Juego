@@ -1,10 +1,18 @@
 // Etiquetas pequeñas de un jugador o miembro: puntos con su color, puesto, nombre de miembro y subida o bajada del día.
-import { POS, nivelPts } from "../../../shared/reglas.js";
+import { POS, nivelDimension, nivelNota, nivelPts } from "../../../shared/reglas.js";
 import { displayName, formatMillions } from "../../lib/format.js";
 import { memberStyle } from "../../lib/members.js";
 
 // Puntos en su caja de color (escala Comuniazo). Sin puntos: «?» si su partido está por jugar (pendiente), «–» si no.
 export const Pts = ({ v, className = "", pendiente = false }) => <b className={`ptsc ${nivelPts(v)} ${className}`}>{v == null ? (pendiente ? "?" : "–") : String(v).replace(".", ",")}</b>;
+
+// Media de puntos con un decimal; el color de la escala va en la cifra, no en el fondo.
+export const Media = ({ v }) => <b className={`media-c ${nivelPts(v)}`}>{v == null ? "–" : (+v).toFixed(1).replace(".", ",")}</b>;
+
+// Nota 0-10 del MPR en su caja de color (rojo < 5, naranja, amarillo, verde, azul 8+).
+export const NotaMpr = ({ v, className = "" }) => <b className={`ptsc ${nivelNota(v)} ${className}`}>{v == null ? "–" : v.toFixed(1).replace(".", ",")}</b>;
+// Puntuación 0-100 de una dimensión del MPR, con el mismo color.
+export const DimMpr = ({ v }) => <b className={`ptsc ${nivelDimension(v)}`}>{v == null ? "–" : Math.round(v)}</b>;
 
 // Etiqueta del puesto (PT, DF, MC, DL) con su color.
 export const PosTag = ({ pos }) => <span className={`tag pos p${pos}`}>{POS[pos] || "?"}</span>;

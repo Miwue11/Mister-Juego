@@ -5,6 +5,8 @@ import { notasPublicadas } from "../shared/reglas.js";
 import { CALENDARIO, bajar, jugadoresDePartido, partidosDeJornada } from "./notas/futbolfantasy.mjs";
 import { asDeMister, emparejar, partidoDeMister, sinCalificar } from "./notas/emparejar.mjs";
 import { fotosDe, guardarFotos, jugadoresDeMister } from "./notas/fotos.mjs";
+import { aplicarFuentes } from "./notas/fuentesMister.mjs";
+import { aplicarMpr } from "./notas/mprFuente.mjs";
 
 export { actualizarFotos } from "./notas/fotos.mjs";
 
@@ -115,6 +117,12 @@ export async function actualizarNotas(db, numeros) {
       leidos++;
       await new Promise(r => setTimeout(r, 800));
     }
+    // Las notas de Mister por fuente (4 ligas de prueba) mandan sobre las de FutbolFantasy.
+    const fu = (await db.doc("fuentes/j" + n).get()).data();
+    if (fu) log(`J${n}: ${aplicarFuentes(doc, fu, misterJug)} jugadores con las notas de Mister por fuente`);
+    // Los puntos del MPR (método experimental) entran como una fuente más; solo cuentan en las ligas que la pongan en su fórmula.
+    const mpr = (await db.doc("mpr/c" + n).get()).data();
+    if (mpr) log(`J${n}: ${aplicarMpr(doc, mpr)} jugadores con puntos MPR`);
     const todos = Object.values(doc.partidos);
     doc.completa = todos.length > 0 && todos.every(p => p.terminado && p.completo);
     doc.actualizado = now;

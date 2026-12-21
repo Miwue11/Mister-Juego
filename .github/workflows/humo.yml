@@ -1,0 +1,43 @@
+name: Prueba de humo
+
+# Abre la app de verdad (build contra el emulador local de Firebase, datos inventados) y la recorre con
+# dos móviles: crear liga, unirse, arrancar, jornada en directo, todas las secciones y el botón atrás.
+# No usa secretos ni toca datos reales. Deja las capturas como artefacto para revisar el diseño.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+jobs:
+  humo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Build de prueba (contra el emulador)
+        env:
+          VITE_EMULADOR: "1"
+        run: npm install --no-audit --no-fund && npm run build
+      - name: Dependencias del árbitro
+        working-directory: sync
+        run: npm install --no-audit --no-fund
+      - name: Dependencias de la prueba
+        working-directory: sync/capturas
+        run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: Prueba de humo
+        working-directory: sync/capturas
+        run: cp ../../firestore.rules . && npx -y firebase-tools@13 emulators:exec --only firestore,auth --project demo-liguilla "node humo.mjs"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas-humo
+          path: sync/capturas/capturas-humo/
+          retention-days: 3

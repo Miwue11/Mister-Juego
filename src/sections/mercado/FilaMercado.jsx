@@ -1,8 +1,9 @@
-// Un jugador del mercado, calcado de Mister: arriba quién lo vende y cuánto le queda; en la tarjeta, una
+// Un jugador del mercado, calcado de Mister: arriba quién lo vende y si es su último día; en la tarjeta, una
 // columna con escudo, puesto y puntos, la foto, el nombre grande, su valor con la flecha del día, la media
-// con la racha y el próximo rival; a la derecha un botón con el precio (o tu puja) que abre la puja.
+// con la racha y el próximo rival. Tiene forma de entrada: a la derecha, la matriz es el botón de puja
+// («Pujar» y el precio, o «Tu puja» en cobre) separada por una línea discontinua.
 import { Escudo, Foto, PosTag, Racha, Rival, Semaforo } from "../../components/jugador/index.js";
-import { displayName, formatMoney, nombreCorto, quedaEn } from "../../lib/format.js";
+import { displayName, formatMoney, nombreCorto } from "../../lib/format.js";
 
 // Quién lo vende: "Tú", el nombre del miembro o "Libre" si sale de la liga.
 const vendedorDe = (j, p) => (p.vendedor === j.me ? "Tú" : p.vendedor ? displayName(p.vendedor) : "Libre");
@@ -14,12 +15,14 @@ function Flecha({ v, vp }) {
   return <span className={`tm-flecha ${d > 0 ? "up" : "down"}`} aria-label={d > 0 ? "Sube hoy" : "Baja hoy"}>{d > 0 ? "↑" : "↓"}</span>;
 }
 
+// ¿Sale del mercado en el próximo cierre? Las pujas se resuelven en cada cierre; esto solo avisa de que no sigue después.
+const ultimoDia = (j, p) => !p.vendedor && p.hasta && j.mercado?.cierre && p.hasta <= j.mercado.cierre + 6e4;
+
 export function FilaMercado({ j, p, puja, abrir }) {
   const propio = p.vendedor === j.me;
-  const queda = quedaEn(p.hasta);
   return (
     <div className="fm">
-      <span className="fm-cab">{vendedorDe(j, p)}{queda ? `, finaliza en ${queda}` : ""}</span>
+      <span className="fm-cab">{vendedorDe(j, p)}{ultimoDia(j, p) ? ", último día" : ""}</span>
       <div className="fm-fila">
         <button type="button" className="tm" onClick={() => abrir(p.id)}>
           <span className="tm-izq"><Escudo eq={p.eq} esc={p.esc} size={22} /><PosTag pos={p.pos} /><b className="tm-pts">{p.pts ?? "–"}</b></span>
@@ -32,7 +35,8 @@ export function FilaMercado({ j, p, puja, abrir }) {
         </button>
         <button type="button" className={`fm-precio ${puja ? "con-puja" : ""}`} disabled={propio}
           onClick={() => abrir(p.id, "pujar")} aria-label={propio ? "Lo vendes tú" : puja ? "Cambiar tu puja" : "Pujar"}>
-          {propio ? "En venta" : formatMoney(puja ? puja.cantidad : p.valor)}
+          <small>{propio ? "Tuyo" : puja ? "Tu puja" : "Pujar"}</small>
+          <b>{propio ? "En venta" : formatMoney(puja ? puja.cantidad : p.valor)}</b>
         </button>
       </div>
     </div>

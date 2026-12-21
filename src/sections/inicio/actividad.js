@@ -12,6 +12,18 @@ export function hace(ts) {
   return `${Math.round(s / 86400)}d`;
 }
 
+// «18 dic, 17:00»: fecha fija para avisos que conviene situar en el calendario (cierre del mercado).
+export function fecha(ts) {
+  const d = new Date(ts || 0);
+  return `${d.toLocaleDateString("es-ES", { day: "numeric", month: "short" }).replace(".", "")}, ${d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}`;
+}
+
+// Deja solo el último «Mercado cerrado» (los eventos llegan del más nuevo al más viejo).
+export function soloUltimoCierre(eventos) {
+  let visto = false;
+  return eventos.filter(e => e.tipo !== "cierre" || (!visto && (visto = true)));
+}
+
 // Junta los eventos seguidos del mismo tipo (como Mister: «Nuevas transacciones», «Fin de la jornada»…).
 export function agrupar(eventos) {
   const out = [];

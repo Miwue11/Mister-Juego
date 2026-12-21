@@ -1,40 +1,45 @@
-/* Paleta de serie «Oliva con grises» y las piezas que dependen de ella (banda, capas, campo). */
-/* ===== Paleta «Oliva con grises» (la de la app) =====
-   Va al final y con html:root para mandar sobre los colores anteriores, que quedan solo como base.
-   Grises y negros por capas: cuanto más arriba está algo (tarjeta, campo, hoja, menú), más claro en
-   oscuro; en claro, cabecera y barra de abajo en grafito. El verde es salvia/oliva, no neón. */
-html:root{color-scheme:light;--bg:#eef0e7;--panel:#fafbf6;--panel2:#e6e9dc;--line:#d3d9c3;--ink:#1c2117;--mut:#5d6551;
-  --accent:#567f22;--accent-soft:#e0ecc9;--on-accent:#ffffff;--ok:#567f22;--bad:#ae3824;--gold:#7f5c0e;--live:#c2412f;--soft:#e3e7d6;
-  --mix-bg:#fafbf6;--mix-ink:#000;--band:#1a1d17;--band-ink:#eceee4;--band-mut:#a3aa96;--band-accent:#9cc251;
-  --sunk:#e2e6d6;--scrim:rgba(20,23,17,.55);--sheet:#fafbf6;--stripe:rgba(30,40,20,.035)}
-html:root[data-theme="dark"]{color-scheme:dark;--bg:#121510;--panel:#191d16;--panel2:#21261d;--line:#343b2e;--ink:#eceee4;--mut:#9aa18d;
-  --accent:#9cc251;--accent-soft:#263319;--on-accent:#14200a;--ok:#9cc251;--bad:#ee7b62;--gold:#e6c46a;--live:#ee7b62;--soft:#2a3025;
-  --mix-bg:#191d16;--mix-ink:#fff;--band:#0b0d0a;--band-ink:#eceee4;--band-mut:#9aa18d;--band-accent:#9cc251;
-  --sunk:#0b0d0a;--scrim:rgba(4,5,3,.66);--sheet:#21261d;--stripe:rgba(255,255,255,.025)}
-/* Lo que va sobre la banda de grafito usa el verde claro, que se lee bien encima */
+/* Paleta de serie «Tarde de lluvia» (H) y las piezas que dependen de los tokens (banda, capas, campo). */
+/* ===== Tokens de «El club bajo la lluvia» (DESIGN.md, sección 2) =====
+   Va al final de los colores y con html:root para mandar sobre los colores viejos que aún quedan en
+   otras hojas. La paleta I («Cuero y hierba mojada») está en paletas.css con data-paleta="cuero".
+   Un color, un significado: cobre = acción o lo tuyo, verde = sube, rojo = baja o error, oro = dinero. */
+html:root{color-scheme:light;
+  --bg:#e4e3cc;--panel:#f3f2e2;--panel2:#d6d8bd;--sunk:#d6d8bd;--sheet:#f3f2e2;--line:#bec19e;--ctl:#6f775a;
+  --ink:#1a2314;--mut:#4a5540;--accent:#a24a22;--on-accent:#ffffff;--ok:#2f5a2a;--bad:#a8261c;--gold:#6f4d08;
+  --band:#1d3a24;--band-ink:#f2ead6;--band-mut:#b9b8a2;--band-accent:#e38a45;
+  --mix-bg:#f3f2e2;--mix-ink:#000;--stripe:rgba(30,40,20,.035);
+  --tiza:#f2ead6;--tiza-mut:#d2cbb6;--carbon:#1a1008;
+  --p-neg:#e5534b;--p-mal:#f0883e;--p-med:#e3b341;--p-bien:#57ab5a;--p-top:#539bf5;
+  --accent-soft:color-mix(in srgb,var(--accent) 14%,var(--panel));--ok-soft:color-mix(in srgb,var(--ok) 14%,var(--panel));
+  --live:var(--bad);--soft:var(--panel2);--scrim:rgba(14,20,12,.58)}
+html:root[data-theme="dark"]{color-scheme:dark;
+  --bg:#0f1913;--panel:#16241b;--panel2:#1e3126;--sunk:#0b140e;--sheet:#1e3126;--line:#2f4636;--ctl:#7b947f;
+  --ink:#ece4d0;--mut:#b1b9a5;--accent:#e08d56;--on-accent:#2a0f04;--ok:#8fca7c;--bad:#ff8a84;--gold:#dcb468;
+  --band:#132a1b;--band-ink:#f2ead6;--band-mut:#b9b8a2;--band-accent:#e38a45;
+  --mix-bg:#16241b;--mix-ink:#fff;--stripe:rgba(255,255,255,.025);--scrim:rgba(4,8,5,.66)}
+/* Lo que va sobre la banda usa el cobre del club, que se lee bien encima */
 html:root .app-header,html:root .ficha-band{border-bottom-color:var(--band-accent)}
 html:root .bnav{border-top-color:var(--band-accent)}
-html:root .bnav button.on svg,html:root .cajon>button.on svg,html:root .app-header .chip b{color:var(--band-accent)}
-html:root .tabs button.on{border-color:var(--band-accent)}
+html:root .bnav button.on svg,html:root .mas-lista button.on svg,html:root .app-header .chip b{color:var(--band-accent)}
 html:root .bnav button:focus-visible{outline-color:var(--band-accent)}
+/* Pestañas sobre el fondo: subrayado de acción */
+html:root .tabs button.on{border-color:var(--accent)}
 /* Capas: hundido (selector de pestañas, buscador), hojas y menú encima de un fondo atenuado */
-html:root .seg{background:var(--sunk)}
 html:root input[type="search"]{background:var(--sunk)}
-html:root .hoja-bg,html:root .cajon-bg{background:var(--scrim)}
-html:root .hoja{background:var(--sheet);box-shadow:0 -12px 32px rgba(0,0,0,.35);border-top:1px solid var(--line)}
+html:root .hoja-bg{background:var(--scrim)}
+html:root .hoja{background:var(--sheet);border-top:1px solid var(--line)}
 html:root .barra-saldo{border-color:rgba(255,255,255,.08)}
-/* Botones y etiquetas con los verdes de la paleta */
+/* Botones y etiquetas: cobre para actuar; verde, rojo y oro solo con su significado */
 html:root .btn,html:root .btn.ok,html:root .seg button.on{background:var(--accent);color:var(--on-accent)}
-html:root .tag.v{background:var(--accent-soft);color:var(--ok)}
-html:root .tag.a{background:color-mix(in srgb,var(--gold) 16%,var(--panel));color:var(--gold)}
-html:root .tag.b{background:color-mix(in srgb,var(--bad) 15%,var(--panel));color:var(--bad)}
-html:root .alert{background:color-mix(in srgb,var(--gold) 12%,var(--panel))}
-/* Campo en verde césped apagado */
-html:root .campo{background:repeating-linear-gradient(180deg,#6c8645 0 34px,#647e3e 34px 68px)}
-html:root[data-theme="dark"] .campo{background:repeating-linear-gradient(180deg,#1f2919 0 34px,#1b2416 34px 68px)}
-html:root .delta.up{color:var(--ok);background:var(--accent-soft)}
+html:root .btn.ghost{background:var(--panel2);color:var(--ink);border:1px solid var(--ctl)}
+/* Acciones peligrosas (abandonar, reiniciar…): con borde rojo, nunca con el color del botón principal. */
+html:root .btn.bad{background:transparent;color:var(--bad);border:1px solid var(--bad)}
+html:root .btn.bad-solid{background:var(--bad);color:#fff}
+html:root input:focus,html:root select:focus,html:root button:focus-visible{outline-color:var(--accent)}
+/* Pizarra: franjas duras de césped, iguales en claro y en oscuro */
+html:root .pitch{background:repeating-linear-gradient(180deg,#2d5a30 0 46px,#336434 46px 92px)}
+html:root .delta.up{color:var(--ok);background:var(--ok-soft)}
 html:root .delta.down{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--panel))}
-html:root .puja-range{background:linear-gradient(90deg,#4f7a1f 0,#9cc251 var(--zona),#e6c46a var(--zona),#d98a3a 100%)}
+/* Zonas de la puja en bloques planos: hasta el valor, verde; por encima, oro */
 html:root .tuto-bg{background:var(--scrim)}
-html:root .inst-ok{background:var(--accent-soft)}
-html:root .pitch{background:repeating-linear-gradient(180deg,#1f2919 0 46px,#1b2416 46px 92px)}
+html:root .inst-ok{background:var(--ok-soft)}

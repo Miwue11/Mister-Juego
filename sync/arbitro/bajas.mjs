@@ -35,20 +35,29 @@ async function liberarJugadores(db, s, n) {
   return { suyos, items };
 }
 
-// 2. Ofertas que él había aceptado: al que ofreció se le devuelve el dinero reservado.
+// 2. Ofertas que él había aceptado: al que ofreció se le devuelve el dinero reservado. Cada devolución (movimiento,
+//    saldo y oferta marcada como «fallida») va en un solo lote: si la baja se repite tras un fallo, no se devuelve dos veces.
 async function devolverReservas(db, n, quedan) {
-  const acordadas = (await db.collection("juegoOfertas").where("a", "==", n).where("estado", "==", "acordada").get()).docs.map(d => d.data());
-  for (const o of acordadas) {
-    if (!o.reservada || !quedan.includes(o.de)) continue;
-    await db.collection("juegoMovs").add({ member: o.de, cantidad: o.cantidad, concepto: "Devuelto: el vendedor dejó la liga", tipo: "oferta", ts: now });
-    await db.doc("juegoSaldos/" + o.de).set({ saldo: FieldValue.increment(o.cantidad) }, { merge: true });
+  const acordadas = (await db.collection("juegoOfertas").where("a", "==", n).where("estado", "==", "acordada").get()).docs;
+  for (const d of acordadas) {
+    const o = d.data();
+    const b = db.batch();
+    if (o.reservada && quedan.includes(o.de)) {
+      b.set(db.collection("juegoMovs").doc(), { member: o.de, cantidad: o.cantidad, concepto: "Devuelto: el vendedor dejó la liga", tipo: "oferta", ts: now });
+      b.set(db.doc("juegoSaldos/" + o.de), { saldo: FieldValue.increment(o.cantidad) }, { merge: true });
+    }
+    b.update(d.ref, { estado: "fallida", motivo: "el vendedor dejó la liga", resuelta: now });
+    await b.commit();
   }
 }
 
 // Lo que queda a su nombre: pujas, ventas, ofertas y cesiones.
 async function borrarRastro(db, raiz, n) {
   const q = (col, campo) => db.collection(col).where(campo, "==", n).get().then(r => r.docs);
+  // Movimientos, foto y favoritos también: quien entre después con el mismo nombre no hereda nada de él.
+  const suyos = (await Promise.all([db.doc("juegoPerfiles/" + n).get(), db.doc("juegoFavoritos/" + n).get()])).filter(d => d.exists);
   await borrarTodos([
+    ...suyos, ...await q("juegoMovs", "member"),
     ...await q("juegoPujas", "member"), ...await q("juegoVentas", "vendedor"),
     ...await q("juegoOfertas", "de"), ...await q("juegoOfertas", "a"),
     ...await q("juegoCesiones", "de"), ...await q("juegoCesiones", "a")

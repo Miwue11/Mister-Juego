@@ -1,0 +1,29 @@
+/* Crónica de la jornada: banda de césped con la jornada arriba y sus líneas como cromos sobre papel, con
+   el mismo diseño que la imagen que se comparte (lib/cronica/imagen.js), con los colores del tema puesto
+   (paleta y modo). Y pestaña Temporada de Clasificación. */
+.cronica{background:var(--sunk);color:var(--ink);border-radius:12px;margin:12px 0;overflow:hidden}
+.cronica header{display:flex;flex-direction:column;gap:2px;padding:14px 16px 12px;color:var(--band-ink);border-bottom:4px solid var(--band-accent);
+  background:repeating-linear-gradient(90deg,var(--band) 0 40px,color-mix(in srgb,var(--band) 93%,var(--band-ink)) 40px 80px)}
+.cronica header b{font:700 34px/1 var(--num);text-transform:uppercase}
+.cronica-k{font:700 13px var(--num);text-transform:uppercase;letter-spacing:.5px;color:var(--band-mut)}
+.cronica ul{list-style:none;margin:0;padding:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cronica li{display:flex;flex-direction:column;gap:4px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--panel);--tono:var(--mut)}
+.cronica li:first-child{grid-column:1/-1}
+.cronica li:last-child:nth-child(even){grid-column:1/-1}
+.cronica li[data-tono=oro]{--tono:var(--gold)}.cronica li[data-tono=cobre]{--tono:var(--accent)}.cronica li[data-tono=bien]{--tono:var(--ok)}.cronica li[data-tono=mal]{--tono:var(--bad)}
+.cronica li .icono{color:var(--tono)}
+.cronica-t{display:flex;flex-direction:column;gap:4px;min-width:0}
+.cronica-t small{font:700 12px var(--num);text-transform:uppercase;letter-spacing:.4px;color:var(--tono)}
+.cronica-t span{font-size:14px;line-height:1.35;color:var(--mut)}
+.cronica li{position:relative}.cronica li>.icono{position:absolute;top:10px;right:10px}
+html:root .cronica .tag.own{background:color-mix(in srgb,var(--mc,#8a6b70) 22%,var(--panel));color:color-mix(in srgb,var(--mc,#8a6b70) 65%,var(--mix-ink))}
+.cronica .btn{display:block;width:calc(100% - 24px);margin:0 12px 12px}
+.temp-datos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.temp-fila{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.temp-fila:last-child{border-bottom:0}
+.temp-fila .temp-n{margin-left:auto;font:700 18px var(--head,var(--font));text-align:right}
+.temp-fila .temp-n small{display:block;font:500 12px var(--font);color:var(--mut)}
+.temp-cara{width:100%;border-collapse:collapse;font-size:14px}
+.temp-cara th,.temp-cara td{padding:6px 4px;text-align:center;border-bottom:1px solid var(--line)}
+.temp-cara th:first-child,.temp-cara td:first-child{text-align:left}
+.temp-cara td.gana{font-weight:700;color:var(--ok)}

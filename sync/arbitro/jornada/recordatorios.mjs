@@ -19,7 +19,7 @@ export function textoProblemas(s, p, c) {
   if (p.huecos) partes.push(`${p.huecos} hueco${p.huecos === 1 ? "" : "s"}${c.onceAuto ? " (se rellenarán solos)" : " (−4 cada uno)"}`);
   if (p.lesionados.length) partes.push(`lesionado${p.lesionados.length === 1 ? "" : "s"}: ${p.lesionados.map(id => s.poolById[id]?.n || id).join(", ")}`);
   if (p.sinCapitan) partes.push("sin capitán");
-  return partes.join(" · ");
+  return partes.join(", ");
 }
 
 // Un aviso por miembro con el estado de su once; devuelve el momento en que se hizo.

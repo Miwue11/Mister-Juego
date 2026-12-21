@@ -23,6 +23,7 @@ function dbFalsa(colecciones = {}) {
   const coleccion = nombre => ({ ...consulta(nombre), doc: () => ref(`${nombre}/auto${++n}`) });
   const batch = () => ({
     set: (r, datos, op) => escrito.push({ ruta: r.ruta, datos, op }),
+    create: (r, datos) => escrito.push({ ruta: r.ruta, datos }),
     update: (r, datos) => escrito.push({ ruta: r.ruta, datos, update: true }),
     delete: r => escrito.push({ ruta: r.ruta, borrar: true }),
     commit: async () => {}
@@ -30,7 +31,7 @@ function dbFalsa(colecciones = {}) {
   return { escrito, doc: ref, collection: coleccion, batch };
 }
 
-const puja = (member, playerId, cantidad, ts) => ({ id: `${member}__${playerId}`, datos: { member, playerId, cantidad, ts } });
+const puja = (member, playerId, cantidad, ts, valorVisto) => ({ id: `${member}__${playerId}`, datos: { member, playerId, cantidad, ts, ...(valorVisto ? { valorVisto } : {}) } });
 
 // Liga de prueba: tres miembros con 50 M, jugadores 1 a 3 en el mercado (valen 5 M, 4 M y 3 M) y el cierre ya pasado.
 function liga({ saldos = {}, fichajes = {}, items, config = {} } = {}) {
@@ -88,6 +89,20 @@ test("puja mínima: por debajo del 100 % del valor se anula, justo el valor vale
   assert.equal(s.fichajes[3], undefined);
 });
 
+test("el valor sube después de pujar: vale la puja hecha al valor que veía el jugador", async () => {
+  const s = liga();
+  s.pool[0].v = 5.4e6; // Uno valía 5 M al pujar y ahora vale 5,4 M
+  const r = await cierra(s, [puja("Ana", 1, 5e6, 1, 5e6), puja("Beto", 2, 4e6, 2)]);
+  assert.deepEqual(r.fichados, { 1: ["Ana", 5e6], 2: ["Beto", 4e6] });
+});
+
+test("sin valor visto (pujas antiguas) o con uno inventado muy bajo, manda el valor actual", async () => {
+  const s = liga();
+  s.pool[0].v = 5.4e6;
+  const r = await cierra(s, [puja("Ana", 1, 5e6, 1), puja("Beto", 2, 1e6, 2, 1e6), puja("Cris", 3, 2.5e6, 3, 2.5e6)]);
+  assert.deepEqual(r.fichados, {}, "sin valor visto, con 1 M inventado o con un 83 % no entra");
+});
+
 test("si la puja más alta no es válida, gana la siguiente válida", async () => {
   const s = liga();
   // Ana puja más de lo que puede (50 M de saldo + 25 % de una plantilla vacía = 50 M); Beto, algo razonable.
@@ -138,4 +153,20 @@ test("sin pujas el mercado se cierra sin fichajes", async () => {
   const r = await cierra(s, []);
   assert.deepEqual(r.fichados, {});
   assert.equal(r.cobros.length, 0);
+});
+
+test("reintento tras un cierre cortado: un jugador que ya tiene dueño no se vuelve a cobrar", async () => {
+  // El cierre anterior dejó fichado a Uno (Beto) pero lo dejó en la lista del mercado.
+  const s = liga({ fichajes: { 1: { id: 1, dueno: "Beto", compra: 7e6, clausulaBase: 7e6, subidas: 0, invertido: 0, blindadoHasta: 0, cesion: null } } });
+  const r = await cierra(s, [puja("Ana", 1, 8e6, 1)]);
+  assert.deepEqual(r.cobros, [], "no hay cobro por un jugador ya vendido");
+  assert.equal(s.fichajes[1].dueno, "Beto");
+});
+
+test("las pujas de un jugador se borran en el mismo lote que su fichaje", async () => {
+  const s = liga();
+  const r = await cierra(s, [puja("Ana", 1, 6e6, 1), puja("Beto", 1, 7e6, 2)]);
+  const orden = r.db.escrito.map(e => (e.borrar && e.ruta.startsWith("juegoPujas/") ? "borra" : e.ruta === "juegoFichajes/1" ? "fichaje" : null)).filter(Boolean);
+  assert.deepEqual(orden.sort(), ["borra", "borra", "fichaje"]);
+  assert.equal(r.borradas.length, 2, "cada puja se borra una sola vez");
 });

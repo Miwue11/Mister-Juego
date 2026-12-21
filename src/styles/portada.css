@@ -1,0 +1,50 @@
+/* Portada (sin liga y sala de espera): el estadio bajo la lluvia, las entradas de Crear y Unirse y el
+   programa con los puntos fuertes. Identidad de DESIGN.md: césped, cal, ladrillo y cobre; todo plano. */
+.landing{padding-top:0}
+
+/* Cartel: césped a franjas hasta los bordes, torres de focos, lluvia y grada al pie */
+.hero{position:relative;overflow:hidden;margin:0 calc(-1*var(--pad));padding:28px var(--pad) 74px;text-align:center;color:var(--tiza);
+  background:#22472a repeating-linear-gradient(90deg,#22472a 0 40px,#275030 40px 80px);border-bottom:3px solid var(--band-accent)}
+.hero-fondo{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.hero-txt{position:relative;display:flex;flex-direction:column;align-items:center}
+.hero-marca{margin:10px 0 0;font:700 15px var(--num);letter-spacing:.12em;text-transform:uppercase;color:var(--band-accent)}
+.hero h2{margin:2px 0 6px;font:700 34px/1.02 var(--num);text-transform:uppercase;letter-spacing:.01em;color:var(--tiza);text-wrap:balance;max-width:17ch}
+.hero p:not(.hero-marca){margin:0 auto;max-width:34ch;font-size:15px;color:var(--tiza-mut)}
+
+/* Entradas: cuerpo con el texto, línea de corte con dos muescas y matriz con el icono */
+.entrada{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:18px}
+.entrada-btn{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:grid;grid-template-columns:minmax(0,1fr) 46px;min-height:96px;
+  border-radius:12px;background:var(--panel);border:1.5px solid var(--ctl);color:var(--ink)}
+.entrada-btn::before,.entrada-btn::after{content:"";position:absolute;right:38px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:1.5px solid var(--ctl)}
+.entrada-btn::before{top:-8px}.entrada-btn::after{bottom:-8px}
+.entrada-cuerpo{display:flex;flex-direction:column;justify-content:center;gap:4px;padding:14px 10px 14px 14px}
+.entrada-cuerpo b{font:700 22px/1 var(--num);text-transform:uppercase;letter-spacing:.02em}
+.entrada-cuerpo small{color:var(--mut);font-size:13px;line-height:1.3}
+.entrada-matriz{display:grid;place-items:center;border-left:2px dashed var(--ctl);color:var(--accent)}
+.entrada-btn.crear{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.entrada-btn.crear::before,.entrada-btn.crear::after{border-color:var(--accent)}
+.entrada-btn.crear small{color:var(--on-accent);opacity:.85}
+.entrada-btn.crear .entrada-matriz{color:var(--on-accent);border-left-color:color-mix(in srgb,var(--on-accent) 45%,var(--accent))}
+.entrada-btn:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+@media (prefers-reduced-motion:no-preference){.entrada-btn{transition:transform .15s ease-out}.entrada-btn:active{transform:scale(.98)}}
+
+/* Programa del partido: seis datos en una tabla de cal, sin cajas */
+.feat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:22px;border-top:1px solid var(--line)}
+.feat div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 6px;text-align:center;border-bottom:1px solid var(--line)}
+.feat div:not(:nth-child(3n)){border-right:1px solid var(--line)}
+.feat span{font-size:20px;color:var(--accent)}
+.feat b{font:700 20px/1.1 var(--num)}
+.feat small{color:var(--mut);font-size:13px;line-height:1.2}
+
+/* Escudo pequeño en la barra de arriba cuando no hay liga */
+.app-header .escudo{flex:none}
+
+@media (max-width:360px){
+  .hero h2{font-size:30px}
+  .entrada-cuerpo b{font-size:19px}
+  .feat b{font-size:17px}.feat small{font-size:11px}
+}
+@media (min-width:768px){
+  .hero{border-radius:0 0 12px 12px}
+  .hero h2{font-size:44px}
+}

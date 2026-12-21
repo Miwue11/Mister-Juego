@@ -18,7 +18,7 @@ export function ValorGrafica({ valores }) {
         <path d={`${line} L${x(pts.length - 1)},${H} L${x(0)},${H} Z`} className="area" />
         <path d={line} className="line" />
       </svg>
-      <div className="g-l"><span>{pts[0].f}</span><span>máx {formatMillions(max)} · mín {formatMillions(min)}</span><span>{pts[pts.length - 1].f}</span></div>
+      <div className="g-l"><span>{pts[0].f}</span><span>máx {formatMillions(max)}, mín {formatMillions(min)}</span><span>{pts[pts.length - 1].f}</span></div>
     </div>
   );
 }

@@ -1,37 +1,25 @@
-// Sección «Liga»: tu liga, tu perfil (foto), tus movimientos de dinero, avisos, opciones, reglas, tema y zona de peligro.
-import { TuPerfil } from "./TuPerfil.jsx";
-import { Card } from "../../components/Card.jsx";
+// Sección «Liga»: pestañas Yo (perfil, PIN, avisos, tema), Liga (la liga, movimientos, reglas) y Admin (opciones y zona peligrosa).
+import { useEffect, useState } from "react";
+import { Segmented } from "../../components/Segmented.jsx";
 import { formatWhen } from "../../lib/format.js";
 import { useJuego } from "../../state/JuegoProvider.jsx";
-import { BorrarLiga } from "../../components/BorrarLiga.jsx";
-import { AbandonarLiga } from "../../components/AbandonarLiga.jsx";
-import { OpcionesLiga } from "../../components/liga/Opciones.jsx";
-import { Avisos } from "../../components/liga/Avisos.jsx";
-import { TuPin } from "./TuPin.jsx";
-import { TuLiga } from "./TuLiga.jsx";
-import { Movimientos } from "./Movimientos.jsx";
-import { Reglas } from "./Reglas.jsx";
-import { CerrarLiga } from "./CerrarLiga.jsx";
-import { Tema } from "./Tema.jsx";
+import { PestanaYo } from "./PestanaYo.jsx";
+import { PestanaLiga } from "./PestanaLiga.jsx";
+import { PestanaAdmin } from "./PestanaAdmin.jsx";
 
-// Todas las tarjetas de la sección Liga (las de admin solo para el admin).
-export function Liga({ goTo }) {
+// Sección Liga en tres pestañas: Yo, Liga y Admin (solo para el admin). Sin vincular, empieza en «Liga»;
+// desde el saldo de la cabecera llega con params.vista = "liga" (tus movimientos).
+export function Liga({ goTo, params }) {
   const j = useJuego();
+  const [vista, setVista] = useState(params?.vista || (j.me ? "yo" : "liga"));
+  useEffect(() => { if (params?.vista) setVista(params.vista); }, [params]);
+  const opciones = [{ value: "yo", label: "Yo" }, { value: "liga", label: "Liga" }, ...(j.esAdmin ? [{ value: "admin", label: "Admin" }] : [])];
   return (
     <>
-      <TuLiga j={j} goTo={goTo} />
-      {j.me && <TuPerfil j={j} />}
-      <Movimientos j={j} />
-      <TuPin j={j} />
-      <Avisos j={j} />
-      {j.esAdmin && <OpcionesLiga j={j} />}
-      <Reglas j={j} />
-      <Card title="Tema">
-        <Tema />
-      </Card>
-      {j.esAdmin && <CerrarLiga j={j} />}
-      {j.me && <AbandonarLiga j={j} />}
-      {j.esAdmin && <BorrarLiga j={j} />}
+      <Segmented options={opciones} value={vista} onChange={setVista} />
+      {vista === "yo" && <PestanaYo j={j} />}
+      {vista === "liga" && <PestanaLiga j={j} goTo={goTo} />}
+      {vista === "admin" && j.esAdmin && <PestanaAdmin j={j} />}
       <p className="note">
         Árbitro: {j.arbitro?.ultimaRevision ? `revisado ${formatWhen(j.arbitro.ultimaRevision)}` : "aún sin revisar"}
       </p>

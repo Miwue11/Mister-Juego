@@ -27,7 +27,7 @@ export function OfertasRecibidas({ j, onClose }) {
                     <button className="btn ghost" aria-label="Rechazar" onClick={() => run(() => j.acc.responderOfertaMaquina(j.me, i.id, false), "Oferta rechazada")}><Icono n="cruz" /></button>
                     <button className="btn ok" aria-label="Aceptar" onClick={() => run(() => j.acc.responderOfertaMaquina(j.me, i.id, true), `Aceptada: se cobra a las ${j.config.cierreHora}:00`, null, () => j.acc.responderOfertaMaquina(j.me, i.id, false))}><Icono n="check" /></button>
                   </div>
-                ) : <span className={`tag ${o.estado === "aceptada" ? "v" : ""}`}>{o.estado === "aceptada" ? `Aceptada, cobras a las ${j.config.cierreHora}:00` : `Rechazada · nueva oferta a las ${horaTanda()}`}</span>}
+                ) : <span className={`tag ${o.estado === "aceptada" ? "v" : ""}`}>{o.estado === "aceptada" ? `Aceptada, cobras a las ${j.config.cierreHora}:00` : `Rechazada, nueva oferta a las ${horaTanda()}`}</span>}
               </div>
             )}
           </div>
@@ -49,7 +49,6 @@ export function OfertasRecibidas({ j, onClose }) {
         );
       })}
       {!j.misVentas.length && !deMiembros.length && <p className="note">No tienes ofertas.</p>}
-      <p className="note">Ofertas de la liga a las 5:00 y a las 17:00. Se cobran al cierre de las {j.config.cierreHora}:00.</p>
     </Hoja>
   );
 }

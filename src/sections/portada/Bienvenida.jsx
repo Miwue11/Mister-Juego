@@ -28,14 +28,14 @@ export function Bienvenida({ j }) {
   const [previa, setPrevia] = usePreviaLiga(codigo);
   useInvitacion(ficha, setCodigo, () => { setPorEnlace(false); setPrevia(false); });
 
-  const entrar = c => { if (window.location.search) window.history.replaceState(null, "", window.location.pathname); j.cambiarLiga(c); };
+  const entrar = c => { if (window.location.search) window.history.replaceState(window.history.state, "", window.location.pathname); j.cambiarLiga(c); };
   const crear = () => run(async () => { recordar(nombre); return crearLiga(j.uid, nombreLiga, nombre, pin); }, "Liga creada", c => entrar(c));
   const unirse = () => run(async () => { recordar(nombre); return unirseLiga(j.uid, codigo, nombre, pin); }, "Dentro de la liga", r => { setPin(""); entrar(r.codigo); });
   const campos = { nombre, setNombre, pin, setPin };
 
   return (
     <div className="landing">
-      <Hero titulo="Vuestra liga, vuestras reglas" texto="Mercado con pujas, clausulazos y jornadas puntuadas por cronistas y SofaScore, a vuestro gusto." />
+      <Hero titulo="Vuestra liga, vuestras reglas" texto="Pujas, clausulazos y puntos de cronistas y SofaScore, con las reglas que elijáis." />
       {!modo && <Entrada j={j} setModo={setModo} entrar={entrar} />}
       {modo === "crear" && <FormCrear {...campos} nombreLiga={nombreLiga} setNombreLiga={setNombreLiga} crear={crear} volver={() => setModo(null)} />}
       {modo === "unirse" && <FormUnirse {...campos} codigo={codigo} setCodigo={setCodigo} porEnlace={porEnlace} invit={invit} ficha={ficha} previa={previa}

@@ -27,7 +27,7 @@ export function MiLiga({ j, m, pts: fijados, onVer }) {
             return (
               <button key={d.quien} type="button" className="mini-j" onClick={() => onVer(d.quien)}>
                 <PosTag pos={p.pos ?? j.puntosEnVivo[d.quien]?.pos} />
-                <span className="pn">{nombreCorto(p.n) || d.quien}{d.cap && <span className="cap">C</span>}{d.quien !== d.id && <small> (entra)</small>}</span>
+                <span className="pn"><span className="pn-t">{nombreCorto(p.n) || d.quien}</span>{d.cap && <span className="cap">C</span>}{d.quien !== d.id && <small> (entra)</small>}</span>
                 <Pts v={v == null ? null : d.cap ? v * 2 : v} />
               </button>
             );

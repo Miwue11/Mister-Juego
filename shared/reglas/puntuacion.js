@@ -5,8 +5,8 @@
 // cada fuente vale un % del grupo. Ej.: 50 % × (Marca, AS y MD a partes iguales) + 50 % × SofaScore.
 // Marca, AS, MD y SofaScore salen de FutbolFantasy (notas/j{n}), ya pasados a puntos fantasy. Los puntos
 // de Mister solo se usan de reserva (en directo y mientras no haya ninguna nota del jugador).
-export const FUENTES = { marca: "Cronistas Marca", as: "Cronistas AS", md: "Cronistas Mundo Deportivo", sofascore: "SofaScore" };
-export const CORTO = { marca: "Marca", as: "AS", md: "MD", sofascore: "SofaScore" };
+export const FUENTES = { marca: "Cronistas Marca", as: "Cronistas AS", md: "Cronistas Mundo Deportivo", sofascore: "SofaScore", mpr: "MPR (experimental)" };
+export const CORTO = { marca: "Marca", as: "AS", md: "MD", sofascore: "SofaScore", mpr: "MPR" };
 const CRONISTAS = { marca: 34, as: 33, md: 33 };
 const POR_DEFECTO = { grupos: [{ peso: 50, fuentes: CRONISTAS }, { peso: 50, fuentes: { sofascore: 100 } }] };
 export const PRESETS_PUNTUACION = [
@@ -15,7 +15,10 @@ export const PRESETS_PUNTUACION = [
   ["Solo cronistas", { grupos: [{ peso: 100, fuentes: CRONISTAS }] }],
   ["Cronistas 75 % + SofaScore 25 %", { grupos: [{ peso: 75, fuentes: CRONISTAS }, { peso: 25, fuentes: { sofascore: 100 } }] }],
   ["Mixto 2 de Mister: AS 25 + Marca 25 + SofaScore 50", { grupos: [{ peso: 50, fuentes: { as: 50, marca: 50 } }, { peso: 50, fuentes: { sofascore: 100 } }] }],
-  ["Solo SofaScore", { grupos: [{ peso: 100, fuentes: { sofascore: 100 } }] }]
+  ["Solo SofaScore", { grupos: [{ peso: 100, fuentes: { sofascore: 100 } }] }],
+  // MPR: puntos del método propio (nota de ESPN → puntos + eventos + asistencias; sync/mpr/). Experimental.
+  ["MPR experimental (solo)", { grupos: [{ peso: 100, fuentes: { mpr: 100 } }] }],
+  ["Mixto 2 de Mister 50 % + MPR 50 %", { grupos: [{ peso: 25, fuentes: { as: 50, marca: 50 } }, { peso: 25, fuentes: { sofascore: 100 } }, { peso: 50, fuentes: { mpr: 100 } }] }]
 ];
 
 // Normaliza lo guardado: { grupos: [{ peso, fuentes: { clave: % } }] }. Lo antiguo (pesos sueltos) pasa a un grupo por fuente.

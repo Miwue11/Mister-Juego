@@ -64,7 +64,7 @@ function PasosAndroid() {
         <li>Si el móvil pregunta, permite <b>instalar apps de esta fuente</b> (solo la primera vez).</li>
         <li>Pulsa <b>Instalar</b>. Te aparece el icono de La Liguilla con el resto de apps.</li>
       </ol>
-      <p className="muted">Lo que cambiemos en el juego te llega solo, sin volver a instalar nada.</p>
+      <p className="muted">Las novedades llegan solas, sin reinstalar.</p>
       {BETA_URL ? (
         <p className="muted">¿Prefieres que te avise cuando haya versión nueva de la app? <a href={BETA_URL} target="_blank" rel="noreferrer">Apúntate aquí</a> con tu correo de Google.</p>
       ) : null}

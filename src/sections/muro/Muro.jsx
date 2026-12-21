@@ -4,9 +4,11 @@ import { Icono } from "../../components/Iconos.jsx";
 import { useState } from "react";
 import { Empty } from "../../components/Card.jsx";
 import { Foto, Miembro, PosTag } from "../../components/ui.jsx";
-import { useColeccion } from "../../hooks/useColeccion.js";
+import { useEventosLiga } from "../../hooks/useEventosLiga.js";
 import { displayName, formatMillions, formatWhen } from "../../lib/format.js";
 import { useJuego } from "../../state/JuegoProvider.jsx";
+import { Cronica } from "../../components/jornada/Cronica.jsx";
+import { cronicaDeEvento } from "../../lib/cronica/deEvento.js";
 
 const TIPO = {
   fichaje: ["Fichaje", "fichaje"], clausulazo: ["Clausulazo", "rayo"], venta: ["Venta", "billete"], traspaso: ["Traspaso", "traspaso"],
@@ -34,17 +36,20 @@ function trayecto(e) {
 export function Muro() {
   const j = useJuego();
   const [filtro, setFiltro] = useState("todo");
-  const rows = useColeccion(`ligas/${j.codigo}/juegoEventos`, { order: { field: "ts", dir: "desc" }, max: 150 })
+  const [ampliado, setAmpliado] = useState(false);
+  const { eventos, hayMas } = useEventosLiga(j.codigo, ampliado);
+  const rows = eventos
     .filter(e => e.publico)
     .filter(e => filtro === "todo" || (filtro === "mercado" && DE_MERCADO.has(e.tipo)) || (filtro === "jornada" && e.tipo === "jornada")
       || (filtro === "mio" && (e.autor === j.me || e.otro === j.me || e.ranking?.some(r => r.m === j.me))))
-    .slice(0, 80);
+    .slice(0, ampliado ? 120 : 60);
   return (
     <>
       <div className="chips tablon-filtros" role="tablist" aria-label="Filtrar el tablón">
         {FILTROS.map(([k, t]) => <button key={k} role="tab" aria-selected={filtro === k} className={`chip-f ${filtro === k ? "on" : ""}`} onClick={() => setFiltro(k)}>{t}</button>)}
       </div>
       {!rows.length ? <Empty>Aún no hay anuncios.</Empty> : rows.map(e => <Anuncio key={e.id} e={e} j={j} />)}
+      {hayMas && <button className="act-mas-grande" onClick={() => setAmpliado(true)}>Ver más anuncios</button>}
     </>
   );
 }
@@ -96,7 +101,7 @@ function Anuncio({ e, j }) {
 }
 
 // Un anuncio del tablón (fichaje, venta, clausulazo…).
-// Anuncio de fin de jornada: clasificación y premios.
+// Anuncio de fin de jornada: clasificación, premios y la crónica.
 function AnuncioJornada({ e, j }) {
   const [abierto, setAbierto] = useState(false);
   const lista = abierto ? e.ranking : e.ranking.slice(0, 3);
@@ -119,10 +124,11 @@ function AnuncioJornada({ e, j }) {
       )}
       {(mejor || e.ultimo) && (
         <div className="anuncio-extra">
-          {mejor && <span>⭐ Mejor: <b>{mejor.n || "—"}</b> {e.mejor.pts} pts <span className="sub">({displayName(e.mejor.m)})</span></span>}
+          {mejor && <span><Icono n="estrella" /> Mejor: <b>{mejor.n || "—"}</b> {e.mejor.pts} pts <span className="sub">({displayName(e.mejor.m)})</span></span>}
           {e.ultimo && <span><Icono n="bajada" /> Farolillo rojo: <b>{displayName(e.ultimo)}</b></span>}
         </div>
       )}
+      {cronicaDeEvento(j, e) && <Cronica j={j} c={cronicaDeEvento(j, e)} />}
     </article>
   );
 }

@@ -1,5 +1,5 @@
 // Puntuación de las jornadas abiertas: puntos de cada miembro, cierre de la jornada, premios y salarios.
-import { aplicarMezcla, alineacionValida, cfg, cierrePermitido, estadoEquipos, jornadaAcabada, mapaPuntos, onceIdeal, pesosDe, premiosJornada, puntuar, usaNotas } from "../../../shared/reglas.js";
+import { aplicarMezcla, alineacionValida, cfg, cierrePermitido, cronicaJornada, estadoEquipos, jornadaAcabada, mapaPuntos, onceIdeal, pesosDe, premiosJornada, puntuar, usaNotas } from "../../../shared/reglas.js";
 import { Caja, FV, log, now, valorPlantilla } from "../base.mjs";
 
 // Respaldo sin Mister: si su jornada lleva más de 6 h sin actualizarse (sesión caída), los partidos que
@@ -53,8 +53,22 @@ async function pagarPremios(db, s, caja, n, puntos, enIdeal, valor) {
   return premios;
 }
 
-// Resumen para el tablón: clasificación con premios, el mejor jugador de la jornada y el farolillo rojo.
-async function anunciarJornada(s, caja, n, premios, detalle) {
+// Totales de la general antes de sumar esta jornada (los de s son los leídos al empezar la pasada).
+export const totalesAntes = s => Object.fromEntries([...(s.miembros || Object.keys(s.equipos || {}))].map(m => [m, s.equipos?.[m]?.total || 0]));
+
+// Crónica de la jornada recién cerrada (ver shared/reglas/cronica.js). Si algo falla, sin crónica: nunca
+// debe impedir cerrar la jornada ni pagar los premios.
+export function cronicaDe(s, jj, n, premios, puntos, detalle, pts, antes) {
+  try {
+    return cronicaJornada({ numero: n, premios, puntos, detalle, alineaciones: jj.fijas || jj.alineaciones || {}, pts, fichajes: s.fichajes || {}, totalesAntes: antes || totalesAntes(s) });
+  } catch (e) {
+    console.warn(`Crónica de la jornada ${n}:`, e.message);
+    return null;
+  }
+}
+
+// Resumen para el tablón: clasificación con premios, el mejor jugador de la jornada, el farolillo rojo y la crónica.
+async function anunciarJornada(s, caja, n, premios, detalle, cronica) {
   const ranking = Object.entries(premios).sort((a, b) => a[1].puesto - b[1].puesto)
     .map(([m, p]) => ({ m, pts: p.pts, puesto: p.puesto, premio: p.total, ideal: p.idealN || 0 }));
   if (!ranking.length) return;
@@ -63,20 +77,27 @@ async function anunciarJornada(s, caja, n, premios, detalle) {
     if (d.quien && (mejor === null || d.pts > mejor.pts)) mejor = { id: d.quien, m, pts: d.pts };
   }
   const ultimo = ranking.length > 2 ? ranking[ranking.length - 1] : null;
-  await caja.evento({ tipo: "jornada", numero: n, ranking, mejor, ultimo: ultimo?.m || null,
-    texto: `Jornada ${n}: gana ${ranking[0].m} con ${ranking[0].pts} puntos${ultimo ? ` · farolillo rojo: ${ultimo.m}` : ""}`,
+  await caja.evento({ tipo: "jornada", numero: n, ranking, mejor, ultimo: ultimo?.m || null, cronica,
+    texto: `Jornada ${n}: gana ${ranking[0].m} con ${ranking[0].pts} puntos${ultimo ? `. Farolillo rojo: ${ultimo.m}` : ""}`,
     titulo: `Jornada ${n}`, para: [...s.miembros], tab: "muro" });
+}
+
+// Partidos de Mister, notas y puntos de cada jugador de la jornada n con la fórmula de la liga (null si no hay jornada).
+export async function puntosJornada(db, s, n) {
+  const mister = await db.doc("jornadas/" + n).get();
+  if (!mister.exists) return null;
+  const mj = mister.data();
+  const pesos = pesosDe(s.config);
+  const conNotas = usaNotas(pesos);
+  const notasDoc = (await db.doc("notas/j" + n).get()).data() || null;
+  return { mj, notasDoc, conNotas, pts: aplicarMezcla(mapaPuntos(mj.partidos), conNotas ? notasDoc?.jugadores || {} : {}, pesos) };
 }
 
 async function puntuarUna(db, s, caja, d) {
   const jj = d.data();
-  const mister = await db.doc("jornadas/" + jj.numero).get();
-  if (!mister.exists) return;
-  const mj = mister.data();
-  const pesos = pesosDe(s.config);
-  const conNotas = usaNotas(pesos);
-  const notasDoc = (await db.doc("notas/j" + jj.numero).get()).data() || null;
-  const pts = aplicarMezcla(mapaPuntos(mj.partidos), conNotas ? notasDoc?.jugadores || {} : {}, pesos);
+  const datos = await puntosJornada(db, s, jj.numero);
+  if (!datos) return;
+  const { mj, notasDoc, conNotas, pts } = datos;
   const { partidos, porRespaldo } = partidosConRespaldo(mj, notasDoc);
   const { puntos, detalle, enIdeal, valor } = puntosDeMiembros(s, jj, pts, mj);
   const acabada = jornadaCerrable(mj, partidos, porRespaldo, conNotas, notasDoc);
@@ -86,8 +107,10 @@ async function puntuarUna(db, s, caja, d) {
     return;
   }
   const premios = await pagarPremios(db, s, caja, jj.numero, puntos, enIdeal, valor);
-  await caja.op(b => b.set(d.ref, { puntos, detalle, premios, enIdeal, cerrada: true, actualizado: now }, { merge: true }));
-  await anunciarJornada(s, caja, jj.numero, premios, detalle);
+  const cronica = cronicaDe(s, jj, jj.numero, premios, puntos, detalle, pts);
+  await caja.op(b => b.set(d.ref, { puntos, detalle, premios, enIdeal, cronica, cerrada: true, actualizado: now }, { merge: true }));
+  await anunciarJornada(s, caja, jj.numero, premios, detalle, cronica);
+  s.temporadaCambio = true;
   log(`Jornada ${jj.numero} cerrada: ${JSON.stringify(puntos)}`);
 }
 

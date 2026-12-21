@@ -24,7 +24,7 @@ export function Movimientos({ j, p }) {
           const [de, a] = RUTA[e.tipo](e);
           return (
             <div key={e.id} className="pj-mov">
-              <span><small>{fecha(e.ts)} · {TIPOS[e.tipo]}</small><span>De <b>{nombreDe(de)}</b> a <b>{nombreDe(a)}</b></span></span>
+              <span><small>{fecha(e.ts)}, {TIPOS[e.tipo]}</small><span>De <b>{nombreDe(de)}</b> a <b>{nombreDe(a)}</b></span></span>
               {e.cantidad != null && <b className="pj-mov-c">{formatMoney(e.cantidad)}</b>}
             </div>
           );

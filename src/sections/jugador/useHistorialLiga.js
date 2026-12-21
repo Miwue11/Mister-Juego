@@ -18,7 +18,7 @@ const leer = async path => {
 };
 
 // { pts: { [n]: puntos de la liga } | null si la liga no usa notas, eventos: { [n]: eventos del jugador } }.
-export function usePuntosLiga(j, id, jornadas) {
+export function useHistorialLiga(j, id, jornadas) {
   const [datos, setDatos] = useState({ pts: {}, eventos: {} });
   const activo = usaNotas(j.pesos);
   const actual = j.actual?.numero;
