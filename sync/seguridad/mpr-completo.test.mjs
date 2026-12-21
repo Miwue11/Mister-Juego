@@ -137,6 +137,10 @@ test("MPR como fuente de liga: preset, fórmula, notas/ y colores", async () => 
   const doc = { jugadores: { 1: { marca: 6, as: 6, md: 6, sofascore: 6 }, 2: {} } };
   assert.equal(aplicarMpr(doc, { jugadores: { 1: { pts: { total: 11 } }, 2: { pts: null }, 3: { pts: { total: 4 } } } }), 2);
   assert.equal(doc.jugadores[1].mpr, 11); assert.equal(doc.jugadores[1].marca, 6);
+  // Los eventos salen de Mister ahora: una roja posterior al cálculo del MPR (eventos 0) resta 6.
+  const d2 = { jugadores: {} };
+  aplicarMpr(d2, { jugadores: { 5: { pts: { total: 5, eventos: 0 } } } }, [{ jugadores: [{ id: "5", ev: -6 }] }]);
+  assert.equal(d2.jugadores[5].mpr, -1);
   const map = { 1: { jugado: true, pts: 3 }, 3: { jugado: true, pts: 3 } };
   assert.equal(R.aplicarMezcla(map, doc.jugadores, solo)[1].pts, 11);
   assert.equal(R.aplicarMezcla(map, doc.jugadores, R.pesosDe({}))[1].pts, 6, "las ligas de siempre no cambian");
