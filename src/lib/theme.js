@@ -5,13 +5,16 @@ const KEY_P = "colores";
 // Paletas de colores (los estilos están en styles/paletas.css, con data-paleta). barra = color de la barra del
 // sistema en claro y en oscuro (el de la cabecera).
 export const PALETAS = [
+  { id: "noche", nombre: "Noche de estadio", fondo: "#0e1419", acento: "#f2b544", barra: ["#0b2230", "#0b2230"] },
   { id: "lluvia", nombre: "Tarde de lluvia", fondo: "#132a1b", acento: "#e08d56", barra: ["#1d3a24", "#132a1b"] },
   { id: "cuero", nombre: "Cuero y hierba", fondo: "#2b1a10", acento: "#e29a5c", barra: ["#3a2416", "#2b1a10"] },
 ];
 // La que se usa si no se ha elegido ninguna (o la guardada ya no existe, como las paletas antiguas).
-export const PALETA_DEF = "lluvia";
+export const PALETA_DEF = "noche";
+// La de los tokens base de tema.css: no lleva data-paleta.
+const PALETA_BASE = "lluvia";
 
-// Paleta guardada en este móvil (Tarde de lluvia si no hay).
+// Paleta guardada en este móvil (Noche de estadio si no hay).
 export function getPaletaPref() {
   try { const p = localStorage.getItem(KEY_P); return PALETAS.some(x => x.id === p) ? p : PALETA_DEF; } catch { return PALETA_DEF; }
 }
@@ -33,7 +36,7 @@ export function applyTheme(pref = getThemePref()) {
   const dark = pref === "dark" || (pref === "auto" && !!media()?.matches);
   const pal = PALETAS.find(x => x.id === getPaletaPref()) || PALETAS[0];
   document.documentElement.dataset.theme = dark ? "dark" : "light";
-  if (pal.id === PALETA_DEF) delete document.documentElement.dataset.paleta; else document.documentElement.dataset.paleta = pal.id;
+  if (pal.id === PALETA_BASE) delete document.documentElement.dataset.paleta; else document.documentElement.dataset.paleta = pal.id;
   // Color de la barra del sistema = el de la cabecera.
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", pal.barra[dark ? 1 : 0]);
 }

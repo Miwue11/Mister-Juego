@@ -17,7 +17,11 @@
 
 /* Cabecera: material de la sección con lluvia encima y la línea de su luz */
 html:root .con-nav>.app-header{background-color:var(--sec-banda);border-bottom:3px solid var(--sec-luz);
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='28'%3E%3Cpath d='M11 0 5 28' stroke='%23f2ead6' stroke-opacity='.1' stroke-width='1'/%3E%3C/svg%3E"),var(--sec-mat)}
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='28'%3E%3Cpath d='M11 0 5 28' stroke='%23f2ead6' stroke-opacity='.1' stroke-width='1'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='88'%3E%3Cpath d='M30 6 26 24M12 50 8 68' stroke='%23f2ead6' stroke-opacity='.22' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E"),var(--sec-mat)}
+/* La lluvia cae: cada capa baja un múltiplo de su dibujo para que el bucle no salte; quieta si se pide menos movimiento. */
+@keyframes lluvia-cae{from{background-position:0 0,0 0,0 0}to{background-position:-14px 56px,-22px 88px,0 0}}
+@media (prefers-reduced-motion:no-preference){html:root .con-nav>.app-header{animation:lluvia-cae .9s linear infinite}}
 .con-nav>.app-header h1{text-transform:uppercase;letter-spacing:.02em;font-size:26px}
 .con-nav>.app-header.plegada h1{font-size:20px}
 .con-nav>.app-header small{color:var(--tiza-mut)}
