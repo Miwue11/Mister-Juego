@@ -1,4 +1,4 @@
-// Crónica de una jornada como cromo: quién gana, el fichaje de la semana, el banquillazo, el capitán
+// Crónica de una jornada como el programa de un partido (banda de césped arriba y cromos sobre papel): quién gana, el fichaje de la semana, el banquillazo, el capitán
 // gafado y quién sube o baja, con un botón para mandarla al grupo como imagen.
 import { useState } from "react";
 import { Icono } from "../Iconos.jsx";
@@ -30,7 +30,7 @@ export function Cronica({ j, c }) {
       <header><span className="cronica-k">Crónica</span><b>Jornada {c.numero}</b></header>
       <ul>
         {lineas.map(l => (
-          <li key={l.clave}>
+          <li key={l.clave} data-tono={l.tono}>
             <Icono n={l.icono} t={20} />
             <span className="cronica-t"><small>{l.k}</small><span><Miembro m={l.quien} /> {l.v}</span></span>
           </li>
