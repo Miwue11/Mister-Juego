@@ -26,7 +26,7 @@ export function Inicio({ goTo }) {
       <AvisoDatos j={j} />
       <Marcador j={j} goTo={goTo} />
       <Pendiente j={j} goTo={goTo} />
-      <ProximaJornada j={j} goTo={goTo} />
+      <ProximaJornada j={j} />
       <OnceIdeal j={j} />
       <h2 className="act-titulo">Actividad</h2>
       <div className="act-lista">
