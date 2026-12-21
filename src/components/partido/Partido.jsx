@@ -17,7 +17,7 @@ export function Partido({ j, m, tipo, pts, onVer, inicial = "liga" }) {
   const [vista, setVista] = useState(!empezado && m.once ? "once" : inicial);
   return (
     <Card>
-      {tipo && <p className="note">{tipo === "adelantado" ? `Partido adelantado (${fecha(m.ts)}): la jornada empezó con él y el once quedó fijo desde entonces.` : `Partido aplazado${m.ts ? ` al ${fecha(m.ts)}` : " sin fecha"}: puntúa en esta jornada cuando se juegue; los premios se reparten entonces.`}</p>}
+      {tipo && <p className="note">{tipo === "adelantado" ? `Adelantado, ${fecha(m.ts)}` : `Aplazado${m.ts ? `, ${fecha(m.ts)}` : ""}`}</p>}
       <div className="marcador">
         <span className={`eq ${pierde === "local" ? "pierde" : ""}`}><Escudo eq={m.local} size={48} /><b>{nombreEq(j, m.local)}</b></span>
         <span className="res">

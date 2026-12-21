@@ -49,7 +49,6 @@ export function OfertasRecibidas({ j, onClose }) {
         );
       })}
       {!j.misVentas.length && !deMiembros.length && <p className="note">No tienes ofertas.</p>}
-      <p className="note">La liga ofrece a las 5:00 y a las 17:00. Se cobra al cierre de las {j.config.cierreHora}:00.</p>
     </Hoja>
   );
 }

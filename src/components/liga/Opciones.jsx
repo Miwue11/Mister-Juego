@@ -50,10 +50,8 @@ export function OpcionesLiga({ j }) {
     () => setDoc(doc(db, "ligas", j.codigo, "juego", "config"), activa ? { [k]: v, cambiadaPor: j.me } : { opciones: { [k]: v }, cambiadaPor: j.me }, { merge: true }),
     "Opción guardada"
   );
-  const premios = Array.from({ length: 5 }, (_, i) => Math.max(actual.premioMin, actual.premio1 - i * actual.premioPaso));
   return (
     <Card title="Opciones de la liga">
-      {!activa && <p className="note" style={{ marginTop: 0 }}>Con la liga en marcha, las reglas solo cambian por votación.</p>}
       {GRUPOS.map(([titulo, claves]) => {
         const ks = activa ? claves.filter(k => EN_JUEGO.includes(k)) : claves;
         if (!ks.length) return null;
@@ -61,12 +59,10 @@ export function OpcionesLiga({ j }) {
           <div key={titulo} className="op-grupo">
             <h3>{titulo}</h3>
             {ks.map(k => <Opcion key={k} k={k} v={actual[k]} guardar={guardar} />)}
-            {titulo === "Premios" && <p className="note">Por puesto: {premios.map(M).join(", ")}… M (mínimo {M(actual.premioMin)} M) y {M(actual.premioIdeal)} M por titular en el once ideal.</p>}
           </div>
         );
       })}
       <Puntuacion actual={actual} guardar={v => guardar("puntuacion", v)} />
-      <p className="note">{activa ? "El resto de reglas, por votación." : "Se aplican al pulsar «Jugar»."}</p>
     </Card>
   );
 }

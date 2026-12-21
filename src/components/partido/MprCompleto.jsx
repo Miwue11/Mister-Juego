@@ -21,7 +21,6 @@ export function MprCompleto({ numero, id }) {
   const r = data?.jugadores?.[id];
   if (!r) return null;
   const pendiente = r.nota == null;
-  const faltan = (r.sin || []).filter(k => k === "P" || k === "E").length;
   return (
     <div className="pj-mezcla">
       <div className="pj-tit"><b>MPR</b><small>experimental</small></div>
@@ -37,12 +36,6 @@ export function MprCompleto({ numero, id }) {
         </div>
       )}
       {!pendiente && r.destacados?.length > 0 && <p className="note">{r.destacados.map(d => (d.s > 0 ? "+ " : "– ") + d.t).join(", ")}</p>}
-      <p className="note">
-        {pendiente ? "Faltan minutos o estadísticas de ESPN." : faltan ? "ESPN no da progresión ni eficacia, su peso se reparte entre lo demás." : ""}
-        {!pendiente && r.parcial && " Sin remates del partido."}
-        {!pendiente && r.provisional && " Provisional."}
-        {" Solo puntúa en las ligas que lo elijan."}
-      </p>
     </div>
   );
 }

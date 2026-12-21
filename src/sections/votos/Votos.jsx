@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Card, Empty } from "../../components/Card.jsx";
 import { Cuenta, Miembro } from "../../components/ui.jsx";
 import { useAccion } from "../../hooks/useAccion.js";
-import { displayName, formatWhen } from "../../lib/format.js";
+import { displayName } from "../../lib/format.js";
 import { watchCollection } from "../../services/store.js";
 import { useJuego } from "../../state/JuegoProvider.jsx";
 import { OPCIONES, mayoria, votosVigentes } from "../../../shared/reglas.js";
@@ -93,7 +93,6 @@ function Nueva({ j }) {
         <button className="btn ok" onClick={() => run(() => j.acc.proponer(j.me, { titulo, texto, cambio }, j.config.votoHoras), "Propuesta abierta", reset)}>Proponer</button>
         <button className="btn ghost" onClick={reset}>Cancelar</button>
       </div>
-      <p className="note">Votación abierta {j.config.votoHoras} h. Hasta {formatWhen(Date.now() + j.config.votoHoras * 36e5)}.</p>
     </Card>
   );
 }
