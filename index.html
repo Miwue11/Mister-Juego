@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>La Liguilla</title>
   <link rel="manifest" href="./manifest.json">
-  <meta name="theme-color" content="#1d3a24">
+  <meta name="theme-color" content="#0d1f2d">
   <script>
     // Tema antes de pintar (evita el parpadeo): claro, oscuro o el del móvil.
     (function () {
@@ -13,8 +13,9 @@
       try { pref = localStorage.getItem("tema") || "auto"; } catch (e) {}
       var dark = pref === "dark" || (pref === "auto" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
       document.documentElement.dataset.theme = dark ? "dark" : "light";
-      var barras = { cuero: ["#3a2416", "#2b1a10"] };
+      var barras = { noche: ["#12283d", "#0d1f2d"], cuero: ["#3a2416", "#2b1a10"] };
       var pal = null; try { pal = localStorage.getItem("colores"); } catch (e) {}
+      if (pal !== "lluvia" && !barras[pal]) pal = "noche";
       if (barras[pal]) document.documentElement.dataset.paleta = pal;
       var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = (barras[pal] || ["#1d3a24", "#132a1b"])[dark ? 1 : 0];
     })();

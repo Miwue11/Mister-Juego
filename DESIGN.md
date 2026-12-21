@@ -24,8 +24,12 @@ Maqueta de referencia: https://claude.ai/artifact/BXJk4zxF2RTVkJ2EDhYkrE
 ## 2. Color
 
 ### Paletas
-Dos paletas del mismo sistema, cada una con claro y oscuro. **H «Tarde de lluvia»** es la de serie (base
-verde); **I «Cuero y hierba mojada»** es la alternativa (base tostada). Se elige en Liga → Tema.
+Tres paletas del mismo sistema, cada una con claro y oscuro. **N «Noche de estadio»** es la de serie (medianoche y cobre
+en oscuro, azul Prusia y mandarina en claro; en `paletas.css`); **H «Tarde de lluvia»** (base verde) son los tokens base de
+`tema.css`; **I «Cuero y hierba mojada»** (base tostada) es la otra alternativa. Se elige en Liga → Tema.
+N claro: bg #e9ecef, panel #f7f8f9, ink #0f1b29, accent #b8541c, banda #12283d con luz #ef8a4a. N oscuro: bg #0c1218,
+panel #141c25, ink #ecebe6, accent #d9824a (texto #1a0c04 encima), banda #0d1f2d. Inicio toma la banda de la paleta
+con su luz; el resto de apartados conserva su material.
 Los nombres de token son los que ya usa el código, para no tocar componentes.
 
 | Token | Uso | H oscuro | H claro | I oscuro | I claro |
@@ -66,7 +70,8 @@ paletas y modos porque siempre van sobre banda oscura.
 
 El color de apartado (`--sec-luz`) **solo** va en: el escudo del apartado, la línea de 3 px bajo la
 cabecera y el fondo del botón activo de la barra. Nunca en texto, cifras, puntos ni botones.
-Sobre todas las cabeceras va la lluvia: rayas diagonales de 1 px en tiza al 10 %.
+Sobre todas las cabeceras va la lluvia: rayas diagonales de 1 px en tiza al 10 % y gotas de 1,5 px al 22 %,
+que caen en bucle (0,9 s) y se quedan quietas con «reducir movimiento».
 
 ### Colores fijos con significado (todas las paletas)
 - Puntos: negativos `--p-neg` #e5534b, 0–1 `--p-mal` #f0883e, 2–4 `--p-med` #e3b341, 5–9 `--p-bien`
