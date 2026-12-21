@@ -4,7 +4,7 @@
 import {
   arrayRemove, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, getDocs, increment, query, serverTimestamp, setDoc, updateDoc, where, writeBatch
 } from "firebase/firestore";
-import { A, B, C, F7, F9, L, P, X, como, env, fin, huella, lote, parte, prueba, pruebaPin } from "./entorno.mjs";
+import { A, B, C, F7, L, P, X, como, env, fin, huella, lote, parte, prueba, pruebaPin } from "./entorno.mjs";
 
 // Foto de perfil mínima válida (data:image/jpeg;base64,…).
 const FOTO = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==";

@@ -6,8 +6,6 @@ import { useJuego } from "../../state/JuegoProvider.jsx";
 import { puntosDe, useJornadaVista } from "../../state/jornadaVista.js";
 import { Partidos } from "./Partidos.jsx";
 import { TiraJornadas } from "../../components/jornada/TiraJornadas.jsx";
-import { esAdelantada } from "../../lib/partidos/partidos.js";
-import { bloqueJornada, primerPartido } from "../../../shared/reglas.js";
 import { Clasificacion } from "./Clasificacion.jsx";
 import { jornadaPorDefecto } from "../../lib/partidos/jornadaPorDefecto.js";
 

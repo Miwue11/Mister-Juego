@@ -1,7 +1,7 @@
 // Tus movimientos de dinero en la liga (fichajes, ventas, premios…), del más reciente al más antiguo.
 import { useEffect, useState } from "react";
 import { Card } from "../../components/Card.jsx";
-import { displayName, formatMillions, formatSigned, formatWhen } from "../../lib/format.js";
+import { displayName, formatSigned, formatWhen } from "../../lib/format.js";
 import { watchCollection } from "../../services/store.js";
 
 // Lista de tus movimientos de dinero con su concepto e importe.
