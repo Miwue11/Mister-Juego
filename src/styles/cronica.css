@@ -13,7 +13,7 @@
 .cronica li[data-tono=oro]{--tono:var(--gold)}.cronica li[data-tono=cobre]{--tono:var(--accent)}.cronica li[data-tono=bien]{--tono:var(--ok)}.cronica li[data-tono=mal]{--tono:var(--bad)}
 .cronica li .icono{color:var(--tono)}
 .cronica-t{display:flex;flex-direction:column;gap:4px;min-width:0}
-.cronica-t small{font:700 12px var(--num);text-transform:uppercase;letter-spacing:.4px;color:var(--tono)}
+.cronica-t small{padding-right:22px;font:700 12px var(--num);text-transform:uppercase;letter-spacing:.4px;color:var(--tono)}
 .cronica-t span{font-size:14px;line-height:1.35;color:var(--mut)}
 .cronica li{position:relative}.cronica li>.icono{position:absolute;top:10px;right:10px}
 html:root .cronica .tag.own{background:color-mix(in srgb,var(--mc,#8a6b70) 22%,var(--panel));color:color-mix(in srgb,var(--mc,#8a6b70) 65%,var(--mix-ink))}

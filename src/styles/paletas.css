@@ -1,8 +1,14 @@
-/* Paleta alternativa «Cuero y hierba mojada» (I, data-paleta="cuero") y el selector de paletas. */
-/* La de serie, «Tarde de lluvia» (H), está en tema.css. Solo cambian fondos, textos, acento y banda;
+/* Paletas «Noche de estadio» (de serie, data-paleta="noche") y «Cuero y hierba mojada» (data-paleta="cuero"),
+   y el selector de paletas. */
+/* «Tarde de lluvia» (H) son los tokens base de tema.css. Solo cambian fondos, textos, acento y banda;
    los colores con significado fijo (escala de puntos, podio) son los mismos en las dos. */
 html:root[data-paleta="cuero"]:not([data-theme="dark"]){--bg:#e9dcc4;--panel:#f6eddb;--panel2:#ddd0b2;--sunk:#ddd0b2;--sheet:#f6eddb;--line:#c7b592;--ctl:#7d6845;--ink:#261a10;--mut:#5a4931;--accent:#9a4220;--on-accent:#ffffff;--ok:#2f5a2a;--bad:#a8261c;--gold:#6f4d08;--band:#3a2416;--band-mut:#c4ae94;--mix-bg:#f6eddb}
 html:root[data-paleta="cuero"][data-theme="dark"]{--bg:#1a130e;--panel:#251b14;--panel2:#30241b;--sunk:#140e0a;--sheet:#30241b;--line:#473629;--ctl:#97795b;--ink:#f0e4d0;--mut:#bfae94;--accent:#e29a5c;--on-accent:#2a0f04;--ok:#92c87e;--bad:#ff8a84;--gold:#dcb468;--band:#2b1a10;--band-mut:#c4ae94;--mix-bg:#251b14}
+/* Noche de estadio: azul noche con el ámbar de los focos como color de acción. */
+html:root[data-paleta="noche"]:not([data-theme="dark"]){--bg:#e6eaee;--panel:#f5f7f9;--panel2:#dde3e9;--sunk:#dde3e9;--sheet:#f5f7f9;--line:#c3ccd5;--ctl:#66788a;--ink:#0f1a24;--mut:#44525f;--accent:#8a5a00;--on-accent:#ffffff;--ok:#2a6a45;--bad:#a8261c;--gold:#7a5300;--band:#0b2230;--band-mut:#a9bccb;--band-accent:#f2b544;--mix-bg:#f5f7f9;--scrim:rgba(6,14,22,.6)}
+html:root[data-paleta="noche"][data-theme="dark"]{--bg:#0e1419;--panel:#151e26;--panel2:#1c2732;--sunk:#0a0f13;--sheet:#1c2732;--line:#283642;--ctl:#7f909f;--ink:#e9edf0;--mut:#a3b1bd;--accent:#f2b544;--on-accent:#1a1205;--ok:#7fd4a0;--bad:#ff8a84;--gold:#f2b544;--band:#0b2230;--band-mut:#a9bccb;--band-accent:#f2b544;--mix-bg:#151e26;--scrim:rgba(2,6,10,.7)}
+html:root[data-paleta="noche"] [data-seccion="inicio"]{--sec-banda:#0b2230;--sec-luz:#f2b544;
+  --sec-mat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='8'%3E%3Crect x='24' width='24' height='8' fill='%230f2a3a'/%3E%3C/svg%3E")}
 .paletas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
 .paleta{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px;border-radius:12px;border:2px solid var(--line);font-size:13px;text-align:center}
 .paleta.on{border-color:var(--accent)}.paleta:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
