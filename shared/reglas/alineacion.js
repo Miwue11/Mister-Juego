@@ -26,6 +26,10 @@ export function completarOnce(al, plantilla, info, { capitanAuto = false, conCap
   return { al: { ...al, titulares, banquillo: banquillo.filter(id => !titulares.includes(id)), capitan }, puestos, capitanPuesto };
 }
 
+// La alineación sin un jugador: fuera del once y del banquillo, y sin capitán si lo era. Lo usan el móvil
+// (al vender, ceder o clausular) y el árbitro (al cerrar mercado y cesiones) para que quitar a alguien sea igual en los dos.
+export const sinJugador = (al, id) => al ? { ...al, titulares: (al.titulares || []).filter(x => x !== id), banquillo: (al.banquillo || []).filter(x => x !== id), capitan: al.capitan === id ? null : al.capitan } : al;
+
 export const parseFormacion = f => {
   const [df, mc, dl] = String(f || "4-4-2").split("-").map(Number);
   return { 1: 1, 2: df, 3: mc, 4: dl };

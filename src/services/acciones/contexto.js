@@ -2,6 +2,7 @@
 // leer el saldo, el «parte» que comprueban las reglas, movimientos de dinero y eventos del tablón.
 import { collection as fcol, doc as fdoc, increment, serverTimestamp } from "firebase/firestore";
 import { db } from "../../config/firebase.js";
+import { sinJugador } from "../../../shared/reglas.js";
 
 // Ayudantes de las acciones atados a la liga «codigo».
 export function contextoLiga(codigo) {
@@ -26,6 +27,5 @@ export function contextoLiga(codigo) {
   // Evento del muro (y aviso al móvil si lleva título).
   const evento = (t, e) => t.set(doc(collection(db, "juegoEventos")), { publico: true, avisado: false, ts: Date.now(), ...e });
   const fmtM = n => `${(n / 1e6).toLocaleString("es-ES", { maximumFractionDigits: 2 })} M`;
-  const sinJugador = (al, id) => al ? { ...al, titulares: (al.titulares || []).filter(x => x !== id), banquillo: (al.banquillo || []).filter(x => x !== id), capitan: al.capitan === id ? null : al.capitan } : al;
   return { doc, collection, eqRef, sRef, cobra, saldoDe, fRef, vRef, parte, mov, evento, fmtM, sinJugador };
 }

@@ -1,6 +1,6 @@
 // Lo común del árbitro: hora de la pasada, carga de la liga, caja de escrituras y ayudas de valor.
 import admin from "firebase-admin";
-import { valorJuego, primerPartido, jornadasVivas } from "../../shared/reglas.js";
+import { valorJuego, primerPartido, jornadasVivas, sinJugador } from "../../shared/reglas.js";
 
 export const FV = admin.firestore.FieldValue;
 export const MERCADO_V = 3;
@@ -111,7 +111,7 @@ export const valorPlantilla = (s, m) => plantillaDe(s, m).reduce((a, id) => a + 
 export async function quitarDeAlineacion(caja, s, m, id) {
   const al = s.equipos[m]?.alineacion;
   if (!al) return;
-  s.equipos[m].alineacion = { ...al, titulares: (al.titulares || []).filter(x => x !== id), banquillo: (al.banquillo || []).filter(x => x !== id), capitan: al.capitan === id ? null : al.capitan };
+  s.equipos[m].alineacion = sinJugador(al, id);
   // El id puede estar guardado como número o como texto.
   const ids = [id, ...(Number.isFinite(+id) ? [+id, String(id)] : [])];
   const quitar = FV.arrayRemove(...new Set(ids));
