@@ -1,5 +1,5 @@
 // Puntuación de las jornadas abiertas: puntos de cada miembro, cierre de la jornada, premios y salarios.
-import { aplicarMezcla, alineacionValida, cfg, cierrePermitido, cronicaJornada, estadoEquipos, jornadaAcabada, mapaPuntos, mprCompleto, onceIdeal, pesosDe, premiosJornada, puntuar, soloMpr, usaMpr, usaNotas } from "../../../shared/reglas.js";
+import { aplicarMezcla, alineacionValida, cfg, cierrePermitido, cronicaJornada, estadoEquipos, jornadaAcabada, mapaPuntos, mprCompleto, onceIdeal, pesosDe, premiosJornada, puntuar, usaMpr, usaNotas } from "../../../shared/reglas.js";
 import { Caja, FV, log, now, valorPlantilla } from "../base.mjs";
 import { aplicarMpr } from "../../notas/mprFuente.mjs";
 import { jugadoresDeMister } from "../../notas/fotos.mjs";
@@ -34,13 +34,14 @@ function puntosDeMiembros(s, jj, pts, mj) {
 }
 
 // Aplazados: la jornada sigue abierta hasta que se jueguen (o se cancelen oficialmente).
-// Con cronistas en la mezcla, se cierra unas 12 h después del último partido y con sus notas completas (o a los 3 días).
-// En una liga solo de MPR no cuentan cronistas ni SofaScore: se espera a que estén los puntos MPR de todos los partidos.
-function jornadaCerrable(mj, partidos, porRespaldo, conNotas, notasDoc, { pesos, mprDoc } = {}) {
+// Todas las ligas cierran a la vez, sea cual sea su fórmula: unas 12 h después del último partido y con las notas de los
+// cronistas, SofaScore y MPR completas (o a los 3 días).
+async function jornadaCerrable(db, partidos, porRespaldo, { mj, notasDoc, conNotas, mprDoc }) {
   const acabada = jornadaAcabada(partidos) && (mj.estado === "finished" || mj.cerrada || mj.premios || porRespaldo);
   if (!acabada || !conNotas) return acabada;
   const ultimo = Math.max(...partidos.filter(p => p.estado === "played").map(p => p.ts || 0));
-  return cierrePermitido(ultimo, soloMpr(pesos) ? mprCompleto(partidos, mprDoc) : notasDoc?.completa, now);
+  const listas = !!notasDoc?.completa && mprCompleto(partidos, mprDoc || await leerMpr(db, mj.numero));
+  return cierrePermitido(ultimo, listas, now);
 }
 
 async function pagarPremios(db, s, caja, n, { puntos, enIdeal, valor, enNegativo }) {
@@ -86,6 +87,9 @@ async function anunciarJornada(s, caja, n, premios, detalle, cronica) {
     titulo: `Jornada ${n}`, para: [...s.miembros], tab: "muro" });
 }
 
+// Puntos MPR de la jornada n (mpr/c{n}), o null.
+const leerMpr = async (db, n) => (await db.doc("mpr/c" + n).get()).data() || null;
+
 // Notas de cada jugador con el MPR puesto directamente desde su documento (mpr/c{n}), el mismo que da permiso para cerrar:
 // la copia de notas/j{n} puede ir por detrás, y la liga pagaría con los puntos de Mister.
 function notasConMpr(notasDoc, mprDoc, mj) {
@@ -102,8 +106,8 @@ export async function puntosJornada(db, s, n) {
   const pesos = pesosDe(s.config);
   const conNotas = usaNotas(pesos);
   const notasDoc = (await db.doc("notas/j" + n).get()).data() || null;
-  const mprDoc = usaMpr(pesos) ? (await db.doc("mpr/c" + n).get()).data() || null : null;
-  return { mj, notasDoc, conNotas, pesos, mprDoc, pts: aplicarMezcla(mapaPuntos(mj.partidos), conNotas ? notasConMpr(notasDoc, mprDoc, mj) : {}, pesos) };
+  const mprDoc = usaMpr(pesos) ? await leerMpr(db, n) : null;
+  return { mj: { numero: n, ...mj }, notasDoc, conNotas, mprDoc, pts: aplicarMezcla(mapaPuntos(mj.partidos), conNotas ? notasConMpr(notasDoc, mprDoc, mj) : {}, pesos) };
 }
 
 // Escribe la jornada solo si nadie la ha tocado desde que se leyó: si otra pasada la cerró entretanto, el lote entero
@@ -114,11 +118,11 @@ async function puntuarUna(db, s, caja, d) {
   const jj = d.data();
   const datos = await puntosJornada(db, s, jj.numero);
   if (!datos) return;
-  const { mj, notasDoc, conNotas, pesos, mprDoc, pts } = datos;
+  const { mj, notasDoc, pts } = datos;
   const { partidos, porRespaldo } = partidosConRespaldo(mj, notasDoc);
   const resultado = puntosDeMiembros(s, jj, pts, mj);
   const { puntos, detalle, enIdeal } = resultado;
-  const acabada = jornadaCerrable(mj, partidos, porRespaldo, conNotas, notasDoc, { pesos, mprDoc });
+  const acabada = await jornadaCerrable(db, partidos, porRespaldo, datos);
   if (acabada && porRespaldo) log(`Jornada ${jj.numero}: se cierra con el respaldo de FutbolFantasy (Mister sin actualizar)`);
   if (!acabada) {
     await escribirJornada(caja, d, { puntos, detalle });

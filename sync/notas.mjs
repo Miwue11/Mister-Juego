@@ -92,6 +92,13 @@ async function leerPartido(doc, n, id, p, misterJug, now) {
   return ff;
 }
 
+// ¿Están todas las notas de la jornada? Basta con una de las dos webs: FutbolFantasy con todos sus partidos completos, o Mister
+// con las cuatro fuentes de todos los partidos desde hace 3 h (fuentes/j{n}.completa). Así un retraso de una no retrasa el cierre.
+export function notasCompletas(doc, fu) {
+  const partidos = Object.values(doc.partidos || {});
+  return !!fu?.completa || (partidos.length > 0 && partidos.every(p => p.terminado && p.completo));
+}
+
 // Actualiza las notas de esas jornadas (solo los partidos que toca leer) y las fotos nuevas. Devuelve cuántos partidos leyó.
 export async function actualizarNotas(db, numeros) {
   const now = Date.now();
@@ -104,9 +111,12 @@ export async function actualizarNotas(db, numeros) {
     const doc = (await ref.get()).data() || { numero: n, partidos: {}, jugadores: {} };
     reiniciarSiCambio(doc, now);
     if (tocaCalendario(doc, now)) {
-      calendario ||= await bajar(CALENDARIO);
-      for (const p of partidosDeJornada(calendario, n)) doc.partidos[p.id] = { ...(doc.partidos[p.id] || {}), url: p.url, terminado: p.terminado };
-      doc.calendario = now;
+      // Si FutbolFantasy no responde se sigue con las notas de Mister.
+      calendario ??= await bajar(CALENDARIO).catch(e => { log(`calendario: ${e.message}`); return ""; });
+      if (calendario) {
+        for (const p of partidosDeJornada(calendario, n)) doc.partidos[p.id] = { ...(doc.partidos[p.id] || {}), url: p.url, terminado: p.terminado };
+        doc.calendario = now;
+      }
     }
     const misterJug = jugadoresDeMister(mj);
     for (const [id, p] of Object.entries(doc.partidos)) {
@@ -123,8 +133,7 @@ export async function actualizarNotas(db, numeros) {
     // Los puntos del MPR (método experimental) entran como una fuente más; solo cuentan en las ligas que la pongan en su fórmula.
     const mpr = (await db.doc("mpr/c" + n).get()).data();
     if (mpr) log(`J${n}: ${aplicarMpr(doc, mpr, misterJug)} jugadores con puntos MPR`);
-    const todos = Object.values(doc.partidos);
-    doc.completa = todos.length > 0 && todos.every(p => p.terminado && p.completo);
+    doc.completa = notasCompletas(doc, fu);
     doc.actualizado = now;
     await ref.set(doc);
   }
