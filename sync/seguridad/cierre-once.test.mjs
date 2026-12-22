@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { cierreOnce } from "../arbitro/jornada/cierreOnce.mjs";
-import { clausulasCerradas, onceSinFijar } from "../../shared/reglas.js";
+import { clausulasCerradas } from "../../shared/reglas.js";
 import { guardarAmigos, uidsVinculados } from "../arbitro/amigos.mjs";
 
 const H = 36e5, ahora = Date.now();
@@ -52,11 +52,8 @@ test("amigos: no escribe si la lista no ha cambiado", async () => {
   assert.deepEqual(escritas.map(([p, d]) => [p, d.uids]), [["liga/amigos", ["a", "c"]]]);
 });
 
-test("clausulazos: cerrados sin hueco desde 24 h antes del primer partido hasta que se fijan los onces", () => {
-  const inicio = ahora + 48 * H, partidos = [{ ts: inicio, estado: "fixture" }, { ts: inicio + 3 * H, estado: "fixture" }];
-  const sinFijar = cierreOnce({ actual: { numero: 10, partidos }, calendario: { jornadas: {} }, config: {} });
-  const cerrados = (t, cierre) => clausulasCerradas([{ partidos }], t) || onceSinFijar(cierre, t);
-  assert.equal(cerrados(inicio - 24 * H - 1, sinFijar), false);
-  for (const t of [inicio - 24 * H, inicio - 1, inicio, inicio + 40 * 60e3]) assert.equal(cerrados(t, sinFijar), true, String(t - inicio));
-  assert.equal(cerrados(inicio + 40 * 60e3, null), false, "con los onces fijados se abren");
+test("clausulazos: cerrados desde 24 h antes y abiertos justo al empezar el primer partido", () => {
+  const inicio = ahora + 48 * H, jornadas = [{ partidos: [{ ts: inicio, estado: "fixture" }, { ts: inicio + 3 * H, estado: "fixture" }] }];
+  for (const [t, cerrado] of [[inicio - 24 * H - 1, false], [inicio - 24 * H, true], [inicio - 1, true], [inicio, false], [inicio + H, false]])
+    assert.equal(clausulasCerradas(jornadas, t), cerrado, String(t - inicio));
 });

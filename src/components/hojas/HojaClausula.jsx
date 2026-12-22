@@ -4,7 +4,7 @@ import { MoneyInput } from "../MoneyInput.jsx";
 import { Confirmar, Ficha, Hoja, M } from "../ui.jsx";
 import { useAccion } from "../../hooks/useAccion.js";
 import { displayName, formatMillions, formatMoney, parseAmount, formatWhen } from "../../lib/format.js";
-import { clausulasCerradas, onceSinFijar } from "../../../shared/reglas.js";
+import { clausulasCerradas } from "../../../shared/reglas.js";
 
 // Ficha de un jugador de otro miembro: clausulazo u oferta.
 export function HojaClausula({ j, p, onClose, sinFicha }) {
@@ -13,8 +13,7 @@ export function HojaClausula({ j, p, onClose, sinFicha }) {
   const [oferta, setOferta] = useState(formatMoney(p.valor));
   const mia = j.ofertas.find(o => (o.estado === "pendiente" || o.estado === "acordada") && o.de === j.me && o.playerId === p.id);
   const blind = (p.blindadoHasta || 0) > Date.now();
-  const cerradas = onceSinFijar(j.arbitro?.cierreOnce) ? "hasta que se fijen los onces"
-    : !j.config.clausulasEnJornada && clausulasCerradas(j.jornadasClausulas) ? "hasta el primer partido" : null;
+  const cerradas = !j.config.clausulasEnJornada && clausulasCerradas(j.jornadasClausulas);
   const saldo = j.miEquipo?.saldo || 0;
   const cantOferta = parseAmount(oferta) || 0;
   return (
@@ -36,7 +35,7 @@ export function HojaClausula({ j, p, onClose, sinFicha }) {
               onOk={() => run(() => j.acc.ofertar(j.me, p.id, cantOferta, j), "Oferta enviada", () => setPaso(null))} />
           ) : (
             <>
-              {cerradas ? <p className="note warn">Clausulazos cerrados {cerradas}. Las ofertas sí.</p>
+              {cerradas ? <p className="note warn">Clausulazos cerrados hasta el primer partido. Las ofertas sí.</p>
                 : blind ? <p className="note">Blindado hasta {formatWhen(p.blindadoHasta)}.</p>
                 : <button className="btn ok cta" disabled={saldo < p.clausula} onClick={() => setPaso("clausula")}>{saldo < p.clausula ? `Te faltan ${formatMillions(p.clausula - saldo)}` : `Clausulazo por ${formatMillions(p.clausula)}`}</button>}
               {mia ? (
