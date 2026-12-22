@@ -89,9 +89,17 @@ service cloud.firestore {
     function conf(c) { return get(ruta(c, 'juego/config')).data; }
     function valor(c, id) { return get(ruta(c, 'juego/valores')).data.valor[id]; }
     function mayor(a, b) { return a > b ? a : b; }
+    // El once (sin comodín) se puede cambiar hasta que empieza la jornada. El árbitro publica en
+    // juego/arbitro.cierreOnce el primer partido de la próxima jornada sin once fijado (null si no hay).
+    function onceAbierto(c) {
+      let a = ruta(c, 'juego/arbitro');
+      return !exists(a) || get(a).data.get('cierreOnce', null) == null || request.time.toMillis() < get(a).data.cierreOnce;
+    }
     // Clausulazos: cerrados las 24 h antes de cada jornada (ventana que publica el árbitro en juego/arbitro.cierreClausulas),
     // salvo que la liga tenga activada la opción clausulasEnJornada.
-    function clausulasAbiertas(c) {
+    // Entre el primer partido y que el árbitro fija los onces siguen cerrados en todas las ligas: si no, un clausulazo quitaría un titular.
+    function clausulasAbiertas(c) { return onceAbierto(c) && fueraDeVentana(c); }
+    function fueraDeVentana(c) {
       let a = ruta(c, 'juego/arbitro');
       return conf(c).get('clausulasEnJornada', false) == true || !exists(a) || get(a).data.get('cierreClausulas', null) == null
         || !(request.time.toMillis() >= get(a).data.cierreClausulas.desde && request.time.toMillis() < get(a).data.cierreClausulas.hasta);
@@ -385,12 +393,6 @@ service cloud.firestore {
           && request.resource.data.reelegido == true
           && ((request.resource.data.inicio == 'aleatorio' && request.resource.data.pideAleatorio == true)
             || (request.resource.data.inicio == 'vacio' && request.resource.data.get('pideAleatorio', false) == false));
-      }
-      // El once (sin comodín) se puede cambiar hasta que empieza la jornada. El árbitro publica en
-      // juego/arbitro.cierreOnce el primer partido de la próxima jornada sin once fijado (null si no hay).
-      function onceAbierto(c) {
-        let a = ruta(c, 'juego/arbitro');
-        return !exists(a) || get(a).data.get('cierreOnce', null) == null || request.time.toMillis() < get(a).data.cierreOnce;
       }
       match /juegoEquipos/{n} {
         allow read: if lee(c);

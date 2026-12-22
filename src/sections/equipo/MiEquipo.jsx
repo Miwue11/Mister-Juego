@@ -5,6 +5,7 @@ import { Card } from "../../components/Card.jsx";
 import { Dato, Jugador, M } from "../../components/ui.jsx";
 import { useAccion } from "../../hooks/useAccion.js";
 import { formatMillions } from "../../lib/format.js";
+import { onceSinFijar } from "../../../shared/reglas.js";
 import { HojaCambio } from "../../components/jornada/HojaCambio.jsx";
 import { Alineacion } from "./Alineacion.jsx";
 import { AvisosEquipo } from "./AvisosEquipo.jsx";
@@ -33,7 +34,7 @@ export function MiEquipo({ j, goTo }) {
   // Tocar un jugador: con la alineación editable, cambios de su puesto; bloqueada, su ficha.
   const tocar = id => (fija || porId[id]?.cedidoA ? abrir(id) : setCambio(id));
   // Ya empezó la jornada pero el árbitro aún no ha fijado el once: las reglas no dejan guardarlo (cierreOnce).
-  const cerrado = !fija && j.arbitro?.cierreOnce && Date.now() >= j.arbitro.cierreOnce;
+  const cerrado = !fija && onceSinFijar(j.arbitro?.cierreOnce);
   const guardar = () => run(() => j.acc.guardarAlineacion(j.me, al, plantilla, cerrado), "Alineación guardada", null, () => j.acc.guardarAlineacion(j.me, guardada, plantilla, cerrado));
 
   return (

@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { cargarConfig } from "../mpr/config/cargar.mjs";
 import { notasDefensivas } from "../mpr/defensa/index.mjs";
 import { entradasDePartido } from "../mpr/proveedores/espn/entradas.mjs";
-import { fechasDeJornada, fechaEspn, tocaLeer } from "../mpr/integracion/ventana.mjs";
+import { cercanos, fechasDeJornada, fechaEspn, jornadasALeer, partidosRecientes, tocaLeer } from "../mpr/integracion/ventana.mjs";
 import { emparejarJugadores, partidoMisterDe } from "../mpr/integracion/pareja.mjs";
 import { fusionar, registroDe } from "../mpr/integracion/registro.mjs";
 
@@ -28,6 +28,27 @@ test("ventana: solo los días de partidos que ya pueden haber empezado, sin repe
   const f = fechasDeJornada([{ ts: Date.UTC(2026, 11, 14, 20) }, { ts: Date.UTC(2026, 11, 14, 18) }, { ts: Date.UTC(2026, 11, 20, 20) }, {}], ahora);
   assert.deepEqual(f, ["20261214"]);
   assert.equal(fechaEspn(Date.UTC(2026, 0, 5, 23)), "20260105");
+});
+
+test("ventana: además de la actual se leen los adelantados, los aplazados y la jornada recién acabada", () => {
+  const ahora = Date.UTC(2026, 11, 15, 12), D = 24 * H;
+  const cal = {
+    12: { partidos: [{ ts: ahora - 40 * D }, { ts: ahora - 3 * H }] },      // aplazado que se jugó hoy
+    16: { partidos: [{ ts: ahora - 20 * H }] },                             // recién acabada
+    17: { partidos: [{ ts: ahora + 2 * D }] },                              // actual
+    18: { partidos: [{ ts: ahora + 9 * D }] },
+    23: { partidos: [{ ts: ahora + H / 2 }, { ts: ahora + 40 * D }] }       // adelantado a punto de empezar
+  };
+  assert.deepEqual(jornadasALeer(17, cal, ahora), [17, 12, 16, 23]);
+  assert.deepEqual(jornadasALeer(17, null, ahora), [17]);
+  assert.equal(partidosRecientes(cal[12].partidos, ahora).length, 1, "del aplazado solo se piden sus días, no los de hace meses");
+});
+
+test("pareja: un adelantado no se confunde con el partido de esta semana del mismo equipo", () => {
+  const ts = Date.UTC(2026, 11, 15, 20), D = 24 * H;
+  const adelantado = { id: "a", ts }, normal = { id: "n", ts: ts + 30 * D };
+  assert.deepEqual(cercanos([adelantado, normal], ts + H).map(p => p.id), ["a"]);
+  assert.deepEqual(cercanos([normal], ts), []);
 });
 
 // ---------- partido en juego ----------

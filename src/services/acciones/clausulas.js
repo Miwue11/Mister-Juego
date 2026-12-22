@@ -2,7 +2,7 @@
 import { runTransaction } from "firebase/firestore";
 import { db } from "../../config/firebase.js";
 import { UserError } from "../../lib/errors.js";
-import { clausulasCerradas, clausulaBaseDe, clausulaDe, costeSubida, devolucionBajada } from "../../../shared/reglas.js";
+import { clausulasCerradas, onceSinFijar, clausulaBaseDe, clausulaDe, costeSubida, devolucionBajada } from "../../../shared/reglas.js";
 
 // Anuncio del cambio de cláusula (antes y después) para el inicio y el tablón.
 function anuncio(c, t, me, id, j, d, subidas, nombre) {
@@ -53,6 +53,7 @@ async function bajarClausula(c, me, id, j, anunciar = true) {
 
 // Antes de la transacción: ¿está abierto el clausulazo y hay hueco en la plantilla?
 function comprobarClausulazo(me, j) {
+  if (onceSinFijar(j.arbitro?.cierreOnce)) throw new UserError("Clausulazos cerrados hasta que se fijen los onces");
   if (!j.config.clausulasEnJornada && clausulasCerradas(j.jornadasClausulas)) throw new UserError("Clausulazos cerrados las 24 h antes de que empiece la jornada");
   if (j.plantillaDe(me).filter(p => !p.cedidoPor).length >= j.config.maxPlantilla) throw new UserError("Tienes la plantilla llena");
 }

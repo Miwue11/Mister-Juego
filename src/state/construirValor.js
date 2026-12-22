@@ -1,12 +1,12 @@
 // Arma el valor del contexto del juego a partir de la sesión y de los datos en tiempo real (función pura salvo los colores).
 import { aplicarMezcla, cfg, jornadasClausulas, jornadasVivas, mapaPuntos, pesosDe, pujaMaxima, valorJuego } from "../../shared/reglas.js";
-import { mercadoVisto, ofertasPendientesPara, plantillaDeMiembro, rivalesDe, saldoFuturo, valorPlantillaDe } from "./derivados.js";
+import { mercadoVisto, ofertasPendientesPara, pendientesDeCierre, plantillaDeMiembro, rivalesDe, saldoFuturo, valorPlantillaDe } from "./derivados.js";
 import { setColores } from "../lib/members.js";
 
 export function construirValor(ses, d) {
   const { uid, authError, codigo, liga, cambiarLiga, irAPortada, portada, acc } = ses;
   const { usuario, config, mercado, valores, pool, estadoMister, fotos, actual, laliga, calendario, arbitro, temporada, equiposRows, fichajesRows,
-    miSaldo, misFavoritos, pujasRows, ofertasRows, cesionesRows, ventasRows, perfilesRows, jornadaJuego, notas } = d;
+    miSaldo, misFavoritos, pujasRows, ofertasRows, cesionesRows, ventasRows, perfilesRows, jornadaJuego, abiertasRows, notas } = d;
   const pesos = pesosDe(config);
   // Quién soy en esta liga: el miembro que tiene el uid de este móvil.
   const miembrosLiga = liga?.miembros || {};
@@ -26,6 +26,7 @@ export function construirValor(ses, d) {
   const miEquipo = me && equipos[me] ? { ...equipos[me], saldo: miSaldo?.saldo ?? 0, limite: miSaldo?.limite ?? 0 } : null;
   // Mercado tal y como lo verás en unos minutos (con tus ventas y respuestas recientes).
   const merc = mercadoVisto(mercado, ventasRows, fichajes);
+  const pendientes = pendientesDeCierre(abiertasRows, actual?.numero);
   const ready = uid != null && usuario !== undefined && pool !== undefined && (!codigo || (liga !== undefined && config !== undefined && (!me || (equiposRows !== undefined && fichajesRows !== undefined && miSaldo !== undefined))));
   return {
     favoritos: new Set((misFavoritos?.ids || []).map(String)),
@@ -35,6 +36,8 @@ export function construirValor(ses, d) {
     // Fuente de los datos de Mister: respaldo de FutbolFantasy si la sesión ha caído, y cuándo caduca.
     fuenteValores: pool?.fuente || "mister", misterOk: estadoMister?.ok !== false, misterCaduca: estadoMister?.caduca || null,
     fichajes, equipos, miEquipo, plantillaDe, valorPlantilla, laliga, calendario, actual, jornadaJuego, arbitro, temporada: temporada || null,
+    // Total de la temporada de un miembro, con las jornadas jugadas que aún no se han cerrado.
+    totalDe: m => (equipos[m]?.total || 0) + (pendientes.puntos[m] || 0), jornadasPendientes: pendientes.numeros,
     misPujas: (pujasRows || []).filter(p => p.member === me),
     misVentas: (merc?.items || []).filter(i => me && i.vendedor === me),
     ofertas: ofertasRows || [], cesiones: cesionesRows || [],

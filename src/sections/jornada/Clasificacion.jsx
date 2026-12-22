@@ -27,7 +27,9 @@ export function Clasificacion({ j, pts }) {
     </>
   );
   const jj = j.jornadaJuego;
-  const premios = jj.cerrada && jj.premios ? jj.premios : premiosJornada(Object.fromEntries(Object.entries(pts).map(([m, r]) => [m, r.total])), Object.fromEntries(Object.entries(pts).map(([m, r]) => [m, r.ideal])), Object.fromEntries(Object.entries(pts).map(([m, r]) => [m, r.al.valor || 0])), j.config);
+  const deCada = campo => Object.fromEntries(Object.entries(pts).map(([m, r]) => [m, campo(r)]));
+  const premios = jj.cerrada && jj.premios ? jj.premios
+    : premiosJornada(deCada(r => r.total), deCada(r => r.ideal), deCada(r => r.al.valor || 0), j.config, deCada(r => !!r.cero));
   const orden = Object.keys(pts).sort((a, b) => (premios[a]?.puesto || 9) - (premios[b]?.puesto || 9));
   const gastado = j.me && pts[j.me] && !jj.cerrada && j.config.comodines > 0 && (j.miEquipo?.cambiosUsados || 0) >= j.config.comodines;
   const puedeCambiar = j.me && pts[j.me] && !jj.cerrada && !pts[j.me].cero && (j.miEquipo?.saldo || 0) >= 0 && (j.miEquipo?.cambiosUsados || 0) < j.config.comodines;

@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import * as R from "../../shared/reglas.js";
 import { puntuarJornadas } from "../arbitro/jornada.mjs";
 import { now } from "../arbitro/base.mjs";
+import { pendientesDeCierre } from "../../src/state/derivados.js";
 
 const D = 864e5, H = 36e5;
 const base = Date.UTC(2026, 2, 14, 18);
@@ -164,6 +165,25 @@ test("cierre: no se cobra dos veces aunque el árbitro pase otra vez", async () 
   assert.equal(premios(db).length, 2);
 });
 
+test("cierre: quien empezó con saldo negativo conserva su puesto y no cobra; los demás, igual", async () => {
+  const db = escenario([partidoJugado]);
+  const jj = db.docs.get("juegoJornadas/10");
+  const fijas = { ...jj.fijas, Ana: { ...jj.fijas.Ana, cero: true } };   // 0 puntos: queda por delante de Beto, que resta por los huecos
+  db.docs.set("juegoJornadas/10", { ...jj, alineaciones: fijas, fijas });
+  await puntuarJornadas(db, s());
+  const { premios: p, puntos } = db.docs.get("juegoJornadas/10");
+  assert.equal(puntos.Ana, 0);
+  assert.deepEqual([p.Ana.puesto, p.Ana.total, p.Ana.ideal], [1, 0, 0]);
+  assert.ok(puntos.Beto < 0 && p.Beto.total === R.CONFIG_INICIAL.premio1 - R.CONFIG_INICIAL.premioPaso, "puntos negativos con saldo positivo: cobra su puesto");
+  assert.deepEqual(premios(db).map(m => m.member), ["Beto"]);
+});
+
+test("premios: en negativo tampoco se cobra el once ideal", () => {
+  const p = R.premiosJornada({ Ana: 0, Beto: 5 }, { Ana: 3, Beto: 1 }, {}, {}, { Ana: true });
+  assert.deepEqual([p.Ana.puesto, p.Ana.total, p.Ana.idealN], [2, 0, 0]);
+  assert.equal(p.Beto.total, R.CONFIG_INICIAL.premio1 + R.CONFIG_INICIAL.premioIdeal);
+});
+
 test("cierre: dos pasadas a la vez pagan una sola vez", async () => {
   const db = escenario([partidoJugado]);
   await Promise.all([puntuarJornadas(db, s()), puntuarJornadas(db, s())]);
@@ -286,4 +306,12 @@ test("liga solo MPR: paga con los puntos MPR aunque aún no estén copiados en l
   assert.equal(j.cerrada, true);
   assert.deepEqual(j.puntos, { Ana: 2 + huecos, Beto: 12 + huecos });
   assert.equal(j.premios.Beto.puesto, 1);
+});
+
+test("general: la jornada anterior cuenta hasta que se cierra; la actual y las adelantadas, no", () => {
+  const abiertas = [{ id: "17", cerrada: false, puntos: { Ana: 40, Beto: -3 } }, { id: "12", cerrada: false, puntos: { Ana: 5 } },
+    { id: "18", cerrada: false, puntos: { Ana: 9 } }, { id: "23", cerrada: false, puntos: { Ana: 7 } }];
+  assert.deepEqual(pendientesDeCierre(abiertas, 18), { numeros: [12, 17], puntos: { Ana: 45, Beto: -3 } });
+  assert.deepEqual(pendientesDeCierre([{ ...abiertas[0], cerrada: true }], 18).puntos, {}, "cerrada ya está en el total");
+  assert.deepEqual(pendientesDeCierre(undefined, 18), { numeros: [], puntos: {} });
 });

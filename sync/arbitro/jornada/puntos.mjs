@@ -14,13 +14,13 @@ function partidosConRespaldo(mj, notasDoc) {
   return { partidos, porRespaldo: partidos.some(p => p.respaldo) };
 }
 
-// Puntos, detalle, aciertos del once ideal y valor de la plantilla de cada miembro.
+// Puntos, detalle, aciertos del once ideal, valor de la plantilla y saldo negativo al empezar de cada miembro.
 function puntosDeMiembros(s, jj, pts, mj) {
   const estados = estadoEquipos(mj.partidos);
   // Once ideal con la puntuación de la liga (no el de Mister): cambia según el sistema de puntos elegido.
   const idealIds = new Set((onceIdeal(pts)?.jugadores || []).map(p => String(p.id)));
   const c = cfg(s.config);
-  const puntos = {}, enIdeal = {}, valor = {}, detalle = {};
+  const puntos = {}, enIdeal = {}, valor = {}, detalle = {}, enNegativo = {};
   for (const [m, al0] of Object.entries(jj.fijas || jj.alineaciones || {})) {
     const al = alineacionValida(jj.alineaciones?.[m], jj.fijas?.[m] || al0);
     const r = puntuar(al, pts, { capitan: c.capitan, suplentes: c.suplentes, estados });
@@ -28,8 +28,9 @@ function puntosDeMiembros(s, jj, pts, mj) {
     detalle[m] = r.detalle;
     enIdeal[m] = r.detalle.filter(x => idealIds.has(String(x.quien))).length;
     valor[m] = al.valor || 0;
+    enNegativo[m] = !!al.cero;
   }
-  return { puntos, detalle, enIdeal, valor };
+  return { puntos, detalle, enIdeal, valor, enNegativo };
 }
 
 // Aplazados: la jornada sigue abierta hasta que se jueguen (o se cancelen oficialmente).
@@ -42,11 +43,11 @@ function jornadaCerrable(mj, partidos, porRespaldo, conNotas, notasDoc, { pesos,
   return cierrePermitido(ultimo, soloMpr(pesos) ? mprCompleto(partidos, mprDoc) : notasDoc?.completa, now);
 }
 
-async function pagarPremios(db, s, caja, n, puntos, enIdeal, valor) {
+async function pagarPremios(db, s, caja, n, { puntos, enIdeal, valor, enNegativo }) {
   const c = cfg(s.config);
-  const premios = premiosJornada(puntos, enIdeal, valor, c);
+  const premios = premiosJornada(puntos, enIdeal, valor, c, enNegativo);
   for (const [m, p] of Object.entries(premios)) {
-    await caja.mov(m, p.total, `Premio jornada ${n}: ${p.puesto}º${p.ideal ? ` + ${p.ideal / 1e6} M once ideal` : ""}`, "premio");
+    if (p.total) await caja.mov(m, p.total, `Premio jornada ${n}: ${p.puesto}º${p.ideal ? ` + ${p.ideal / 1e6} M once ideal` : ""}`, "premio");
     await caja.op(b => b.set(db.doc("juegoEquipos/" + m), { total: FV.increment(puntos[m]), jornadas: FV.increment(1) }, { merge: true }));
   }
   if (c.salarios) for (const m of Object.keys(premios)) {
@@ -115,14 +116,15 @@ async function puntuarUna(db, s, caja, d) {
   if (!datos) return;
   const { mj, notasDoc, conNotas, pesos, mprDoc, pts } = datos;
   const { partidos, porRespaldo } = partidosConRespaldo(mj, notasDoc);
-  const { puntos, detalle, enIdeal, valor } = puntosDeMiembros(s, jj, pts, mj);
+  const resultado = puntosDeMiembros(s, jj, pts, mj);
+  const { puntos, detalle, enIdeal } = resultado;
   const acabada = jornadaCerrable(mj, partidos, porRespaldo, conNotas, notasDoc, { pesos, mprDoc });
   if (acabada && porRespaldo) log(`Jornada ${jj.numero}: se cierra con el respaldo de FutbolFantasy (Mister sin actualizar)`);
   if (!acabada) {
     await escribirJornada(caja, d, { puntos, detalle });
     return caja.flush();
   }
-  const premios = await pagarPremios(db, s, caja, jj.numero, puntos, enIdeal, valor);
+  const premios = await pagarPremios(db, s, caja, jj.numero, resultado);
   const cronica = cronicaDe(s, jj, jj.numero, premios, puntos, detalle, pts);
   await escribirJornada(caja, d, { puntos, detalle, premios, enIdeal, cronica, cerrada: true });
   await anunciarJornada(s, caja, jj.numero, premios, detalle, cronica);

@@ -38,7 +38,7 @@ export function AlineacionFija({ j, fija, porId, marca, onJugador, onComodin }) 
   const puedeComodin = conTitulares && !fija.cero && (j.miEquipo.saldo || 0) >= 0 && (j.miEquipo.cambiosUsados || 0) < j.config.comodines;
   return (
     <>
-      <p className="note warn">Jornada {j.jornadaJuego.numero} en juego: alineación bloqueada.{fija.cero ? " Empezaste en negativo: puntúas 0." : ""}</p>
+      <p className="note warn">Jornada {j.jornadaJuego.numero} en juego: alineación bloqueada.{fija.cero ? " Empezaste en negativo: puntúas 0 y no cobras premio." : ""}</p>
       <div className="datos d2">
         <Dato k="Tus puntos" v={String(totalMio(j)).replace(".", ",")} />
         <Dato k="Han jugado" v={`${yaJugando(j, titulares)}/${titulares.length}`} />

@@ -14,6 +14,15 @@ export function plantillaDeMiembro(m, fichajes, porId, valorDe, c) {
 export const valorPlantillaDe = (m, fichajes, valorDe) =>
   Object.values(fichajes).filter(f => f.dueno === m).reduce((a, f) => a + valorDe(f.id), 0);
 
+// Puntos de cada miembro en las jornadas anteriores a la actual que aún no se han cerrado (esperan notas o un aplazado):
+// el árbitro los suma al total de la temporada al cerrarlas. Devuelve { numeros, puntos: { miembro: puntos } }.
+export function pendientesDeCierre(abiertasRows, actual) {
+  const previas = (abiertasRows || []).filter(d => !d.cerrada && d.puntos && +d.id < (actual || 0)).sort((a, b) => a.id - b.id);
+  const puntos = {};
+  for (const d of previas) for (const [m, p] of Object.entries(d.puntos)) puntos[m] = (puntos[m] || 0) + p;
+  return { numeros: previas.map(d => +d.id), puntos };
+}
+
 // Mercado tal y como lo verás en unos minutos: tus ventas pedidas (juegoVentas) ya aparecen, las que has
 // quitado desaparecen y tu respuesta a la oferta de la liga se ve al momento.
 export function mercadoVisto(mercado, ventasRows, fichajes) {

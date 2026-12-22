@@ -3,7 +3,7 @@ import { cfg } from "../../../shared/reglas.js";
 import { firstMatch, log, now } from "../base.mjs";
 
 // Saldo: hay que estar en positivo 1 h antes del primer partido. Se avisa 3 h antes a quien esté en negativo
-// y a la hora justa se apunta quién empieza en negativo (esa jornada puntúa 0).
+// y a la hora justa se apunta quién empieza en negativo (esa jornada puntúa 0 y no cobra premio).
 export async function chequeoSaldo(db, s, j = s.actual) {
   if (!cfg(s.config).negativoCero) return; // la liga ha quitado esta regla
   const n = j?.numero;
@@ -17,12 +17,12 @@ export async function chequeoSaldo(db, s, j = s.actual) {
   if (!jj.avisoNegativo && now < inicio - 36e5) {
     await ref.set({ numero: n, avisoNegativo: now }, { merge: true });
     if (negativos.length) await db.collection("juegoEventos").add({ tipo: "aviso", publico: false, avisado: false, ts: now, para: negativos,
-      titulo: "Estás en negativo", texto: `Ponte en positivo antes de las ${hora} o la jornada ${n} puntuarás 0`, tab: "equipo" });
+      titulo: "Estás en negativo", texto: `Ponte en positivo antes de las ${hora} o la jornada ${n} puntuarás 0 y no cobrarás premio`, tab: "equipo" });
   }
   if (!jj.negativos && now >= inicio - 36e5) {
     await ref.set({ numero: n, inicio, negativos: Object.fromEntries(negativos.map(m => [m, true])), chequeo: now }, { merge: true });
     if (negativos.length) await db.collection("juegoEventos").add({ tipo: "aviso", publico: false, avisado: false, ts: now, para: negativos,
-      titulo: "Jornada en negativo", texto: `Empiezas la jornada ${n} en negativo: puntúas 0`, tab: "jornada" });
+      titulo: "Jornada en negativo", texto: `Empiezas la jornada ${n} en negativo: puntúas 0 y no cobras premio`, tab: "jornada" });
     log(`Jornada ${n}: chequeo de saldo hecho (${negativos.length} en negativo)`);
   }
 }

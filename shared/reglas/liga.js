@@ -38,7 +38,7 @@ export const CONFIG_INICIAL = {
   premioPaso: 0.5e6,         // cada puesto cobra esto menos que el anterior…
   premioMin: 2e6,            // …hasta este mínimo
   premioIdeal: 1e6,          // por cada titular tuyo en el once ideal
-  negativoCero: true,        // en negativo 1 h antes del primer partido → 0 puntos
+  negativoCero: true,        // en negativo 1 h antes del primer partido → 0 puntos y sin premio
   comodines: 1,              // cambios con la jornada en marcha por temporada
   clausulasEnJornada: false, // true: sin cierre de 24 h antes de cada jornada
   ofertaHoras: 72            // las ofertas entre jugadores caducan
@@ -66,7 +66,7 @@ export const OPCIONES = {
   premioPaso: { label: "Cada puesto cobra menos (M)", tipo: "millones", min: 0, max: 5e6, paso: 0.5e6 },
   premioMin: { label: "Premio mínimo (M)", tipo: "millones", min: 0, max: 20e6, paso: 0.5e6 },
   premioIdeal: { label: "Por titular en el once ideal (M)", tipo: "millones", min: 0, max: 5e6, paso: 0.5e6 },
-  negativoCero: { label: "En negativo antes de la jornada, 0 puntos", tipo: "bool" },
+  negativoCero: { label: "En negativo antes de la jornada, 0 puntos y sin premio", tipo: "bool" },
   comodines: { label: "Comodines por temporada", tipo: "num", min: 0, max: 5 },
   clausulasEnJornada: { label: "Clausular también las 24 h antes de cada jornada", tipo: "bool" },
   ofertaHoras: { label: "Las ofertas caducan a las (horas)", tipo: "num", min: 12, max: 168 }

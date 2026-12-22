@@ -2,14 +2,17 @@
 import { cfg } from "./liga.js";
 
 // Premios por puesto (los empates a puntos los rompe el valor de la plantilla) + once ideal.
-export function premiosJornada(puntos, enIdeal = {}, valorPlantilla = {}, c) {
+// enNegativo: { miembro: true } de quien empezó con el saldo negativo. Conserva su puesto, pero no cobra nada.
+export function premiosJornada(puntos, enIdeal = {}, valorPlantilla = {}, c, enNegativo = {}) {
   const k = cfg(c);
   const orden = Object.keys(puntos).sort((a, b) => puntos[b] - puntos[a] || (valorPlantilla[b] || 0) - (valorPlantilla[a] || 0));
   const out = {};
   orden.forEach((m, i) => {
-    const base = Math.max(k.premioMin, k.premio1 - i * k.premioPaso);
-    const ideal = (enIdeal[m] || 0) * k.premioIdeal;
-    out[m] = { puesto: i + 1, base, ideal, idealN: enIdeal[m] || 0, total: base + ideal, pts: puntos[m] };
+    const cobra = !enNegativo[m];
+    const base = cobra ? Math.max(k.premioMin, k.premio1 - i * k.premioPaso) : 0;
+    const idealN = cobra ? enIdeal[m] || 0 : 0;
+    const ideal = idealN * k.premioIdeal;
+    out[m] = { puesto: i + 1, base, ideal, idealN, total: base + ideal, pts: puntos[m] };
   });
   return out;
 }
@@ -139,8 +142,8 @@ export const jornadaEnJuego = (partidos = []) => {
 };
 
 // ¿Clausulazos cerrados? Solo las 24 h antes de que empiece cada jornada, para evitar clausulazos de
-// última hora antes de alinear. En cuanto empieza el primer partido se abren otra vez (también durante
-// los partidos). Cuenta tanto el primer partido de la jornada (un adelantado) como el arranque de su
+// última hora antes de alinear. En cuanto empieza el primer partido y se fijan los onces (onceSinFijar) se abren
+// otra vez, también durante los partidos. Cuenta tanto el primer partido de la jornada (un adelantado) como el arranque de su
 // bloque principal, para que una jornada adelantada no se salte el cierre.
 export const CIERRE_CLAUSULAS_MS = 24 * 36e5;
 // Momentos en que «empieza» una jornada: su primer partido y el inicio de su bloque principal.
@@ -152,6 +155,9 @@ export function iniciosJornada(partidos = []) {
 // Cerrados si alguna jornada empieza dentro de las próximas 24 h (y aún no ha empezado).
 export const clausulasCerradas = (jornadas = [], ahora = Date.now()) =>
   jornadas.filter(Boolean).some(jn => iniciosJornada(jn.partidos).some(t => ahora >= t - CIERRE_CLAUSULAS_MS && ahora < t));
+// ¿Ha empezado la jornada y el árbitro aún no ha fijado los onces? cierreOnce = juego/arbitro.cierreOnce. En ese rato no se
+// puede cambiar el once ni clausular: el clausulazo dejaría sin un titular a quien ya no puede poner a otro.
+export const onceSinFijar = (cierreOnce, ahora = Date.now()) => !!cierreOnce && ahora >= cierreOnce;
 // La ventana de clausulazos cerrados que está en curso o es la próxima: { desde, hasta } (ms), o null si no hay.
 // Une las ventanas que se tocan (jornadas adelantadas). La publica el árbitro y la comprueban las reglas de Firestore.
 export function ventanaClausulas(jornadas = [], ahora = Date.now()) {
