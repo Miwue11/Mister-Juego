@@ -24,9 +24,9 @@ if (op.tipo === "bool") {
 const db = initDb();
 const ref = db.doc(`ligas/${codigo}/juego/config`);
 const antes = (await ref.get()).data();
-if (!antes) throw new Error(`No existe la liga ${codigo}`);
+if (!antes) throw new Error("No existe esa liga");
 if (clave === "desdeJornada" && antes.estado !== "activa") throw new Error("La liga aún no ha arrancado");
 const campo = antes.estado === "activa" ? { [clave]: valor } : { opciones: { [clave]: valor } };
 await ref.set(campo, { merge: true });
-console.log(`Liga ${codigo}: ${op.label} → ${JSON.stringify(valor)} (antes ${JSON.stringify(antes.estado === "activa" ? antes[clave] : antes.opciones?.[clave])})`);
+console.log(`Opción cambiada: ${op.label}`);
 process.exit(0);

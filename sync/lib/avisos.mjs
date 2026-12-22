@@ -32,8 +32,8 @@ export async function notify(db, miembros, liga, codigo, { title, body, tag, tab
     for (const uid of liga?.miembros?.[m]?.uids || []) {
       try {
         const r = await avisarMovil(db, uid, codigo, data);
-        if (r) console.log(`Aviso a ${m}: ${r}`);
-      } catch (e) { console.warn(`Aviso a ${m}: ${e.message}`); }
+        if (r) console.log(`Aviso a un miembro: ${r}`);
+      } catch (e) { console.warn(`Aviso a un miembro: ${e.message}`); }
     }
   }
 }

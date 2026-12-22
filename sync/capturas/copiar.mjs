@@ -3,8 +3,12 @@
 // emulador local para hacer capturas de la app sin tocar los datos reales.
 import { writeFileSync } from "node:fs";
 import admin from "firebase-admin";
+import { protegerRegistro } from "../lib/registro.mjs";
 
-const LIGA = process.env.LIGA_PRUEBA || "K7KTZJ";
+protegerRegistro();
+const LIGA = String(process.env.LIGA_PRUEBA || "").toUpperCase();
+if (!/^[A-Z0-9]{6}$/.test(LIGA)) throw new Error("Falta el código de la liga de prueba");
+const LIGA_FALSA = "PRUEBA"; // el código real no llega a las capturas, que se pueden descargar (la usa también fotos.mjs)
 const SALTAR = new Set(["claves", "intentos"]); // huellas de PIN: no se copian
 admin.initializeApp({ credential: admin.credential.cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) });
 const db = admin.firestore();
@@ -31,6 +35,7 @@ reales.forEach((r, i) => {
   const esc = r.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   texto = texto.replace(new RegExp(`(?<![\\p{L}\\d])${esc}(?![\\p{L}\\d])`, "gu"), falsos[i] || `Jugador${i}`);
 });
+texto = texto.replaceAll(LIGA, LIGA_FALSA);
 writeFileSync(process.argv[2] || "datos.json", texto);
 console.log(`Copiados ${Object.keys(docs).length} documentos (${reales.length} miembros renombrados)`);
 process.exit(0);

@@ -7,7 +7,7 @@ on:
     inputs:
       liga:
         description: "Código de la liga de prueba a copiar"
-        default: "K7KTZJ"
+        required: true
 
 permissions:
   contents: read
@@ -16,6 +16,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      - name: Tapar el código de la liga en el registro (es público)
+        run: |
+          jq -r '[.inputs.liga, .inputs.ligas, .inputs.huella] | map(select(. != null)) | .[]' "$GITHUB_EVENT_PATH" | tr -s ', ' '\n\n' | while read -r c; do
+            if [ -n "$c" ]; then echo "::add-mask::$c"; echo "::add-mask::${c^^}"; fi
+          done
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -39,8 +44,6 @@ jobs:
         run: node copiar.mjs datos.json
       - name: Capturas
         working-directory: sync/capturas
-        env:
-          LIGA_PRUEBA: ${{ inputs.liga }}
         run: cp ../../firestore.rules . && npx -y firebase-tools@13 emulators:exec --only firestore,auth --project demo-liguilla "node fotos.mjs"
       - uses: actions/upload-artifact@v4
         with:

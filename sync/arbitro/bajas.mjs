@@ -5,6 +5,7 @@
 import { FieldValue } from "firebase-admin/firestore";
 import { borrarLiga } from "./borrar.mjs";
 import { log, now } from "./base.mjs";
+import { aliasLiga } from "../lib/registro.mjs";
 
 const DIA = 864e5;
 
@@ -89,7 +90,7 @@ async function procesarBaja(db, s, raiz, codigo, p) {
   const liga = (await raiz.doc("ligas/" + codigo).get()).data() || {};
   if (!liga.miembros?.[n]) { await p.ref.delete(); return true; }
   const quedan = Object.keys(liga.miembros).filter(x => x !== n);
-  if (!quedan.length) { await borrarLiga(raiz, codigo); log(`Liga ${codigo} borrada: se ha ido el último miembro`); return false; }
+  if (!quedan.length) { await borrarLiga(raiz, codigo); log(`Borrada la ${aliasLiga(codigo)}: se ha ido el último miembro`); return false; }
   const { suyos, items } = await liberarJugadores(db, s, n);
   await devolverReservas(db, n, quedan);
   await borrarRastro(db, raiz, n);

@@ -20,7 +20,7 @@ function pujaValida(x, p, item) {
   if (!s.equipos[m] || item.vendedor === m) return false;
   // Si el dueño aceptó la oferta de la liga, solo le gana una puja mayor.
   if (item.vendedor && item.oferta?.estado === "aceptada" && p.cantidad <= item.oferta.cantidad) return false;
-  if (plantillaDe(s, m).length >= c.maxPlantilla) { log(`Puja de ${m} por ${p.playerId} anulada: plantilla llena`); return false; }
+  if (plantillaDe(s, m).length >= c.maxPlantilla) { log(`Puja por ${p.playerId} anulada: plantilla llena`); return false; }
   if (p.cantidad > pujaMaxima(saldo[m], valorPlantilla(s, m), c)) { log(`Puja por ${p.playerId} anulada: no le llega al pujador`); return false; }
   if (p.cantidad < pujaMinima(valorDe(s, p.playerId), p.valorVisto)) { log(`Puja por ${p.playerId} anulada: por debajo de su valor`); return false; }
   return true;

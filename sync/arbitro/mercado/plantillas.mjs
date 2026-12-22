@@ -37,6 +37,6 @@ export async function plantillas(db, s) {
     await caja.evento({ tipo: "aviso", publico: false, titulo: "Plantilla lista", texto: `Ya tienes tus ${r.elegidos.length} jugadores`, para: [m], tab: "equipo" });
     await caja.flush();
     e.pideAleatorio = false;
-    log(`Plantilla aleatoria para ${m}: ${r.elegidos.length} jugadores`);
+    log(`Plantilla aleatoria: ${r.elegidos.length} jugadores`);
   }
 }

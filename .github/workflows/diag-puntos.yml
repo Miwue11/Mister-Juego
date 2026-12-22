@@ -22,6 +22,11 @@ jobs:
       group: acciones-manuales
       cancel-in-progress: false
     steps:
+      - name: Tapar el código de la liga en el registro (es público)
+        run: |
+          jq -r '[.inputs.liga, .inputs.ligas, .inputs.huella] | map(select(. != null)) | .[]' "$GITHUB_EVENT_PATH" | tr -s ', ' '\n\n' | while read -r c; do
+            if [ -n "$c" ]; then echo "::add-mask::$c"; echo "::add-mask::${c^^}"; fi
+          done
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
