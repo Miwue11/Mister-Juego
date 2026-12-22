@@ -36,8 +36,9 @@ export function entradasDePartido(summary, { partidoTerminado, xg, umbrales = { 
   const creacion = creacionDePartido(remates, jugadas, xg, umbrales);
   return summary.rosters.flatMap(r => {
     const equipo = r.team.displayName;
-    const mov = movimientos(jugadas, equipo);
-    const rojas = expulsiones(jugadas, equipo, r.roster.map(p => p.athlete.displayName));
+    const nombres = r.roster.map(p => p.athlete.displayName);
+    const mov = movimientos(jugadas, nombres);
+    const rojas = expulsiones(jugadas, nombres);
     return r.roster.filter(p => valor(p.stats, "appearances") === 1)
       .map(p => entradaDe(p, equipo, r.formation, { mov, rojas, fin, partidoTerminado, remates, xg, creacion, penaltisCometidos }));
   });

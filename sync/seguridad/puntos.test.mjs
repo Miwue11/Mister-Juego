@@ -76,6 +76,17 @@ test("mezcla: sin notas publicadas (todo a 0) se queda con los puntos de Mister,
   }
 });
 
+test("mezcla: un 0 de verdad cuenta como 0, no como falta de nota", () => {
+  const soloMpr = { grupos: [{ peso: 100, fuentes: { mpr: 100 } }] };
+  assert.equal(aplicarMezcla({ 1: jugado(7) }, { 1: { mpr: 0 } }, soloMpr)[1].pts, 0);
+  assert.equal(aplicarMezcla({ 1: jugado(7) }, { 1: { ...notas4(0, 0, 0, 0), mpr: 0 } }, soloMpr)[1].pts, 0);
+  const suplente = aplicarMezcla({ 1: jugado(3) }, { 1: { sofascore: 0, sc: ["marca", "as", "md"] } }, POR_DEFECTO)[1];
+  assert.equal(suplente.pts, 0);
+  assert.equal(suplente.provisional, false);
+  // Sin publicar y con MPR: la liga de siempre sigue con los puntos de Mister.
+  assert.equal(aplicarMezcla({ 1: jugado(8) }, { 1: { ...notas4(0, 0, 0, 0), mpr: 5 } }, POR_DEFECTO)[1].pts, 8);
+});
+
 test("mezcla: en directo vale la nota en vivo de SofaScore hasta que FutbolFantasy publique la suya", () => {
   const vivo = { 1: { pts: 4, jugado: true, acabado: false, empezado: true, vivo: true, sofa: 6 } };
   const r = aplicarMezcla(vivo, {}, POR_DEFECTO)[1];

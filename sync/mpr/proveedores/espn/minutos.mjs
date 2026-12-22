@@ -13,29 +13,38 @@ export function finDePartido(jugadas, terminado = true) {
   return terminado ? Math.max(90, ultimoMinuto(jugadas)) : ultimoMinuto(jugadas);
 }
 
-// { nombreNormalizado: { entra, sale } } con los cambios y las expulsiones de un equipo.
-export function movimientos(jugadas, equipo) {
+// Las jugadas se reparten por equipo con los nombres de su plantilla del partido, nunca con el nombre del club: ESPN puede
+// escribirlo distinto en la ficha y en el texto de la jugada, y entonces ese equipo se quedaba sin cambios ni expulsiones.
+const plantillaDe = nombres => new Set(nombres.map(normalizar));
+
+// { nombreNormalizado: { entra, sale } } con los cambios de los jugadores de una plantilla.
+export function movimientos(jugadas, nombres) {
+  const suyos = plantillaDe(nombres);
   const out = {};
-  const ficha = n => (out[normalizar(n)] ||= {});
+  const apuntar = (atleta, campo, minuto) => {
+    const clave = normalizar(atleta?.displayName);
+    if (suyos.has(clave)) (out[clave] ||= {})[campo] = minuto;
+  };
   for (const j of jugadas) {
-    const tipo = j.play?.type?.type;
     const minuto = minutoDe(j.time?.displayValue);
-    if (minuto == null || !normalizar(j.text).includes(normalizar(equipo))) continue;
-    if (tipo === "substitution" && j.play.participants?.length >= 2) {
-      ficha(j.play.participants[0].athlete?.displayName).entra = minuto;
-      ficha(j.play.participants[1].athlete?.displayName).sale = minuto;
-    }
+    if (minuto == null || j.play?.type?.type !== "substitution" || !(j.play.participants?.length >= 2)) continue;
+    apuntar(j.play.participants[0].athlete, "entra", minuto);
+    apuntar(j.play.participants[1].athlete, "sale", minuto);
   }
   return out;
 }
 
-// Expulsiones del equipo: { nombreNormalizado: minuto }, buscando el nombre de cada jugador en el texto de la jugada.
-export function expulsiones(jugadas, equipo, nombres) {
+// Expulsado de una jugada: el nombre que va justo antes del paréntesis con su club («Second yellow card to NOMBRE (Club)…»).
+const expulsadoDe = texto => normalizar(String(texto || "").match(/^(?:Second yellow card to )?(.+?) \(/)?.[1]);
+
+// Expulsiones de los jugadores de una plantilla: { nombreNormalizado: minuto }.
+export function expulsiones(jugadas, nombres) {
+  const suyos = plantillaDe(nombres);
   const out = {};
   for (const j of jugadas) {
-    if (!ROJAS.test(j.play?.type?.type || "") || !normalizar(j.text).includes(normalizar(equipo))) continue;
-    const dueño = nombres.find(n => normalizar(j.text).includes(normalizar(n)));
-    if (dueño) out[normalizar(dueño)] = minutoDe(j.time?.displayValue);
+    if (!ROJAS.test(j.play?.type?.type || "")) continue;
+    const clave = expulsadoDe(j.text);
+    if (suyos.has(clave)) out[clave] = minutoDe(j.time?.displayValue);
   }
   return out;
 }

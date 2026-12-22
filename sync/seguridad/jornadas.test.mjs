@@ -95,13 +95,17 @@ test("inicio de jornada con adelantados y aplazados sin fecha: no revienta y no 
 function dbMemoria(inicial) {
   const docs = new Map(Object.entries(inicial));
   let auto = 0;
-  const instantanea = (ruta) => ({ id: ruta.split("/").pop(), ref: { ruta }, exists: docs.has(ruta), data: () => docs.get(ruta) });
+  const versiones = new Map(), version = ruta => versiones.get(ruta) || 0;
+  const instantanea = (ruta) => ({ updateTime: version(ruta), id: ruta.split("/").pop(), ref: { ruta }, exists: docs.has(ruta), data: () => docs.get(ruta) });
   const ref = ruta => ({ ruta, get: async () => instantanea(ruta), doc: id => ref(`${ruta}/${id || "auto" + ++auto}`),
     where: (campo, _op, valor) => ({ get: async () => ({ docs: [...docs.keys()].filter(k => k.startsWith(ruta + "/") && k.split("/").length === ruta.split("/").length + 1 && docs.get(k)[campo] === valor).map(instantanea) }) }) });
   return {
     docs, doc: ref, collection: ref,
-    batch: () => { const cola = []; return { set: (r, d, o) => cola.push([r.ruta, d, o]), update: (r, d) => cola.push([r.ruta, d, { merge: true }]), delete: r => cola.push([r.ruta, null]),
-      commit: async () => { for (const [ruta, d, o] of cola) { if (d === null) docs.delete(ruta); else docs.set(ruta, o?.merge ? { ...(docs.get(ruta) || {}), ...d } : d); } } }; }
+    batch: () => { const cola = []; return { set: (r, d, o) => cola.push([r.ruta, d, o]), update: (r, d, pre) => cola.push([r.ruta, d, { merge: true, ...pre }]), delete: r => cola.push([r.ruta, null]),
+      commit: async () => {
+        // Como Firestore: si un documento cambió desde que se leyó, falla el lote entero sin escribir nada.
+        if (cola.some(([ruta, , o]) => o?.lastUpdateTime !== undefined && o.lastUpdateTime !== version(ruta))) throw Object.assign(new Error("FAILED_PRECONDITION"), { code: 9 });
+        for (const [ruta, d, o] of cola) { versiones.set(ruta, version(ruta) + 1); if (d === null) docs.delete(ruta); else docs.set(ruta, o?.merge ? { ...(docs.get(ruta) || {}), ...d } : d); } } }; }
   };
 }
 
@@ -157,6 +161,28 @@ test("cierre: no se cobra dos veces aunque el árbitro pase otra vez", async () 
   await puntuarJornadas(db, s());
   await puntuarJornadas(db, s());
   assert.equal(movs(db).length, n);
+  assert.equal(premios(db).length, 2);
+});
+
+test("cierre: dos pasadas a la vez pagan una sola vez", async () => {
+  const db = escenario([partidoJugado]);
+  await Promise.all([puntuarJornadas(db, s()), puntuarJornadas(db, s())]);
+  assert.equal(db.docs.get("juegoJornadas/10").cerrada, true);
+  assert.equal(premios(db).length, 2);
+  assert.equal([...db.docs.values()].filter(e => e.tipo === "jornada").length, 1, "un solo anuncio");
+});
+
+test("cierre: una pasada atrasada no vuelve a abrir una jornada ya cerrada", async () => {
+  const db = escenario([partidoJugado]);
+  // La pasada lenta leyó la jornada cuando Mister aún no la había cerrado; entretanto otra la cierra y paga.
+  const lento = { ...db, doc: ruta => ruta !== "jornadas/10" ? db.doc(ruta) : { get: async () => {
+    const viejo = { ...db.docs.get(ruta), estado: "live" };
+    await puntuarJornadas(db, s());
+    return { exists: true, data: () => viejo };
+  } } };
+  await puntuarJornadas(lento, s());
+  assert.equal(db.docs.get("juegoJornadas/10").cerrada, true);
+  await puntuarJornadas(db, s());
   assert.equal(premios(db).length, 2);
 });
 
@@ -250,4 +276,14 @@ test("liga solo MPR: no se cobra dos veces", async () => {
   const n = movs(db).length;
   await puntuarJornadas(db, st());
   assert.equal(movs(db).length, n);
+});
+
+test("liga solo MPR: paga con los puntos MPR aunque aún no estén copiados en las notas", async () => {
+  const conPuntos = { "mpr/c10": { ...mprListo()["mpr/c10"], jugadores: { 1: { pts: { total: 2, eventos: 0 } }, 2: { pts: { total: 12, eventos: 0 } } } } };
+  const { db, st } = escenarioMpr([ultimoHace(15)], { ...conPuntos, "notas/j10": { jugadores: { 1: { marca: 6 }, 2: { marca: 6 } } } }, SOLO_MPR);
+  await puntuarJornadas(db, st());
+  const j = db.docs.get("juegoJornadas/10");
+  assert.equal(j.cerrada, true);
+  assert.deepEqual(j.puntos, { Ana: 2 + huecos, Beto: 12 + huecos });
+  assert.equal(j.premios.Beto.puesto, 1);
 });
