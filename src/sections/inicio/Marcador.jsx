@@ -20,7 +20,7 @@ export function Marcador({ j, goTo }) {
   const estado = partidos.length ? estadoJornada(partidos, ahora) : null;
   const pts = puntosDe(j);
   const mio = pts?.[j.me];
-  const general = puestoDe(j, m => j.equipos[m]?.total);
+  const general = puestoDe(j, j.totalDe);
   const enJornada = mio ? puestoDe(j, m => pts[m]?.total) : null;
   const puntuados = mio ? mio.detalle.filter(x => x.pts != null).length : 0;
   const cierre = j.mercado?.cierre;
@@ -31,7 +31,7 @@ export function Marcador({ j, goTo }) {
         {estado && <span className={`hero-estado ${estado.tipo}`}>{estado.tipo === "directo" && <i aria-hidden="true" />}{estado.texto}</span>}
       </button>
       <button className="hero-pts" onClick={() => goTo("tabla")}>
-        <b>{mio ? mio.total : general.puesto ? j.equipos[j.me]?.total || 0 : "–"}</b>
+        <b>{mio ? mio.total : general.puesto ? j.totalDe(j.me) : "–"}</b>
         <span>{mio ? `puntos, ${enJornada.puesto}º en la jornada` : `puntos, ${general.puesto || "–"}º de ${general.de} en la general`}</span>
       </button>
       {mio && <div className="hero-barra" role="img" aria-label={`${puntuados} de 11 titulares han puntuado`}>

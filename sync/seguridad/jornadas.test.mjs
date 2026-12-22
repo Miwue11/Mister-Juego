@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import * as R from "../../shared/reglas.js";
 import { puntuarJornadas } from "../arbitro/jornada.mjs";
 import { now } from "../arbitro/base.mjs";
+import { pendientesDeCierre } from "../../src/state/derivados.js";
 
 const D = 864e5, H = 36e5;
 const base = Date.UTC(2026, 2, 14, 18);
@@ -305,4 +306,12 @@ test("liga solo MPR: paga con los puntos MPR aunque aún no estén copiados en l
   assert.equal(j.cerrada, true);
   assert.deepEqual(j.puntos, { Ana: 2 + huecos, Beto: 12 + huecos });
   assert.equal(j.premios.Beto.puesto, 1);
+});
+
+test("general: la jornada anterior cuenta hasta que se cierra; la actual y las adelantadas, no", () => {
+  const abiertas = [{ id: "17", cerrada: false, puntos: { Ana: 40, Beto: -3 } }, { id: "12", cerrada: false, puntos: { Ana: 5 } },
+    { id: "18", cerrada: false, puntos: { Ana: 9 } }, { id: "23", cerrada: false, puntos: { Ana: 7 } }];
+  assert.deepEqual(pendientesDeCierre(abiertas, 18), { numeros: [12, 17], puntos: { Ana: 45, Beto: -3 } });
+  assert.deepEqual(pendientesDeCierre([{ ...abiertas[0], cerrada: true }], 18).puntos, {}, "cerrada ya está en el total");
+  assert.deepEqual(pendientesDeCierre(undefined, 18), { numeros: [], puntos: {} });
 });

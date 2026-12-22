@@ -34,7 +34,9 @@ export function useDatosLiga(uid, codigo, liga) {
   const perfilesRows = useWatchCol(L("juegoPerfiles"));
   const n = actual?.numero;
   const jornadaJuego = useWatchDoc(n ? L("juegoJornadas/" + n) : null);
+  // Jornadas sin cerrar: la anterior sigue contando en la general aunque Mister ya haya pasado a la siguiente.
+  const abiertasRows = useWatchCol(L("juegoJornadas"), ["cerrada", false]);
   const notas = useWatchDoc(uid && n && usaNotas(pesosDe(config)) ? "notas/j" + n : null);
   return { usuario, config, mercado, valores, pool, estadoMister, fotos, actual, laliga, calendario, arbitro, temporada, equiposRows, fichajesRows,
-    miSaldo, misFavoritos, pujasRows, ofertasRows, cesionesRows, ventasRows, perfilesRows, jornadaJuego, notas };
+    miSaldo, misFavoritos, pujasRows, ofertasRows, cesionesRows, ventasRows, perfilesRows, jornadaJuego, abiertasRows, notas };
 }

@@ -8,7 +8,7 @@ import { Podio } from "./Podio.jsx";
 export function TablaGeneral({ j, pts, onMiembro }) {
   const vivo = pts && !j.jornadaJuego?.cerrada;
   const filas = Object.entries(j.equipos).filter(([, e]) => e.inicio)
-    .map(([m, e]) => ({ m, total: (e.total || 0) + (vivo ? pts[m]?.total || 0 : 0), jornada: pts?.[m]?.total, valor: j.valorPlantilla(m), n: j.plantillaDe(m).filter(p => !p.cedidoA).length }))
+    .map(([m]) => ({ m, total: j.totalDe(m) + (vivo ? pts[m]?.total || 0 : 0), jornada: pts?.[m]?.total, valor: j.valorPlantilla(m), n: j.plantillaDe(m).filter(p => !p.cedidoA).length }))
     .sort((a, b) => b.total - a.total || b.valor - a.valor);
   if (!filas.length) return <Empty>Aún no hay equipos.</Empty>;
   // Antes de que nadie puntúe, el podio y el farolillo no dicen nada: se esconden.
@@ -22,6 +22,7 @@ export function TablaGeneral({ j, pts, onMiembro }) {
           sub={`${f.n} jugadores, ${formatMoney(f.valor)}`} onClick={() => onMiembro(f.m)} />
       ))}
       {vivo && <p className="note">Con la jornada {j.actual?.numero} en directo</p>}
+      {j.jornadasPendientes.length > 0 && <p className="note">Con la jornada {j.jornadasPendientes.join(" y ")} pendiente de cierre</p>}
     </Card>
     </>
   );

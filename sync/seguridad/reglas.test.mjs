@@ -533,6 +533,14 @@ await prueba("clausulazo en la ventana si la liga lo permite (clausulasEnJornada
   await env.withSecurityRulesDisabled(ctx => updateDoc(doc(ctx.firestore(), P("juego/config")), { clausulasEnJornada: true }));
   await clausulazoBeto();
 });
+const sinFijar = { ...ventana(Date.now() + 9 * 864e5, Date.now() + 10 * 864e5), cierreOnce: Date.now() - 60e3 };
+await prueba("clausulazo con la jornada empezada y los onces sin fijar", "fallar", async () => { await conArbitro(sinFijar); await clausulazoBeto(); });
+await prueba("clausulazo con los onces sin fijar, aunque la liga los permita siempre", "fallar", async () => {
+  await conArbitro(sinFijar);
+  await env.withSecurityRulesDisabled(ctx => updateDoc(doc(ctx.firestore(), P("juego/config")), { clausulasEnJornada: true }));
+  await clausulazoBeto();
+});
+await prueba("clausulazo con la jornada en juego y los onces ya fijados", "pasar", async () => { await conArbitro({ ...sinFijar, cierreOnce: Date.now() + 9 * 864e5 }); await clausulazoBeto(); });
 await prueba("miembro número 13", "fallar", async () => {
   await env.withSecurityRulesDisabled(async ctx => {
     const m = {}; for (let i = 0; i < 12; i++) m["M" + i] = { uids: ["u" + i], admin: i === 0, pin: true };
