@@ -122,7 +122,7 @@ export async function actualizarNotas(db, numeros) {
     if (fu) log(`J${n}: ${aplicarFuentes(doc, fu, misterJug)} jugadores con las notas de Mister por fuente`);
     // Los puntos del MPR (método experimental) entran como una fuente más; solo cuentan en las ligas que la pongan en su fórmula.
     const mpr = (await db.doc("mpr/c" + n).get()).data();
-    if (mpr) log(`J${n}: ${aplicarMpr(doc, mpr)} jugadores con puntos MPR`);
+    if (mpr) log(`J${n}: ${aplicarMpr(doc, mpr, misterJug)} jugadores con puntos MPR`);
     const todos = Object.values(doc.partidos);
     doc.completa = todos.length > 0 && todos.every(p => p.terminado && p.completo);
     doc.actualizado = now;
