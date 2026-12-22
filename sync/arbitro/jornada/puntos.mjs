@@ -113,7 +113,7 @@ async function puntuarUna(db, s, caja, d) {
   await caja.op(b => b.set(d.ref, { puntos, detalle, premios, enIdeal, cronica, cerrada: true, actualizado: now }, { merge: true }));
   await anunciarJornada(s, caja, jj.numero, premios, detalle, cronica);
   s.temporadaCambio = true;
-  log(`Jornada ${jj.numero} cerrada: ${JSON.stringify(puntos)}`);
+  log(`Jornada ${jj.numero} cerrada: ${Object.keys(puntos).length} equipos puntuados`);
 }
 
 export async function puntuarJornadas(db, s) {

@@ -11,7 +11,7 @@ export async function cesiones(db, s) {
     if (!f.cesion || f.cesion.hasta > now) continue;
     await quitarDeAlineacion(caja, s, f.cesion.a, id);
     await caja.op(b => b.update(db.doc("juegoFichajes/" + id), { cesion: null }));
-    log(`Fin de la cesión de ${id} a ${f.cesion.a}`);
+    log(`Fin de la cesión de ${id}`);
     f.cesion = null;
   }
   await caja.flush();
@@ -92,6 +92,6 @@ export async function votaciones(db, s) {
     await d.ref.update(upd);
     await db.collection("juegoEventos").add({ tipo: "voto", publico: true, avisado: false, ts: now, para: [...s.miembros],
       titulo: r === "aprobada" ? "Propuesta aprobada" : "Propuesta rechazada", texto: p.titulo, tab: "votos" });
-    log(`Propuesta «${p.titulo}»: ${r}`);
+    log(`Propuesta de la liga: ${r}`);
   }
 }

@@ -6,7 +6,7 @@ import { mkdirSync, readFileSync } from "node:fs";
 import admin from "firebase-admin";
 import { chromium } from "playwright";
 
-const LIGA = process.env.LIGA_PRUEBA || "K7KTZJ";
+const LIGA = "PRUEBA"; // código inventado que pone copiar.mjs
 const URL = "http://127.0.0.1:4173/";
 const TAMAÑOS = { movil360: [360, 740], movil414: [414, 896], tablet: [768, 1024], portatil: [1280, 800], escritorio: [1600, 960] };
 const PANTALLAS = ["inicio", "mercado", "equipo", "tabla", "jornada", "jugadores", "liga"];

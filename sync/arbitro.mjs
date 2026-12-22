@@ -17,6 +17,7 @@ import { horasDePartidos, tocaPasada } from "./arbitro/ritmo.mjs";
 import { copiarAmigos, escucharAmigos } from "./arbitro/amigos.mjs";
 import { cierreOnce } from "./arbitro/jornada/cierreOnce.mjs";
 import { resumenErrores } from "./arbitro/errores.mjs";
+import { aliasLiga, taparNombres } from "./lib/registro.mjs";
 
 // La jornada actual y las que empiezan antes con partidos adelantados (con su once fijo desde entonces).
 const cadaJornada = fn => async (db, s) => { for (const j of jornadasEnCurso(s)) await fn(db, s, j); };
@@ -33,7 +34,7 @@ async function arbitrarLiga(db0, ligaDoc, estado) {
   s.temporadaLista = !!estado?.temporadaLista;
   if (!(await iniciar(db, s))) return true;
   // Bajas pedidas desde la app, antes de nada (sus jugadores entran en el mercado de hoy).
-  await bajas(db, s, ligaDoc).catch(e => console.error(`[${codigo}] ERROR en bajas:`, e.message));
+  await bajas(db, s, ligaDoc).catch(e => console.error(`[${aliasLiga(codigo)}] ERROR en bajas:`, e.message));
   // Resumen sin nombres (los registros de Actions son públicos): cómo han empezado los equipos.
   {
     const eqs = Object.values(s.equipos || {});
@@ -42,14 +43,14 @@ async function arbitrarLiga(db0, ligaDoc, estado) {
     log(`Equipos: ${eqs.length}/${s.miembros.length} (aleatorio ${n("aleatorio")}, vacío ${n("vacio")}, pendientes ${eqs.filter(e => e.pideAleatorio).length}, sin jugadores ${sinJug})`);
     const ocup = new Set([...Object.keys(s.fichajes || {}), ...(s.mercado?.items || []).map(i => String(i.id))]);
     const libres = [1, 2, 3, 4].map(pos => s.pool.filter(p => +p.pos === pos && !ocup.has(String(p.id)) && p.v >= 3e5 && p.v <= 4e6).length);
-    log(`Fichajes ${Object.keys(s.fichajes || {}).length}, mercado ${(s.mercado?.items || []).length}, libres baratos PT/DF/MC/DL ${libres.join("/")}, saldo inicial ${s.config?.saldoInicial ?? "def"}`);
+    log(`Fichajes ${Object.keys(s.fichajes || {}).length}, mercado ${(s.mercado?.items || []).length}, libres baratos PT/DF/MC/DL ${libres.join("/")}`);
     const pt = s.pool.filter(p => +p.pos === 1 && !ocup.has(String(p.id)));
     log(`Porteros libres: titulares (1–10 M) ${pt.filter(p => p.v > 1e6 && p.v < 1e7).length}, suplentes (≤200.000) ${pt.filter(p => p.v <= 2e5).length}`);
   }
   const pasos = [["valores", publicarValores], ["plantillas", plantillas], ["mercado", mercado], ["valores", publicarValores], ["cesiones", cesiones], ["saldo", cadaJornada(chequeoSaldo)], ["recordatorios", cadaJornada(recordatorios)], ["alineaciones", cadaJornada(fijarAlineaciones)], ["puntos", puntuarJornadas], ["temporada", publicarTemporada], ["votaciones", votaciones], ["ofertas", ofertas], ["avisos", d => avisarEventos(d, liga, codigo)]];
   let ok = true;
   for (const [nombre, fn] of pasos) {
-    try { await fn(db, s); } catch (e) { ok = false; console.error(`[${codigo}] ERROR en ${nombre}:`, e.message); }
+    try { await fn(db, s); } catch (e) { ok = false; console.error(`[${aliasLiga(codigo)}] ERROR en ${nombre}:`, e.message); }
   }
   // cierreOnce: hasta cuándo las reglas dejan cambiar el once (ver firestore.rules, onceAbierto).
   // cierreClausulas: la ventana de las 24 h antes de la jornada en la que no se puede clausular (clausulasAbiertas).
@@ -77,13 +78,20 @@ async function notasDeLigas(db, estados, revisadas, calendario) {
   // También las jornadas ya empezadas o acabadas hace menos de 5 días (adelantados, o la anterior cuando
   // «actual» salta a una jornada adelantada): los cronistas tardan en publicar.
   const extra = jornadasVivas(calendario, n || 0, Date.now(), undefined, 5 * 864e5).filter(j => j.inicio <= Date.now()).map(j => j.numero);
-  if (usan.length && n) log(`Notas: ${await actualizarNotas(db, [...new Set([n - 1, n, ...extra])].filter(x => x > 0))} partidos leídos (ligas: ${usan.join(", ")})`);
+  if (usan.length && n) log(`Notas: ${await actualizarNotas(db, [...new Set([n - 1, n, ...extra])].filter(x => x > 0))} partidos leídos (para ${usan.length} ligas)`);
+}
+
+// Alias de la liga en el registro y nombres que no deben salir en él.
+function prepararRegistro(l) {
+  aliasLiga(l.id);
+  taparNombres(l.data().nombre, ...Object.keys(l.data().miembros || {}));
 }
 
 async function main() {
   const db = initDb();
   try { log(`Móviles de la app de cláusulas: ${(await copiarAmigos(db)).length}`); } catch (e) { console.error("amigos:", e.message); }
   const ligas = (await db.collection("ligas").get()).docs;
+  ligas.forEach(prepararRegistro);
   const estados = await estadosDeLigas(db, ligas);
   const calendario = (await db.doc("jornada/calendario").get()).data()?.jornadas;
   const horas = horasDePartidos(calendario);
@@ -91,10 +99,10 @@ async function main() {
   const revisadas = [];
   for (const l of ligas) {
     const estado = estados[l.id];
-    if (estado.config?.estado === "borrar") { await borrarLiga(db, l.id).then(() => log(`Liga ${l.id} borrada a petición del admin`), e => console.error(`[${l.id}] borrar:`, e.message)); continue; }
+    if (estado.config?.estado === "borrar") { await borrarLiga(db, l.id).then(() => log(`Borrada la ${aliasLiga(l.id)} a petición del admin`), e => console.error(`[${aliasLiga(l.id)}] borrar:`, e.message)); continue; }
     if (!["arrancar", "activa"].includes(estado.config?.estado)) continue;
     if (puedeEsperar(estado, horas)) { esperan++; continue; }
-    log(`— Liga ${l.id} (${l.data().nombre || ""})`);
+    log(`— ${aliasLiga(l.id)}`);
     revisadas.push(l.id);
     if (!(await arbitrarLiga(db, l, estado).catch(e => { console.error(e); return false; }))) fallos++;
     const errores = await resumenErrores(db, l.id).catch(() => null);
@@ -111,10 +119,11 @@ async function main() {
 async function atenderLiga(db, codigo) {
   const l = await db.doc("ligas/" + codigo).get();
   if (!l.exists) return;
+  prepararRegistro(l);
   const v = vistaLiga(db, codigo);
   const estado = (await v.doc("juego/config").get()).data()?.estado;
   tick();
-  if (estado === "borrar") { await borrarLiga(db, codigo); log(`Liga ${codigo} borrada a petición del admin`); return; }
+  if (estado === "borrar") { await borrarLiga(db, codigo); log(`Borrada la ${aliasLiga(codigo)} a petición del admin`); return; }
   if (estado === "arrancar") { await arbitrarLiga(db, l); return; }
   if (estado !== "activa") return;
   const s = await load(v);
@@ -160,7 +169,7 @@ async function guardia(db) {
       while (pendientes.size) {
         const codigo = [...pendientes][0];
         pendientes.delete(codigo);
-        try { await atenderLiga(db, codigo); } catch (e) { console.error(`[${codigo}] guardia:`, e.message); }
+        try { await atenderLiga(db, codigo); } catch (e) { console.error(`[${aliasLiga(codigo)}] guardia:`, e.message); }
       }
     } finally { ocupado = false; }
   };
