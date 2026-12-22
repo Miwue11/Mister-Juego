@@ -52,7 +52,7 @@ test("protegerRegistro: un error sin capturar sale limpio y termina en fallo", (
 test("los mensajes del árbitro no interpolan códigos, nombres ni puntos por persona", () => {
   const malos = /\$\{(codigo|c|m|n|l\.id|d\.id|o\.(de|a)|p\.titulo|f\.cesion\.a|JSON\.stringify\(puntos\)|admins\.join[^}]*|[^}]*\.nombre[^}]*)\}/;
   const casos = [];
-  for (const f of [...archivos("sync/arbitro/", ".mjs"), ...archivos("sync/lib/", ".mjs"), "sync/arbitro.mjs", "sync/borrar-ligas.mjs", "sync/opcion.mjs", "sync/seguridad/reglas.mjs"])
+  for (const f of [...archivos("sync/arbitro/", ".mjs"), ...archivos("sync/lib/", ".mjs"), "sync/arbitro.mjs", "sync/borrar-ligas.mjs", "sync/opcion.mjs", "sync/cambiar-codigos.mjs", "sync/seguridad/reglas.mjs"])
     readFileSync(new URL(f, RAIZ), "utf8").split("\n").forEach((linea, i) => {
       const mensaje = linea.match(/(?:\blog|console\.\w+)\((.*)/)?.[1];
       const sospecha = mensaje?.match(malos)?.[0];

@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { watchSession } from "../services/session.js";
 import { getLiga, setLiga } from "../lib/liga.js";
+import { codigoTrasladado } from "../services/ligas.js";
 import { accionesDe } from "../services/acciones/index.js";
 import { useWatchDocInfo } from "./useWatch.js";
 
@@ -18,8 +19,13 @@ export function useSesionLiga() {
   const cambiarLiga = useCallback(c => { setLiga(c); setCodigoState(c || null); }, []);
   const irAPortada = useCallback(modo => { setPortada(modo || null); cambiarLiga(null); }, [cambiarLiga]);
   const ligaInfo = useWatchDocInfo(uid && codigo ? `ligas/${codigo}` : null);
-  // La liga ya no existe (la ha borrado el admin): de vuelta a «Mis ligas». Solo si Firestore ha
+  // La liga ya no existe: si le han cambiado el código se sigue en el nuevo; si la han borrado, de vuelta a «Mis ligas». Solo si Firestore ha
   // confirmado que no existe, nunca por un error de lectura (sin red, cuota…).
-  useEffect(() => { if (ligaInfo.existe === false && !ligaInfo.error) cambiarLiga(null); }, [ligaInfo.existe, ligaInfo.error, cambiarLiga]);
+  useEffect(() => {
+    if (ligaInfo.existe !== false || ligaInfo.error) return;
+    let vivo = true;
+    codigoTrasladado(uid, codigo).catch(() => null).then(c => vivo && cambiarLiga(c));
+    return () => { vivo = false; };
+  }, [ligaInfo.existe, ligaInfo.error, uid, codigo, cambiarLiga]);
   return { uid, authError, codigo, portada, acc, cambiarLiga, irAPortada, liga: ligaInfo.v };
 }

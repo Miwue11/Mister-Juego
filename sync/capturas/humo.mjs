@@ -113,6 +113,27 @@ try {
   await ana.locator(".hoja .btn.ok.cta").first().click({ timeout: 5000 }).catch(() => {}); await espera(2500);
   const pujas = await db.collection(`ligas/${codigo}/juegoPujas`).get();
   pujas.size > 0 ? bien("la puja se guarda") : fallo("no deja pujar (la hoja no responde)");
+
+  console.log("Cambiar el código de la liga");
+  const antes = (await db.collection(`ligas/${codigo}/juegoFichajes`).get()).size;
+  const cambio = spawnSync("node", ["cambiar-codigos.mjs", "cambiar"], { cwd: "..", encoding: "utf8", env: { ...process.env, GCLOUD_PROJECT: PROYECTO } });
+  await espera(4000);
+  const nuevo = (await db.collection("ligas").get()).docs[0]?.id;
+  cambio.status === 0 && nuevo !== codigo ? bien("la liga tiene otro código") : fallo("no se cambió el código");
+  new RegExp(`${codigo}|${nuevo}`).test(cambio.stdout + cambio.stderr) ? fallo("el código sale en el registro") : bien("el registro no enseña ningún código");
+  (await db.collection(`ligas/${nuevo}/juegoFichajes`).get()).size === antes ? bien(`siguen los ${antes} fichajes`) : fallo("faltan fichajes");
+  (await ana.evaluate(() => localStorage.getItem("ligaActual"))) === nuevo ? bien("la app abierta pasa sola al código nuevo") : fallo("la app abierta no sigue a la liga");
+  await beto.goto(`${URL}?liga=${codigo}`); await espera(4000);
+  (await beto.evaluate(() => localStorage.getItem("ligaActual"))) === nuevo ? bien("un aviso antiguo también lleva a la liga") : fallo("un aviso antiguo no encuentra la liga");
+  const otro = await movil("Beto (otro móvil)");
+  await otro.getByRole("button", { name: /unirse/i }).first().click(); await espera(400);
+  await otro.fill("#cod", codigo); await espera(1500);
+  (await otro.locator("#tn2").count()) && (await otro.getByRole("button", { name: /Unirme/ }).isEnabled().catch(() => false)) ? fallo("el código viejo todavía deja entrar") : bien("el código viejo ya no vale");
+  await otro.fill("#cod", nuevo); await espera(1500);
+  await otro.fill("#tn2", "Beto"); await otro.fill("#pn2", "123456");
+  await otro.getByRole("button", { name: /Unirme|Entrar/ }).first().click(); await espera(3500);
+  (await db.doc("ligas/" + nuevo).get()).data().miembros.Beto.uids.length === 2 ? bien("el PIN de siempre vale desde otro móvil") : fallo("el PIN no vale tras el cambio");
+  arbitro();
 } catch (e) {
   fallo("la prueba se cortó: " + e.message.split("\n")[0]);
 } finally {

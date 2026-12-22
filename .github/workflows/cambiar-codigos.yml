@@ -1,0 +1,46 @@
+name: Cambiar códigos de liga
+
+# Pasa cada liga a un código nuevo sin sacar a nadie. «contar» solo lee; «cambiar» lo hace. El código nuevo se ve en la app.
+on:
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: "contar (solo lee) o cambiar"
+        type: choice
+        options: [contar, cambiar]
+        default: contar
+      liga:
+        description: "Código de una liga (vacío = todas)"
+        required: false
+
+# En la cola del árbitro: no puede haber una pasada escribiendo mientras se copia una liga.
+concurrency:
+  group: arbitro
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+jobs:
+  cambiar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Tapar el código de la liga en el registro (es público)
+        run: |
+          jq -r '[.inputs.liga] | map(select(. != null)) | .[]' "$GITHUB_EVENT_PATH" | tr -s ', ' '\n\n' | while read -r c; do
+            if [ -n "$c" ]; then echo "::add-mask::$c"; echo "::add-mask::${c^^}"; fi
+          done
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Instalar dependencias
+        working-directory: sync
+        run: npm install --no-audit --no-fund
+      - name: Cambiar códigos
+        working-directory: sync
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          MODO: ${{ inputs.modo }}
+          LIGA: ${{ inputs.liga }}
+        run: node cambiar-codigos.mjs "$MODO" "$LIGA"

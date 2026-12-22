@@ -36,4 +36,4 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Ataques, juego normal y equivalencia app ↔ reglas en el emulador
         working-directory: sync/seguridad
-        run: cp ../../firestore.rules . && npx -y firebase-tools@13 emulators:exec --only firestore --project demo-liguilla "node reglas.test.mjs && node paridad.test.mjs"
+        run: cp ../../firestore.rules . && npx -y firebase-tools@13 emulators:exec --only firestore --project demo-liguilla "node reglas.test.mjs && node paridad.test.mjs && node --test traslado.test.mjs"

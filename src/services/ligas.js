@@ -21,6 +21,8 @@ export const pinValido = p => /^\S{6,30}$/.test(String(p || ""));
 // Lanza un error claro si el PIN no vale.
 function exigirPin(pin) { if (!pinValido(pin)) throw new UserError("El PIN tiene que tener al menos 6 caracteres, sin espacios"); }
 const claveRef = (codigo, n) => doc(db, "ligas", codigo, "claves", n);
+// Código con el que se hacen las huellas de PIN de la liga: si le han cambiado el código, sigue siendo el primero (salPin).
+const salDe = async codigo => (await getDoc(doc(db, "ligas", codigo))).data()?.salPin || codigo;
 const espera = ms => new Promise(r => setTimeout(r, ms));
 const denegado = e => /permission|insufficient/i.test(String(e?.code || e?.message || ""));
 
@@ -63,12 +65,13 @@ export async function unirseLiga(uid, codigoRaw, nombre, pin) {
   const yaSoy = Object.entries(miembros).find(([, m]) => (m.uids || []).includes(uid));
   if (yaSoy && yaSoy[0] !== n) throw new UserError(`Ya estás en esta liga como ${yaSoy[0]}`);
   const m = miembros[n];
+  const sal = s.data().salPin || codigo;
   if (yaSoy) await setDoc(usuario(uid), { ligas: arrayUnion(codigo) }, { merge: true });
-  else if (!m) await entrarNuevo(ref, uid, codigo, n, pin);
-  else if (!(m.uids || []).length && !m.pin && m.reinicio) await volverTrasReinicio(ref, uid, codigo, n, pin);
+  else if (!m) await entrarNuevo(ref, uid, codigo, n, pin, sal);
+  else if (!(m.uids || []).length && !m.pin && m.reinicio) await volverTrasReinicio(ref, uid, codigo, n, pin, sal);
   else if (!(m.uids || []).length && !m.pin) throw new UserError(`${n} no tiene móvil ni PIN. Que el admin le reinicie y te dé el PIN provisional.`);
   else if (!m.pin) throw new UserError(`${n} todavía no tiene PIN. Que entre en la app desde su móvil y lo ponga (o que el admin le reinicie).`);
-  else await entrarDesdeOtroMovil(ref, uid, codigo, n, pin);
+  else await entrarDesdeOtroMovil(ref, uid, codigo, n, pin, sal);
   return { codigo, nombre: n };
 }
 
@@ -79,8 +82,8 @@ function colorLibre(miembros) {
 }
 
 // Nuevo en la liga: se apunta con su color y su PIN, si el nombre sigue libre y cabe.
-async function entrarNuevo(ref, uid, codigo, n, pin) {
-  const h = await huella(codigo, n, pin);
+async function entrarNuevo(ref, uid, codigo, n, pin, sal) {
+  const h = await huella(sal, n, pin);
   await runTransaction(db, async t => {
     const actual = (await t.get(ref)).data()?.miembros || {};
     if (actual[n]) throw new UserError("Alguien acaba de coger ese nombre. Prueba otra vez");
@@ -93,18 +96,18 @@ async function entrarNuevo(ref, uid, codigo, n, pin) {
 
 // Ficha reiniciada por el admin: vuelves con el PIN provisional que te dio (después lo cambias en tu perfil).
 // Las reglas comparan su huella con la que dejó el admin en la ficha: sin ese PIN nadie puede quedársela.
-async function volverTrasReinicio(ref, uid, codigo, n, pin) {
+async function volverTrasReinicio(ref, uid, codigo, n, pin, sal) {
   const b = writeBatch(db);
   b.update(ref, { [`miembros.${n}.uids`]: [uid], [`miembros.${n}.pin`]: true, [`miembros.${n}.reinicio`]: deleteField(), uids: arrayUnion(uid), acceso: n });
-  b.set(claveRef(codigo, n), { h: await huella(codigo, n, pin), creada: serverTimestamp() });
+  b.set(claveRef(codigo, n), { h: await huella(sal, n, pin), creada: serverTimestamp() });
   b.set(usuario(uid), { ligas: arrayUnion(codigo) }, { merge: true });
   await b.commit();
 }
 
 // Entrar desde otro móvil: primero se deja la prueba del PIN y luego se entra (las reglas la comprueban).
-async function entrarDesdeOtroMovil(ref, uid, codigo, n, pin) {
+async function entrarDesdeOtroMovil(ref, uid, codigo, n, pin, sal) {
   try {
-    await setDoc(doc(db, "ligas", codigo, "intentos", n), { uid, prueba: await prueba(codigo, n, pin), ts: serverTimestamp() });
+    await setDoc(doc(db, "ligas", codigo, "intentos", n), { uid, prueba: await prueba(sal, n, pin), ts: serverTimestamp() });
   } catch (e) {
     if (denegado(e)) throw new UserError("Demasiado seguido. Espera 20 segundos y vuelve a probar");
     throw e;
@@ -124,7 +127,7 @@ async function entrarDesdeOtroMovil(ref, uid, codigo, n, pin) {
 export async function ponerPin(codigo, nombre, pin) {
   exigirPin(pin);
   const b = writeBatch(db);
-  b.set(claveRef(codigo, nombre), { h: await huella(codigo, nombre, pin), creada: serverTimestamp() });
+  b.set(claveRef(codigo, nombre), { h: await huella(await salDe(codigo), nombre, pin), creada: serverTimestamp() });
   b.update(doc(db, "ligas", codigo), { [`miembros.${nombre}.pin`]: true, acceso: nombre });
   await b.commit();
 }
@@ -137,7 +140,7 @@ const pinProvisional = () => nuevoCodigo() + nuevoCodigo().slice(0, 4);
 export async function reiniciarJugador(codigo, admin, nombre, uidsDeEl) {
   const provisional = pinProvisional();
   await updateDoc(doc(db, "ligas", codigo), {
-    [`miembros.${nombre}.uids`]: [], [`miembros.${nombre}.pin`]: false, [`miembros.${nombre}.reinicio`]: await huella(codigo, nombre, provisional),
+    [`miembros.${nombre}.uids`]: [], [`miembros.${nombre}.pin`]: false, [`miembros.${nombre}.reinicio`]: await huella(await salDe(codigo), nombre, provisional),
     uids: arrayRemove(...(uidsDeEl || [])), acceso: nombre, resetPor: admin
   });
   return provisional;
@@ -147,6 +150,11 @@ export async function reiniciarJugador(codigo, admin, nombre, uidsDeEl) {
 export async function salirLiga(uid, codigo, nombre) {
   if (nombre) await setDoc(doc(db, "ligas", codigo), { miembros: { [nombre]: { uids: arrayRemove(uid) } }, uids: arrayRemove(uid), acceso: nombre }, { merge: true });
   await setDoc(usuario(uid), { ligas: arrayRemove(codigo) }, { merge: true });
+}
+
+// Si a la liga le han cambiado el código, el nuevo (solo lo tienen apuntado los móviles que ya estaban dentro); si no, null.
+export async function codigoTrasladado(uid, codigo) {
+  return (await getDoc(usuario(uid))).data()?.traslados?.[codigo] || null;
 }
 
 // Nombre y miembros de una liga a partir de su código (para unirse).
