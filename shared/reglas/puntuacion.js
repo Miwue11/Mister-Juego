@@ -63,6 +63,8 @@ export function desgloseEventos(eventos = [], pos) {
 export const usaNotas = esquema => (esquema?.grupos || []).length > 0;
 // Fórmula solo de MPR: ninguna otra fuente cuenta, así que la jornada no necesita esperar a cronistas ni SofaScore.
 export const soloMpr = esquema => usaNotas(esquema) && esquema.grupos.every(g => Object.keys(g.fuentes || {}).every(k => k === "mpr"));
+// ¿Cuenta el MPR en la fórmula, solo o mezclado?
+export const usaMpr = esquema => (esquema?.grupos || []).some(g => +g.fuentes?.mpr > 0);
 const pct = v => String(Math.round(v * 10) / 10).replace(".", ",");
 export function textoPuntuacion(esquema) {
   return esquema.grupos.map(g => {
@@ -82,6 +84,15 @@ export function notasPublicadas(n) {
   return v.length > 0 && v.some(x => +x !== 0);
 }
 
+// Notas de un jugador que valen para puntuar. Un 0 es una nota como otra cualquiera, salvo las cuatro fuentes a 0 a la vez
+// y sin ningún «sin calificar»: así llegan de FutbolFantasy antes de publicarse. El MPR es aparte y su 0 siempre vale.
+const DE_FUERA = ["marca", "as", "md", "sofascore"];
+export function notasValidas(n) {
+  if (!n) return {};
+  const sinPublicar = !n.sc?.length && DE_FUERA.every(k => n[k] != null && +n[k] === 0);
+  return sinPublicar ? Object.fromEntries(Object.entries(n).filter(([k]) => !DE_FUERA.includes(k))) : n;
+}
+
 export function aplicarMezcla(map, notas = {}, esquema = POR_DEFECTO) {
   const grupos = esquema?.grupos || POR_DEFECTO.grupos;
   const out = {};
@@ -89,7 +100,7 @@ export function aplicarMezcla(map, notas = {}, esquema = POR_DEFECTO) {
     if (!d.jugado) { out[id] = d; continue; }
     // En directo los cronistas aún no han puntuado, pero SofaScore sí (nota en vivo → puntos con la tabla de
     // Mister): vale como su fuente mientras FutbolFantasy no publique la suya.
-    const suyas = notasPublicadas(notas[id]) ? notas[id] : {};
+    const suyas = notasValidas(notas[id]);
     const enVivo = d.sofa != null && !Number.isFinite(+suyas.sofascore);
     const n = enVivo ? { ...suyas, sofascore: d.sofa } : suyas;
     // Un cronista «sin calificar» (n.sc) se ignora como en el Mixto de Mister: no cuenta ni deja la nota en provisional.

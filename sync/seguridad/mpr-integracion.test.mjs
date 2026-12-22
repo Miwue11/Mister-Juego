@@ -82,3 +82,11 @@ test("fusión: sin cambios no hay escritura; si la bruta cambia queda «corregid
   assert.deepEqual([f.jugadores[1].estado, f.jugadores[1].brutaAnterior], ["corregido", a.bruta]);
   assert.equal(fusionar({}, { 2: a }).jugadores[2].estado, "disponible");
 });
+
+// ---------- el club escrito de dos maneras ----------
+test("minutos: si ESPN escribe distinto el club en la ficha y en las jugadas, los cambios y las rojas se encuentran igual", () => {
+  const leer = p => entradasDePartido(p, { partidoTerminado: true, xg: CFG.xg }).map(e => [e.jugador, e.minutos]);
+  const otroTexto = { ...PARTIDO, commentary: PARTIDO.commentary.map(c => ({ ...c, text: c.text.replaceAll("Celta Vigo", "Real Club Celta de Vigo") })) };
+  assert.deepEqual(leer(otroTexto), leer(PARTIDO));
+  assert.ok(leer(otroTexto).every(([, m]) => m != null));
+});

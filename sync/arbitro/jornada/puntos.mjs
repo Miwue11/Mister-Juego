@@ -1,6 +1,8 @@
 // Puntuación de las jornadas abiertas: puntos de cada miembro, cierre de la jornada, premios y salarios.
-import { aplicarMezcla, alineacionValida, cfg, cierrePermitido, cronicaJornada, estadoEquipos, jornadaAcabada, mapaPuntos, mprCompleto, onceIdeal, pesosDe, premiosJornada, puntuar, soloMpr, usaNotas } from "../../../shared/reglas.js";
+import { aplicarMezcla, alineacionValida, cfg, cierrePermitido, cronicaJornada, estadoEquipos, jornadaAcabada, mapaPuntos, mprCompleto, onceIdeal, pesosDe, premiosJornada, puntuar, soloMpr, usaMpr, usaNotas } from "../../../shared/reglas.js";
 import { Caja, FV, log, now, valorPlantilla } from "../base.mjs";
+import { aplicarMpr } from "../../notas/mprFuente.mjs";
+import { jugadoresDeMister } from "../../notas/fotos.mjs";
 
 // Respaldo sin Mister: si su jornada lleva más de 6 h sin actualizarse (sesión caída), los partidos que
 // FutbolFantasy da por terminados (notas/j{n}, ya emparejados con los de Mister) cuentan como jugados.
@@ -83,6 +85,14 @@ async function anunciarJornada(s, caja, n, premios, detalle, cronica) {
     titulo: `Jornada ${n}`, para: [...s.miembros], tab: "muro" });
 }
 
+// Notas de cada jugador con el MPR puesto directamente desde su documento (mpr/c{n}), el mismo que da permiso para cerrar:
+// la copia de notas/j{n} puede ir por detrás, y la liga pagaría con los puntos de Mister.
+function notasConMpr(notasDoc, mprDoc, mj) {
+  const doc = { jugadores: { ...(notasDoc?.jugadores || {}) } };
+  aplicarMpr(doc, mprDoc, jugadoresDeMister(mj));
+  return doc.jugadores;
+}
+
 // Partidos de Mister, notas y puntos de cada jugador de la jornada n con la fórmula de la liga (null si no hay jornada).
 export async function puntosJornada(db, s, n) {
   const mister = await db.doc("jornadas/" + n).get();
@@ -91,9 +101,13 @@ export async function puntosJornada(db, s, n) {
   const pesos = pesosDe(s.config);
   const conNotas = usaNotas(pesos);
   const notasDoc = (await db.doc("notas/j" + n).get()).data() || null;
-  const mprDoc = soloMpr(pesos) ? (await db.doc("mpr/c" + n).get()).data() || null : null;
-  return { mj, notasDoc, conNotas, pesos, mprDoc, pts: aplicarMezcla(mapaPuntos(mj.partidos), conNotas ? notasDoc?.jugadores || {} : {}, pesos) };
+  const mprDoc = usaMpr(pesos) ? (await db.doc("mpr/c" + n).get()).data() || null : null;
+  return { mj, notasDoc, conNotas, pesos, mprDoc, pts: aplicarMezcla(mapaPuntos(mj.partidos), conNotas ? notasConMpr(notasDoc, mprDoc, mj) : {}, pesos) };
 }
+
+// Escribe la jornada solo si nadie la ha tocado desde que se leyó: si otra pasada la cerró entretanto, el lote entero
+// falla y no se paga nada dos veces ni se vuelve a abrir. Va en el mismo lote que los premios.
+const escribirJornada = (caja, d, datos) => caja.op(b => b.update(d.ref, { ...datos, actualizado: now }, { lastUpdateTime: d.updateTime }));
 
 async function puntuarUna(db, s, caja, d) {
   const jj = d.data();
@@ -105,20 +119,28 @@ async function puntuarUna(db, s, caja, d) {
   const acabada = jornadaCerrable(mj, partidos, porRespaldo, conNotas, notasDoc, { pesos, mprDoc });
   if (acabada && porRespaldo) log(`Jornada ${jj.numero}: se cierra con el respaldo de FutbolFantasy (Mister sin actualizar)`);
   if (!acabada) {
-    await caja.op(b => b.set(d.ref, { puntos, detalle, cerrada: false, actualizado: now }, { merge: true }));
-    return;
+    await escribirJornada(caja, d, { puntos, detalle });
+    return caja.flush();
   }
   const premios = await pagarPremios(db, s, caja, jj.numero, puntos, enIdeal, valor);
   const cronica = cronicaDe(s, jj, jj.numero, premios, puntos, detalle, pts);
-  await caja.op(b => b.set(d.ref, { puntos, detalle, premios, enIdeal, cronica, cerrada: true, actualizado: now }, { merge: true }));
+  await escribirJornada(caja, d, { puntos, detalle, premios, enIdeal, cronica, cerrada: true });
   await anunciarJornada(s, caja, jj.numero, premios, detalle, cronica);
+  await caja.flush();
   s.temporadaCambio = true;
   log(`Jornada ${jj.numero} cerrada: ${Object.keys(puntos).length} equipos puntuados`);
 }
 
+// Código gRPC 9 = FAILED_PRECONDITION: la jornada cambió desde que se leyó.
+const haCambiado = err => err?.code === 9;
+
+// Cada jornada va en su propio lote. Si otra pasada (o el comodín de un miembro) la ha cambiado, se deja para la siguiente.
 export async function puntuarJornadas(db, s) {
   const abiertas = (await db.collection("juegoJornadas").where("cerrada", "==", false).get()).docs;
-  const caja = new Caja(db);
-  for (const d of abiertas) await puntuarUna(db, s, caja, d);
-  await caja.flush();
+  for (const d of abiertas) {
+    try { await puntuarUna(db, s, new Caja(db), d); } catch (err) {
+      if (!haCambiado(err)) throw err;
+      log(`Jornada ${d.data().numero}: ha cambiado mientras se puntuaba; se revisa en la próxima pasada`);
+    }
+  }
 }
