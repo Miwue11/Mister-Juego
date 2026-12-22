@@ -61,6 +61,8 @@ export function desgloseEventos(eventos = [], pos) {
 }
 
 export const usaNotas = esquema => (esquema?.grupos || []).length > 0;
+// Fórmula solo de MPR: ninguna otra fuente cuenta, así que la jornada no necesita esperar a cronistas ni SofaScore.
+export const soloMpr = esquema => usaNotas(esquema) && esquema.grupos.every(g => Object.keys(g.fuentes || {}).every(k => k === "mpr"));
 const pct = v => String(Math.round(v * 10) / 10).replace(".", ",");
 export function textoPuntuacion(esquema) {
   return esquema.grupos.map(g => {
