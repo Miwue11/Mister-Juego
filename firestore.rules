@@ -97,9 +97,8 @@ service cloud.firestore {
     }
     // Clausulazos: cerrados las 24 h antes de cada jornada (ventana que publica el árbitro en juego/arbitro.cierreClausulas),
     // salvo que la liga tenga activada la opción clausulasEnJornada.
-    // Entre el primer partido y que el árbitro fija los onces siguen cerrados en todas las ligas: si no, un clausulazo quitaría un titular.
-    function clausulasAbiertas(c) { return onceAbierto(c) && fueraDeVentana(c); }
-    function fueraDeVentana(c) {
+    // Se abren en cuanto empieza el primer partido: el árbitro fija los onces con la foto de ese momento (sync/arbitro/jornada/alInicio.mjs).
+    function clausulasAbiertas(c) {
       let a = ruta(c, 'juego/arbitro');
       return conf(c).get('clausulasEnJornada', false) == true || !exists(a) || get(a).data.get('cierreClausulas', null) == null
         || !(request.time.toMillis() >= get(a).data.cierreClausulas.desde && request.time.toMillis() < get(a).data.cierreClausulas.hasta);

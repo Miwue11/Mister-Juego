@@ -1,6 +1,8 @@
-// Alineaciones fijas: al empezar el primer partido se congela el once de cada miembro para toda la jornada.
+// Alineaciones fijas: al empezar el primer partido se congela el once de cada miembro para toda la jornada,
+// con los jugadores y el once que tenía en ese momento (alInicio.mjs), aunque el árbitro pase unos minutos después.
 import { cfg, completarOnce, sanearAlineacion } from "../../../shared/reglas.js";
 import { Caja, disponibles, firstMatch, log, now, valorDe } from "../base.mjs";
+import { estadoAlInicio } from "./alInicio.mjs";
 
 // Once de seguridad y capitán automático (opciones de la liga). Devuelve el once, avisando si lo ha tocado.
 async function completarHuecos(x, m, al, libres) {
@@ -28,7 +30,8 @@ function fotoFija(x, e, al, libres, negativos, m) {
   };
 }
 
-export async function fijarAlineaciones(db, s, j = s.actual) {
+// leer: cómo se lee la liga en un momento pasado (solo lo cambian las pruebas).
+export async function fijarAlineaciones(db, s, j = s.actual, leer = undefined) {
   const n = j?.numero;
   if (!n || n < (s.config.desdeJornada || 0)) return;
   const inicio = firstMatch(j);
@@ -37,11 +40,12 @@ export async function fijarAlineaciones(db, s, j = s.actual) {
   const snap = await ref.get();
   if (snap.exists && snap.data().alineaciones) { (s.fijadas ||= new Set()).add(n); return; }
   const negativos = snap.exists ? snap.data().negativos : null;
-  const x = { s, n, c: cfg(s.config), caja: new Caja(db) };
+  const antes = await estadoAlInicio(db, s, inicio, leer);
+  const x = { s: antes, n, c: cfg(s.config), caja: new Caja(db) };
   const alineaciones = {};
-  for (const [m, e] of Object.entries(s.equipos)) {
+  for (const [m, e] of Object.entries(antes.equipos)) {
     if (!e.inicio) continue;
-    const libres = [...new Set(disponibles(s, m))];
+    const libres = [...new Set(disponibles(antes, m, inicio))];
     const saneada = sanearAlineacion(e.alineacion || {}, libres, id => s.poolById[id]?.pos || 0);
     const al = await completarHuecos(x, m, saneada, libres);
     alineaciones[m] = fotoFija(x, e, al, libres, negativos, m);

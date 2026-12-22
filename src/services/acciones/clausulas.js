@@ -53,9 +53,17 @@ async function bajarClausula(c, me, id, j, anunciar = true) {
 
 // Antes de la transacción: ¿está abierto el clausulazo y hay hueco en la plantilla?
 function comprobarClausulazo(me, j) {
-  if (onceSinFijar(j.arbitro?.cierreOnce)) throw new UserError("Clausulazos cerrados hasta que se fijen los onces");
   if (!j.config.clausulasEnJornada && clausulasCerradas(j.jornadasClausulas)) throw new UserError("Clausulazos cerrados las 24 h antes de que empiece la jornada");
   if (j.plantillaDe(me).filter(p => !p.cedidoPor).length >= j.config.maxPlantilla) throw new UserError("Tienes la plantilla llena");
+}
+
+// Con la jornada empezada y los onces sin fijar: de quién era el jugador al empezar y qué puesto tenía, para que el árbitro
+// pueda fijar el once de su dueño aunque pase tarde. Si ya lo habían clausulado en ese rato, vale lo apuntado entonces.
+function alInicio(d, id, al, cierreOnce) {
+  if (!onceSinFijar(cierreOnce)) return null;
+  if (d.alInicio && d.fecha >= cierreOnce) return d.alInicio;
+  const puesto = ["titulares", "banquillo"].find(k => (al?.[k] || []).includes(id)) || null;
+  return { de: d.dueno, puesto, capitan: al?.capitan === id };
 }
 
 // Dentro de la transacción: el jugador pasa a `me`, se mueve el dinero y se avisa. Devuelve el precio.
@@ -69,8 +77,9 @@ async function traspasarPorClausula(c, t, me, id, j, nombre) {
   const v = await t.get(c.vRef(id));
   const precio = clausulaDe(d, valor, j.config);
   if (c.saldoDe(yo) < precio) throw new UserError("No tienes saldo para la cláusula");
+  const inicio = alInicio(d, id, el.data()?.alineacion, j.arbitro?.cierreOnce);
   t.set(c.fRef(id), { id: d.id ?? id, dueno: me, compra: precio, fecha: Date.now(), clausulaBase: clausulaBaseDe(precio, valor, j.config), subidas: 0, invertido: 0,
-    blindadoHasta: Date.now() + j.config.blindajeHoras * 36e5, cesion: null, origen: "clausulazo", anterior: d.dueno });
+    blindadoHasta: Date.now() + j.config.blindajeHoras * 36e5, cesion: null, origen: "clausulazo", anterior: d.dueno, ...(inicio ? { alInicio: inicio } : {}) });
   c.cobra(t, me, -precio, id);
   c.cobra(t, d.dueno, precio, id);
   t.update(c.eqRef(d.dueno), { alineacion: c.sinJugador(el.data()?.alineacion, id), op: String(id) });

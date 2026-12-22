@@ -119,9 +119,10 @@ export async function quitarDeAlineacion(caja, s, m, id) {
 }
 
 // ---------- Jornada ----------
-export function disponibles(s, m) {
+// hora: el momento en que se mira (las cesiones caducan).
+export function disponibles(s, m, hora = now) {
   return Object.entries(s.fichajes)
-    .filter(([, f]) => (f.dueno === m && !f.cesion) || (f.cesion?.a === m && f.cesion.hasta > now))
+    .filter(([, f]) => (f.dueno === m && !f.cesion) || (f.cesion?.a === m && f.cesion.hasta > hora))
     .map(([id]) => id);
 }
 

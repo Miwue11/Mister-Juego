@@ -19,6 +19,12 @@ const fallos = [];
 const fallo = txt => { fallos.push(txt); console.log("  ✗ " + txt); };
 const bien = txt => console.log("  ✓ " + txt);
 
+// Espera a que se cumpla algo (como mucho `max` ms): las máquinas de las pruebas a veces van muy lentas.
+async function hasta(cumple, max = 20000) {
+  for (const fin = Date.now() + max; Date.now() < fin; await espera(300)) if (await cumple()) return true;
+  return false;
+}
+
 // Una pasada del árbitro contra el emulador.
 function arbitro() {
   const r = spawnSync("node", ["arbitro.mjs"], { cwd: "..", encoding: "utf8", env: { ...process.env, GCLOUD_PROJECT: PROYECTO, GUARDIA_MIN: "0" } });
@@ -109,10 +115,9 @@ try {
 
   console.log("Pujar desde la ficha del jugador");
   await ana.goto(`${URL}?tab=mercado`); await espera(3000);
-  await ana.getByRole("button", { name: /Pujar/i }).first().click().catch(() => {}); await espera(1200);
-  await ana.locator(".hoja .btn.ok.cta").first().click({ timeout: 5000 }).catch(() => {}); await espera(2500);
-  const pujas = await db.collection(`ligas/${codigo}/juegoPujas`).get();
-  pujas.size > 0 ? bien("la puja se guarda") : fallo("no deja pujar (la hoja no responde)");
+  await ana.getByRole("button", { name: /Pujar/i }).first().click().catch(() => {});
+  await ana.locator(".hoja .btn.ok.cta").first().click({ timeout: 20000 }).catch(() => {});
+  (await hasta(async () => (await db.collection(`ligas/${codigo}/juegoPujas`).get()).size > 0)) ? bien("la puja se guarda") : fallo("no deja pujar (la hoja no responde)");
 
   console.log("Cambiar el código de la liga");
   const antes = (await db.collection(`ligas/${codigo}/juegoFichajes`).get()).size;

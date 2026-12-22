@@ -534,8 +534,8 @@ await prueba("clausulazo en la ventana si la liga lo permite (clausulasEnJornada
   await clausulazoBeto();
 });
 const sinFijar = { ...ventana(Date.now() + 9 * 864e5, Date.now() + 10 * 864e5), cierreOnce: Date.now() - 60e3 };
-await prueba("clausulazo con la jornada empezada y los onces sin fijar", "fallar", async () => { await conArbitro(sinFijar); await clausulazoBeto(); });
-await prueba("clausulazo con los onces sin fijar, aunque la liga los permita siempre", "fallar", async () => {
+await prueba("clausulazo con la jornada empezada y los onces sin fijar", "pasar", async () => { await conArbitro(sinFijar); await clausulazoBeto(); });
+await prueba("clausulazo con los onces sin fijar, en una liga que los permite siempre", "pasar", async () => {
   await conArbitro(sinFijar);
   await env.withSecurityRulesDisabled(ctx => updateDoc(doc(ctx.firestore(), P("juego/config")), { clausulasEnJornada: true }));
   await clausulazoBeto();
