@@ -178,3 +178,76 @@ test("cierre: un aplazado que se juega después cierra la jornada una sola vez",
   assert.equal(db.docs.get("juegoJornadas/10").cerrada, true);
   assert.equal(premios(db).length, 2);
 });
+
+// ---------- Ligas solo de MPR: pagan a las 14 h cuando están los puntos MPR, sin esperar a cronistas ni SofaScore ----------
+
+test("solo MPR: solo si ninguna otra fuente cuenta", () => {
+  assert.equal(R.soloMpr({ grupos: [{ peso: 100, fuentes: { mpr: 100 } }] }), true);
+  assert.equal(R.soloMpr(R.pesosDe({ puntuacion: { mpr: 100 } })), true);
+  assert.equal(R.soloMpr({ grupos: [{ peso: 50, fuentes: { mpr: 100 } }, { peso: 50, fuentes: { sofascore: 100 } }] }), false);
+  assert.equal(R.soloMpr(R.pesosDe({})), false);
+  assert.equal(R.soloMpr({ grupos: [] }), false);
+  assert.equal(R.soloMpr(null), false);
+});
+
+test("MPR completo: todos los partidos jugados con su lectura de ESPN terminada y emparejada", () => {
+  const ps = [{ id: "a", estado: "played" }, { id: "b", estado: "played" }, { id: "c", estado: "cancelled" }];
+  const doc = { partidos: { e1: { mister: "a", estado: "post", emparejados: 30 }, e2: { mister: "b", estado: "post", emparejados: 28 } } };
+  assert.equal(R.mprCompleto(ps, doc), true);
+  assert.equal(R.mprCompleto(ps, { partidos: { e1: doc.partidos.e1 } }), false, "falta un partido");
+  assert.equal(R.mprCompleto(ps, { partidos: { ...doc.partidos, e2: { mister: "b", estado: "in", emparejados: 28 } } }), false, "aún en juego en ESPN");
+  assert.equal(R.mprCompleto(ps, { partidos: { ...doc.partidos, e2: { mister: "b", estado: "post", emparejados: 0 } } }), false, "sin jugadores emparejados");
+  assert.equal(R.mprCompleto(ps, null), false);
+  assert.equal(R.mprCompleto([], doc), false);
+});
+
+const HOY = now;
+const ultimoHace = h => ({ ...partidoJugado, ts: HOY - h * H });
+const mprListo = (h) => ({ "mpr/c10": { partidos: { e1: { mister: "m1", estado: "post", emparejados: 30 } } } });
+function escenarioMpr(partidos, extra = {}, puntuacion) {
+  const db = escenario(partidos);
+  for (const [k, v] of Object.entries(extra)) db.docs.set(k, v);
+  return { db, st: () => ({ ...s(), config: { ...s().config, puntuacion } }) };
+}
+const SOLO_MPR = { grupos: [{ peso: 100, fuentes: { mpr: 100 } }] };
+const MIXTA = { grupos: [{ peso: 50, fuentes: { mpr: 100 } }, { peso: 50, fuentes: { sofascore: 100 } }] };
+
+test("liga solo MPR: paga 14 h después del último partido con los puntos MPR listos, aunque las notas no estén", async () => {
+  const { db, st } = escenarioMpr([ultimoHace(15)], mprListo(), SOLO_MPR);
+  await puntuarJornadas(db, st());
+  assert.equal(db.docs.get("juegoJornadas/10").cerrada, true);
+  assert.equal(premios(db).length, 2);
+});
+
+test("liga solo MPR: antes de las 14 h no paga, ni con el MPR listo", async () => {
+  const { db, st } = escenarioMpr([ultimoHace(13)], mprListo(), SOLO_MPR);
+  await puntuarJornadas(db, st());
+  assert.equal(db.docs.get("juegoJornadas/10").cerrada, false);
+  assert.equal(movs(db).length, 0);
+});
+
+test("liga solo MPR: sin los puntos MPR espera, y a los 3 días paga igual", async () => {
+  const a = escenarioMpr([ultimoHace(30)], {}, SOLO_MPR);
+  await puntuarJornadas(a.db, a.st());
+  assert.equal(a.db.docs.get("juegoJornadas/10").cerrada, false);
+  assert.equal(movs(a.db).length, 0);
+  const b = escenarioMpr([ultimoHace(73)], {}, SOLO_MPR);
+  await puntuarJornadas(b.db, b.st());
+  assert.equal(b.db.docs.get("juegoJornadas/10").cerrada, true);
+  assert.equal(premios(b.db).length, 2);
+});
+
+test("liga mixta con MPR: sigue esperando a las notas completas aunque el MPR esté listo", async () => {
+  const { db, st } = escenarioMpr([ultimoHace(30)], mprListo(), MIXTA);
+  await puntuarJornadas(db, st());
+  assert.equal(db.docs.get("juegoJornadas/10").cerrada, false);
+  assert.equal(movs(db).length, 0);
+});
+
+test("liga solo MPR: no se cobra dos veces", async () => {
+  const { db, st } = escenarioMpr([ultimoHace(15)], mprListo(), SOLO_MPR);
+  await puntuarJornadas(db, st());
+  const n = movs(db).length;
+  await puntuarJornadas(db, st());
+  assert.equal(movs(db).length, n);
+});

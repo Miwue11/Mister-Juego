@@ -123,6 +123,14 @@ export function cierrePermitido(ultimoSaque, notasCompletas, ahora = Date.now())
   return desde >= MAX_ESPERA_CIERRE || (desde >= ESPERA_CIERRE && !!notasCompletas);
 }
 
+// ¿Están los puntos MPR de toda la jornada? Cada partido jugado (los cancelados no cuentan) tiene su lectura de ESPN
+// ya terminada («post») y con jugadores emparejados. mprDoc = mpr/c{n}: { partidos: { idEspn: { mister, estado, emparejados } } }.
+export function mprCompleto(partidos = [], mprDoc = null) {
+  const lecturas = Object.values(mprDoc?.partidos || {});
+  const jugados = partidos.filter(p => !CANCELADO.has(p.estado));
+  return jugados.length > 0 && jugados.every(p => lecturas.some(l => String(l.mister) === String(p.id) && l.estado === "post" && l.emparejados > 0));
+}
+
 // Jornada en juego: desde que empieza el primer partido hasta que acaba el último (no se puede clausular).
 // Solo cuenta el bloque principal: un adelantado o un aplazado no bloquea los clausulazos durante semanas.
 export const jornadaEnJuego = (partidos = []) => {
