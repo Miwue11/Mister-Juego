@@ -1,5 +1,5 @@
 // Puntuación de las jornadas abiertas: puntos de cada miembro, cierre de la jornada, premios y salarios.
-import { aplicarMezcla, alineacionValida, cfg, cierrePermitido, cronicaJornada, estadoEquipos, jornadaAcabada, mapaPuntos, mprCompleto, onceIdeal, pesosDe, premiosJornada, puntuar, usaMpr, usaNotas } from "../../../shared/reglas.js";
+import { aplicarMezcla, alineacionValida, cfg, cierrePermitido, cronicaJornada, estadoEquipos, jornadaAcabada, mapaPuntos, mprCompleto, onceIdeal, pesosDe, premiosJornada, puntosPagados, puntuar, usaMpr, usaNotas } from "../../../shared/reglas.js";
 import { Caja, FV, log, now, valorPlantilla } from "../base.mjs";
 import { aplicarMpr } from "../../notas/mprFuente.mjs";
 import { jugadoresDeMister } from "../../notas/fotos.mjs";
@@ -130,7 +130,7 @@ async function puntuarUna(db, s, caja, d) {
   }
   const premios = await pagarPremios(db, s, caja, jj.numero, resultado);
   const cronica = cronicaDe(s, jj, jj.numero, premios, puntos, detalle, pts);
-  await escribirJornada(caja, d, { puntos, detalle, premios, enIdeal, cronica, cerrada: true });
+  await escribirJornada(caja, d, { puntos, detalle, premios, enIdeal, cronica, jugadores: puntosPagados(pts), cerrada: true });
   await anunciarJornada(s, caja, jj.numero, premios, detalle, cronica);
   await caja.flush();
   s.temporadaCambio = true;

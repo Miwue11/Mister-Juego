@@ -301,3 +301,13 @@ test("notas: si FutbolFantasy no responde, se guardan las de Mister y la jornada
   assert.equal(n.completa, true);
   assert.equal(n.jugadores[1].md, 10);
 });
+
+test("puntos pagados: al cerrar se guardan y una corrección posterior ya no los cambia", async () => {
+  const db = escenario([partidoJugado]);
+  await puntuarJornadas(db, s());
+  const jj = db.docs.get("juegoJornadas/10");
+  assert.deepEqual(jj.jugadores, { 1: 8, 2: 3 });
+  const corregidos = { 1: { pts: 5, jugado: true, provisional: true }, 9: { pts: 0, jugado: false } };
+  assert.deepEqual(R.conPagados(corregidos, jj), { 1: { pts: 8, jugado: true, provisional: false }, 9: corregidos[9] });
+  for (const otra of [null, { cerrada: false, jugadores: { 1: 8 } }, { cerrada: true }]) assert.equal(R.conPagados(corregidos, otra), corregidos);
+});

@@ -91,6 +91,16 @@ export function notasValidas(n) {
   return sinPublicar ? Object.fromEntries(Object.entries(n).filter(([k]) => !DE_FUERA.includes(k))) : n;
 }
 
+// Puntos de cada jugador con los que se pagó la jornada (juegoJornadas/{n}.jugadores): { id: puntos } de los que jugaron.
+export const puntosPagados = map => Object.fromEntries(Object.entries(map).filter(([, d]) => d.jugado).map(([id, d]) => [id, d.pts]));
+
+// Una jornada cerrada enseña los puntos con los que se pagó, aunque una web corrija después alguna nota.
+// jj: la jornada de la liga. Las cerradas antes de guardarlos (jj.jugadores) se siguen calculando.
+export function conPagados(map, jj) {
+  if (!jj?.cerrada || !jj.jugadores) return map;
+  return Object.fromEntries(Object.entries(map).map(([id, d]) => [id, id in jj.jugadores ? { ...d, pts: jj.jugadores[id], provisional: false } : d]));
+}
+
 export function aplicarMezcla(map, notas = {}, esquema = POR_DEFECTO) {
   const grupos = esquema?.grupos || POR_DEFECTO.grupos;
   const out = {};
