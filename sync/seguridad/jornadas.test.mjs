@@ -164,6 +164,25 @@ test("cierre: no se cobra dos veces aunque el árbitro pase otra vez", async () 
   assert.equal(premios(db).length, 2);
 });
 
+test("cierre: quien empezó con saldo negativo conserva su puesto y no cobra; los demás, igual", async () => {
+  const db = escenario([partidoJugado]);
+  const jj = db.docs.get("juegoJornadas/10");
+  const fijas = { ...jj.fijas, Ana: { ...jj.fijas.Ana, cero: true } };   // 0 puntos: queda por delante de Beto, que resta por los huecos
+  db.docs.set("juegoJornadas/10", { ...jj, alineaciones: fijas, fijas });
+  await puntuarJornadas(db, s());
+  const { premios: p, puntos } = db.docs.get("juegoJornadas/10");
+  assert.equal(puntos.Ana, 0);
+  assert.deepEqual([p.Ana.puesto, p.Ana.total, p.Ana.ideal], [1, 0, 0]);
+  assert.ok(puntos.Beto < 0 && p.Beto.total === R.CONFIG_INICIAL.premio1 - R.CONFIG_INICIAL.premioPaso, "puntos negativos con saldo positivo: cobra su puesto");
+  assert.deepEqual(premios(db).map(m => m.member), ["Beto"]);
+});
+
+test("premios: en negativo tampoco se cobra el once ideal", () => {
+  const p = R.premiosJornada({ Ana: 0, Beto: 5 }, { Ana: 3, Beto: 1 }, {}, {}, { Ana: true });
+  assert.deepEqual([p.Ana.puesto, p.Ana.total, p.Ana.idealN], [2, 0, 0]);
+  assert.equal(p.Beto.total, R.CONFIG_INICIAL.premio1 + R.CONFIG_INICIAL.premioIdeal);
+});
+
 test("cierre: dos pasadas a la vez pagan una sola vez", async () => {
   const db = escenario([partidoJugado]);
   await Promise.all([puntuarJornadas(db, s()), puntuarJornadas(db, s())]);

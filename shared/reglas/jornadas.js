@@ -2,14 +2,17 @@
 import { cfg } from "./liga.js";
 
 // Premios por puesto (los empates a puntos los rompe el valor de la plantilla) + once ideal.
-export function premiosJornada(puntos, enIdeal = {}, valorPlantilla = {}, c) {
+// enNegativo: { miembro: true } de quien empezó con el saldo negativo. Conserva su puesto, pero no cobra nada.
+export function premiosJornada(puntos, enIdeal = {}, valorPlantilla = {}, c, enNegativo = {}) {
   const k = cfg(c);
   const orden = Object.keys(puntos).sort((a, b) => puntos[b] - puntos[a] || (valorPlantilla[b] || 0) - (valorPlantilla[a] || 0));
   const out = {};
   orden.forEach((m, i) => {
-    const base = Math.max(k.premioMin, k.premio1 - i * k.premioPaso);
-    const ideal = (enIdeal[m] || 0) * k.premioIdeal;
-    out[m] = { puesto: i + 1, base, ideal, idealN: enIdeal[m] || 0, total: base + ideal, pts: puntos[m] };
+    const cobra = !enNegativo[m];
+    const base = cobra ? Math.max(k.premioMin, k.premio1 - i * k.premioPaso) : 0;
+    const idealN = cobra ? enIdeal[m] || 0 : 0;
+    const ideal = idealN * k.premioIdeal;
+    out[m] = { puesto: i + 1, base, ideal, idealN, total: base + ideal, pts: puntos[m] };
   });
   return out;
 }

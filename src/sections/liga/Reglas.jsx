@@ -23,7 +23,7 @@ export function Reglas({ j }) {
     ["Oferta al vender", `a las 5:00 y 17:00, ${c.ofertaMaquina === "valor" ? "su valor" : "±5 % de su valor"}`],
     ["Plantilla", `máx. ${c.maxPlantilla}`],
     ["Premios", `${Array.from({ length: 5 }, (_, i) => M(Math.max(c.premioMin, c.premio1 - i * c.premioPaso))).join(", ")} M${c.premioIdeal ? ` + ${M(c.premioIdeal)} M por once ideal` : ""}`],
-    ["Saldo", c.negativoCero ? "en positivo 1 h antes del primer partido o 0 puntos" : "puedes jugar en negativo"],
+    ["Saldo", c.negativoCero ? "en positivo 1 h antes del primer partido o 0 puntos y 0 de premio" : "puedes jugar en negativo"],
     ["Alineación", "bloqueada con la jornada en juego"],
     ["Comodín", c.comodines ? `${c.comodines} cambio${c.comodines === 1 ? "" : "s"} por temporada en juego, solo en positivo` : "No"],
     ["Clausulazos", c.clausulasEnJornada ? "abiertos siempre" : "cerrados las 24 h antes de que empiece cada jornada (también las adelantadas); con los partidos en juego, abiertos"],

@@ -44,7 +44,7 @@ export function ClausulaSlider({ j, p, onDone }) {
       ) : (
         <>
           <p className="csl-pista">{coste > 0 ? "Subir cláusula pagando…" : "Bajar cláusula y recuperar…"}</p>
-          {saldo - coste < 0 && <p className="note warn">Te quedas en negativo: si sigues así 1 h antes del primer partido, puntúas 0.</p>}
+          {saldo - coste < 0 && <p className="note warn">Te quedas en negativo: si sigues así 1 h antes del primer partido, puntúas 0 y no cobras premio.</p>}
           <button className={`btn ${coste > 0 ? "ok" : "ghost"} cta csl-boton`} disabled={enviando} onClick={guardar}>
             {coste > 0 ? `Pagar ${formatMoney(coste)}` : `Recuperar ${formatMoney(-coste)}`}
           </button>

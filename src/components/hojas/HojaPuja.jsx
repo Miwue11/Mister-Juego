@@ -53,7 +53,7 @@ export function HojaPuja({ j, p, puja, onClose, sinFicha }) {
             <span>Prima <b>{formatMillions(cant - valor)}</b></span>
             <span>Saldo tras puja <b className={tras < 0 ? "warn" : "ok"}>{formatMillions(tras)}</b></span>
           </div>
-          {tras < 0 && <p className="note warn">Te quedas en negativo: si sigues así 1 h antes del primer partido, puntúas 0.</p>}
+          {tras < 0 && <p className="note warn">Te quedas en negativo: si sigues así 1 h antes del primer partido, puntúas 0 y no cobras premio.</p>}
           <button className="btn ok cta" onClick={() => run(() => j.acc.pujar(j.me, p.id, cant, j), puja ? "Puja cambiada" : "Puja hecha", onClose, deshacerPuja)}>
             {puja ? "Cambiar puja a" : "Pujar"} {formatMillions(cant)}
           </button>
