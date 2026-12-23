@@ -117,13 +117,13 @@ const CANCELADO = new Set(["cancelled", "canceled"]);
 export const jornadaAcabada = (partidos = []) =>
   partidos.some(p => p.estado === "played") && partidos.every(p => p.estado === "played" || CANCELADO.has(p.estado));
 
-// Cierre con cronistas: unas 12 h después de acabar el último partido (el saque más tardío + 2 h de partido + 12 h),
-// para que ya hayan puesto sus notas, y siempre con las notas completas y estables. A los 3 días se cierra igual.
+// Cierre, el mismo para todas las ligas sea cual sea su fórmula: unas 12 h después de acabar el último partido (el saque más
+// tardío + 2 h de partido + 12 h) y con todas las notas puestas: cronistas, SofaScore y MPR. A los 3 días se cierra igual.
 export const ESPERA_CIERRE = 14 * 36e5;
 export const MAX_ESPERA_CIERRE = 3 * 864e5;
-export function cierrePermitido(ultimoSaque, notasCompletas, ahora = Date.now()) {
+export function cierrePermitido(ultimoSaque, notasListas, ahora = Date.now()) {
   const desde = ahora - ultimoSaque;
-  return desde >= MAX_ESPERA_CIERRE || (desde >= ESPERA_CIERRE && !!notasCompletas);
+  return desde >= MAX_ESPERA_CIERRE || (desde >= ESPERA_CIERRE && !!notasListas);
 }
 
 // ¿Están los puntos MPR de toda la jornada? Cada partido jugado (los cancelados no cuentan) tiene su lectura de ESPN

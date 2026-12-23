@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import * as R from "../../shared/reglas.js";
 import { puntuarJornadas } from "../arbitro/jornada.mjs";
 import { now } from "../arbitro/base.mjs";
+import { actualizarNotas, notasCompletas } from "../notas.mjs";
 import { pendientesDeCierre } from "../../src/state/derivados.js";
 
 const D = 864e5, H = 36e5;
@@ -225,16 +226,7 @@ test("cierre: un aplazado que se juega después cierra la jornada una sola vez",
   assert.equal(premios(db).length, 2);
 });
 
-// ---------- Ligas solo de MPR: pagan a las 14 h cuando están los puntos MPR, sin esperar a cronistas ni SofaScore ----------
-
-test("solo MPR: solo si ninguna otra fuente cuenta", () => {
-  assert.equal(R.soloMpr({ grupos: [{ peso: 100, fuentes: { mpr: 100 } }] }), true);
-  assert.equal(R.soloMpr(R.pesosDe({ puntuacion: { mpr: 100 } })), true);
-  assert.equal(R.soloMpr({ grupos: [{ peso: 50, fuentes: { mpr: 100 } }, { peso: 50, fuentes: { sofascore: 100 } }] }), false);
-  assert.equal(R.soloMpr(R.pesosDe({})), false);
-  assert.equal(R.soloMpr({ grupos: [] }), false);
-  assert.equal(R.soloMpr(null), false);
-});
+// ---------- Todas las ligas cierran a la vez: 14 h después del último saque, con cronistas, SofaScore y MPR listos ----------
 
 test("MPR completo: todos los partidos jugados con su lectura de ESPN terminada y emparejada", () => {
   const ps = [{ id: "a", estado: "played" }, { id: "b", estado: "played" }, { id: "c", estado: "cancelled" }];
@@ -258,49 +250,32 @@ function escenarioMpr(partidos, extra = {}, puntuacion) {
 const SOLO_MPR = { grupos: [{ peso: 100, fuentes: { mpr: 100 } }] };
 const MIXTA = { grupos: [{ peso: 50, fuentes: { mpr: 100 } }, { peso: 50, fuentes: { sofascore: 100 } }] };
 
-test("liga solo MPR: paga 14 h después del último partido con los puntos MPR listos, aunque las notas no estén", async () => {
-  const { db, st } = escenarioMpr([ultimoHace(15)], mprListo(), SOLO_MPR);
+const NOTAS_LISTAS = { "notas/j10": { completa: true, jugadores: {} } };
+const cierra = async (horas, extra, puntuacion) => {
+  const { db, st } = escenarioMpr([ultimoHace(horas)], extra, puntuacion);
   await puntuarJornadas(db, st());
-  assert.equal(db.docs.get("juegoJornadas/10").cerrada, true);
-  assert.equal(premios(db).length, 2);
+  assert.equal(premios(db).length, db.docs.get("juegoJornadas/10").cerrada ? 2 : 0);
+  return db.docs.get("juegoJornadas/10").cerrada;
+};
+
+test("cierre común: las ligas de cualquier fórmula cierran en el mismo momento", async () => {
+  const todo = { ...mprListo(), ...NOTAS_LISTAS };
+  const casos = [[13, todo, false], [15, todo, true], [30, mprListo(), false], [30, NOTAS_LISTAS, false], [71, {}, false], [73, {}, true]];
+  for (const formula of [undefined, SOLO_MPR, MIXTA]) for (const [horas, extra, esperado] of casos)
+    assert.equal(await cierra(horas, extra, formula), esperado, `${horas} h, ${Object.keys(extra)}`);
 });
 
-test("liga solo MPR: antes de las 14 h no paga, ni con el MPR listo", async () => {
-  const { db, st } = escenarioMpr([ultimoHace(13)], mprListo(), SOLO_MPR);
-  await puntuarJornadas(db, st());
-  assert.equal(db.docs.get("juegoJornadas/10").cerrada, false);
-  assert.equal(movs(db).length, 0);
-});
-
-test("liga solo MPR: sin los puntos MPR espera, y a los 3 días paga igual", async () => {
-  const a = escenarioMpr([ultimoHace(30)], {}, SOLO_MPR);
-  await puntuarJornadas(a.db, a.st());
-  assert.equal(a.db.docs.get("juegoJornadas/10").cerrada, false);
-  assert.equal(movs(a.db).length, 0);
-  const b = escenarioMpr([ultimoHace(73)], {}, SOLO_MPR);
-  await puntuarJornadas(b.db, b.st());
-  assert.equal(b.db.docs.get("juegoJornadas/10").cerrada, true);
-  assert.equal(premios(b.db).length, 2);
-});
-
-test("liga mixta con MPR: sigue esperando a las notas completas aunque el MPR esté listo", async () => {
-  const { db, st } = escenarioMpr([ultimoHace(30)], mprListo(), MIXTA);
-  await puntuarJornadas(db, st());
-  assert.equal(db.docs.get("juegoJornadas/10").cerrada, false);
-  assert.equal(movs(db).length, 0);
-});
-
-test("liga solo MPR: no se cobra dos veces", async () => {
-  const { db, st } = escenarioMpr([ultimoHace(15)], mprListo(), SOLO_MPR);
-  await puntuarJornadas(db, st());
-  const n = movs(db).length;
-  await puntuarJornadas(db, st());
-  assert.equal(movs(db).length, n);
+test("notas completas: basta con FutbolFantasy o con Mister", () => {
+  const ff = (...ps) => ({ partidos: Object.fromEntries(ps.map((p, i) => [i, p])) }), bien = { terminado: true, completo: true };
+  assert.equal(notasCompletas(ff(bien, bien), null), true);
+  assert.equal(notasCompletas(ff(bien, { terminado: true, completo: false }), { completa: false }), false);
+  assert.equal(notasCompletas(ff(bien, { terminado: false, completo: true }), { completa: true }), true, "FutbolFantasy va con retraso");
+  assert.equal(notasCompletas({ partidos: {} }, undefined), false);
 });
 
 test("liga solo MPR: paga con los puntos MPR aunque aún no estén copiados en las notas", async () => {
   const conPuntos = { "mpr/c10": { ...mprListo()["mpr/c10"], jugadores: { 1: { pts: { total: 2, eventos: 0 } }, 2: { pts: { total: 12, eventos: 0 } } } } };
-  const { db, st } = escenarioMpr([ultimoHace(15)], { ...conPuntos, "notas/j10": { jugadores: { 1: { marca: 6 }, 2: { marca: 6 } } } }, SOLO_MPR);
+  const { db, st } = escenarioMpr([ultimoHace(15)], { ...conPuntos, "notas/j10": { completa: true, jugadores: { 1: { marca: 6 }, 2: { marca: 6 } } } }, SOLO_MPR);
   await puntuarJornadas(db, st());
   const j = db.docs.get("juegoJornadas/10");
   assert.equal(j.cerrada, true);
@@ -314,4 +289,25 @@ test("general: la jornada anterior cuenta hasta que se cierra; la actual y las a
   assert.deepEqual(pendientesDeCierre(abiertas, 18), { numeros: [12, 17], puntos: { Ana: 45, Beto: -3 } });
   assert.deepEqual(pendientesDeCierre([{ ...abiertas[0], cerrada: true }], 18).puntos, {}, "cerrada ya está en el total");
   assert.deepEqual(pendientesDeCierre(undefined, 18), { numeros: [], puntos: {} });
+});
+
+test("notas: si FutbolFantasy no responde, se guardan las de Mister y la jornada queda completa", async () => {
+  const db = dbMemoria({ "jornadas/10": { numero: 10, partidos: [partidoJugado] }, "fuentes/j10": { completa: true, partidos: ["m1"], jugadores: { 1: { as: 6, marca: 6, md: 10, sofascore: 7 } } } });
+  const conSet = { ...db, doc: r => ({ ...db.doc(r), set: async d => { db.docs.set(r, d); } }) };
+  const antes = globalThis.fetch;
+  globalThis.fetch = async () => { throw new Error("sin red"); };
+  try { await actualizarNotas(conSet, [10]); } finally { globalThis.fetch = antes; }
+  const n = db.docs.get("notas/j10");
+  assert.equal(n.completa, true);
+  assert.equal(n.jugadores[1].md, 10);
+});
+
+test("puntos pagados: al cerrar se guardan y una corrección posterior ya no los cambia", async () => {
+  const db = escenario([partidoJugado]);
+  await puntuarJornadas(db, s());
+  const jj = db.docs.get("juegoJornadas/10");
+  assert.deepEqual(jj.jugadores, { 1: 8, 2: 3 });
+  const corregidos = { 1: { pts: 5, jugado: true, provisional: true }, 9: { pts: 0, jugado: false } };
+  assert.deepEqual(R.conPagados(corregidos, jj), { 1: { pts: 8, jugado: true, provisional: false }, 9: corregidos[9] });
+  for (const otra of [null, { cerrada: false, jugadores: { 1: 8 } }, { cerrada: true }]) assert.equal(R.conPagados(corregidos, otra), corregidos);
 });

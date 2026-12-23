@@ -1,5 +1,5 @@
 // Arma el valor del contexto del juego a partir de la sesión y de los datos en tiempo real (función pura salvo los colores).
-import { aplicarMezcla, cfg, jornadasClausulas, jornadasVivas, mapaPuntos, pesosDe, pujaMaxima, valorJuego } from "../../shared/reglas.js";
+import { aplicarMezcla, cfg, conPagados, jornadasClausulas, jornadasVivas, mapaPuntos, pesosDe, pujaMaxima, valorJuego } from "../../shared/reglas.js";
 import { mercadoVisto, ofertasPendientesPara, pendientesDeCierre, plantillaDeMiembro, rivalesDe, saldoFuturo, valorPlantillaDe } from "./derivados.js";
 import { setColores } from "../lib/members.js";
 
@@ -46,7 +46,7 @@ export function construirValor(ses, d) {
     // Saldo futuro (como Mister): lo que tendrás al cierre si se cumplen tus pujas y las ventas aceptadas.
     saldoFuturo: me && miEquipo ? saldoFuturo(me, miEquipo.saldo, pujasRows, merc?.items) : 0,
     fotos: fotos?.jugadores || {},
-    puntosEnVivo: actual ? aplicarMezcla(mapaPuntos(actual.partidos), notas?.jugadores || {}, pesos) : {},
+    puntosEnVivo: actual ? conPagados(aplicarMezcla(mapaPuntos(actual.partidos), notas?.jugadores || {}, pesos), jornadaJuego) : {},
     pesos,
     // Otras jornadas en juego, que empiezan pronto (también por adelantados) o acaban de terminar.
     enCurso: jornadasVivas(calendario?.jornadas, actual?.numero || 0, Date.now()),
