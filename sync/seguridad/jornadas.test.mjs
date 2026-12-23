@@ -7,6 +7,8 @@ import * as R from "../../shared/reglas.js";
 import { puntuarJornadas } from "../arbitro/jornada.mjs";
 import { now } from "../arbitro/base.mjs";
 import { actualizarNotas, notasCompletas } from "../notas.mjs";
+import { conDiferencias, revisarJornada } from "../diag/revisarJornada.mjs";
+import { puntosJornada } from "../arbitro/jornada/puntos.mjs";
 import { pendientesDeCierre } from "../../src/state/derivados.js";
 
 const D = 864e5, H = 36e5;
@@ -228,6 +230,12 @@ test("cierre: un aplazado que se juega después cierra la jornada una sola vez",
 
 // ---------- Todas las ligas cierran a la vez: 14 h después del último saque, con cronistas, SofaScore y MPR listos ----------
 
+test("solo MPR: solo si ninguna otra fuente cuenta", () => {
+  assert.equal(R.soloMpr(R.pesosDe({ puntuacion: { mpr: 100 } })), true);
+  assert.equal(R.soloMpr(R.pesosDe({ puntuacion: { mpr: 50, as: 50 } })), false);
+  for (const nada of [R.pesosDe({}), { grupos: [] }, null, undefined]) assert.equal(R.soloMpr(nada), false);
+});
+
 test("MPR completo: todos los partidos jugados con su lectura de ESPN terminada y emparejada", () => {
   const ps = [{ id: "a", estado: "played" }, { id: "b", estado: "played" }, { id: "c", estado: "cancelled" }];
   const doc = { partidos: { e1: { mister: "a", estado: "post", emparejados: 30 }, e2: { mister: "b", estado: "post", emparejados: 28 } } };
@@ -310,4 +318,22 @@ test("puntos pagados: al cerrar se guardan y una corrección posterior ya no los
   const corregidos = { 1: { pts: 5, jugado: true, provisional: true }, 9: { pts: 0, jugado: false } };
   assert.deepEqual(R.conPagados(corregidos, jj), { 1: { pts: 8, jugado: true, provisional: false }, 9: corregidos[9] });
   for (const otra of [null, { cerrada: false, jugadores: { 1: 8 } }, { cerrada: true }]) assert.equal(R.conPagados(corregidos, otra), corregidos);
+});
+
+test("repaso de una jornada pasada: cuadra recién cerrada y detecta cada diferencia", async () => {
+  const db = escenario([partidoJugado]);
+  await puntuarJornadas(db, s());
+  const { config } = s(), datos = await puntosJornada(db, { config }, 10);
+  const jj = db.docs.get("juegoJornadas/10"), pagos = premios(db), equipos = Object.fromEntries(Object.entries(jj.puntos).map(([m, total]) => [m, { total }]));
+  const base = { config, jj, datos, pagos, cerradas: [jj], equipos };
+  const r = revisarJornada(base);
+  assert.deepEqual([r.equipos, conDiferencias(r)], [2, false], JSON.stringify(r));
+  const cambia = (que, esperado) => assert.equal(revisarJornada({ ...base, ...que })[esperado], 1, esperado);
+  cambia({ pagos: pagos.slice(1) }, "sinPagar");
+  cambia({ pagos: [...pagos, pagos[0]] }, "pagosDobles");
+  cambia({ pagos: [{ ...pagos[0], cantidad: 1 }, pagos[1]] }, "pagosDistintos");
+  cambia({ equipos: { ...equipos, Ana: { total: 999 } } }, "generalMal");
+  cambia({ datos: { ...datos, pts: { ...datos.pts, 1: { ...datos.pts[1], pts: 5 } } } }, "puntosDistintos");
+  cambia({ datos: { ...datos, pts: { ...datos.pts, 1: { ...datos.pts[1], pts: 5 } } } }, "jugadoresDistintos");
+  cambia({ jj: { ...jj, premios: { ...jj.premios, Ana: { ...jj.premios.Ana, total: 1 } } } }, "premiosMal");
 });

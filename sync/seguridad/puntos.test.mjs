@@ -87,6 +87,17 @@ test("mezcla: un 0 de verdad cuenta como 0, no como falta de nota", () => {
   assert.equal(aplicarMezcla({ 1: jugado(8) }, { 1: { ...notas4(0, 0, 0, 0), mpr: 5 } }, POR_DEFECTO)[1].pts, 8);
 });
 
+test("mezcla: en una liga solo de MPR, quien no tiene MPR puntúa con las cuatro de Mister al 25 %", () => {
+  const solo = pesosDe({ puntuacion: { mpr: 100 } }), mixta = pesosDe({ puntuacion: { mpr: 50, as: 50 } });
+  const con = (notas, esquema = solo, d = jugado(9)) => aplicarMezcla({ 1: d }, { 1: notas }, esquema)[1];
+  const r = con(notas4(2, 6, 6, 10));
+  assert.deepEqual([r.pts, r.reserva, r.provisional], [6, true, true]);
+  assert.equal(con({ sofascore: 4, as: 6, sc: ["marca", "md"] }).pts, 5, "sin calificar no cuenta");
+  assert.deepEqual([con({ ...notas4(2, 6, 6, 10), mpr: 0 }).pts, con({ ...notas4(2, 6, 6, 10), mpr: 0 }).reserva], [0, undefined], "con MPR, solo el MPR");
+  assert.equal(con(undefined).pts, 9, "sin ninguna nota, los puntos de Mister");
+  assert.deepEqual([con(notas4(2, 6, 6, 10), mixta).pts, con(notas4(2, 6, 6, 10), mixta).reserva], [6, undefined], "en una mezcla cuentan las demás fuentes");
+});
+
 test("mezcla: en directo vale la nota en vivo de SofaScore hasta que FutbolFantasy publique la suya", () => {
   const vivo = { 1: { pts: 4, jugado: true, acabado: false, empezado: true, vivo: true, sofa: 6 } };
   const r = aplicarMezcla(vivo, {}, POR_DEFECTO)[1];
