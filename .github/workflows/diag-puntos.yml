@@ -1,14 +1,18 @@
 name: Diagnóstico de puntos
 
-# Solo lectura: puntos de la jornada actual con la fórmula de una liga (sin nombres de miembros).
+# Solo lectura: puntos de la jornada actual con la fórmula de una liga (sin nombres de miembros) o, con `jornada`,
+# repaso de una jornada pasada en todas las ligas (solo recuentos).
 on:
   workflow_dispatch:
     inputs:
       liga:
-        description: "Código de la liga"
-        required: true
+        description: "Código de la liga (puntos de la jornada actual)"
+        required: false
       jugadores:
         description: "Nombres a buscar, separados por comas (opcional)"
+        required: false
+      jornada:
+        description: "Número de una jornada pasada: repasa puntos, premios y pagos en todas las ligas"
         required: false
 
 permissions:
@@ -34,7 +38,15 @@ jobs:
       - name: Instalar dependencias
         working-directory: sync
         run: npm install --no-audit --no-fund
+      - name: Repasar una jornada pasada (solo lectura)
+        if: ${{ inputs.jornada != '' }}
+        working-directory: sync
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          JORNADA: ${{ inputs.jornada }}
+        run: node diag/jornada.mjs "$JORNADA"
       - name: Leer (solo lectura)
+        if: ${{ inputs.liga != '' }}
         working-directory: sync
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}

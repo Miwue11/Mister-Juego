@@ -15,7 +15,7 @@ function partidosConRespaldo(mj, notasDoc) {
 }
 
 // Puntos, detalle, aciertos del once ideal, valor de la plantilla y saldo negativo al empezar de cada miembro.
-function puntosDeMiembros(s, jj, pts, mj) {
+export function puntosDeMiembros(s, jj, pts, mj) {
   const estados = estadoEquipos(mj.partidos);
   // Once ideal con la puntuación de la liga (no el de Mister): cambia según el sistema de puntos elegido.
   const idealIds = new Set((onceIdeal(pts)?.jugadores || []).map(p => String(p.id)));

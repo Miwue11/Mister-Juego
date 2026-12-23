@@ -8,7 +8,7 @@ Juego fantasy de LaLiga entre amigos. Responde en español, conciso y apto para 
 - Stack: Vite + React 18, Firebase 11 (Firestore, auth anónima), GitHub Pages.
 - Publicar: push a `main` → workflow «Publicar el juego» (pruebas + build). Confirmar siempre que termina en success.
 - Árbitro: `arbitro.yml` (cada ~10–20 min): mercado, jornadas, notas, avisos.
-- Diagnósticos (solo lectura): `diag-mercado.yml` y `diag-puntos.yml` (input `liga`); en Mister, `sync-jornada.yml` con `diag=1`.
+- Diagnósticos (solo lectura): `diag-mercado.yml` y `diag-puntos.yml` (input `liga`, o `jornada` para repasar una ya cerrada en todas las ligas); en Mister, `sync-jornada.yml` con `diag=1`.
 - Lanzar workflows: `gh api -X POST repos/<repo>/actions/workflows/<f>.yml/dispatches -f ref=main -f 'inputs[x]=y'`.
 
 ## Estructura (reglas de código)

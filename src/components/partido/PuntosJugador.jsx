@@ -1,6 +1,6 @@
 // Hoja con los puntos de un jugador en la jornada: nota de cada fuente (cronistas, SofaScore) y total, más el MPR defensa experimental aparte.
 import { Escudo, Foto, Hoja, PosTag, Pts } from "../ui.jsx";
-import { CORTO, FUENTES, desgloseEventos, pesoFuentes } from "../../../shared/reglas.js";
+import { CORTO, FUENTES, RESERVA_MPR, desgloseEventos, pesoFuentes } from "../../../shared/reglas.js";
 import { Eventos } from "./Eventos.jsx";
 import { MprCompleto } from "./MprCompleto.jsx";
 import { Icono } from "../Iconos.jsx";
@@ -26,7 +26,7 @@ export function PuntosJugador({ j, id, onClose }) {
   const v = j.puntosEnVivo[id];
   const eq = p.eq ?? v?.eq;
   const m = (j.actual?.partidos || []).find(x => x.local === eq || x.visitante === eq);
-  const pesos = pesoFuentes(j.pesos);
+  const pesos = pesoFuentes(v?.reserva ? RESERVA_MPR : j.pesos);   // sin MPR en una liga solo de MPR: las cuatro de Mister
   const empezado = m && m.estado !== "fixture";
   const vivo = m && empezado && m.estado !== "played";
   const yo = Object.values(m?.jugadores || {}).flat().find(x => String(x.id) === String(id));

@@ -1,6 +1,6 @@
 // Pone en notas/j{n} los puntos del MPR (experimental) como una fuente más («mpr»), solo para las ligas que lo elijan en su fórmula.
 // mpr = mpr/c{n}: { jugadores: { idMister: { pts: { total } } } }. Los puntos son enteros (nota → puntos + eventos + asistencias + castigos),
-// como el resto de fuentes de notas/. Un jugador sin puntos MPR no recibe la fuente y esas ligas usan el respaldo de siempre.
+// como el resto de fuentes de notas/. Un jugador sin puntos MPR no recibe la fuente y las ligas solo de MPR le ponen el Mixto de Mister (RESERVA_MPR).
 // Los eventos (gol, roja…) se ponen con los que Mister tiene ahora (misterJug), no con los de la última pasada del MPR, que va cada 20 min.
 export function aplicarMpr(doc, mpr, misterJug = []) {
   if (!mpr?.jugadores) return 0;
