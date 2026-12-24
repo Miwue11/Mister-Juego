@@ -19,6 +19,10 @@ const huella = async (codigo, nombre, pin) => sha(await prueba(codigo, nombre, p
 // Un PIN vale si tiene de 6 a 30 caracteres sin espacios (más corto se adivinaría con tiempo; los PIN ya creados siguen valiendo).
 export const PIN_MIN = 6;
 export const pinValido = p => new RegExp(`^\\S{${PIN_MIN},30}$`).test(String(p || ""));
+// Para entrar con un PIN que ya existe valen también los antiguos de 4 (solo entrar: al crear o cambiar se pide el mínimo nuevo).
+export const PIN_MIN_ENTRADA = 4;
+export const pinValidoEntrada = p => new RegExp(`^\\S{${PIN_MIN_ENTRADA},30}$`).test(String(p || ""));
+function exigirPinEntrada(pin) { if (!pinValidoEntrada(pin)) throw new UserError(`El PIN tiene al menos ${PIN_MIN_ENTRADA} caracteres, sin espacios`); }
 // Lanza un error claro si el PIN no vale.
 function exigirPin(pin) { if (!pinValido(pin)) throw new UserError(`El PIN tiene que tener al menos ${PIN_MIN} caracteres, sin espacios`); }
 const claveRef = (codigo, n) => doc(db, "ligas", codigo, "claves", n);
@@ -58,7 +62,7 @@ export async function unirseLiga(uid, codigoRaw, nombre, pin) {
   const n = limpiarNombre(nombre);
   if (codigo.length !== 6) throw new UserError("El código tiene 6 caracteres");
   if (!n) throw new UserError("Pon tu nombre");
-  exigirPin(pin);
+  exigirPinEntrada(pin);
   const ref = doc(db, "ligas", codigo);
   const s = await getDoc(ref);
   if (!s.exists()) throw new UserError("No hay ninguna liga con ese código");
@@ -68,8 +72,8 @@ export async function unirseLiga(uid, codigoRaw, nombre, pin) {
   const m = miembros[n];
   const sal = s.data().salPin || codigo;
   if (yaSoy) await setDoc(usuario(uid), { ligas: arrayUnion(codigo) }, { merge: true });
-  else if (!m) await entrarNuevo(ref, uid, codigo, n, pin, sal);
-  else if (!(m.uids || []).length && !m.pin && m.reinicio) await volverTrasReinicio(ref, uid, codigo, n, pin, sal);
+  else if (!m) { exigirPin(pin); await entrarNuevo(ref, uid, codigo, n, pin, sal); }
+  else if (!(m.uids || []).length && !m.pin && m.reinicio) { exigirPin(pin); await volverTrasReinicio(ref, uid, codigo, n, pin, sal); }
   else if (!(m.uids || []).length && !m.pin) throw new UserError(`${n} no tiene móvil ni PIN. Que el admin le reinicie y te dé el PIN provisional.`);
   else if (!m.pin) throw new UserError(`${n} todavía no tiene PIN. Que entre en la app desde su móvil y lo ponga (o que el admin le reinicie).`);
   else await entrarDesdeOtroMovil(ref, uid, codigo, n, pin, sal);
