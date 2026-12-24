@@ -18,7 +18,7 @@ const Chips = ({ ops, sel, setSel, etiqueta }) => (
 );
 
 // Jugadores a la venta: filtros, lista, tus pujas y el último cierre.
-export function ListaMercado({ j, posInicial }) {
+export function ListaMercado({ j, posInicial, verOfertas }) {
   const abrir = useAbrirJugador();
   const [pos, setPos] = useState(posInicial);
   const [orden, setOrden] = useState("valor");
@@ -32,7 +32,7 @@ export function ListaMercado({ j, posInicial }) {
   const ult = j.mercado.ultimoCierre;
   return (
     <>
-      <Resumen j={j} />
+      <Resumen j={j} verOfertas={verOfertas} />
       <div className="filtros">
         <FiltroPos pos={pos} setPos={setPos} cuenta={cuenta} />
         <Chips ops={PRECIOS} sel={precio} setSel={setPrecio} etiqueta="Precio" />

@@ -1,9 +1,10 @@
 // Tarjeta principal del inicio: la jornada que se juega (estado y cuánto falta), tus puntos en ella con tu
-// puesto, cuántos titulares tuyos han puntuado y, abajo, tu puesto en la general y el cierre del mercado.
+// puesto, cuántos titulares tuyos han jugado y, abajo, tu puesto en la general y el cierre del mercado.
 import { Cuenta } from "../../components/Cuenta.jsx";
 import { useAhora } from "../../components/dinero.jsx";
 import { puntosDe } from "../../state/jornadaVista.js";
 import { estadoJornada } from "../../lib/partidos/proxima.js";
+import { yaJugando } from "../../lib/partidos/yaJugando.js";
 
 // Puesto de cada miembro ordenando por una cifra (desempata la plantilla más valiosa).
 function puestoDe(j, cifra) {
@@ -22,7 +23,9 @@ export function Marcador({ j, goTo }) {
   const mio = pts?.[j.me];
   const general = puestoDe(j, j.totalDe);
   const enJornada = mio ? puestoDe(j, m => pts[m]?.total) : null;
-  const puntuados = mio ? mio.detalle.filter(x => x.pts != null).length : 0;
+  const titulares = (mio?.al.titulares || []).filter(id => j.porId[id]);
+  const jugados = yaJugando(j, titulares);
+  const cuantos = `${jugados} de ${titulares.length} titulares han jugado`;
   const cierre = j.mercado?.cierre;
   return (
     <section className="hero-j">
@@ -34,8 +37,8 @@ export function Marcador({ j, goTo }) {
         <b>{mio ? mio.total : general.puesto ? j.totalDe(j.me) : "–"}</b>
         <span>{mio ? `puntos, ${enJornada.puesto}º en la jornada` : `puntos, ${general.puesto || "–"}º de ${general.de} en la general`}</span>
       </button>
-      {mio && <div className="hero-barra" role="img" aria-label={`${puntuados} de 11 titulares han puntuado`}>
-        <i style={{ width: `${Math.round((puntuados / 11) * 100)}%` }} /><small>{puntuados} de 11 titulares han puntuado</small>
+      {titulares.length > 0 && <div className="hero-barra" role="img" aria-label={cuantos}>
+        <i style={{ width: `${Math.round((jugados / titulares.length) * 100)}%` }} /><small>{cuantos}</small>
       </div>}
       <div className="hero-pie">
         <button onClick={() => goTo("tabla")}><small>General</small><b>{general.puesto ? `${general.puesto}º` : "–"}<span> de {general.de}</span></b></button>

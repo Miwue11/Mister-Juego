@@ -35,6 +35,11 @@ test("pendientesDe: con la jornada en juego no hay huecos que arreglar", () => {
   assert.deepEqual(l.map(p => p.clave), []);
 });
 
+test("pendientesDe: las ofertas abren su hoja en Mercado y las cesiones van a Mi equipo", () => {
+  const l = pendientesDe(juego({ ofertasRecibidas: 3, cesiones: [{ estado: "pendiente", a: "Ana" }, { estado: "pendiente", a: "Beto" }], jornadaJuego: { alineaciones: {}, cerrada: false } }));
+  assert.deepEqual(l.map(p => [p.texto, p.tab, p.params]), [["2 ofertas", "mercado", { ofertas: true }], ["1 cesión", "equipo", undefined]]);
+});
+
 test("pendientesDe: sin equipo, nada", () => {
   assert.deepEqual(pendientesDe(juego({ miEquipo: null })), []);
 });

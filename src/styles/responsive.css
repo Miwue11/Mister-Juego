@@ -64,6 +64,8 @@
   /* Dos columnas en las pantallas de tarjetas independientes */
   main.sec-liga,main.sec-muro,main.sec-votos{columns:2;column-gap:20px}
   main.sec-liga>*,main.sec-muro>*,main.sec-votos>*{break-inside:avoid;display:block}
+  /* Las pestañas y los filtros van arriba, a todo el ancho, no dentro de una columna */
+  main.sec-liga>.seg,main.sec-muro>.chips{display:flex;column-span:all;margin-bottom:16px}
   main.sec-liga>.card,main.sec-muro>.card,main.sec-votos>.card{margin-top:0;margin-bottom:16px}
   /* Equipo: alineación a la izquierda y el resto a la derecha */
   main.sec-equipo .equipo-cols{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:start}

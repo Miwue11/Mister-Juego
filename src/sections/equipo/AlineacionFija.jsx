@@ -7,6 +7,7 @@ import { Eventos } from "../../components/partido/Eventos.jsx";
 import { eventosDe } from "../../lib/partidos/eventosDe.js";
 import { pendienteDe } from "../../lib/partidos/pendiente.js";
 import { puntosVisibles } from "../../lib/partidos/puntosVisibles.js";
+import { yaJugando } from "../../lib/partidos/yaJugando.js";
 import { puntosDe } from "../../state/jornadaVista.js";
 
 // Texto de por qué no se puede usar el comodín.
@@ -26,9 +27,6 @@ function datoEnDirecto(j) {
 
 // Tus puntos de la jornada con la fórmula de la liga (capitán y suplentes incluidos).
 const totalMio = j => puntosDe(j)?.[j.me]?.total ?? 0;
-
-// Cuántos de tus titulares ya han empezado su partido.
-const yaJugando = (j, ids) => ids.filter(id => j.puntosEnVivo?.[id]?.empezado).length;
 
 export function AlineacionFija({ j, fija, porId, marca, onJugador, onComodin }) {
   const gastado = j.config.comodines > 0 && (j.miEquipo.cambiosUsados || 0) >= j.config.comodines;

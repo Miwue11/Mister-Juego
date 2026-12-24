@@ -13,7 +13,7 @@ export function Mercado({ params = {} }) {
   return (
     <>
       <Segmented options={[{ value: "mercado", label: "Mercado" }, { value: "rivales", label: "Rivales" }]} value={vista} onChange={setVista} />
-      {vista === "mercado" ? <ListaMercado j={j} posInicial={params.pos || 0} /> : <Rivales j={j} />}
+      {vista === "mercado" ? <ListaMercado j={j} posInicial={params.pos || 0} verOfertas={!!params.ofertas} /> : <Rivales j={j} />}
       <BarraSaldo />
     </>
   );
