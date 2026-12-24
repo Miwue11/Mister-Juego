@@ -35,6 +35,7 @@ html[data-theme="dark"] .btn.bad-solid{background:var(--bad);color:#fff}
 html:root .filtro-fila .chip-f.on{background:var(--panel2);color:var(--ink);border-color:var(--accent)}
 .filtro-fila .chip-f b{color:var(--accent)}
 @media (max-width:380px){.filtro-fila,.filtro-fila .chips{gap:4px}.filtro-fila .chip-f{padding-inline:9px}}
+.filtro-fila.vistas{margin-top:12px}
 .filtro-grupo{margin-bottom:16px}
 .filtro-grupo h3{margin:0 0 8px;font:600 13px var(--font);color:var(--mut)}
 .filtro-grupo .chips{flex-wrap:wrap;gap:8px}

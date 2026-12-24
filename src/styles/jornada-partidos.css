@@ -92,7 +92,7 @@ button.fila-partido .res{align-self:center;justify-content:center}
 .once-tipo{margin:10px 0 0;font-size:13px;font-weight:700;color:var(--mut)}
 .once-tipo.confirmada,.once-tipo.titulares{color:var(--ok)}
 .once-tipo.probable{color:var(--gold)}
-.res-once{margin-top:4px;font:600 11px var(--font);padding:3px 8px;border-radius:999px;background:color-mix(in srgb,var(--gold) 16%,transparent);color:var(--gold);white-space:nowrap}
+.res-once{grid-column:1/-1;justify-self:center;font:600 11px var(--font);padding:3px 8px;border-radius:999px;background:color-mix(in srgb,var(--gold) 16%,transparent);color:var(--gold);white-space:nowrap}
 .res-once.conf{background:var(--accent-soft);color:var(--ok)}
 /* Campo de alineaciones del partido: fichas más pequeñas para que quepan las 11 sin desplazarse. */
 .onces .ficha-c{width:58px}

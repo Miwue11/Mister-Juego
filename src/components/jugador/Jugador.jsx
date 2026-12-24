@@ -8,17 +8,21 @@ import { Rival } from "./Rival.jsx";
 import { Semaforo } from "./Semaforo.jsx";
 
 // Fila de jugador en una lista: foto, nombre, rival, racha, puntos y lo de la derecha.
-export function Jugador({ p, sub, right, onClick, className = "" }) {
+// tipo: "lista" (la de siempre), "columnas" (cifras alineadas en vertical, con la racha bajo el nombre) o
+// "puntos" (solo quién es y lo de la derecha, sin racha, media ni valor).
+export function Jugador({ p, sub, right, onClick, className = "", tipo = "lista" }) {
+  const racha = <Racha r={p.r} />;
+  const conCifras = tipo !== "puntos";
   return (
-    <button type="button" className={`jrow ${className}`} onClick={onClick}>
+    <button type="button" className={`jrow ${tipo !== "lista" ? `jrow-${tipo}` : ""} ${className}`} onClick={onClick}>
       <span className="jfoto"><Foto p={p} /><PosTag pos={p.pos} /><Semaforo p={p} /></span>
       <span className="jrow-main">
         <span className="pn">{nombreCorto(p.n || p.nombre) || p.id}</span>
-        <span className="sub"><Escudo eq={p.eq} esc={p.esc} size={14} /><Rival eq={p.eq} />{sub}</span>
+        <span className="sub"><Escudo eq={p.eq} esc={p.esc} size={14} /><Rival eq={p.eq} />{sub}{tipo === "columnas" && racha}</span>
       </span>
-      <Racha r={p.r} />
-      <span className="jpts"><b>{p.pts ?? "–"}</b><small>{p.avg != null ? String(p.avg).replace(".", ",") : ""}</small></span>
-      <span className="jrow-r">{right}<Delta v={p.v} vp={p.vp} /></span>
+      {tipo === "lista" && racha}
+      {conCifras && <span className="jpts"><b>{p.pts ?? "–"}</b><small>{p.avg != null ? String(p.avg).replace(".", ",") : ""}</small></span>}
+      <span className="jrow-r">{right}{conCifras && <Delta v={p.v} vp={p.vp} />}</span>
     </button>
   );
 }

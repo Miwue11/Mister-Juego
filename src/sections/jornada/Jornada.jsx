@@ -24,7 +24,7 @@ export function Jornada({ goTo, params = {} }) {
       <button className="jornada-volver" onClick={() => goTo("tabla")}>← Clasificación</button>
       <TiraJornadas cal={j0.calendario?.jornadas} sel={n} onSel={setSel} actual={j0.actual?.numero} />
       <Segmented options={[{ value: "partidos", label: "Partidos" }, { value: "jornada", label: "Puntos de cada uno" }]} value={vista} onChange={setVista} />
-      {vista === "jornada" ? <Clasificacion j={j} pts={pts} /> : <Partidos key={n} j={j} pts={pts} />}
+      {vista === "jornada" ? <Clasificacion j={j} pts={pts} /> : <Partidos j={j} pts={pts} />}
     </>
   );
 }
