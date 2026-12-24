@@ -76,7 +76,7 @@ que caen en bucle (0,9 s) y se quedan quietas con «reducir movimiento».
 ### Colores fijos con significado (todas las paletas)
 - Puntos: negativos `--p-neg` #e5534b, 0–1 `--p-mal` #f0883e, 2–4 `--p-med` #e3b341, 5–9 `--p-bien`
   #57ab5a, 10+ `--p-top` #539bf5; «–» gris si no jugó. **La cifra va en `--carbon`**, nunca en blanco.
-- Podio: oro #d6b04f, plata #b9bdbf, bronce #c08457, con cifra en `--carbon`.
+- Podio (bases y medallas de las filas): oro #d6b04f, plata #c2b6a0, bronce #c98a5a, con cifra en `--carbon`.
 - Subidas de precio, gol y entrada en `--ok`; bajadas, gol en propia, penalti fallado y salida en `--bad`;
   asistencia en `--p-top`.
 
@@ -143,8 +143,8 @@ que caen en bucle (0,9 s) y se quedan quietas con «reducir movimiento».
   y borde de 3 px. Cada jugador: círculo con sus puntos de la última jornada en la escala de color (cifra
   `--carbon`) y debajo su nombre en una placa oscura. Formación y Comodín como etiquetas encima; banquillo
   en una tarjeta debajo.
-- **Clasificación — el marcador.** Fila con puesto (medalla para el podio), nombre, puntos de la jornada y
-  flecha de movimiento; a la derecha, una placa de marcador (fondo #1c2a36, cifra en `--tiza`, filo
+- **Clasificación — el marcador.** Fila con puesto (medalla para el podio), nombre, puntos que le
+  faltan para el primero en negativo («−50», en `--mut`) y puntos de la jornada; a la derecha, una placa de marcador (fondo #1c2a36, cifra en `--tiza`, filo
   inferior `--sec-luz`) que admite 4 cifras. Tu fila con borde de 2 px `--accent` y etiqueta «Tú». El
   último, «Farolillo rojo» en `--bad`. En Jornada, cada partido es un marcador con cifras en placas.
 - **Jugadores — el cromo.** Fila de buscador como Mister; en la ficha, cabecera tipo cromo con borde de
