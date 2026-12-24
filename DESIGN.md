@@ -137,6 +137,8 @@ que caen en bucle (0,9 s) y se quedan quietas con «reducir movimiento».
   es el botón de puja: «Pujar» en `--accent` y el precio en `--num`. Con tu puja, la matriz entera va en
   `--accent` con «Tu puja». La barra de saldo (Saldo, Si ganas, Puja máx. en `--gold`) va fija encima de la
   barra de abajo, solo en Mercado.
+  Antes de la lista, solo dos filas: el cierre con el botón de ofertas a su derecha, y los puestos con
+  «Filtros», que abre una hoja con precio, vendedor y orden y dice cuántos filtros hay puestos.
 - **Equipo — la pizarra.** Campo con franjas horizontales duras (#2d5a30 y #336434), cal en tiza al 50 %
   y borde de 3 px. Cada jugador: círculo con sus puntos de la última jornada en la escala de color (cifra
   `--carbon`) y debajo su nombre en una placa oscura. Formación y Comodín como etiquetas encima; banquillo
