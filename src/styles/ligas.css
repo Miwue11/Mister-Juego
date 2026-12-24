@@ -26,10 +26,21 @@ html[data-theme="dark"] .btn.bad-solid{background:var(--bad);color:#fff}
 .barra-saldo b{font:500 15px var(--num);letter-spacing:-.3px;white-space:nowrap}
 .barra-saldo b.neg{color:#ff6b7f}
 .barra-saldo span{font-size:11px;color:var(--band-mut)}
-.cierre-fila{display:flex;align-items:baseline;gap:6px;margin-top:10px;font-size:15px}
+.cierre-fila{display:flex;align-items:center;gap:6px;min-height:44px;margin-top:8px;font-size:15px}
 .cierre-fila b{font:500 15px var(--num)}
-.ofertas-banner{all:unset;cursor:pointer;box-sizing:border-box;width:100%;display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding:14px 16px;border-radius:12px;border:1.5px solid var(--line);font-weight:600;font-size:15px;background:var(--panel)}
-.ofertas-banner span:last-child{font-size:20px;color:var(--mut)}
+/* Una sola fila de filtros: los puestos se deslizan si no caben y «Filtros» queda siempre a la vista */
+.filtro-fila{display:flex;gap:8px;margin-top:4px}
+.filtro-fila .chips{flex:0 1 auto;min-width:0}
+.filtro-fila .chip-f{min-height:44px;min-width:44px}
+html:root .filtro-fila .chip-f.on{background:var(--panel2);color:var(--ink);border-color:var(--accent)}
+.filtro-fila .chip-f b{color:var(--accent)}
+@media (max-width:380px){.filtro-fila,.filtro-fila .chips{gap:4px}.filtro-fila .chip-f{padding-inline:9px}}
+.filtro-grupo{margin-bottom:16px}
+.filtro-grupo h3{margin:0 0 8px;font:600 13px var(--font);color:var(--mut)}
+.filtro-grupo .chips{flex-wrap:wrap;gap:8px}
+.filtro-grupo .chip-f{min-height:44px}
+.ofertas-btn{margin-left:auto;flex:none;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--ink);font:600 13px var(--font);cursor:pointer}
+.ofertas-btn span{margin-left:6px;color:var(--mut)}
 .oferta-bloque{padding:6px 0 10px;border-top:1px solid var(--line)}
 .oferta-bloque:first-of-type{border-top:0}
 .oferta-card{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--panel2);border-radius:12px;padding:10px 12px;margin-left:52px}
