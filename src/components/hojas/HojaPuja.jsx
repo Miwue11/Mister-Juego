@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Ficha, Hoja, M } from "../ui.jsx";
 import { useAccion } from "../../hooks/useAccion.js";
 import { formatMillions } from "../../lib/format.js";
+import { coma } from "../../lib/partidos/partidos.js";
 
 // Atajos de puja: % sobre el valor del jugador.
 export const PCTS = [0, 5, 10, 20, 30];
@@ -10,8 +11,11 @@ export const PCTS = [0, 5, 10, 20, 30];
 // La puja sube y baja de 10.000 en 10.000.
 export const PASO = 10000;
 
-// Pujar: deslizador desde el valor hasta tu puja máxima, con la zona verde (te llega con tu saldo) y
-// la ámbar (te endeudas); chips de % sobre el valor y cifra editable. La acción va arriba y la ficha debajo.
+// Lo que suman o restan los botones − y +.
+const AJUSTE = 100000;
+
+// Pujar: cifra editable con − y + para afinar, deslizador desde el valor hasta tu puja máxima, con la zona
+// verde (te llega con tu saldo) y la ámbar (te endeudas), y chips de % sobre el valor. La acción va arriba y la ficha debajo.
 export function HojaPuja({ j, p, puja, onClose, sinFicha }) {
   const run = useAccion();
   const valor = p.valor;
@@ -31,18 +35,19 @@ export function HojaPuja({ j, p, puja, onClose, sinFicha }) {
       {propio ? <p className="note">Lo vendes tú. Quítalo desde Mi equipo.</p> : !j.me ? <p className="note">Elige quién eres en Liga para pujar.</p> : !j.miEquipo ? <p className="note">Empieza tu equipo para pujar.</p> : (
         <div className="puja">
           <div className="puja-top">
-            <span className="k">Valor {formatMillions(valor)}</span>
+            <button type="button" className="puja-ajuste" disabled={cant <= valor} onClick={() => fijar(cant - AJUSTE)} aria-label="Bajar 100.000">−</button>
             <label className="puja-cifra">
               <span className="sr-only">Tu puja</span>
               <input inputMode="decimal" value={txt ?? formatMillions(cant).replace(" M", "")} onFocus={e => { setTxt(String(cant / 1e6).replace(".", ",")); e.target.select(); }}
                 onChange={e => setTxt(e.target.value)} onBlur={() => { const v = parseFloat(String(txt).replace(",", ".")); if (!isNaN(v)) fijar(v * 1e6); setTxt(null); }} />
               <span>M</span>
             </label>
-            <span className={`puja-pct ${pct > 0 ? "up" : ""}`}>{pct > 0 ? `+${pct.toFixed(0)} %` : "al valor"}</span>
+            <button type="button" className="puja-ajuste" disabled={cant >= max} onClick={() => fijar(cant + AJUSTE)} aria-label="Subir 100.000">+</button>
           </div>
+          <span className={`puja-pct ${pct > 0 ? "up" : ""}`}>{pct > 0 ? `+${coma(pct.toFixed(1))} % sobre su valor` : "Su valor"}</span>
           <input type="range" className="puja-range" min={valor} max={max} step={PASO} value={cant} onChange={e => setCant(+e.target.value)}
             style={{ "--zona": `${zonaSaldo}%` }} aria-label="Cantidad de la puja" />
-          <div className="puja-escala"><span>valor</span>{zonaSaldo > 8 && zonaSaldo < 92 && <span style={{ left: `${zonaSaldo}%` }}>tu saldo</span>}<span>máx {formatMillions(max)}</span></div>
+          <div className="puja-escala"><span>Mínimo {formatMillions(valor)}</span><span>Máximo {formatMillions(max)}</span></div>
           <div className="chips">
             {PCTS.map(x => {
               const v = Math.round((valor * (1 + x / 100)) / PASO) * PASO;
@@ -50,7 +55,6 @@ export function HojaPuja({ j, p, puja, onClose, sinFicha }) {
             })}
           </div>
           <div className="puja-sum">
-            <span>Prima <b>{formatMillions(cant - valor)}</b></span>
             <span>Saldo tras puja <b className={tras < 0 ? "warn" : "ok"}>{formatMillions(tras)}</b></span>
           </div>
           {tras < 0 && <p className="note warn">Te quedas en negativo: si sigues así 1 h antes del primer partido, puntúas 0 y no cobras premio.</p>}

@@ -14,10 +14,10 @@ export function estadoJugador(p) {
   return r[r.length - 1] == null ? ["ambar", "No jugó la última jornada"] : ["verde", "Jugó la última jornada"];
 }
 
-// Círculo con el estado del jugador; lesión y duda llevan su icono dentro.
-export function Semaforo({ p }) {
+// Círculo con el estado del jugador; lesión y duda llevan su icono dentro. `soloAviso`: calla si todo va bien.
+export function Semaforo({ p, soloAviso = false }) {
   const e = estadoJugador(p);
-  if (!e) return null;
+  if (!e || (soloAviso && e[0] === "verde")) return null;
   const icono = e[0] === "lesion" || e[0] === "duda" ? <Icono n={e[0]} t="100%" /> : null;
   return <span className={`semaforo ${e[0]}`} role="img" aria-label={e[1]} title={e[1]}>{icono}</span>;
 }

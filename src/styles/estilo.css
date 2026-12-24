@@ -39,6 +39,11 @@ html:root[data-theme] .seg button.on{color:var(--ink);font-weight:600;border-bot
 .marcador .res b{font:700 44px/1 var(--num)}
 .marcador .res small{font:600 14px var(--num);letter-spacing:.03em;text-transform:uppercase}
 .marcador .eq.pierde b{color:var(--mut)}
+/* El mismo en una línea, para la lista de la jornada */
+.marcador.compacto{gap:10px;margin-bottom:8px}
+.marcador.compacto .eq{flex-direction:row;gap:8px;min-width:0;text-align:left;line-height:1.2}
+.marcador.compacto .res+.eq{flex-direction:row-reverse;text-align:right}
+.marcador.compacto .res b{font-size:22px}
 .vacio-corto{margin:10px 0 4px;text-align:center;font-size:13px;color:var(--mut)}
 .icono{display:inline-block;vertical-align:-.15em;flex:none}
 

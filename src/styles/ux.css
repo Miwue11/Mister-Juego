@@ -37,21 +37,23 @@ html:not([data-theme="dark"]) .toast-btn{color:var(--band-accent)}
 .pull{display:flex;align-items:flex-end;justify-content:center;font-size:13px;color:var(--mut);overflow:hidden;padding-bottom:6px}
 /* pujar */
 .puja{margin-bottom:8px}
-.puja-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.puja-top .k{font-size:13px;color:var(--mut)}
+.puja-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.puja-ajuste{flex:none;width:48px;height:48px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--ink);font:600 24px/1 var(--num);cursor:pointer;touch-action:manipulation}
+.puja-ajuste:disabled{opacity:.35}
 .puja-cifra{display:flex;align-items:baseline;gap:4px}
 .puja-cifra input{all:unset;width:5.2ch;text-align:right;font:500 28px var(--num);letter-spacing:-1px;border-bottom:2px dashed var(--line)}
+@supports (field-sizing:content){.puja-cifra input{field-sizing:content;width:auto}}
 .puja-cifra input:focus{border-bottom-color:var(--accent)}
 .puja-cifra span{font:500 17px var(--num);color:var(--mut)}
-.puja-pct{font:600 13px var(--num);color:var(--mut);background:var(--panel2);padding:3px 8px;border-radius:999px}
-.puja-pct.up{color:var(--accent);background:var(--accent-soft)}
+.puja-pct{display:block;text-align:center;font:600 13px var(--num);color:var(--mut)}
+.puja-pct.up{color:var(--accent)}
 .puja-range{-webkit-appearance:none;appearance:none;width:100%;height:10px;border-radius:99px;margin:16px 0 4px;padding:0;min-height:0;border:0;
   background:linear-gradient(90deg,var(--ok) 0 var(--zona),var(--gold) var(--zona) 100%)}
 .puja-range::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;border:3px solid var(--band);box-shadow:none;cursor:grab}
 .puja-range::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid var(--band);cursor:grab}
-.puja-escala{position:relative;display:flex;justify-content:space-between;font-size:11px;color:var(--mut);height:14px}
-.puja-escala span[style]{position:absolute;transform:translateX(-50%)}
+.puja-escala{position:relative;display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-top:10px}
 .puja .chips{margin:10px 0 4px}
+.puja .chip-f{min-height:44px;padding-inline:10px}
 .chip-f:disabled{opacity:.35}
 .chip-f small{opacity:.7;font-weight:500}
 .puja-sum{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mut);padding:10px 0;border-top:1px solid var(--line);margin-top:8px}

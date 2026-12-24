@@ -73,16 +73,15 @@ html[data-theme="dark"] .tag.p1,html[data-theme="dark"] .tag.p2,html[data-theme=
 .campo-lineas .area-a{left:25%;right:25%;top:-2px;height:44px;border-top:0}
 .campo-lineas .area-b{left:25%;right:25%;bottom:-2px;height:44px;border-bottom:0}
 .campo-fila{position:relative;display:flex;justify-content:space-evenly;gap:4px}
-.ficha-c{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;width:66px;text-align:center}
+.ficha-c{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;width:70px;min-width:0;text-align:center}
 .ficha-c:focus-visible{outline:2px solid #fff;outline-offset:2px;border-radius:8px}
-.fc-foto{position:relative;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.92);display:grid;place-items:center;box-shadow:0 0 0 2px #fff,0 0 0 4px var(--pc,#fff)}
+.fc-foto{position:relative;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.92);display:grid;place-items:center;box-shadow:0 0 0 2px var(--tiza)}
 .fc-foto .ph{width:52px;height:52px;border-radius:50%}
 /* Modo oscuro: el círculo de la foto es un fondo de panel oscuro, no blanco, y el aro interior sigue la tarjeta */
-html[data-theme="dark"] .fc-foto{background:var(--panel2);box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--pc,var(--ctl))}
+html[data-theme="dark"] .fc-foto{background:var(--panel2)}
 .fc-foto .cap{position:absolute;right:-6px;top:-4px}
-.ficha-c.p1{--pc:#d9a21b}.ficha-c.p2{--pc:#2f7fd8}.ficha-c.p3{--pc:#2a9d4b}.ficha-c.p4{--pc:#d9534a}
-.fc-n{margin-top:2px;font:600 11px/1.25 var(--font);color:#fff;background:rgba(8,12,8,.72);padding:2px 6px;border-radius:8px;max-width:66px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fc-v{font:600 11px var(--num);color:#eafbe0}
+.fc-n{font:600 11px/1.25 var(--font);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fc-v{font:600 11px var(--num)}
 .ficha-c.vacio .fc-foto{background:rgba(255,255,255,.12);color:#fff;font-size:20px;box-shadow:0 0 0 2px rgba(255,255,255,.5);border:0}
 .ficha-c.vacio .fc-v{color:#ffd2cc}
 /* buscador */
@@ -97,8 +96,7 @@ html[data-theme="dark"] .fc-foto{background:var(--panel2);box-shadow:0 0 0 2px v
 html[data-theme="dark"] .delta.up{color:#4fe08f;background:rgba(61,220,132,.12)}html[data-theme="dark"] .delta.down{color:#ff7a6e;background:rgba(255,107,94,.12)}
 
 /* Marca de la alineación de Mister en cada ficha (abajo a la derecha) y su leyenda. */
-.fc-once{position:absolute;right:-5px;bottom:-3px;width:16px;height:16px;border-radius:50%;display:inline-grid;place-items:center;font:800 10px/1 var(--font);color:#fff;border:2px solid #1d4d2b;box-sizing:content-box}
-.fc-once.si.conf{background:#2a9d4b}.fc-once.si.prob{background:#d9a21b}.fc-once.no{background:#d9534a}
+.fc-once{position:absolute;right:-5px;bottom:-3px;width:16px;height:16px;border-radius:50%;display:inline-grid;place-items:center;font:800 10px/1 var(--font);color:#fff;background:#d9534a;border:2px solid #1d4d2b;box-sizing:content-box}
 .once-leyenda{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:var(--s2) 0 0;font:500 11px var(--font);color:var(--mut)}
 .once-leyenda .fc-once{position:static;border:0;margin-right:-4px}
 /* Formación como «chip» y botón de guardar flotante sobre la barra de abajo. */
