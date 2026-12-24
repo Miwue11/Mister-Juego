@@ -1,7 +1,8 @@
 // Crónica de una jornada como el programa de un partido (banda de césped arriba y cromos sobre papel): quién gana, el fichaje de la semana, el banquillazo, el capitán
 // gafado y quién sube o baja, con un botón para mandarla al grupo como imagen.
 import { useState } from "react";
-import { Icono } from "../Iconos.jsx";
+import { Icono, trazoIcono } from "../Iconos.jsx";
+import { escudoSvg } from "./escudoSvg.js";
 import { Miembro } from "../ui.jsx";
 import { nombreCorto } from "../../lib/format.js";
 import { lineasCronica } from "../../lib/cronica/lineas.js";
@@ -21,7 +22,7 @@ export function Cronica({ j, c }) {
   const compartir = () => run(async () => {
     setHaciendo(true);
     try {
-      const blob = await imagenCronica({ liga: j.liga?.nombre, numero: c.numero, lineas });
+      const blob = await imagenCronica({ liga: j.liga?.nombre, numero: c.numero, lineas, trazos: trazoIcono, escudoSvg: await escudoSvg().catch(() => null) });
       return await compartirImagen(blob, `jornada-${c.numero}.png`, `Jornada ${c.numero} de ${j.liga?.nombre || "La Liguilla"}`);
     } finally { setHaciendo(false); }
   }, r => (r === "descargada" ? "Imagen descargada" : r === "compartida" ? "Crónica compartida" : null));

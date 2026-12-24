@@ -2,9 +2,6 @@
 // Arriba, la banda de césped con lluvia, el escudo y «Jornada N»; en medio, sobre papel, el ganador con
 // sus puntos en una placa de marcador y el resto de líneas en cromos de dos en dos; abajo, el pie del club.
 // Toma los colores del tema de quien la comparte (lib/cronica/colores.js). Sale como PNG (Blob).
-import { createElement } from "react";
-import { trazoIcono } from "../../components/Iconos.jsx";
-import { Escudo } from "../../components/Escudo.jsx";
 import { memberColor, memberStyle } from "../members.js";
 import { coloresTema } from "./colores.js";
 
@@ -12,6 +9,7 @@ const ANCHO = 1080, ALTO = 1350, M = 64;
 const BANDA = 400, PIE = 90;
 // Colores del tema puesto; se leen al hacer cada imagen.
 let C = {}, TONO = {};
+let trazoIcono = () => null; // lo pone imagenCronica: así lib/ no importa de components/
 const SAIRA = '"Saira Semi Condensed", sans-serif', INTER = "Inter, sans-serif";
 
 // Corta un texto con «…» para que quepa en el ancho dado.
@@ -53,10 +51,8 @@ function ficha(ctx, m, x, y, r) {
   ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
 }
 
-// Carga el escudo de la app (el mismo componente de React) como imagen para el lienzo.
-async function imagenEscudo() {
-  const { renderToStaticMarkup } = await import("react-dom/server");
-  const svg = renderToStaticMarkup(createElement(Escudo, { t: 120, titulo: "" })).replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"');
+// Convierte el escudo (texto SVG) en una imagen para el lienzo.
+async function imagenEscudo(svg) {
   const img = new Image();
   img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
   await img.decode();
@@ -116,11 +112,12 @@ function pie(ctx, numero) {
   ctx.textAlign = "left";
 }
 
-// lineas: las de lineasCronica(); devuelve una promesa con el PNG.
-export async function imagenCronica({ liga, numero, lineas }) {
+// lineas: las de lineasCronica(); trazos: nombre de icono → trazo SVG; escudoSvg: el escudo como texto SVG. Devuelve una promesa con el PNG.
+export async function imagenCronica({ liga, numero, lineas, trazos, escudoSvg }) {
   await document.fonts?.ready;
   ({ C, TONO } = coloresTema());
-  const escudo = await imagenEscudo().catch(() => null);
+  trazoIcono = trazos;
+  const escudo = await imagenEscudo(escudoSvg).catch(() => null);
   const lienzo = document.createElement("canvas");
   lienzo.width = ANCHO; lienzo.height = ALTO;
   const ctx = lienzo.getContext("2d");
