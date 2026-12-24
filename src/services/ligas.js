@@ -17,9 +17,10 @@ const sha = async t => hex(await crypto.subtle.digest("SHA-256", new TextEncoder
 const prueba = (codigo, nombre, pin) => sha(`liguilla|${codigo}|${nombre}|${pin}`);
 const huella = async (codigo, nombre, pin) => sha(await prueba(codigo, nombre, pin));
 // Un PIN vale si tiene de 6 a 30 caracteres sin espacios (más corto se adivinaría con tiempo; los PIN ya creados siguen valiendo).
-export const pinValido = p => /^\S{6,30}$/.test(String(p || ""));
+export const PIN_MIN = 6;
+export const pinValido = p => new RegExp(`^\\S{${PIN_MIN},30}$`).test(String(p || ""));
 // Lanza un error claro si el PIN no vale.
-function exigirPin(pin) { if (!pinValido(pin)) throw new UserError("El PIN tiene que tener al menos 6 caracteres, sin espacios"); }
+function exigirPin(pin) { if (!pinValido(pin)) throw new UserError(`El PIN tiene que tener al menos ${PIN_MIN} caracteres, sin espacios`); }
 const claveRef = (codigo, n) => doc(db, "ligas", codigo, "claves", n);
 // Código con el que se hacen las huellas de PIN de la liga: si le han cambiado el código, sigue siendo el primero (salPin).
 const salDe = async codigo => (await getDoc(doc(db, "ligas", codigo))).data()?.salPin || codigo;

@@ -17,7 +17,7 @@ export function TuPin({ j }) {
         <div className="btns"><button className="btn ghost" onClick={() => setAbierto(true)}>Cambiar PIN</button></div>
       ) : (
         <div className="form-liga">
-          <CampoPin id="pin-cambio" valor={pin} cambiar={setPin} etiqueta="PIN nuevo" nuevo={false} />
+          <CampoPin id="pin-cambio" valor={pin} cambiar={setPin} etiqueta="PIN nuevo" nuevo={false} crea />
           <div className="btns">
             <button className="btn ok" disabled={!pinValido(pin)} onClick={() => run(() => ponerPin(j.codigo, j.me, pin), "PIN cambiado", () => { setPin(""); setAbierto(false); })}>Guardar</button>
             <button className="btn ghost" onClick={() => { setPin(""); setAbierto(false); }}>Cancelar</button>
