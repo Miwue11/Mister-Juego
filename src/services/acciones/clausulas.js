@@ -2,7 +2,7 @@
 import { runTransaction } from "firebase/firestore";
 import { db } from "../../config/firebase.js";
 import { UserError } from "../../lib/errors.js";
-import { clausulasCerradas, onceSinFijar, clausulaBaseDe, clausulaDe, costeSubida, devolucionBajada } from "../../../shared/reglas.js";
+import { clausulasCerradas, onceSinFijar, clausulaBaseDe, clausulaDe, costeSubida, devolucionBajada, puedePagar } from "../../../shared/reglas.js";
 
 // Anuncio del cambio de cláusula (antes y después) para el inicio y el tablón.
 function anuncio(c, t, me, id, j, d, subidas, nombre) {
@@ -18,7 +18,7 @@ function costeDeSubir(c, d, s, me, id, j) {
   if (d.cesion) throw new UserError("Está cedido");
   const coste = costeSubida(d, j.valorDe(id), j.config, d.subidas || 0);
   // Se puede quedar en negativo hasta la deuda máxima (juegoSaldos.limite, del árbitro).
-  if (c.saldoDe(s) - coste < -(+s.data()?.limite || 0)) throw new UserError("Te pasarías de tu deuda máxima");
+  if (!puedePagar(c.saldoDe(s), coste, s.data()?.limite)) throw new UserError("Te pasarías de tu deuda máxima");
   return coste;
 }
 
@@ -76,7 +76,8 @@ async function traspasarPorClausula(c, t, me, id, j, nombre) {
   const yo = await t.get(c.sRef(me)); const el = await t.get(c.eqRef(d.dueno));
   const v = await t.get(c.vRef(id));
   const precio = clausulaDe(d, valor, j.config);
-  if (c.saldoDe(yo) < precio) throw new UserError("No tienes saldo para la cláusula");
+  // Vale quedarse en negativo: el tope es la deuda máxima (la puja máxima), no el saldo.
+  if (!puedePagar(c.saldoDe(yo), precio, yo.data()?.limite)) throw new UserError("Te pasarías de tu deuda máxima");
   const inicio = alInicio(d, id, el.data()?.alineacion, j.arbitro?.cierreOnce);
   t.set(c.fRef(id), { id: d.id ?? id, dueno: me, compra: precio, fecha: Date.now(), clausulaBase: clausulaBaseDe(precio, valor, j.config), subidas: 0, invertido: 0,
     blindadoHasta: Date.now() + j.config.blindajeHoras * 36e5, cesion: null, origen: "clausulazo", anterior: d.dueno, ...(inicio ? { alInicio: inicio } : {}) });

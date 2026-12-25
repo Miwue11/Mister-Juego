@@ -8,6 +8,18 @@ export function ofertaMaquinaDe(valor, modo = "mister", r = Math.random()) {
   return Math.max(100000, Math.round((valor * (0.95 + 0.1 * r)) / 100) * 100);
 }
 
+// Dinero de lo que `m` ya ha aceptado vender y se cobra en el cierre del mercado: la oferta de la liga por sus
+// jugadores en venta y las ofertas de otros miembros que ha aceptado («acordadas»). Cuenta ya para el saldo futuro
+// y para lo que puede gastar. Con `fichajes`, solo cuenta lo que sigue siendo suyo y no está cedido (como el cierre).
+export function ventasAceptadas(m, items = [], ofertas = [], fichajes = null) {
+  const suyo = id => !fichajes || (fichajes[String(id)]?.dueno === m && !fichajes[String(id)]?.cesion);
+  const deLaLiga = (items || []).filter(i => i.vendedor === m && i.oferta?.estado === "aceptada" && suyo(i.id)).reduce((a, i) => a + (+i.oferta.cantidad || 0), 0);
+  const deMiembros = (ofertas || []).filter(o => o.a === m && o.estado === "acordada" && suyo(o.playerId)).reduce((a, o) => a + (+o.cantidad || 0), 0);
+  return deLaLiga + deMiembros;
+}
+// Lo que puede quedarse en negativo (el % de la liga sobre el valor de su plantilla) y, si ya ha aceptado ventas, ese dinero también.
+export const deudaConVentas = (valorPlantilla, ventas, c) => Math.max(0, pujaMaxima(0, valorPlantilla, c)) + (+ventas || 0);
+
 export const pujaMaxima = (saldo, valorPlantilla, c) => Math.floor((+saldo || 0) + (cfg(c).pujaExtraPct / 100) * (+valorPlantilla || 0));
 
 // Puja mínima al cierre: el valor que veía quien pujó (guardado en la puja) si es menor que el actual, para que una

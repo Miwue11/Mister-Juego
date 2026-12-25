@@ -4,6 +4,7 @@ import { horaTanda } from "../../lib/tanda.js";
 import { Hoja, Jugador, M, Miembro } from "../../components/ui.jsx";
 import { useAccion } from "../../hooks/useAccion.js";
 import { hace } from "./orden.js";
+import { RespuestaOferta } from "../../components/RespuestaOferta.jsx";
 
 // Ofertas recibidas: las de la liga por tus jugadores en venta y las de otros jugadores.
 export function OfertasRecibidas({ j, onClose }) {
@@ -22,12 +23,7 @@ export function OfertasRecibidas({ j, onClose }) {
               <div className={`oferta-card ${o.estado}`}>
                 <div><span className="sub">La liga, {hace(o.ts)}</span><b className="oferta-cant">{(o.cantidad).toLocaleString("es-ES")}</b>
                   <small className={o.cantidad >= p.valor ? "ok" : "warn"}>{o.cantidad >= p.valor ? "+" : ""}{(((o.cantidad / p.valor) - 1) * 100).toFixed(1).replace(".", ",")} % sobre su valor</small></div>
-                {o.estado === "pendiente" ? (
-                  <div className="oferta-acc">
-                    <button className="btn ghost" aria-label="Rechazar" onClick={() => run(() => j.acc.responderOfertaMaquina(j.me, i.id, false), "Oferta rechazada")}><Icono n="cruz" /></button>
-                    <button className="btn ok" aria-label="Aceptar" onClick={() => run(() => j.acc.responderOfertaMaquina(j.me, i.id, true), `Aceptada: se cobra a las ${j.config.cierreHora}:00`, null, () => j.acc.responderOfertaMaquina(j.me, i.id, false))}><Icono n="check" /></button>
-                  </div>
-                ) : <span className={`tag ${o.estado === "aceptada" ? "v" : ""}`}>{o.estado === "aceptada" ? `Aceptada, cobras a las ${j.config.cierreHora}:00` : `Rechazada, nueva oferta a las ${horaTanda()}`}</span>}
+                <RespuestaOferta j={j} id={i.id} estado={o.estado} />
               </div>
             )}
           </div>

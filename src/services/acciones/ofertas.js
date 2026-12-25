@@ -2,6 +2,7 @@
 import { runTransaction } from "firebase/firestore";
 import { db } from "../../config/firebase.js";
 import { UserError } from "../../lib/errors.js";
+import { puedePagar } from "../../../shared/reglas.js";
 
 const nombreDe = (j, id) => j.porId[id]?.n || id;
 
@@ -11,7 +12,7 @@ async function ofertar(c, me, id, cantidad, j) {
   if (!f || f.dueno === me) throw new UserError("No se puede");
   if (f.cesion) throw new UserError("Está cedido");
   if (!(cantidad > 0)) throw new UserError("Pon una cantidad");
-  if ((j.miEquipo?.saldo || 0) < cantidad) throw new UserError("No tienes saldo para esa oferta");
+  if (!puedePagar(j.miEquipo?.saldo, cantidad, j.deudaMax)) throw new UserError("Te pasarías de tu deuda máxima");
   const nombre = nombreDe(j, id);
   await runTransaction(db, async t => {
     t.set(doc(collection(db, "juegoOfertas")), { de: me, a: f.dueno, playerId: id, cantidad: Math.round(cantidad), estado: "pendiente", ts: Date.now() });
@@ -76,6 +77,8 @@ function devolverReserva(c, t, me, of, nombre) {
 async function desacordarOferta(c, me, of, j) {
   const ref = c.doc(db, "juegoOfertas", of.id);
   const nombre = nombreDe(j, of.playerId);
+  // Solo si, sin ese dinero, no te pasas de tu deuda máxima (lo que ya has gastado cuenta).
+  if (!puedePagar(j.miEquipo?.saldo, 0, j.deudaViva - of.cantidad)) throw new UserError("Ya has gastado ese dinero: sin él te pasarías de tu deuda máxima");
   await runTransaction(db, async t => {
     const o = await t.get(ref);
     if (o.data()?.estado !== "acordada") throw new UserError("Esta oferta ya no está");

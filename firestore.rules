@@ -128,7 +128,8 @@ service cloud.firestore {
       return saldoDespues(c, n) == saldoAntes(c, n) + d && (d >= 0 || saldoDespues(c, n) >= 0) && apunta(c, n, id);
     }
     // Como paga, pero puede quedar en negativo hasta su deuda máxima (juegoSaldos/{n}.limite, que calcula el
-    // árbitro: un % del valor de su plantilla, lo mismo que la puja máxima). Para subir cláusulas.
+    // árbitro: un % del valor de su plantilla, lo mismo que la puja máxima). Para todo lo que gasta: subir cláusulas,
+    // clausulazos, cesiones y ofertas. Solo las ventas y bajadas, que ingresan, usan paga.
     function pagaConDeuda(c, n, d, id) {
       return saldoDespues(c, n) == saldoAntes(c, n) + d
         && (d >= 0 || saldoDespues(c, n) >= -get(ruta(c, 'juegoSaldos/' + n)).data.get('limite', 0))
@@ -183,7 +184,7 @@ service cloud.firestore {
         || (o.tipo == 'clausulazo' && solo2(o) && f.dueno == o.otro && f.get('blindadoHasta', 0) <= request.time.toMillis() && clausulasAbiertas(c)
           && o.precio == clausula(c, f, valor(c, id))
           && o.delta[o.autor] == -o.precio && o.delta[o.otro] == o.precio
-          && paga(c, o.autor, -o.precio, id) && paga(c, o.otro, o.precio, id)
+          && pagaConDeuda(c, o.autor, -o.precio, id) && paga(c, o.otro, o.precio, id)
           && fichajeNuevo(c, getAfter(fRef).data, o.autor, o.precio, valor(c, id)))
         // Oferta de otro aceptada por el dueño: el que ofreció paga lo que ofreció.
         || (o.tipo == 'oferta' && solo2(o) && f.dueno == o.autor && o.ref is string
@@ -191,14 +192,14 @@ service cloud.firestore {
           && string(oferta(c, o).playerId) == id && oferta(c, o).cantidad == o.precio
           && getAfter(ruta(c, 'juegoOfertas/' + o.ref)).data.estado == 'aceptada'
           && o.delta[o.autor] == o.precio && o.delta[o.otro] == -o.precio
-          && paga(c, o.autor, o.precio, id) && paga(c, o.otro, -o.precio, id)
+          && paga(c, o.autor, o.precio, id) && pagaConDeuda(c, o.otro, -o.precio, id)
           && fichajeNuevo(c, getAfter(fRef).data, o.otro, o.precio, valor(c, id)))
         // Oferta aceptada por el dueño: al que ofreció se le retira (reserva) el dinero hasta el cierre del mercado.
         || (o.tipo == 'reserva' && soloOtro(o) && f.dueno == o.autor && o.ref is string
           && oferta(c, o).estado == 'pendiente' && oferta(c, o).a == o.autor && oferta(c, o).de == o.otro
           && string(oferta(c, o).playerId) == id && oferta(c, o).cantidad == o.precio
           && getAfter(ruta(c, 'juegoOfertas/' + o.ref)).data.estado == 'acordada'
-          && o.delta[o.otro] == -o.precio && paga(c, o.otro, -o.precio, id)
+          && o.delta[o.otro] == -o.precio && pagaConDeuda(c, o.otro, -o.precio, id)
           && getAfter(fRef).data == f)
         // El dueño se echa atrás (o la rechaza) antes del cierre: el dinero reservado vuelve al que ofreció.
         || (o.tipo == 'devolucion' && soloOtro(o) && o.ref is string
@@ -214,7 +215,7 @@ service cloud.firestore {
           && string(cesion(c, o).playerId) == id && cesion(c, o).precio == o.precio
           && getAfter(ruta(c, 'juegoCesiones/' + o.ref)).data.estado == 'aceptada'
           && o.delta[o.autor] == -o.precio && o.delta[o.otro] == o.precio
-          && paga(c, o.autor, -o.precio, id) && paga(c, o.otro, o.precio, id)
+          && pagaConDeuda(c, o.autor, -o.precio, id) && paga(c, o.otro, o.precio, id)
           && getAfter(fRef).data.diff(f).affectedKeys().hasOnly(['cesion'])
           && getAfter(fRef).data.cesion.a == o.autor
           // La cesión dura exactamente los días pactados: empieza ahora y acaba en desde + días (no es eterna).

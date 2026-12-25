@@ -2,6 +2,7 @@
 import { deleteDoc, runTransaction, setDoc, updateDoc } from "firebase/firestore";
 import { db } from "../../config/firebase.js";
 import { UserError } from "../../lib/errors.js";
+import { puedePagar } from "../../../shared/reglas.js";
 
 // Las condiciones para pujar; lanza el motivo si no se puede.
 function comprobarPuja(me, id, cantidad, j) {
@@ -32,7 +33,12 @@ async function ponerEnVenta(c, me, id, j) {
 }
 
 // Aceptar o rechazar la oferta de la liga por un jugador tuyo en venta.
-async function responderOfertaMaquina(c, me, id, acepta) {
+// Puedes cambiar de idea hasta el cierre del mercado; deshacer una aceptada solo si, sin ese dinero, no te pasas de tu deuda máxima.
+async function responderOfertaMaquina(c, me, id, acepta, j) {
+  const antes = j?.misVentas?.find(i => i.id === id)?.oferta;
+  if (!acepta && antes?.estado === "aceptada" && !puedePagar(j.miEquipo?.saldo, 0, j.deudaViva - antes.cantidad)) {
+    throw new UserError("Ya has gastado ese dinero: sin él te pasarías de tu deuda máxima");
+  }
   await updateDoc(c.vRef(id), { respuesta: { estado: acepta ? "aceptada" : "rechazada", ts: Date.now() } });
 }
 

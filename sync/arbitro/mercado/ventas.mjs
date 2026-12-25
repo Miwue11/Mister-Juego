@@ -19,7 +19,8 @@ export async function ventasAlMercado(db, s) {
     const prev = previas[id];
     const item = prev ? { ...prev } : { id: f.id ?? (isNaN(+id) ? id : +id), desde: Math.min(+v.desde || now, now), hasta: null, vendedor: v.vendedor };
     const r = v.respuesta;
-    if (item.oferta && r && ["aceptada", "rechazada"].includes(r.estado) && (+r.ts || 0) >= (item.oferta.ts || 0) && item.oferta.estado === "pendiente") {
+    // La última respuesta manda hasta el cierre: se puede pasar de aceptada a rechazada y al revés.
+    if (item.oferta && r && ["aceptada", "rechazada"].includes(r.estado) && (+r.ts || 0) >= (item.oferta.ts || 0) && item.oferta.estado !== r.estado) {
       item.oferta = { ...item.oferta, estado: r.estado, resuelta: Math.min(+r.ts || now, now) };
     }
     listas.push(item);

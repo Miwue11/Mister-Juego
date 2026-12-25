@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   AJUSTE_MAX, valorJuego, nuevoAjuste, clausulaBaseDe, clausulaInicial, pasoClausula, clausulaN, clausulaDe,
-  costeSubida, devolucionBajada, costeCambio, maxSaltos
+  costeSubida, devolucionBajada, costeCambio, maxSaltos, deudaMaxima, puedePagar
 } from "../../shared/reglas/valor-clausulas.js";
 import { clausulasCerradas } from "../../shared/reglas/jornadas.js";
 
@@ -83,4 +83,64 @@ test("clausulazo: cerrado solo en las 24 h antes de que empiece una jornada", ()
   assert.equal(mal(inicio - 23 * 36e5), true);
   assert.equal(mal(inicio + 1), false);
   assert.equal(clausulasCerradas([null, undefined], inicio - 1), false);
+});
+
+test("deuda máxima: sin cifra del árbitro no hay deuda y con ella se puede gastar sin saldo", () => {
+  assert.equal(deudaMaxima(undefined), 0);
+  assert.equal(deudaMaxima(-5), 0);
+  assert.equal(deudaMaxima(2e6), 2e6);
+  assert.equal(puedePagar(50e6, 30e6, 0), true);
+  assert.equal(puedePagar(1e6, 1.5e6, 0), false);            // sin deuda, solo con saldo
+  assert.equal(puedePagar(1e5, 1.5e6, 1.4e6), true);         // justo hasta la deuda máxima
+  assert.equal(puedePagar(1e5, 1.5e6, 1.4e6 - 1), false);    // un euro más
+  assert.equal(puedePagar(-1e6, 5e5, 1e6), false);           // ya en negativo: cuenta desde donde estás
+  assert.equal(puedePagar(undefined, 0, undefined), true);
+});
+
+// ---------- Ventas aceptadas: cuentan ya en el saldo futuro y en lo que se puede gastar ----------
+import { ventasAceptadas, deudaConVentas } from "../../shared/reglas/mercado.js";
+import { mercadoVisto, saldoFuturo } from "../../src/state/derivados.js";
+
+const items = [
+  { id: 1, vendedor: "Ana", oferta: { cantidad: 6e6, ts: 10, estado: "aceptada" } },
+  { id: 2, vendedor: "Ana", oferta: { cantidad: 4e6, ts: 10, estado: "pendiente" } },
+  { id: 3, vendedor: "Beto", oferta: { cantidad: 9e6, ts: 10, estado: "aceptada" } },
+];
+const ofertas = [
+  { id: "o1", a: "Ana", de: "Beto", playerId: 4, cantidad: 2e6, estado: "acordada" },
+  { id: "o2", a: "Ana", de: "Beto", playerId: 5, cantidad: 7e6, estado: "pendiente" },
+  { id: "o3", a: "Beto", de: "Ana", playerId: 6, cantidad: 1e6, estado: "acordada" },
+];
+const fichajes = { 1: { dueno: "Ana" }, 2: { dueno: "Ana" }, 3: { dueno: "Beto" }, 4: { dueno: "Ana" }, 5: { dueno: "Ana" }, 6: { dueno: "Beto" } };
+
+test("ventas aceptadas: la oferta de la liga aceptada y las ofertas de miembros acordadas, no las pendientes", () => {
+  assert.equal(ventasAceptadas("Ana", items, ofertas), 6e6 + 2e6);
+  assert.equal(ventasAceptadas("Beto", items, ofertas), 9e6 + 1e6);
+  assert.equal(ventasAceptadas("Cris", items, ofertas), 0);
+  assert.equal(ventasAceptadas("Ana"), 0);
+});
+
+test("ventas aceptadas: no cuenta lo que ya no es suyo o está cedido", () => {
+  assert.equal(ventasAceptadas("Ana", items, ofertas, { ...fichajes, 1: { dueno: "Cris" } }), 2e6);
+  assert.equal(ventasAceptadas("Ana", items, ofertas, { ...fichajes, 4: { dueno: "Ana", cesion: { a: "Beto" } } }), 6e6);
+});
+
+test("deuda máxima con ventas: el % de la plantilla más lo aceptado", () => {
+  assert.equal(deudaConVentas(40e6, 0, {}), 10e6);
+  assert.equal(deudaConVentas(40e6, 8e6, {}), 18e6);
+  assert.equal(deudaConVentas(0, undefined, {}), 0);
+});
+
+test("saldo futuro: saldo − pujas + ventas aceptadas (el saldo actual no cambia)", () => {
+  const pujas = [{ member: "Ana", cantidad: 3e6 }, { member: "Beto", cantidad: 99e6 }];
+  assert.equal(saldoFuturo("Ana", -9e6, pujas, items, ofertas, fichajes), -9e6 - 3e6 + 8e6);
+  assert.equal(saldoFuturo("Ana", -9e6, [], [], [], fichajes), -9e6);
+});
+
+test("mercado visto: tu última respuesta se ve al momento, también si cambias de idea", () => {
+  const merc = { items: [{ id: 1, vendedor: "Ana", oferta: { cantidad: 6e6, ts: 10, estado: "aceptada" } }] };
+  const ventas = [{ id: 1, vendedor: "Ana", respuesta: { estado: "rechazada", ts: 20 } }];
+  assert.equal(mercadoVisto(merc, ventas, fichajes).items[0].oferta.estado, "rechazada");
+  const vieja = [{ id: 1, vendedor: "Ana", respuesta: { estado: "rechazada", ts: 5 } }];
+  assert.equal(mercadoVisto(merc, vieja, fichajes).items[0].oferta.estado, "aceptada", "una respuesta anterior a la oferta no vale");
 });

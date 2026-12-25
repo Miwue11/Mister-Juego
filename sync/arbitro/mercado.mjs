@@ -42,17 +42,18 @@ async function ofertasDeLaLiga(db, s, c) {
 }
 
 export async function mercado(db, s) {
-  await limitesDeuda(db, s);
   fijarDiasLiga((now - (s.config.creada || now)) / 864e5);
   await ajustarTamano(db, s);
   const c = cfg(s.config);
   const cierre1 = proximoCierre(now, c.cierreHora);
   const cierre2 = proximoCierre(cierre1 + 6e4, c.cierreHora);
-  if (!s.pool.length) { log("Sin pool de jugadores todavía (lo escribe la app de cláusulas)"); return; }
+  if (!s.pool.length) { log("Sin pool de jugadores todavía (lo escribe la app de cláusulas)"); await limitesDeuda(db, s); return; }
   // Versión nueva del sorteo: si nadie ha pujado aún, se rehace el mercado.
   if (s.mercado && s.mercado.version !== MERCADO_V && (await db.collection("juegoPujas").limit(1).get()).empty) s.mercado = null;
-  if (!s.mercado) return abrirMercado(db, s, c, cierre1, cierre2);
+  if (!s.mercado) { await limitesDeuda(db, s); return abrirMercado(db, s, c, cierre1, cierre2); }
   await ventasAlMercado(db, s);
+  // Después de copiar las respuestas del mercado: el dinero de las ventas aceptadas ya cuenta en la deuda máxima.
+  await limitesDeuda(db, s);
   if (now < s.mercado.cierre) return ofertasDeLaLiga(db, s, c);
   await cerrarMercado(db, s, cierre1, cierre2);
 }

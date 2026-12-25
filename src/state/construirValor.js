@@ -1,5 +1,5 @@
 // Arma el valor del contexto del juego a partir de la sesión y de los datos en tiempo real (función pura salvo los colores).
-import { aplicarMezcla, cfg, conPagados, jornadasClausulas, jornadasVivas, mapaPuntos, pesosDe, pujaMaxima, valorJuego } from "../../shared/reglas.js";
+import { aplicarMezcla, cfg, conPagados, deudaConVentas, deudaMaxima, jornadasClausulas, jornadasVivas, mapaPuntos, pesosDe, pujaMaxima, valorJuego, ventasAceptadas } from "../../shared/reglas.js";
 import { mercadoVisto, ofertasPendientesPara, pendientesDeCierre, plantillaDeMiembro, rivalesDe, saldoFuturo, valorPlantillaDe } from "./derivados.js";
 import { setColores } from "../lib/members.js";
 
@@ -44,15 +44,24 @@ function datosMercado(d, me, p) {
   const c = p.c;
   // Mercado tal y como lo verás en unos minutos (con tus ventas y respuestas recientes).
   const merc = mercadoVisto(mercado, ventasRows, p.fichajes);
+  // Dinero de lo que has aceptado vender (a la liga o a otro miembro): cuenta ya, aunque se cobre en el cierre.
+  const ventas = me && miEquipo ? ventasAceptadas(me, merc?.items, ofertasRows, p.fichajes) : 0;
+  const deudaViva = me && miEquipo ? deudaConVentas(valorPlantilla(me), ventas, c) : 0;
   return {
     mercado: merc,
+    ventasAceptadas: ventas,
+    // Lo que puedes quedarte en negativo al gastar. El árbitro reconoce tus ventas aceptadas en unos minutos: hasta
+    // entonces las reglas siguen con su cifra (limite), así que se usa la menor.
+    deudaMax: Math.min(deudaViva, deudaMaxima(miEquipo?.limite)),
+    deudaViva,
+    deudaPendiente: Math.max(0, deudaViva - deudaMaxima(miEquipo?.limite)),
     misPujas: (pujasRows || []).filter(x => x.member === me),
     misVentas: (merc?.items || []).filter(i => me && i.vendedor === me),
     ofertas: ofertasRows || [], cesiones: cesionesRows || [],
     ofertasRecibidas: ofertasPendientesPara(me, ofertasRows, cesionesRows, merc?.items),
-    pujaMax: me && miEquipo ? pujaMaxima(miEquipo.saldo, valorPlantilla(me), c) : 0,
+    pujaMax: me && miEquipo ? pujaMaxima(miEquipo.saldo, valorPlantilla(me), c) + ventas : 0,
     // Saldo futuro (como Mister): lo que tendrás al cierre si se cumplen tus pujas y las ventas aceptadas.
-    saldoFuturo: me && miEquipo ? saldoFuturo(me, miEquipo.saldo, pujasRows, merc?.items) : 0,
+    saldoFuturo: me && miEquipo ? saldoFuturo(me, miEquipo.saldo, pujasRows, merc?.items, ofertasRows, p.fichajes) : 0,
   };
 }
 

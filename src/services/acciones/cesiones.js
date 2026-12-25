@@ -2,6 +2,7 @@
 import { runTransaction, updateDoc } from "firebase/firestore";
 import { db } from "../../config/firebase.js";
 import { UserError } from "../../lib/errors.js";
+import { puedePagar } from "../../../shared/reglas.js";
 
 // Acciones de cesiones, con los ayudantes de la liga (c).
 export function accionesCesiones(c) {
@@ -23,7 +24,7 @@ export function accionesCesiones(c) {
       const yo = await t.get(sRef(me)); const el = await t.get(eqRef(ces.de));
       if (c.data()?.estado !== "pendiente" || c.data().a !== me) throw new UserError("Esta cesión ya no está");
       if (f.data()?.dueno !== ces.de || f.data().cesion) throw new UserError("El jugador ya no está disponible");
-      if (saldoDe(yo) < ces.precio) throw new UserError("No tienes saldo");
+      if (!puedePagar(saldoDe(yo), ces.precio, yo.data()?.limite)) throw new UserError("Te pasarías de tu deuda máxima");
       t.update(fRef(ces.playerId), { cesion: { a: me, desde: Date.now(), hasta: Date.now() + ces.dias * 864e5 } });
       cobra(t, me, -ces.precio, ces.playerId);
       cobra(t, ces.de, ces.precio, ces.playerId);

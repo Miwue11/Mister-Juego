@@ -1,5 +1,5 @@
 // Cierre del mercado (17:00): adjudica las pujas, cobra las ventas a la liga y renueva los jugadores.
-import { cfg, clausulaBaseDe, nuevoAjuste, pujaMaxima, pujaMinima } from "../../../shared/reglas.js";
+import { cfg, clausulaBaseDe, nuevoAjuste, pujaMaxima, pujaMinima, ventasAceptadas } from "../../../shared/reglas.js";
 import { ofertasAcordadas } from "../acuerdos.mjs";
 import { Caja, MERCADO_V, fmtM, log, now, plantillaDe, quitarDeAlineacion, valorDe, valorPlantilla } from "../base.mjs";
 import { avisarFavoritos, avisarOfertas, tandaOfertas } from "./ofertas-liga.mjs";
@@ -23,7 +23,8 @@ function pujaValida(x, p, item) {
   if (plantillaDe(s, m).length >= c.maxPlantilla) { log(`Puja por ${p.playerId} anulada: plantilla llena`); return false; }
   // Saldo real al adjudicar: la foto del inicio más lo que el pujador haya movido fuera entre tanto (deriva),
   // para que una compra hecha justo en los segundos del cierre no le deje pagando de más (carrera R1).
-  if (p.cantidad > pujaMaxima(saldo[m] + (x.drift[m] || 0), valorPlantilla(s, m), c)) { log(`Puja por ${p.playerId} anulada: no le llega al pujador`); return false; }
+  // También cuenta lo que ya ha aceptado vender a la liga (se cobra justo después de adjudicar): x.aceptadas[m].
+  if (p.cantidad > pujaMaxima(saldo[m] + (x.drift[m] || 0) + (x.aceptadas[m] || 0), valorPlantilla(s, m), c)) { log(`Puja por ${p.playerId} anulada: no le llega al pujador`); return false; }
   if (p.cantidad < pujaMinima(valorDe(s, p.playerId), p.valorVisto)) { log(`Puja por ${p.playerId} anulada: por debajo de su valor`); return false; }
   return true;
 }
@@ -134,7 +135,10 @@ async function contextoCierre(db, s, caja) {
   // Sale del mercado lo traspasado entre jugadores y lo que ya tiene dueño sin ser venta de un jugador (un cierre
   // anterior cortado a medias lo dejó fichado pero aún en la lista).
   s.mercado.items = (s.mercado.items || []).filter(i => !(i.vendedor && traspasados.has(String(i.id))) && (i.vendedor || !s.fichajes[String(i.id)]));
-  return { db, s, c: cfg(s.config), caja, pujas: await leerPujas(db), items: [...(s.mercado.items || [])],
+  const items = [...(s.mercado.items || [])];
+  // Las ofertas entre jugadores ya se han cobrado arriba: aquí solo queda lo aceptado a la liga.
+  const aceptadas = Object.fromEntries(Object.keys(s.equipos).map(m => [m, ventasAceptadas(m, items, [], s.fichajes)]));
+  return { db, s, c: cfg(s.config), caja, pujas: await leerPujas(db), items, aceptadas,
     saldo: Object.fromEntries(Object.entries(s.equipos).map(([m, e]) => [m, +e.saldo || 0])), drift: {}, vendidos: new Set(), ventas: [] };
 }
 

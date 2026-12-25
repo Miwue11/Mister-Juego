@@ -38,6 +38,12 @@ export function costeCambio(f, valor, c, desde, hasta) {
   return total;
 }
 
+// Deuda máxima: lo que se puede quedar en negativo. Es juegoSaldos.limite, que el árbitro calcula como la puja máxima
+// por encima del saldo (un % del valor de la plantilla). Sin cifra del árbitro, no hay deuda.
+export const deudaMaxima = limite => Math.max(0, +limite || 0);
+// ¿Se puede pagar `importe` con `saldo`? Vale quedarse en negativo hasta la deuda máxima (clausulazos, cesiones, ofertas y subidas).
+export const puedePagar = (saldo, importe, limite) => (+saldo || 0) - importe >= -deudaMaxima(limite);
+
 // Salto más alto que se puede pagar partiendo de `actual`, con `disponible` (saldo + deuda) y un tope de pasos.
 export function maxSaltos(f, valor, c, actual, disponible, maxPasos = 12) {
   let n = actual, gastado = 0;

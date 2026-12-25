@@ -355,6 +355,14 @@ await prueba("poner en venta, responder a la liga y quitarlo", "pasar", async ()
   await updateDoc(doc(A(), P("juegoVentas/7")), { respuesta: { estado: "aceptada", ts: 2 } });
   await deleteDoc(doc(A(), P("juegoVentas/7")));
 });
+await prueba("cambiar de idea con la oferta de la liga: aceptar, rechazar y volver a aceptar", "pasar", async () => {
+  await setDoc(doc(A(), P("juegoVentas/7")), { vendedor: "Ana", desde: 1 });
+  for (const [estado, ts] of [["aceptada", 2], ["rechazada", 3], ["aceptada", 4]]) await updateDoc(doc(A(), P("juegoVentas/7")), { respuesta: { estado, ts } });
+});
+await prueba("responder a la oferta de la liga por un jugador de otro", "fallar", async () => {
+  await setDoc(doc(A(), P("juegoVentas/7")), { vendedor: "Ana", desde: 1 });
+  await updateDoc(doc(B(), P("juegoVentas/7")), { respuesta: { estado: "aceptada", ts: 2 } });
+});
 await prueba("pujar y quitar tu puja", "pasar", async () => {
   await setDoc(doc(B(), P("juegoPujas/Beto__5")), { member: "Beto", playerId: 5, cantidad: 2000000, valorVisto: 2000000, ts: Date.now() });
   await deleteDoc(doc(B(), P("juegoPujas/Beto__5")));
@@ -671,5 +679,49 @@ const ceder7ConAlineacion = (titDespues) => lote(B(), (b, d) => {
 const ponerAlineacionAna = () => env.withSecurityRulesDisabled(ctx => updateDoc(doc(ctx.firestore(), P("juegoEquipos/Ana")), { alineacion: { titulares: [7, 99], banquillo: [] } }));
 await prueba("V4 vaciar la alineación del rival al traspasar", "fallar", async () => { await ponerAlineacionAna(); return ceder7ConAlineacion([]); });
 await prueba("V4 traspaso que quita solo al jugador traspasado", "pasar", async () => { await ponerAlineacionAna(); return ceder7ConAlineacion([99]); });
+
+console.log("\nGastar en negativo hasta la deuda máxima (clausulazo, cesión y ofertas)");
+// El que paga parte de un saldo y una deuda máxima (limite, la que calcula el árbitro como la puja máxima).
+const conSaldoDe = (nombre, saldo, limite) => env.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), P("juegoSaldos/" + nombre)), limite === undefined ? { saldo } : { saldo, limite }));
+const clausulazoDesde = (saldoAntes, precio = 1500000) => lote(B(), (b, d) => {
+  b.set(d("juegoFichajes/7"), { id: 7, dueno: "Beto", compra: precio, fecha: 2, clausulaBase: Math.round(Math.max(precio, 1000000) * 1.5), subidas: 0, invertido: 0, blindadoHasta: Date.now() + 864e5, cesion: null, origen: "clausulazo" });
+  b.set(d("juegoSaldos/Beto"), { saldo: saldoAntes - precio, op: "7" }, { merge: true });
+  b.set(d("juegoSaldos/Ana"), { saldo: 50000000 + precio, op: "7" }, { merge: true });
+  b.update(d("juegoEquipos/Ana"), { alineacion: { titulares: [], banquillo: [] }, op: "7" });
+  b.set(...parte(d, 7, { tipo: "clausulazo", autor: "Beto", otro: "Ana", precio, delta: { Beto: -precio, Ana: precio } }));
+});
+await prueba("clausulazo sin saldo, dentro de la deuda máxima", "pasar", async () => { await conSaldoDe("Beto", 100000, 2000000); await clausulazoDesde(100000); });
+await prueba("clausulazo justo hasta la deuda máxima", "pasar", async () => { await conSaldoDe("Beto", 100000, 1400000); await clausulazoDesde(100000); });
+await prueba("clausulazo pasándose un euro de la deuda máxima", "fallar", async () => { await conSaldoDe("Beto", 100000, 1399999); await clausulazoDesde(100000); });
+await prueba("clausulazo en negativo sin deuda máxima del árbitro", "fallar", async () => { await conSaldoDe("Beto", 100000); await clausulazoDesde(100000); });
+await prueba("clausulazo con saldo de sobra sigue funcionando", "pasar", () => clausulazoDesde(50000000));
+await prueba("dos clausulazos en negativo pagando uno", "fallar", async () => {
+  await dosDeBeto();
+  await conSaldoDe("Ana", 0, 9000000);
+  return lote(A(), (b, d) => {
+    for (const id of [8, 9]) {
+      b.set(d("juegoFichajes/" + id), { id, dueno: "Ana", compra: 3000000, fecha: 2, clausulaBase: 4500000, subidas: 0, invertido: 0, blindadoHasta: 0, cesion: null });
+      b.set(...parte(d, id, { tipo: "clausulazo", autor: "Ana", otro: "Beto", precio: 3000000, delta: { Ana: -3000000, Beto: 3000000 } }));
+    }
+    b.set(d("juegoSaldos/Ana"), { saldo: -3000000, op: "8" }, { merge: true });
+    b.set(d("juegoSaldos/Beto"), { saldo: 50000000 + 3000000, op: "8" }, { merge: true });
+  });
+});
+const aceptarCesionDesde = saldoAntes => lote(B(), (b, d) => {
+  b.update(d("juegoCesiones/c1"), { estado: "aceptada", resuelta: 2 });
+  b.update(d("juegoFichajes/7"), { cesion: { a: "Beto", desde: Date.now(), hasta: Date.now() + 7 * 864e5 } });
+  b.set(d("juegoSaldos/Beto"), { saldo: saldoAntes - 500000, op: "7" }, { merge: true });
+  b.set(d("juegoSaldos/Ana"), { saldo: 50000000 + 500000, op: "7" }, { merge: true });
+  b.set(...parte(d, 7, { tipo: "cesion", autor: "Beto", otro: "Ana", precio: 500000, ref: "c1", delta: { Beto: -500000, Ana: 500000 } }));
+});
+await prueba("aceptar una cesión en negativo dentro de la deuda máxima", "pasar", async () => { await conSaldoDe("Beto", 100000, 400000); await aceptarCesionDesde(100000); });
+await prueba("aceptar una cesión pasándose de la deuda máxima", "fallar", async () => { await conSaldoDe("Beto", 100000, 399999); await aceptarCesionDesde(100000); });
+const reservarDesde = saldoAntes => lote(A(), (b, d) => {
+  b.update(d("juegoOfertas/o1"), { estado: "acordada", acordada: 2, reservada: true });
+  b.set(d("juegoSaldos/Beto"), { saldo: saldoAntes - 3000000, op: "7" }, { merge: true });
+  b.set(...parte(d, 7, { tipo: "reserva", autor: "Ana", otro: "Beto", precio: 3000000, ref: "o1", delta: { Beto: -3000000 } }));
+});
+await prueba("reservar el dinero de una oferta en negativo dentro de la deuda máxima", "pasar", async () => { await conSaldoDe("Beto", 1000000, 2000000); await reservarDesde(1000000); });
+await prueba("reservar el dinero de una oferta pasándose de la deuda máxima", "fallar", async () => { await conSaldoDe("Beto", 1000000, 1999999); await reservarDesde(1000000); });
 
 await fin();

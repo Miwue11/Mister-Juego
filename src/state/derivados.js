@@ -1,6 +1,6 @@
 // Cálculos que el proveedor del juego hace con lo que lee de la base de datos. Funciones puras: reciben
 // los datos y devuelven el resultado, sin leer ni escribir nada.
-import { clausulaDe } from "../../shared/reglas.js";
+import { clausulaDe, ventasAceptadas } from "../../shared/reglas.js";
 
 // Jugadores de un miembro (los suyos y los que tiene cedidos) con valor, cláusula y quién cede a quién.
 export function plantillaDeMiembro(m, fichajes, porId, valorDe, c) {
@@ -30,7 +30,8 @@ export function mercadoVisto(mercado, ventasRows, fichajes) {
   const ventas = Object.fromEntries((ventasRows || []).map(v => [String(v.id), v]));
   const items = (mercado.items || []).filter(i => !i.vendedor || ventas[String(i.id)]?.vendedor === i.vendedor).map(i => {
     const r = i.vendedor && ventas[String(i.id)]?.respuesta;
-    return r && i.oferta?.estado === "pendiente" && r.ts >= (i.oferta.ts || 0) ? { ...i, oferta: { ...i.oferta, estado: r.estado } } : i;
+    // La última respuesta manda hasta el cierre (aceptada o rechazada, y al revés).
+    return r && i.oferta && r.ts >= (i.oferta.ts || 0) ? { ...i, oferta: { ...i.oferta, estado: r.estado } } : i;
   });
   const ya = new Set(items.map(i => String(i.id)));
   for (const v of ventasRows || []) if (!ya.has(String(v.id)) && fichajes[v.id]?.dueno === v.vendedor) items.push({ id: fichajes[v.id].id ?? v.id, desde: v.desde, hasta: null, vendedor: v.vendedor, pendiente: true });
@@ -45,10 +46,9 @@ export function ofertasPendientesPara(me, ofertas, cesiones, items) {
 }
 
 // Saldo futuro (como Mister): lo que tendrás al cierre si se cumplen tus pujas y las ventas aceptadas.
-export function saldoFuturo(me, saldo, pujas, items) {
+export function saldoFuturo(me, saldo, pujas, items, ofertas, fichajes) {
   const pujado = (pujas || []).filter(p => p.member === me).reduce((a, p) => a + p.cantidad, 0);
-  const vendido = (items || []).filter(i => i.vendedor === me && i.oferta?.estado === "aceptada").reduce((a, i) => a + i.oferta.cantidad, 0);
-  return (saldo || 0) - pujado + vendido;
+  return (saldo || 0) - pujado + ventasAceptadas(me, items, ofertas, fichajes);
 }
 
 // Próximo rival de cada equipo de LaLiga en la jornada: { idEquipo: { rival, casa, ts, estado } }.

@@ -1,6 +1,6 @@
 // Acuerdos entre jugadores y liga: cesiones, ofertas que caducan y votaciones.
 import {
-  cfg, clausulaBaseDe, opcionValida, resultadoVoto
+  cfg, clausulaBaseDe, opcionValida, puedePagar, resultadoVoto
 } from "../../shared/reglas.js";
 import { Caja, fmtM, log, now, plantillaDe, quitarDeAlineacion, valorDe } from "./base.mjs";
 
@@ -38,7 +38,7 @@ export async function ofertasAcordadas(db, s, caja) {
     const id = String(o.playerId), f = s.fichajes[id], comprador = s.equipos[o.de];
     const nombre = s.poolById[id]?.n || id;
     const motivo = !f || f.dueno !== o.a ? "el jugador ya no es suyo" : f.cesion ? "el jugador está cedido"
-      : !comprador ? "el comprador ya no está en la liga" : !o.reservada && (+comprador.saldo || 0) < o.cantidad ? "al comprador no le llega el dinero"
+      : !comprador ? "el comprador ya no está en la liga" : !o.reservada && !puedePagar(comprador.saldo, o.cantidad, comprador.limite) ? "al comprador no le llega el dinero"
       : plantillaDe(s, o.de).length >= c.maxPlantilla ? "el comprador tiene la plantilla llena" : null;
     if (motivo) {
       await caja.op(b => b.update(o.ref, { estado: "fallida", motivo, resuelta: now }));

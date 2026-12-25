@@ -191,3 +191,54 @@ test("con el saldo vivo intacto la puja gana como siempre", async () => {
   const r = await cierra(s, [puja("Beto", 1, 7e6, 1)], { Beto: 50e6 });
   assert.deepEqual(r.fichados, { 1: ["Beto", 7e6] });
 });
+
+// ---------- Ventas aceptadas: cuentan ya para pujar y para la deuda máxima ----------
+// Ana no tiene saldo y ha puesto a la venta al jugador 9 (2 M), por el que la liga ofrece 6 M.
+function ligaConVenta(estado, respuesta) {
+  const s = liga({ saldos: { Ana: { saldo: 0 } } });
+  s.pool.push({ id: 9, v: 2e6, n: "Nueve", pos: 2, pts: 1 });
+  s.poolById[9] = s.pool[3];
+  s.fichajes[9] = { id: 9, dueno: "Ana", compra: 2e6, fecha: now - 1e9, subidas: 0, invertido: 0, blindadoHasta: 0, cesion: null };
+  s.mercado.items.push({ id: 9, desde: now - 864e5, hasta: null, vendedor: "Ana", oferta: { cantidad: 6e6, ts: now - 1e5, estado } });
+  s.ventas = { 9: { vendedor: "Ana", desde: now - 864e5, ...(respuesta ? { respuesta } : {}) } };
+  return s;
+}
+
+test("una puja que solo cabe con una venta aceptada a la liga gana", async () => {
+  const r = await cierra(ligaConVenta("aceptada"), [puja("Ana", 1, 5e6, 1)]);
+  assert.deepEqual(r.fichados[1], ["Ana", 5e6]);
+  assert.ok(r.ventas.some(v => v.id === 9 && v.liga), "y la venta a la liga se cobra después");
+});
+
+test("con la oferta rechazada, esa misma puja se anula", async () => {
+  const r = await cierra(ligaConVenta("rechazada"), [puja("Ana", 1, 5e6, 1)]);
+  assert.deepEqual(r.fichados, {});
+});
+
+test("la última respuesta manda: aceptada pasa a rechazada y la puja se anula", async () => {
+  const r = await cierra(ligaConVenta("aceptada", { estado: "rechazada", ts: now - 1e3 }), [puja("Ana", 1, 5e6, 1)]);
+  assert.deepEqual(r.fichados, {});
+});
+
+test("la última respuesta manda: rechazada pasa a aceptada y la puja gana", async () => {
+  const r = await cierra(ligaConVenta("rechazada", { estado: "aceptada", ts: now - 1e3 }), [puja("Ana", 1, 5e6, 1)]);
+  assert.deepEqual(r.fichados[1], ["Ana", 5e6]);
+});
+
+test("una respuesta anterior a la oferta de la liga no vale", async () => {
+  const r = await cierra(ligaConVenta("rechazada", { estado: "aceptada", ts: now - 2e5 }), [puja("Ana", 1, 5e6, 1)]);
+  assert.deepEqual(r.fichados, {});
+});
+
+test("deuda máxima: el % del valor de la plantilla más lo aceptado a la liga y a otros miembros", async () => {
+  const s = ligaConVenta("aceptada");
+  const guardado = {};
+  const db = { collection: () => ({ where: () => ({ get: async () => ({ docs: [{ data: () => ({ a: "Ana", estado: "acordada", playerId: 9, cantidad: 1e6 }) }] }) }) }),
+    doc: ruta => ({ set: async d => { guardado[ruta] = d; } }) };
+  s.fichajes[9].cesion = null;
+  const { limitesDeuda } = await import("../arbitro/mercado/valores.mjs");
+  await limitesDeuda(db, s);
+  const extra = 0.25 * 2e6;                 // 25 % del valor de su plantilla (solo el jugador 9, de 2 M)
+  assert.equal(guardado["juegoSaldos/Ana"].limite, extra + 6e6 + 1e6);
+  assert.equal(guardado["juegoSaldos/Beto"].limite, 0);
+});
