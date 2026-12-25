@@ -31,6 +31,7 @@ const resto = await borrar([
   ...await q("juegoCesiones", "de"), ...await q("juegoCesiones", "a"), ...await q("juegoMovs", "member")
 ]);
 await db.doc(ruta("juegoEquipos/" + n)).delete();
+await db.doc(ruta("juegoBorradores/" + n)).delete();
 await db.doc(ruta("juegoSaldos/" + n)).delete();
 console.log(`Reiniciado: ${jugadores} jugadores libres, ${resto} documentos borrados. Al abrir la app elegirá cómo empezar.`);
 process.exit(0);

@@ -27,6 +27,15 @@ export async function pasarSaldos(db, docsEquipos) {
   }
 }
 
+// Onces preparados para la jornada siguiente (privados de cada miembro): { miembro: alineacion }.
+async function leerBorradores(db) {
+  const s = await db.collection("juegoBorradores").get();
+  return Object.fromEntries(s.docs.map(d => [d.id, d.data().alineacion]));
+}
+// Cada equipo con su once preparado, si lo tiene, en `borrador`.
+export const conBorradores = (equipos, borradores = {}) =>
+  Object.fromEntries(Object.entries(equipos).map(([m, e]) => [m, borradores[m] ? { ...e, borrador: borradores[m] } : e]));
+
 export async function load(db) {
   // Los equipos se leen una sola vez por pasada (antes se leían también dentro de pasarSaldos): ahorra cuota diaria.
   const equiposS = await db.collection("juegoEquipos").get();
@@ -39,6 +48,7 @@ export async function load(db) {
     db.collection("juegoFichajes").get(), db.doc("jornada/actual").get()
   ]);
   const calendarioS = await db.doc("jornada/calendario").get();
+  const borradores = await leerBorradores(db);
   const ventasS = await db.collection("juegoVentas").get();
   const pool = poolS.exists ? poolS.data().jugadores || [] : [];
   return {
@@ -47,7 +57,7 @@ export async function load(db) {
     mercado: mercadoS.exists ? mercadoS.data() : null,
     ajuste: valoresS.exists ? valoresS.data().ajuste || {} : {},
     valores: valoresS.exists ? valoresS.data() : {},
-    equipos: Object.fromEntries(equiposS.docs.map(d => [d.id, { ...d.data(), saldo: saldos[d.id] ?? 0, limite: limites[d.id] ?? 0 }])),
+    equipos: conBorradores(Object.fromEntries(equiposS.docs.map(d => [d.id, { ...d.data(), saldo: saldos[d.id] ?? 0, limite: limites[d.id] ?? 0 }])), borradores),
     fichajes: Object.fromEntries(fichajesS.docs.map(d => [d.id, d.data()])),
     actual: actualS.exists ? actualS.data() : null,
     calendario: calendarioS.exists ? calendarioS.data() : null,

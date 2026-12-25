@@ -451,6 +451,16 @@ service cloud.firestore {
               && request.resource.data.alineacion.get('titulares', []).concat([request.resource.data.op, int(request.resource.data.op)]).hasAll(resource.data.alineacion.get('titulares', []))
               && request.resource.data.alineacion.get('banquillo', []).concat([request.resource.data.op, int(request.resource.data.op)]).hasAll(resource.data.alineacion.get('banquillo', []))));
       }
+      // Once preparado para la jornada siguiente mientras se juega la actual: solo lo ve y lo cambia su dueño
+      // (y el árbitro, que al empezar esa jornada lo pasa a juegoEquipos y lo borra).
+      match /juegoBorradores/{n} {
+        allow read: if soyLee(c, n);
+        allow create, update: if soyLee(c, n) && onceAbierto(c)
+          && request.resource.data.keys().hasOnly(['alineacion']) && request.resource.data.alineacion is map
+          && request.resource.data.alineacion.keys().hasOnly(['formacion', 'titulares', 'banquillo', 'capitan'])
+          && request.resource.data.alineacion.titulares is list && request.resource.data.alineacion.titulares.size() <= 11
+          && request.resource.data.alineacion.banquillo is list && request.resource.data.alineacion.banquillo.size() <= 5;
+      }
       // Fichajes: solo cambian con un parte de esta misma escritura (que ya comprueba cómo quedan).
       match /juegoFichajes/{id} {
         allow read: if lee(c);

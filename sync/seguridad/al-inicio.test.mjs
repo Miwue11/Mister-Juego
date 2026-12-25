@@ -76,3 +76,39 @@ test("quien se fue ya no sale, y quien aún no tenía jugadores va con los de ah
   const vacia = { equipos: { Ana: { inicio: "aleatorio", alineacion: {} } }, fichajes: {} };
   assert.equal((await fijar(liga(), 12 * MIN, vacia)).Ana.titulares.length, 11);
 });
+
+// Fija con un once preparado aparte y devuelve lo fijado y lo que se escribe en la base.
+async function fijarConBorrador(s0, hace) {
+  tick();
+  let escrito = null;
+  const ops = [];
+  const db = { doc: ruta => ({ ruta, get: async () => ({ exists: false }), set: async d => { escrito = d; } }), collection: () => ({ doc: () => ({}) }),
+    batch: () => ({ set() {}, update: (r, d) => ops.push(["update", r.ruta, d]), delete: r => ops.push(["delete", r.ruta]), commit: async () => {} }) };
+  const s = { ...s0, ajuste: {}, config: { desdeJornada: 1, onceAuto: false, capitanAuto: false }, actual: { numero: 19, partidos: [{ ts: Date.now() - hace }] } };
+  await fijarAlineaciones(db, s, s.actual, async () => ({ ...copia(s0), saldos: {} }));
+  return { al: escrito.alineaciones, ops, s };
+}
+
+test("el once preparado aparte es el que se fija, y entonces se hace público y se borra", async () => {
+  const s0 = liga();
+  s0.equipos.Ana.borrador = { formacion: "3-4-3", titulares: ["a0", "a1", "a2", "a3", "a5", "a6"], banquillo: ["a4"], capitan: "a1" };
+  const { al, ops, s } = await fijarConBorrador(s0, 5 * MIN);
+  assert.equal(al.Ana.formacion, "3-4-3");
+  assert.deepEqual(al.Ana.titulares, ["a0", "a1", "a2", "a3", "a5", "a6"]);
+  assert.equal(al.Beto.formacion, "4-4-2", "sin borrador vale el público");
+  assert.deepEqual(ops.filter(o => o[1].endsWith("/Ana")).map(o => o.slice(0, 2)), [["update", "juegoEquipos/Ana"], ["delete", "juegoBorradores/Ana"]]);
+  assert.ok(!ops.some(o => o[1].endsWith("/Beto")));
+  assert.equal(s.equipos.Ana.borrador, undefined);
+});
+
+test("un jugador vendido, cedido o perdido por cláusula no entra desde el once preparado", async () => {
+  const s0 = liga();
+  s0.equipos.Ana.borrador = { formacion: "4-4-2", titulares: ids("a"), banquillo: [], capitan: "a9" };
+  delete s0.fichajes.a1;                                                                   // vendido
+  s0.fichajes.a2 = { dueno: "Ana", cesion: { a: "Beto", hasta: Date.now() + 864e5 } };      // cedido
+  s0.fichajes.a9 = { dueno: "Beto", cesion: null, origen: "clausulazo", fecha: 1 };         // clausulado
+  const { al, ops } = await fijarConBorrador(s0, 5 * MIN);
+  for (const id of ["a1", "a2", "a9"]) assert.ok(!al.Ana.titulares.includes(id), id);
+  assert.equal(al.Ana.capitan, null);
+  assert.ok(!ops.find(o => o[1] === "juegoEquipos/Ana")[2].alineacion.titulares.includes("a9"));
+});

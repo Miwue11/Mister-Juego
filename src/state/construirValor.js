@@ -2,7 +2,7 @@
 import { aplicarMezcla, cfg, conPagados, deudaConVentas, deudaMaxima, jornadasClausulas, jornadasVivas, mapaPuntos, pesosDe, plantillaLlena, pujaMaxima, valorJuego, ventasAceptadas } from "../../shared/reglas.js";
 import { mercadoVisto, ofertasPendientesPara, pendientesDeCierre, plantillaDeMiembro, rivalesDe, saldoFuturo, valorPlantillaDe } from "./derivados.js";
 import { setColores } from "../lib/members.js";
-import { equiposVisibles } from "../lib/onceVisible.js";
+import { conMiBorrador, equiposVisibles, oncePrivado } from "../lib/onceVisible.js";
 
 // Quién soy en esta liga (el miembro que tiene el uid de este móvil) y los miembros por orden de entrada.
 function miembrosYYo(liga, uid) {
@@ -22,14 +22,14 @@ function estaListo(uid, d, codigo, liga, me) {
 
 // Plantillas, equipos y valores de los jugadores de esta liga.
 function datosPlantilla(d, me, c) {
-  const { valores, pool, equiposRows, fichajesRows, miSaldo } = d;
+  const { valores, pool, equiposRows, fichajesRows, miSaldo, miBorrador } = d;
   const ajuste = valores?.ajuste || {};
   const jugadores = pool?.jugadores || [];
   const porId = Object.fromEntries(jugadores.map(p => [p.id, p]));
   // El valor que publica el árbitro es el que comprueban las reglas de la base de datos al cobrar y pagar.
   const valorDe = id => valores?.valor?.[String(id)] ?? valorJuego(porId[id]?.v, ajuste[id]);
   const fichajes = Object.fromEntries((fichajesRows || []).map(f => [f.id, f]));
-  const equipos = Object.fromEntries((equiposRows || []).map(e => [e.id, e]));
+  const equipos = conMiBorrador(Object.fromEntries((equiposRows || []).map(e => [e.id, e])), me, miBorrador);
   const miEquipo = me && equipos[me] ? { ...equipos[me], saldo: miSaldo?.saldo ?? 0, limite: miSaldo?.limite ?? 0 } : null;
   return {
     pool: jugadores, porId, valorDe, fichajes, equipos, miEquipo,
@@ -102,6 +102,7 @@ export function construirValor(ses, d) {
     fuenteValores: pool?.fuente || "mister", misterOk: estadoMister?.ok !== false, misterCaduca: estadoMister?.caduca || null,
     pool: p.pool, porId: p.porId, valorDe: p.valorDe, fichajes: p.fichajes, equipos: equiposVisibles(p.equipos, jornadaJuego, me), miEquipo: p.miEquipo,
     plantillaDe: p.plantillaDe, valorPlantilla: p.valorPlantilla,
+    oncePrivado: oncePrivado(abiertasRows, d.miBorrador),
     laliga, calendario, actual, jornadaJuego, arbitro, temporada: temporada || null,
     // Total de la temporada de un miembro, con las jornadas jugadas que aún no se han cerrado.
     totalDe: m => (p.equipos[m]?.total || 0) + (pendientes.puntos[m] || 0), jornadasPendientes: pendientes.numeros,

@@ -13,7 +13,7 @@ export function useGuardadoAuto(j, bloqueada) {
     const n = ++ultimo.current;
     let ok = false;
     setEstado("guardando");
-    await run(() => j.acc.guardarAlineacion(j.me, al, plantilla, bloqueada), null, () => { ok = true; });
+    await run(() => j.acc.guardarAlineacion(j.me, al, plantilla, bloqueada, j.oncePrivado), null, () => { ok = true; });
     if (n === ultimo.current) setEstado(ok ? "guardado" : "error");
     return ok;
   }

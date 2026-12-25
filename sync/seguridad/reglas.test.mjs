@@ -785,4 +785,18 @@ const retirar = db => updateDoc(doc(db, P("juegoCesiones/c2")), { estado: "cance
 await prueba("retirar tu cesión sin contestar", "pasar", async () => { await sembrar(); await cesionTexto(); return retirar(A()); });
 await prueba("retirar la cesión de otro", "fallar", async () => { await sembrar(); await cesionTexto(); return retirar(B()); });
 
+
+console.log("\nOnce preparado para la jornada siguiente (solo de su dueño)");
+const borrador = () => ({ alineacion: { formacion: "4-4-2", titulares: ["7"], banquillo: [], capitan: null } });
+const conBorrador = async () => { await sembrar(); await env.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), P("juegoBorradores/Ana")), borrador())); };
+const cierre = ms => env.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), P("juego/arbitro")), { cierreOnce: Date.now() + ms }));
+await prueba("guardar tu once preparado", "pasar", async () => { await sembrar(); return setDoc(doc(A(), P("juegoBorradores/Ana")), borrador()); });
+await prueba("cambiar tu once preparado", "pasar", async () => { await conBorrador(); return setDoc(doc(A(), P("juegoBorradores/Ana")), borrador()); });
+await prueba("leer tu once preparado", "pasar", async () => { await conBorrador(); return getDoc(doc(A(), P("juegoBorradores/Ana"))); });
+await prueba("un rival no lee tu once preparado", "fallar", async () => { await conBorrador(); return getDoc(doc(B(), P("juegoBorradores/Ana"))); });
+await prueba("un rival no lista los onces preparados", "fallar", async () => { await conBorrador(); return getDocs(collection(B(), P("juegoBorradores"))); });
+await prueba("un rival no cambia tu once preparado", "fallar", async () => { await conBorrador(); return setDoc(doc(B(), P("juegoBorradores/Ana")), borrador()); });
+await prueba("con la jornada ya empezada no se toca el preparado", "fallar", async () => { await conBorrador(); await cierre(-1000); return setDoc(doc(A(), P("juegoBorradores/Ana")), borrador()); });
+await prueba("el preparado no admite otros campos", "fallar", async () => { await sembrar(); return setDoc(doc(A(), P("juegoBorradores/Ana")), { ...borrador(), total: 99 }); });
+
 await fin();

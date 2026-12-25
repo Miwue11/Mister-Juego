@@ -25,6 +25,7 @@ export function useDatosLiga(uid, codigo, liga) {
   const yo = Object.entries(liga?.miembros || {}).find(([, m]) => (m.uids || []).includes(uid))?.[0] || null;
   const miSaldo = useWatchDoc(yo ? L("juegoSaldos/" + yo) : null);
   const misFavoritos = useWatchDoc(yo ? L("juegoFavoritos/" + yo) : null);
+  const miBorrador = useWatchDoc(yo ? L("juegoBorradores/" + yo) : null);
   const pujasRows = useWatchCol(yo ? L("juegoPujas") : null, yo ? ["member", yo] : null);
   // Solo las pendientes: las aceptadas, rechazadas y caducadas no se enseñan en ningún sitio y, si se
   // leyeran todas, cada vez que alguien abre la app se pagaría una lectura por cada una del historial.
@@ -38,5 +39,5 @@ export function useDatosLiga(uid, codigo, liga) {
   const abiertasRows = useWatchCol(L("juegoJornadas"), ["cerrada", false]);
   const notas = useWatchDoc(uid && n && usaNotas(pesosDe(config)) ? "notas/j" + n : null);
   return { usuario, config, mercado, valores, pool, estadoMister, fotos, actual, laliga, calendario, arbitro, temporada, equiposRows, fichajesRows,
-    miSaldo, misFavoritos, pujasRows, ofertasRows, cesionesRows, ventasRows, perfilesRows, jornadaJuego, abiertasRows, notas };
+    miSaldo, misFavoritos, miBorrador, pujasRows, ofertasRows, cesionesRows, ventasRows, perfilesRows, jornadaJuego, abiertasRows, notas };
 }

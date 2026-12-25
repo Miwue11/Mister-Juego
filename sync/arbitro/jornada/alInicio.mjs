@@ -1,7 +1,7 @@
 // La liga tal y como estaba al empezar el primer partido: los onces se fijan con esa foto y no con lo que haya cuando pasa
 // el árbitro (unos minutos después). Así los clausulazos pueden abrirse al empezar el partido sin tocar los onces ni los puntos.
 import admin from "firebase-admin";
-import { log } from "../base.mjs";
+import { conBorradores, log } from "../base.mjs";
 
 // Firestore deja leer el pasado hasta 1 h atrás; se deja margen para lo que tarda la lectura.
 const MAX_ATRAS = 55 * 60e3;
@@ -10,10 +10,11 @@ const porId = q => Object.fromEntries(q.docs.map(d => [d.id, d.data()]));
 
 // Lee equipos, fichajes y saldos como estaban en ese momento.
 async function leerEn(db, momento) {
-  const refs = ["juegoEquipos", "juegoFichajes", "juegoSaldos"].map(c => db.collection(c));
-  const [equipos, fichajes, saldos] = await db.raiz.runTransaction(t => Promise.all(refs.map(r => t.get(r))),
+  const refs = ["juegoEquipos", "juegoFichajes", "juegoSaldos", "juegoBorradores"].map(c => db.collection(c));
+  const [equipos, fichajes, saldos, borradores] = await db.raiz.runTransaction(t => Promise.all(refs.map(r => t.get(r))),
     { readOnly: true, readTime: admin.firestore.Timestamp.fromMillis(momento) });
-  return { equipos: porId(equipos), fichajes: porId(fichajes), saldos: porId(saldos) };
+  const preparados = Object.fromEntries(borradores.docs.map(d => [d.id, d.data().alineacion]));
+  return { equipos: conBorradores(porId(equipos), preparados), fichajes: porId(fichajes), saldos: porId(saldos) };
 }
 
 // Junta la foto con lo de ahora: solo cuentan los miembros que siguen, y quien aún no tenía jugadores (recién llegado) va con los de ahora.

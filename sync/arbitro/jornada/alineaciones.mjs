@@ -16,6 +16,16 @@ async function completarHuecos(x, m, al, libres) {
   return r.al;
 }
 
+// El once preparado aparte pasa a ser el público (sin quien ya no sea suyo) y el borrador se borra.
+async function publicarBorrador(x, db, s, m) {
+  const posDe = id => s.poolById[id]?.pos || 0;
+  const alineacion = sanearAlineacion(s.equipos[m].borrador, disponibles(s, m), posDe);
+  await x.caja.op(b => b.update(db.doc("juegoEquipos/" + m), { alineacion }));
+  await x.caja.op(b => b.delete(db.doc("juegoBorradores/" + m)));
+  const { borrador, ...resto } = s.equipos[m];
+  s.equipos[m] = { ...resto, alineacion };
+}
+
 // La foto fija de un miembro: once, banquillo, capitán y datos para puntuar sin volver a mirar la plantilla.
 function fotoFija(x, e, al, libres, negativos, m) {
   const { s, c } = x;
@@ -46,12 +56,13 @@ export async function fijarAlineaciones(db, s, j = s.actual, leer = undefined) {
   for (const [m, e] of Object.entries(antes.equipos)) {
     if (!e.inicio) continue;
     const libres = [...new Set(disponibles(antes, m, inicio))];
-    const saneada = sanearAlineacion(e.alineacion || {}, libres, id => s.poolById[id]?.pos || 0);
+    const saneada = sanearAlineacion(e.borrador || e.alineacion || {}, libres, id => s.poolById[id]?.pos || 0);
     const al = await completarHuecos(x, m, saneada, libres);
     alineaciones[m] = fotoFija(x, e, al, libres, negativos, m);
   }
   // «fijas» es la copia que nadie puede tocar: con ella se comprueba el cambio del comodín al puntuar.
   await ref.set({ numero: n, inicio, alineaciones, fijas: alineaciones, creada: now, cerrada: false }, { merge: true });
+  for (const m of Object.keys(alineaciones)) if (s.equipos[m]?.borrador) await publicarBorrador(x, db, s, m);
   await x.caja.flush();
   (s.fijadas ||= new Set()).add(n);
   log(`Jornada ${n}: alineaciones fijadas (${Object.keys(alineaciones).length} equipos)`);

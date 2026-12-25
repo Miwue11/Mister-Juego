@@ -4,7 +4,7 @@ import { cfg, parseFormacion } from "../../../shared/reglas.js";
 import { Caja, disponibles, firstMatch, log, now } from "../base.mjs";
 
 export function problemasOnce(s, m, c) {
-  const e = s.equipos[m], al = e?.alineacion || {};
+  const e = s.equipos[m], al = e?.borrador || e?.alineacion || {};
   const mios = new Set(disponibles(s, m));
   const tit = (al.titulares || []).filter(id => mios.has(id));
   const need = parseFormacion(al.formacion);
