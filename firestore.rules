@@ -1,5 +1,5 @@
 rules_version = '2';
-// Reglas de Firestore del proyecto clausulas-mister (La Liguilla + app de cláusulas).
+// Reglas de Firestore del proyecto clausulas-mister (La Liguilla).
 // El árbitro y la sincronización (GitHub Actions) usan la cuenta de servicio y no pasan por aquí.
 // Se prueban en el emulador con sync/seguridad/reglas.test.mjs antes de publicarse.
 //
@@ -57,7 +57,13 @@ service cloud.firestore {
       return n is string && n in dm && dm.diff(am).affectedKeys().hasOnly([n]) && (
         // Entrar nuevo: tu ficha, solo tu móvil y tu PIN creado a la vez.
         (!(n in am) && !(uid() in au) && dm.size() <= 12 && du == au.concat([uid()]) && dm[n].uids == [uid()]
-          && dm[n].get('admin', false) == false && dm[n].get('pin', false) == true && claveNueva(c, n))
+          && dm[n].keys().hasOnly(['uids', 'color', 'admin', 'unido', 'pin'])
+          && dm[n].get('admin', false) == false && dm[n].get('pin', false) == true && claveNueva(c, n)
+          // El color es un hex de la paleta (no un valor CSS tipo url() que delate a quien lo mire)
+          // y «unido» es de ahora (no un 0 que te cuele como el miembro más antiguo y herede el admin).
+          && dm[n].get('color', '') is string && dm[n].get('color', '').matches('#[0-9a-fA-F]{6}')
+          && dm[n].get('unido', 0) is int && dm[n].get('unido', 0) > request.time.toMillis() - 300000
+          && dm[n].get('unido', 0) < request.time.toMillis() + 300000)
         // Entrar desde otro móvil: con tu PIN.
         || (n in am && !(uid() in au) && du == au.concat([uid()]) && am[n].get('pin', false) == true
           && dm[n].diff(am[n]).affectedKeys().hasOnly(['uids']) && dm[n].uids == am[n].get('uids', []).concat([uid()])
@@ -114,15 +120,19 @@ service cloud.firestore {
     function costeSubida(c, f, v, n) { return math.round(0.4 * (clausulaN(c, f, v, n + 1) - clausulaN(c, f, v, n))); }
     function saldoAntes(c, n) { return get(ruta(c, 'juegoSaldos/' + n)).data.saldo; }
     function saldoDespues(c, n) { return getAfter(ruta(c, 'juegoSaldos/' + n)).data.saldo; }
-    // El saldo de n cambia exactamente d (y si paga, no se queda en negativo).
-    function paga(c, n, d) {
-      return saldoDespues(c, n) == saldoAntes(c, n) + d && (d >= 0 || saldoDespues(c, n) >= 0);
+    // El saldo de n cambia exactamente d (y si paga, no se queda en negativo). Además, el saldo de n tiene que
+    // apuntar a ESTE parte (op == id): así, varios partes en una misma escritura no pueden validar todos su
+    // cobro contra la misma foto del saldo (el saldo solo apunta a uno, los demás fallan).
+    function apunta(c, n, id) { return getAfter(ruta(c, 'juegoSaldos/' + n)).data.get('op', '') == id; }
+    function paga(c, n, d, id) {
+      return saldoDespues(c, n) == saldoAntes(c, n) + d && (d >= 0 || saldoDespues(c, n) >= 0) && apunta(c, n, id);
     }
     // Como paga, pero puede quedar en negativo hasta su deuda máxima (juegoSaldos/{n}.limite, que calcula el
     // árbitro: un % del valor de su plantilla, lo mismo que la puja máxima). Para subir cláusulas.
-    function pagaConDeuda(c, n, d) {
+    function pagaConDeuda(c, n, d, id) {
       return saldoDespues(c, n) == saldoAntes(c, n) + d
-        && (d >= 0 || saldoDespues(c, n) >= -get(ruta(c, 'juegoSaldos/' + n)).data.get('limite', 0));
+        && (d >= 0 || saldoDespues(c, n) >= -get(ruta(c, 'juegoSaldos/' + n)).data.get('limite', 0))
+        && apunta(c, n, id);
     }
     // Parte hecho en esta misma escritura sobre el jugador id.
     function parteAhora(c, id) {
@@ -153,27 +163,27 @@ service cloud.firestore {
         && exists(fRef) && f.get('cesion', null) == null && (
         // Subir la cláusula de un jugador tuyo.
         (o.tipo == 'subida' && f.dueno == o.autor && o.precio == costeSubida(c, f, valor(c, id), f.get('subidas', 0))
-          && solo1(o) && o.delta[o.autor] == -o.precio && pagaConDeuda(c, o.autor, -o.precio)
+          && solo1(o) && o.delta[o.autor] == -o.precio && pagaConDeuda(c, o.autor, -o.precio, id)
           && getAfter(fRef).data.diff(f).affectedKeys().hasOnly(['subidas', 'invertido'])
           && getAfter(fRef).data.subidas == f.get('subidas', 0) + 1
           && getAfter(fRef).data.invertido == f.get('invertido', 0) + o.precio)
         // Bajarla: recuperas la mitad del último escalón.
         || (o.tipo == 'bajada' && f.dueno == o.autor && f.get('subidas', 0) > 0
           && o.precio == math.round(costeSubida(c, f, valor(c, id), f.subidas - 1) / 2.0)
-          && solo1(o) && o.delta[o.autor] == o.precio && paga(c, o.autor, o.precio)
+          && solo1(o) && o.delta[o.autor] == o.precio && paga(c, o.autor, o.precio, id)
           && getAfter(fRef).data.diff(f).affectedKeys().hasOnly(['subidas', 'invertido'])
           && getAfter(fRef).data.subidas == f.subidas - 1
           && getAfter(fRef).data.invertido == mayor(0, f.get('invertido', 0) - costeSubida(c, f, valor(c, id), f.subidas - 1)))
         // Venta inmediata a la máquina, al % de la liga sobre el valor publicado.
         || (o.tipo == 'venta' && f.dueno == o.autor && conf(c).get('ventaInmediata', true) == true
           && o.precio == math.round(valor(c, id) * conf(c).get('ventaPct', 80) / 100.0)
-          && solo1(o) && o.delta[o.autor] == o.precio && paga(c, o.autor, o.precio)
+          && solo1(o) && o.delta[o.autor] == o.precio && paga(c, o.autor, o.precio, id)
           && !existsAfter(fRef))
         // Clausulazo: pagas su cláusula al dueño.
         || (o.tipo == 'clausulazo' && solo2(o) && f.dueno == o.otro && f.get('blindadoHasta', 0) <= request.time.toMillis() && clausulasAbiertas(c)
           && o.precio == clausula(c, f, valor(c, id))
           && o.delta[o.autor] == -o.precio && o.delta[o.otro] == o.precio
-          && paga(c, o.autor, -o.precio) && paga(c, o.otro, o.precio)
+          && paga(c, o.autor, -o.precio, id) && paga(c, o.otro, o.precio, id)
           && fichajeNuevo(c, getAfter(fRef).data, o.autor, o.precio, valor(c, id)))
         // Oferta de otro aceptada por el dueño: el que ofreció paga lo que ofreció.
         || (o.tipo == 'oferta' && solo2(o) && f.dueno == o.autor && o.ref is string
@@ -181,30 +191,37 @@ service cloud.firestore {
           && string(oferta(c, o).playerId) == id && oferta(c, o).cantidad == o.precio
           && getAfter(ruta(c, 'juegoOfertas/' + o.ref)).data.estado == 'aceptada'
           && o.delta[o.autor] == o.precio && o.delta[o.otro] == -o.precio
-          && paga(c, o.autor, o.precio) && paga(c, o.otro, -o.precio)
+          && paga(c, o.autor, o.precio, id) && paga(c, o.otro, -o.precio, id)
           && fichajeNuevo(c, getAfter(fRef).data, o.otro, o.precio, valor(c, id)))
         // Oferta aceptada por el dueño: al que ofreció se le retira (reserva) el dinero hasta el cierre del mercado.
         || (o.tipo == 'reserva' && soloOtro(o) && f.dueno == o.autor && o.ref is string
           && oferta(c, o).estado == 'pendiente' && oferta(c, o).a == o.autor && oferta(c, o).de == o.otro
           && string(oferta(c, o).playerId) == id && oferta(c, o).cantidad == o.precio
           && getAfter(ruta(c, 'juegoOfertas/' + o.ref)).data.estado == 'acordada'
-          && o.delta[o.otro] == -o.precio && paga(c, o.otro, -o.precio))
+          && o.delta[o.otro] == -o.precio && paga(c, o.otro, -o.precio, id)
+          && getAfter(fRef).data == f)
         // El dueño se echa atrás (o la rechaza) antes del cierre: el dinero reservado vuelve al que ofreció.
         || (o.tipo == 'devolucion' && soloOtro(o) && o.ref is string
           && oferta(c, o).estado == 'acordada' && oferta(c, o).a == o.autor && oferta(c, o).de == o.otro
           && oferta(c, o).get('reservada', false) == true
           && string(oferta(c, o).playerId) == id && oferta(c, o).cantidad == o.precio
           && getAfter(ruta(c, 'juegoOfertas/' + o.ref)).data.estado in ['pendiente', 'rechazada']
-          && o.delta[o.otro] == o.precio && paga(c, o.otro, o.precio))
+          && o.delta[o.otro] == o.precio && paga(c, o.otro, o.precio, id)
+          && getAfter(fRef).data == f)
         // Cesión aceptada: el que la recibe paga el precio pactado.
         || (o.tipo == 'cesion' && solo2(o) && f.dueno == o.otro && o.ref is string
           && cesion(c, o).estado == 'pendiente' && cesion(c, o).a == o.autor && cesion(c, o).de == o.otro
           && string(cesion(c, o).playerId) == id && cesion(c, o).precio == o.precio
           && getAfter(ruta(c, 'juegoCesiones/' + o.ref)).data.estado == 'aceptada'
           && o.delta[o.autor] == -o.precio && o.delta[o.otro] == o.precio
-          && paga(c, o.autor, -o.precio) && paga(c, o.otro, o.precio)
+          && paga(c, o.autor, -o.precio, id) && paga(c, o.otro, o.precio, id)
           && getAfter(fRef).data.diff(f).affectedKeys().hasOnly(['cesion'])
-          && getAfter(fRef).data.cesion.a == o.autor)
+          && getAfter(fRef).data.cesion.a == o.autor
+          // La cesión dura exactamente los días pactados: empieza ahora y acaba en desde + días (no es eterna).
+          && getAfter(fRef).data.cesion.get('desde', 0) is int
+          && getAfter(fRef).data.cesion.get('desde', 0) > request.time.toMillis() - 300000
+          && getAfter(fRef).data.cesion.get('desde', 0) < request.time.toMillis() + 300000
+          && getAfter(fRef).data.cesion.get('hasta', 0) == getAfter(fRef).data.cesion.get('desde', 0) + cesion(c, o).dias * 86400000)
       );
     }
 
@@ -411,7 +428,10 @@ service cloud.firestore {
             || (cambia(['alineacion', 'op']) && request.resource.data.op is string
               && parteAhora(c, request.resource.data.op) && enParte(c, request.resource.data.op, n)
               && resource.data.alineacion.get('titulares', []).hasAll(request.resource.data.alineacion.get('titulares', []))
-              && resource.data.alineacion.get('banquillo', []).hasAll(request.resource.data.alineacion.get('banquillo', []))));
+              && resource.data.alineacion.get('banquillo', []).hasAll(request.resource.data.alineacion.get('banquillo', []))
+              // Y solo puede salir el jugador traspasado (el del parte): no se vacía la alineación del rival.
+              && request.resource.data.alineacion.get('titulares', []).concat([int(request.resource.data.op)]).hasAll(resource.data.alineacion.get('titulares', []))
+              && request.resource.data.alineacion.get('banquillo', []).concat([int(request.resource.data.op)]).hasAll(resource.data.alineacion.get('banquillo', []))));
       }
       // Fichajes: solo cambian con un parte de esta misma escritura (que ya comprueba cómo quedan).
       match /juegoFichajes/{id} {
@@ -521,28 +541,9 @@ service cloud.firestore {
       }
     }
 
-    // ---------- App de cláusulas (una sola liga entre amigos, repo Mister) ----------
-    // Escribe solo un móvil vinculado a un miembro: su uid está en liga/amigos.uids, que copia el árbitro
-    // de miembros/* en cada pasada (sync/arbitro/amigos.mjs). Antes, cualquier sesión anónima podía
-    // borrar o cambiar las cláusulas. La sincronización (cuenta de servicio) no pasa por aquí.
-    function amigo() {
-      let a = /databases/$(database)/documents/liga/amigos;
-      return signed() && exists(a) && uid() in get(a).data.get('uids', []);
-    }
-    match /jugadores/{d} { allow read: if signed(); allow write: if amigo(); }
-    match /operaciones/{d} { allow read: if signed(); allow write: if amigo(); }
-    // liga/amigos solo lo escribe el árbitro; liga/config (el ratio) lo cambia un amigo.
-    match /liga/{d} { allow read: if signed(); allow write: if amigo() && d != 'amigos'; }
-    // Los tokens de avisos solo los ven y cambian los amigos.
-    match /avisos/{d} { allow read, write: if amigo(); }
-    // Estado de la sesión de Mister y fichas: solo la sincronización. El mapa de mánagers, un amigo.
-    match /mister/{d} { allow read: if signed(); allow write: if amigo() && d == 'mapa'; }
-    // Vincular un móvil a un miembro libre (solo el tuyo), o desvincular siendo amigo.
-    match /miembros/{d} {
-      allow read: if signed();
-      allow write: if signed() && request.resource.data.keys().hasOnly(['uid', 'desde']) && request.resource.data.desde is int && (
-        ((resource == null || resource.data.get('uid', null) == null) && request.resource.data.uid == uid())
-        || (request.resource.data.uid == null && amigo()));
-    }
+    // ---------- Sesión de Mister ----------
+    // La escribe la lectura de Mister (repo Mister). El resto de colecciones de la antigua app de cláusulas
+    // (jugadores, operaciones, liga, avisos, miembros) conservan sus datos pero quedan cerradas a los móviles.
+    match /mister/{d} { allow read: if signed() && d == 'estado'; }
   }
 }

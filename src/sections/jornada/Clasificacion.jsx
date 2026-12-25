@@ -1,5 +1,5 @@
-// Pestaña «Clasificación» de una jornada: puntos de cada miembro y el detalle de su once, con la
-// fuente de cada nota (cronistas, SofaScore o Mister).
+// Pestaña «Puntos de cada uno» de una jornada: el total de cada miembro en su placa y, al tocarlo, su once
+// con los puntos de cada jugador.
 import { Icono } from "../../components/Iconos.jsx";
 import { useState } from "react";
 import { Card, Empty } from "../../components/Card.jsx";
@@ -8,6 +8,7 @@ import { memberStyle } from "../../lib/members.js";
 import { Detalle } from "../../components/jornada/Detalle.jsx";
 import { primerPartido, premiosJornada } from "../../../shared/reglas.js";
 import { esAdelantada } from "../../lib/partidos/partidos.js";
+import { notasProvisionales } from "../../lib/partidos/notasProvisionales.js";
 import { icsJornada } from "../../lib/partidos/ics.js";
 import { ComodinUsado } from "../../components/jornada/ComodinUsado.jsx";
 import { HojaCambio } from "../../components/jornada/HojaCambio.jsx";
@@ -36,13 +37,14 @@ export function Clasificacion({ j, pts }) {
   return (
     <>
       <Card>
+        {notasProvisionales(j, pts) && <p className="note">Notas provisionales</p>}
         {orden.map(m => (
           <div key={m}>
             <button type="button" className={`rank jrow ${m === j.me ? "me" : ""}`} style={memberStyle(m)} onClick={() => setAbierto(abierto === m ? null : m)}>
               <span className="t-rank">{premios[m]?.puesto}</span>
               <span className="nm">{displayName(m)}{pts[m].cero && m === j.me && <span className="tag"> Saldo negativo</span>}</span>
               <span className="sub">{jj.cerrada ? "" : "≈ "}{formatMillions(premios[m]?.total)}</span>
-              <span className="big">{pts[m].total}</span>
+              <b className="placa-pts">{pts[m].total}</b>
             </button>
             {abierto === m && <Detalle j={j} r={pts[m]} />}
           </div>

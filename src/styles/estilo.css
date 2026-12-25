@@ -39,6 +39,11 @@ html:root[data-theme] .seg button.on{color:var(--ink);font-weight:600;border-bot
 .marcador .res b{font:700 44px/1 var(--num)}
 .marcador .res small{font:600 14px var(--num);letter-spacing:.03em;text-transform:uppercase}
 .marcador .eq.pierde b{color:var(--mut)}
+/* El mismo en una línea, para la lista de la jornada */
+.marcador.compacto{gap:10px;margin-bottom:8px}
+.marcador.compacto .eq{flex-direction:row;gap:8px;min-width:0;text-align:left;line-height:1.2}
+.marcador.compacto .res+.eq{flex-direction:row-reverse;text-align:right}
+.marcador.compacto .res b{font-size:22px}
 .vacio-corto{margin:10px 0 4px;text-align:center;font-size:13px;color:var(--mut)}
 .icono{display:inline-block;vertical-align:-.15em;flex:none}
 
@@ -57,7 +62,7 @@ html:root[data-theme] .seg button.on{color:var(--ink);font-weight:600;border-bot
 .fm-fav.on{color:var(--gold)}.fm-fav.on .icono{fill:currentColor}
 
 /* Tarjeta del mercado (como Mister): columna escudo/puesto/puntos, foto, nombre grande, valor, media y racha */
-.tm{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:0;border:0;background:none;color:inherit;text-align:left;cursor:pointer}
+.tm{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:0;border:0;background:none;color:inherit;font-family:var(--font);text-align:left;cursor:pointer}
 .tm-izq{flex:none;width:30px;display:flex;flex-direction:column;align-items:center;gap:4px}
 .tm-izq .tag.pos{font-size:11px;padding:1px 4px}
 .tm-pts{font:700 14px/1.2 var(--num);background:var(--ink);color:var(--bg);border-radius:8px;padding:0 5px;min-width:24px;text-align:center}
@@ -67,7 +72,7 @@ html:root[data-theme] .seg button.on{color:var(--ink);font-weight:600;border-bot
 .tm-foto .ph.ph-ff img{left:50%;top:0;transform:translateX(-50%);width:130%}
 .tm-foto .semaforo{position:absolute;top:3px;left:3px}
 .tm-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.tm-nom{font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm-nom{font:700 15px/1.25 var(--font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tm-valor{font:600 15px var(--num);color:var(--mut)}
 .tm-flecha.up{color:var(--ok)}.tm-flecha.down{color:var(--bad)}
 .tm-linea{display:flex;align-items:center;gap:6px;min-width:0}

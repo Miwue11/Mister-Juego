@@ -8,7 +8,7 @@ export function Pendiente({ j, goTo }) {
     <nav className="pendiente" aria-label="Pendiente">
       <span className="pendiente-k">Pendiente</span>
       <div className="chips">
-        {lista.map(p => <button key={p.clave} className={`chip-f ${p.aviso ? "aviso" : ""}`} onClick={() => goTo(p.tab)}>{p.texto}</button>)}
+        {lista.map(p => <button key={p.clave} className={`chip-f ${p.aviso ? "aviso" : ""}`} onClick={() => goTo(p.tab, p.params)}>{p.texto}</button>)}
       </div>
     </nav>
   );

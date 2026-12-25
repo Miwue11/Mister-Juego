@@ -43,7 +43,7 @@ export function MiEquipo({ j, goTo }) {
         <Dato k="Valor" v={formatMillions(j.valorPlantilla(j.me))} />
         <Dato k="Jugadores" v={`${plantilla.filter(p => !p.cedidoPor).length}/${j.config.maxPlantilla}`} />
       </div>
-      <AvisosEquipo j={j} al={al} plantilla={plantilla} porId={porId} need={need} fija={fija} onCambiar={abrir} goTo={goTo} />
+      <AvisosEquipo j={j} al={al} plantilla={plantilla} porId={porId} need={need} fija={fija} onCambiar={tocar} goTo={goTo} />
 
       <div className="equipo-cols">
         <Alineacion j={j} ed={ed} fija={fija} enVenta={enVenta} onJugador={tocar} onHueco={setElegir} onComodin={() => setComodin(true)} onGuardar={guardar} onMercado={() => goTo("mercado")} />

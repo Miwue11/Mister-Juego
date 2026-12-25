@@ -3,6 +3,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { textoErrores } from "../arbitro/errores.mjs";
 import { pendientesDe } from "../../src/lib/inicio/pendientes.js";
+import { vistaPartido } from "../../src/lib/partidos/vistaPartido.js";
+import { notasProvisionales } from "../../src/lib/partidos/notasProvisionales.js";
 
 const ahora = Date.now(), H = 36e5;
 const docu = (id, d) => ({ id, data: () => d });
@@ -35,6 +37,30 @@ test("pendientesDe: con la jornada en juego no hay huecos que arreglar", () => {
   assert.deepEqual(l.map(p => p.clave), []);
 });
 
+test("pendientesDe: las ofertas abren su hoja en Mercado y las cesiones van a Mi equipo", () => {
+  const l = pendientesDe(juego({ ofertasRecibidas: 3, cesiones: [{ estado: "pendiente", a: "Ana" }, { estado: "pendiente", a: "Beto" }], jornadaJuego: { alineaciones: {}, cerrada: false } }));
+  assert.deepEqual(l.map(p => [p.texto, p.tab, p.params]), [["2 ofertas", "mercado", { ofertas: true }], ["1 cesión", "equipo", undefined]]);
+});
+
 test("pendientesDe: sin equipo, nada", () => {
   assert.deepEqual(pendientesDe(juego({ miEquipo: null })), []);
+});
+
+test("vistaPartido: sin elegir, el no empezado con alineación sale en Alineaciones; lo elegido manda en todos", () => {
+  const sinEmpezar = { estado: "fixture", once: {} }, jugado = { estado: "played", once: {} };
+  assert.equal(vistaPartido(sinEmpezar, null), "once");
+  assert.equal(vistaPartido({ estado: "fixture" }, null), "liga");
+  assert.equal(vistaPartido(jugado, null), "liga");
+  assert.equal(vistaPartido(jugado, null, "todos"), "todos");
+  assert.equal(vistaPartido(sinEmpezar, "liga"), "liga");
+});
+
+test("notasProvisionales: solo si falta alguna nota y la jornada sigue abierta", () => {
+  const pts = { a: { detalle: [{ quien: "1" }] } };
+  const j = (vp, cerrada = false) => ({ jornadaJuego: { cerrada }, puntosEnVivo: { 1: vp } });
+  assert.equal(notasProvisionales(j({ fuentes: {} }), pts), true);
+  assert.equal(notasProvisionales(j({ fuentes: { as: 5 }, provisional: true }), pts), true);
+  assert.equal(notasProvisionales(j({ fuentes: { as: 5 } }), pts), false);
+  assert.equal(notasProvisionales(j(undefined), pts), false);
+  assert.equal(notasProvisionales(j({ fuentes: {} }, true), pts), false);
 });

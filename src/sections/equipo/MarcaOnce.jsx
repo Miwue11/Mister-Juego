@@ -1,9 +1,9 @@
-// Marca de la ficha según la alineación de Mister de su equipo: visto bueno si es titular (verde si
-// confirmada, ámbar si probable) o una cruz si no sale en ella.
+// Marca de la ficha según la alineación de Mister de su equipo: una cruz si no sale de titular (confirmado o
+// probable). Si sale de titular no lleva nada: solo se señala lo que hay que mirar.
 import { Icono } from "../../components/Iconos.jsx";
 
 export function MarcaOnce({ o }) {
-  if (!o) return null;
-  const txt = `${o.titular ? "Titular" : "No sale de titular"} (${o.confirmada ? "confirmada" : "probable"})`;
-  return <span className={`fc-once ${o.titular ? "si" : "no"} ${o.confirmada ? "conf" : "prob"}`} role="img" aria-label={txt} title={txt}><Icono n={o.titular ? "check" : "cruz"} /></span>;
+  if (!o || o.titular) return null;
+  const txt = `No sale de titular (${o.confirmada ? "confirmada" : "probable"})`;
+  return <span className="fc-once" role="img" aria-label={txt} title={txt}><Icono n="cruz" /></span>;
 }

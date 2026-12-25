@@ -187,7 +187,7 @@ await prueba("crear una liga con su config", "pasar", () => {
 await prueba("ver una liga sabiendo el código", "pasar", () => getDoc(doc(X(), "ligas", L)));
 await prueba("unirse a una liga creando tu PIN", "pasar", () => {
   const b = writeBatch(X());
-  b.update(doc(X(), "ligas", L), { "miembros.Dani": { uids: ["extrano"], admin: false, pin: true }, uids: arrayUnion("extrano"), acceso: "Dani" });
+  b.update(doc(X(), "ligas", L), { "miembros.Dani": { uids: ["extrano"], color: "#1f8ef0", admin: false, unido: Date.now(), pin: true }, uids: arrayUnion("extrano"), acceso: "Dani" });
   b.set(doc(X(), P("claves/Dani")), { h: huella(L, "Dani", "5555"), creada: serverTimestamp() });
   return b.commit();
 });
@@ -338,7 +338,7 @@ await prueba("echarse atrás sin devolver el dinero", "fallar", async () => {
 });
 await prueba("completar uno mismo el traspaso de una oferta", "fallar", () => updateDoc(doc(A(), P("juegoOfertas/o1")), { estado: "aceptada", resuelta: 2 }));
 await prueba("aceptar una cesión", "pasar", () => lote(B(), (b, d) => {
-  b.update(d("juegoFichajes/7"), { cesion: { a: "Beto", desde: 1, hasta: 2 } });
+  b.update(d("juegoFichajes/7"), { cesion: { a: "Beto", desde: Date.now(), hasta: Date.now() + 7 * 864e5 } });
   b.set(d("juegoSaldos/Beto"), { saldo: 49500000, op: "7" }, { merge: true });
   b.set(d("juegoSaldos/Ana"), { saldo: 50500000, op: "7" }, { merge: true });
   b.update(d("juegoEquipos/Ana"), { alineacion: { titulares: [], banquillo: [] }, op: "7" });
@@ -452,25 +452,12 @@ await prueba("crear una invitación de tu liga y que otro la lea", "pasar", asyn
 await prueba("guardar tus avisos del móvil", "pasar", () => setDoc(doc(X(), "usuarios/extrano"), { tokens: ["t"] }, { merge: true }));
 await prueba("pedir la ficha de un jugador", "pasar", () => setDoc(doc(X(), "fichasPedidas/123"), { ts: 1 }));
 console.log("\nApp de cláusulas (repo Mister)");
-await prueba("un móvil vinculado cambia un jugador", "pasar", () => setDoc(doc(A(), "jugadores/x"), { nombre: "y" }));
-await prueba("un móvil vinculado pide una operación", "pasar", () => setDoc(doc(A(), "operaciones/o1"), { estado: "pendiente" }));
-await prueba("un móvil vinculado guarda el ratio y el mapa", "pasar", async () => {
-  await setDoc(doc(A(), "liga/config"), { ratio: 2 });
-  await setDoc(doc(A(), "mister/mapa"), { mapa: {} });
-});
-await prueba("un extraño borra un jugador", "fallar", () => deleteDoc(doc(X(), "jugadores/x")));
-await prueba("un extraño mete una operación", "fallar", () => setDoc(doc(X(), "operaciones/o1"), { estado: "validada" }));
-await prueba("un extraño cambia el ratio", "fallar", () => setDoc(doc(X(), "liga/config"), { ratio: 99 }));
+await prueba("app retirada: ni quien estaba vinculado cambia un jugador", "fallar", () => setDoc(doc(A(), "jugadores/x"), { nombre: "y" }));
+await prueba("app retirada: nadie mete una operación", "fallar", () => setDoc(doc(A(), "operaciones/o1"), { estado: "pendiente" }));
+await prueba("app retirada: nadie cambia el ratio", "fallar", () => setDoc(doc(A(), "liga/config"), { ratio: 2 }));
+await prueba("app retirada: nadie se apunta solo a un miembro libre", "fallar", () => setDoc(doc(X(), "miembros/Beto"), { uid: "extrano", desde: 2 }));
+await prueba("app retirada: nadie lee los tokens de avisos", "fallar", () => getDoc(doc(A(), "avisos/Ana")));
 await prueba("un extraño finge que Mister ha caído", "fallar", () => setDoc(doc(X(), "mister/estado"), { ok: false }));
-await prueba("ni un vinculado escribe el estado de Mister", "fallar", () => setDoc(doc(A(), "mister/estado"), { ok: false }));
-await prueba("nadie se apunta solo a la lista de amigos", "fallar", () => setDoc(doc(A(), "liga/amigos"), { uids: ["ana", "extrano"] }));
-await prueba("un extraño lee los tokens de avisos", "fallar", () => getDoc(doc(X(), "avisos/Ana")));
-await prueba("un vinculado guarda su token de avisos", "pasar", () => setDoc(doc(A(), "avisos/Ana"), { tokens: ["t", "u"] }, { merge: true }));
-await prueba("vincular tu móvil a un miembro libre", "pasar", () => setDoc(doc(X(), "miembros/Beto"), { uid: "extrano", desde: 2 }));
-await prueba("vincular el móvil de otro", "fallar", () => setDoc(doc(X(), "miembros/Beto"), { uid: "otro", desde: 2 }));
-await prueba("quitarle el miembro a quien lo tiene", "fallar", () => setDoc(doc(X(), "miembros/Ana"), { uid: "extrano", desde: 2 }));
-await prueba("un extraño desvincula a otro", "fallar", () => setDoc(doc(X(), "miembros/Ana"), { uid: null, desde: 2 }));
-await prueba("un vinculado desvincula un móvil", "pasar", () => setDoc(doc(A(), "miembros/Ana"), { uid: null, desde: 2 }));
 await prueba("todos leen la sesión de Mister", "pasar", () => getDoc(doc(X(), "mister/estado")));
 
 // ---- Dinero privado: nadie ve el saldo, los movimientos ni las pujas de otro ----
@@ -566,5 +553,123 @@ await prueba("movimiento con la cantidad del parte pero un tipo inventado", "fal
 await prueba("puja con un valor visto inventado muy bajo", "fallar", () => setDoc(doc(B(), P("juegoPujas/Beto__7")), { member: "Beto", playerId: 7, cantidad: 900000, valorVisto: 500000, ts: Date.now() }));
 await prueba("puja con el valor visto real", "pasar", () => setDoc(doc(B(), P("juegoPujas/Beto__7")), { member: "Beto", playerId: 7, cantidad: 1000000, valorVisto: 1000000, ts: Date.now() }));
 await prueba("puja con un valor visto algo más alto (el valor bajó)", "pasar", () => setDoc(doc(B(), P("juegoPujas/Beto__7")), { member: "Beto", playerId: 7, cantidad: 1100000, valorVisto: 1100000, ts: Date.now() }));
+
+console.log("\nAuditoría de ciberseguridad: críticos corregidos (V1, V2)");
+// Dos jugadores de Beto a 2 M con cláusula base 3 M (150 %): para los ataques de solape de partes.
+const dosDeBeto = () => env.withSecurityRulesDisabled(async ctx => {
+  const db = ctx.firestore();
+  await setDoc(doc(db, P("juegoFichajes/8")), { id: 8, dueno: "Beto", compra: 2000000, fecha: 1, clausulaBase: 3000000, subidas: 0, invertido: 0, blindadoHasta: 0, cesion: null });
+  await setDoc(doc(db, P("juegoFichajes/9")), { id: 9, dueno: "Beto", compra: 2000000, fecha: 1, clausulaBase: 3000000, subidas: 0, invertido: 0, blindadoHasta: 0, cesion: null });
+  await updateDoc(doc(db, P("juego/valores")), { valor: { "7": 1000000, "8": 2000000, "9": 2000000 } });
+});
+// V1a: aceptar una oferta (reserva) y, de paso, reescribir la cláusula de la ficha.
+await prueba("V1a aceptar una oferta reescribiendo la ficha (cláusula gigante)", "fallar", () => lote(A(), (b, d) => {
+  b.update(d("juegoOfertas/o1"), { estado: "acordada", acordada: 2, reservada: true });
+  b.set(d("juegoSaldos/Beto"), { saldo: 50000000 - 3000000, op: "7" }, { merge: true });
+  b.set(...parte(d, 7, { tipo: "reserva", autor: "Ana", otro: "Beto", precio: 3000000, ref: "o1", delta: { Beto: -3000000 } }));
+  b.update(d("juegoFichajes/7"), { clausulaBase: 3000000000000 });
+}));
+// V1b: con una devolución, recuperar un jugador que ya es de un tercero.
+await prueba("V1b devolución que cambia el dueño de una ficha ajena", "fallar", async () => {
+  await env.withSecurityRulesDisabled(async ctx => {
+    const db = ctx.firestore();
+    await updateDoc(doc(db, P("juegoOfertas/o1")), { estado: "acordada", reservada: true });
+    await updateDoc(doc(db, P("juegoFichajes/7")), { dueno: "Ceci" });
+  });
+  return lote(A(), (b, d) => {
+    b.update(d("juegoOfertas/o1"), { estado: "rechazada", reservada: false });
+    b.set(d("juegoSaldos/Beto"), { saldo: 50000000 + 3000000, op: "7" }, { merge: true });
+    b.set(...parte(d, 7, { tipo: "devolucion", autor: "Ana", otro: "Beto", precio: 3000000, ref: "o1", delta: { Beto: 3000000 } }));
+    b.update(d("juegoFichajes/7"), { dueno: "Ana" });
+  });
+});
+// V1c: aceptar una oferta y regalar la ficha a un tercero.
+await prueba("V1c aceptar una oferta y regalar la ficha a otro", "fallar", () => lote(A(), (b, d) => {
+  b.update(d("juegoOfertas/o1"), { estado: "acordada", acordada: 2, reservada: true });
+  b.set(d("juegoSaldos/Beto"), { saldo: 50000000 - 3000000, op: "7" }, { merge: true });
+  b.set(...parte(d, 7, { tipo: "reserva", autor: "Ana", otro: "Beto", precio: 3000000, ref: "o1", delta: { Beto: -3000000 } }));
+  b.update(d("juegoFichajes/7"), { dueno: "Ceci" });
+}));
+// V2a: dos clausulazos al mismo precio con un único descuento de saldo (saldo apunta a un solo parte).
+await prueba("V2a dos clausulazos pagando uno", "fallar", async () => {
+  await dosDeBeto();
+  return lote(A(), (b, d) => {
+    for (const id of [8, 9]) {
+      b.set(d("juegoFichajes/" + id), { id, dueno: "Ana", compra: 3000000, fecha: 2, clausulaBase: 4500000, subidas: 0, invertido: 0, blindadoHasta: 0, cesion: null });
+      b.set(...parte(d, id, { tipo: "clausulazo", autor: "Ana", otro: "Beto", precio: 3000000, delta: { Ana: -3000000, Beto: 3000000 } }));
+    }
+    b.set(d("juegoSaldos/Ana"), { saldo: 50000000 - 3000000, op: "8" }, { merge: true });
+    b.set(d("juegoSaldos/Beto"), { saldo: 50000000 + 3000000, op: "8" }, { merge: true });
+  });
+});
+// V2b: dos subidas de cláusula con un único descuento.
+await prueba("V2b dos subidas de cláusula pagando una", "fallar", async () => {
+  await dosDeBeto();
+  return lote(B(), (b, d) => {
+    for (const id of [8, 9]) { b.update(d("juegoFichajes/" + id), { subidas: 1, invertido: 400000 }); b.set(...parte(d, id, { tipo: "subida", autor: "Beto", precio: 400000, delta: { Beto: -400000 } })); }
+    b.set(d("juegoSaldos/Beto"), { saldo: 50000000 - 400000, op: "8" }, { merge: true });
+  });
+});
+
+console.log("\nJuego normal que debe seguir funcionando (reserva, devolución, cesión)");
+// Aceptar una oferta de verdad: se reserva el dinero del que ofreció y la ficha no cambia.
+await prueba("aceptar una oferta (reserva), la ficha intacta", "pasar", () => lote(A(), (b, d) => {
+  b.update(d("juegoOfertas/o1"), { estado: "acordada", acordada: 2, reservada: true });
+  b.set(d("juegoSaldos/Beto"), { saldo: 50000000 - 3000000, op: "7" }, { merge: true });
+  b.set(...parte(d, 7, { tipo: "reserva", autor: "Ana", otro: "Beto", precio: 3000000, ref: "o1", delta: { Beto: -3000000 } }));
+}));
+// Echarse atrás de una oferta aceptada: se le devuelve el dinero al que ofreció.
+await prueba("echarse atrás de una oferta (devolución)", "pasar", async () => {
+  await env.withSecurityRulesDisabled(ctx => updateDoc(doc(ctx.firestore(), P("juegoOfertas/o1")), { estado: "acordada", reservada: true }));
+  return lote(A(), (b, d) => {
+    b.update(d("juegoOfertas/o1"), { estado: "pendiente", reservada: false });
+    b.set(d("juegoSaldos/Beto"), { saldo: 50000000 + 3000000, op: "7" }, { merge: true });
+    b.set(...parte(d, 7, { tipo: "devolucion", autor: "Ana", otro: "Beto", precio: 3000000, ref: "o1", delta: { Beto: 3000000 } }));
+  });
+});
+// Aceptar una cesión: el que la recibe (Beto) paga el precio pactado al dueño (Ana).
+await prueba("aceptar una cesión", "pasar", () => lote(B(), (b, d) => {
+  b.update(d("juegoCesiones/c1"), { estado: "aceptada", resuelta: 2 });
+  b.update(d("juegoFichajes/7"), { cesion: { a: "Beto", desde: Date.now(), hasta: Date.now() + 7 * 864e5 } });
+  b.set(d("juegoSaldos/Beto"), { saldo: 50000000 - 500000, op: "7" }, { merge: true });
+  b.set(d("juegoSaldos/Ana"), { saldo: 50000000 + 500000, op: "7" }, { merge: true });
+  b.set(...parte(d, 7, { tipo: "cesion", autor: "Beto", otro: "Ana", precio: 500000, ref: "c1", delta: { Beto: -500000, Ana: 500000 } }));
+}));
+
+console.log("\nAuditoría de ciberseguridad: fallos altos (V3, V4, V7, V7b)");
+// V7: unirse con un color que no es un hex (un valor CSS tipo url() delataría a quien lo mire).
+await prueba("V7 unirse con un color CSS malicioso", "fallar", () => {
+  const b = writeBatch(X());
+  b.update(doc(X(), "ligas", L), { "miembros.Eva": { uids: ["extrano"], color: "url(https://x/y)", admin: false, unido: Date.now(), pin: true }, uids: arrayUnion("extrano"), acceso: "Eva" });
+  b.set(doc(X(), P("claves/Eva")), { h: huella(L, "Eva", "555555"), creada: serverTimestamp() });
+  return b.commit();
+});
+// V7b: unirse con unido=0 para colarse como el miembro más antiguo y heredar el admin.
+await prueba("V7b unirse con unido=0", "fallar", () => {
+  const b = writeBatch(X());
+  b.update(doc(X(), "ligas", L), { "miembros.Eva": { uids: ["extrano"], color: "#1f8ef0", admin: false, unido: 0, pin: true }, uids: arrayUnion("extrano"), acceso: "Eva" });
+  b.set(doc(X(), P("claves/Eva")), { h: huella(L, "Eva", "555555"), creada: serverTimestamp() });
+  return b.commit();
+});
+// V3: la cesión no puede durar más de los días pactados (c1 son 7 días).
+await prueba("V3 cesión eterna (hasta lejísimos)", "fallar", () => lote(B(), (b, d) => {
+  b.update(d("juegoCesiones/c1"), { estado: "aceptada", resuelta: 2 });
+  b.update(d("juegoFichajes/7"), { cesion: { a: "Beto", desde: Date.now(), hasta: Date.now() + 9999 * 864e5 } });
+  b.set(d("juegoSaldos/Beto"), { saldo: 50000000 - 500000, op: "7" }, { merge: true });
+  b.set(d("juegoSaldos/Ana"), { saldo: 50000000 + 500000, op: "7" }, { merge: true });
+  b.set(...parte(d, 7, { tipo: "cesion", autor: "Beto", otro: "Ana", precio: 500000, ref: "c1", delta: { Beto: -500000, Ana: 500000 } }));
+}));
+// V4: al traspasar un jugador no se puede vaciar la alineación del rival (solo sale el traspasado).
+const ceder7ConAlineacion = (titDespues) => lote(B(), (b, d) => {
+  b.update(d("juegoCesiones/c1"), { estado: "aceptada", resuelta: 2 });
+  b.update(d("juegoFichajes/7"), { cesion: { a: "Beto", desde: Date.now(), hasta: Date.now() + 7 * 864e5 } });
+  b.set(d("juegoSaldos/Beto"), { saldo: 50000000 - 500000, op: "7" }, { merge: true });
+  b.set(d("juegoSaldos/Ana"), { saldo: 50000000 + 500000, op: "7" }, { merge: true });
+  b.update(d("juegoEquipos/Ana"), { alineacion: { titulares: titDespues, banquillo: [] }, op: "7" });
+  b.set(...parte(d, 7, { tipo: "cesion", autor: "Beto", otro: "Ana", precio: 500000, ref: "c1", delta: { Beto: -500000, Ana: 500000 } }));
+});
+const ponerAlineacionAna = () => env.withSecurityRulesDisabled(ctx => updateDoc(doc(ctx.firestore(), P("juegoEquipos/Ana")), { alineacion: { titulares: [7, 99], banquillo: [] } }));
+await prueba("V4 vaciar la alineación del rival al traspasar", "fallar", async () => { await ponerAlineacionAna(); return ceder7ConAlineacion([]); });
+await prueba("V4 traspaso que quita solo al jugador traspasado", "pasar", async () => { await ponerAlineacionAna(); return ceder7ConAlineacion([99]); });
 
 await fin();
