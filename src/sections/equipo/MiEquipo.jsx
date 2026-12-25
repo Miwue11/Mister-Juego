@@ -15,27 +15,29 @@ import { HojaIntercambio } from "./HojaIntercambio.jsx";
 import { useAbrirJugador } from "../../state/pantallaJugador.js";
 import { OfertasEquipo } from "./OfertasEquipo.jsx";
 import { useAlineacion } from "./useAlineacion.js";
+import { useGuardadoAuto } from "./useGuardadoAuto.js";
 
 // Junta las piezas del equipo y las hojas que se abren desde él.
 export function MiEquipo({ j, goTo }) {
   const run = useAccion();
-  const ed = useAlineacion(j);
-  const { plantilla, porId, al, need, guardada } = ed;
   const cesiones = j.cesiones.filter(c => c.estado === "pendiente" && (c.a === j.me || c.de === j.me));
   const abrir = useAbrirJugador();             // pantalla completa del jugador
   const [cambio, setCambio] = useState(null);  // jugador tocado para cambiarlo por otro de su puesto
   const [elegir, setElegir] = useState(null);  // puesto del hueco que se está llenando
   const [comodin, setComodin] = useState(false);
 
-  const enVenta = new Set((j.mercado?.items || []).filter(i => i.vendedor === j.me).map(i => i.id));
   // Con la jornada en juego manda la alineación fijada por el árbitro.
   const enJuego = j.jornadaJuego?.alineaciones && !j.jornadaJuego.cerrada;
   const fija = enJuego ? j.jornadaJuego.alineaciones[j.me] : null;
-  // Tocar un jugador: con la alineación editable, cambios de su puesto; bloqueada, su ficha.
-  const tocar = id => (fija || porId[id]?.cedidoA ? abrir(id) : setCambio(id));
   // Ya empezó la jornada pero el árbitro aún no ha fijado el once: las reglas no dejan guardarlo (cierreOnce).
   const cerrado = !fija && onceSinFijar(j.arbitro?.cierreOnce);
-  const guardar = () => run(() => j.acc.guardarAlineacion(j.me, al, plantilla, cerrado), "Alineación guardada", null, () => j.acc.guardarAlineacion(j.me, guardada, plantilla, cerrado));
+  const guardado = useGuardadoAuto(j, !!fija || cerrado);
+  const ed = useAlineacion(j, guardado.guardar);
+  const { plantilla, porId, al, need } = ed;
+
+  const enVenta = new Set((j.mercado?.items || []).filter(i => i.vendedor === j.me).map(i => i.id));
+  // Tocar un jugador: con la alineación editable, cambios de su puesto; bloqueada, su ficha.
+  const tocar = id => (fija || porId[id]?.cedidoA ? abrir(id) : setCambio(id));
 
   return (
     <>
@@ -46,7 +48,7 @@ export function MiEquipo({ j, goTo }) {
       <AvisosEquipo j={j} al={al} plantilla={plantilla} porId={porId} need={need} fija={fija} onCambiar={tocar} goTo={goTo} />
 
       <div className="equipo-cols">
-        <Alineacion j={j} ed={ed} fija={fija} enVenta={enVenta} onJugador={tocar} onHueco={setElegir} onComodin={() => setComodin(true)} onGuardar={guardar} onMercado={() => goTo("mercado")} />
+        <Alineacion j={j} ed={ed} fija={fija} enVenta={enVenta} onJugador={tocar} onHueco={setElegir} onComodin={() => setComodin(true)} guardado={guardado.estado} onMercado={() => goTo("mercado")} />
         <div>
           {cesiones.map(c => <Cesion key={c.id} c={c} j={j} run={run} />)}
           <OfertasEquipo j={j} run={run} />

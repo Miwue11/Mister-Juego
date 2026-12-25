@@ -97,6 +97,6 @@ html[data-theme="dark"] .delta.up{color:#4fe08f;background:rgba(61,220,132,.12)}
 .fc-once{position:absolute;right:-5px;bottom:-3px;width:16px;height:16px;border-radius:50%;display:inline-grid;place-items:center;font:800 10px/1 var(--font);color:#fff;background:#d9534a;border:2px solid #1d4d2b;box-sizing:content-box}
 .once-leyenda{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:var(--s2) 0 0;font:500 11px var(--font);color:var(--mut)}
 .once-leyenda .fc-once{position:static;border:0;margin-right:-4px}
-/* Formación como «chip» y, bajo el campo, la barra de guardar: siempre a la vista al deslizar, sin tapar al portero. */
+/* Formación como «chip» y, a su lado, el estado del guardado automático. */
 .lineas>.row select.auto{border-radius:999px;min-height:34px;padding:4px 12px;font:600 13px var(--font);width:auto}
-.guardar-fijo{position:sticky;top:calc(48px + env(safe-area-inset-top));bottom:calc(70px + env(safe-area-inset-bottom));z-index:5;display:grid;grid-template-columns:1fr auto;gap:8px;margin:8px calc(-1*var(--s4)) 0;padding:10px var(--s4);background:var(--panel);border-block:1px solid var(--line)}
+.lineas>.row .guardado{margin-left:auto;margin-right:8px;font:600 13px var(--font);color:var(--mut)}.lineas>.row .guardado.mal{color:var(--bad)}
