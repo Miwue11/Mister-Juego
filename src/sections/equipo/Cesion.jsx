@@ -10,11 +10,11 @@ export function Cesion({ c, j, run }) {
     <Card title={mia ? "Te ofrecen una cesión" : "Cesión ofrecida"}>
       <Jugador p={p} sub={<><Miembro m={mia ? c.de : c.a} /> {c.dias} días</>} right={<M v={c.precio} />} />
       {!mia && <div className="btns">
-        <button className="btn ghost sm" onClick={() => run(() => j.acc.cancelarCesion(c), "Cesión retirada")}>Retirar</button>
+        <button className="btn rechaza sm" onClick={() => run(() => j.acc.cancelarCesion(c), "Cesión retirada")}>Retirar</button>
       </div>}
       {mia && <div className="btns">
-        <button className="btn ok" onClick={() => run(() => j.acc.responderCesion(j.me, c, true, j), "Cesión aceptada")}>Aceptar</button>
-        <button className="btn bad" onClick={() => run(() => j.acc.responderCesion(j.me, c, false, j), "Cesión rechazada")}>Rechazar</button>
+        <button className="btn confirma" onClick={() => run(() => j.acc.responderCesion(j.me, c, true, j), "Cesión aceptada")}>Aceptar</button>
+        <button className="btn rechaza" onClick={() => run(() => j.acc.responderCesion(j.me, c, false, j), "Cesión rechazada")}>Rechazar</button>
       </div>}
     </Card>
   );

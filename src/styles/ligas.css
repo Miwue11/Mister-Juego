@@ -18,7 +18,6 @@
 .miembro small{color:var(--mut);font-weight:500}
 html[data-theme="dark"] .btn.ghost{background:var(--panel2);color:var(--ink);border:1px solid var(--line)}
 html[data-theme="dark"] .btn.bad{background:transparent;color:var(--bad);border:1px solid var(--bad)}
-html[data-theme="dark"] .btn.bad-solid{background:var(--bad);color:#fff}
 
 /* ===== Dinero estilo Mister y ofertas ===== */
 .barra-saldo{position:sticky;bottom:calc(70px + env(safe-area-inset-bottom));z-index:6;margin:14px 0 0;display:grid;grid-template-columns:repeat(3,1fr);background:var(--band);color:var(--band-ink);border-radius:12px;padding:10px 6px;border:1px solid rgba(255,255,255,.12)}
@@ -51,11 +50,8 @@ html[data-theme="dark"] .btn.bad-solid{background:var(--bad);color:#fff}
 .oferta-acc{display:flex;gap:8px}
 .oferta-acc .btn{min-width:56px;min-height:46px;font-size:20px;padding:0}
 .oferta-acc .btn.sm{font-size:14px;padding:0 12px}
-.oferta-acc .btn.ok{background:transparent;color:var(--accent);border:2px solid var(--accent)}
 .opcion{gap:10px}
 .opcion select,.opcion input{width:auto;max-width:52%;min-height:40px;margin:0}
-.oferta-acc .btn.ok,.oferta-acc .btn.ok:hover{background:var(--accent)!important;color:var(--on-accent)!important;border-color:var(--accent)!important}
-.oferta-acc .btn.ghost{color:var(--ink)!important}
 
 /* Scroll dentro de las hojas sin arrastrar la página de detrás */
 .hoja-bg{overscroll-behavior:contain}

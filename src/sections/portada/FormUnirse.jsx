@@ -33,7 +33,7 @@ export function FormUnirse({ codigo, setCodigo, porEnlace, invit, ficha, previa,
       <input id="tn2" value={nombre} onChange={e => setNombre(e.target.value)} maxLength={18} placeholder="Tu nombre" autoFocus={!!(invit || ficha)} autoComplete="username" />
       {existe && <p className="note">Ya hay un {limpiarNombre(nombre)} en esta liga. Si eres tú desde otro móvil, pon tu PIN; si no, usa otro nombre.</p>}
       <CampoPin id="pn2" valor={pin} cambiar={setPin} nuevo={!existe} />
-      <button className="btn ok cta" disabled={!previa || !nombre.trim() || !(existe ? pinValidoEntrada(pin) : pinValido(pin))} onClick={unirse}>{existe ? `Entrar como ${limpiarNombre(nombre)}` : "Unirme"}</button>
+      <button className="btn confirma cta" disabled={!previa || !nombre.trim() || !(existe ? pinValidoEntrada(pin) : pinValido(pin))} onClick={unirse}>{existe ? `Entrar como ${limpiarNombre(nombre)}` : "Unirme"}</button>
       <button className="btn ghost cta2" onClick={volver}>Volver</button>
     </div>
   );

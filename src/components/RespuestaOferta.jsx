@@ -12,8 +12,8 @@ export function RespuestaOferta({ j, id, estado }) {
   };
   return (
     <div className="oferta-acc">
-      <button className={`btn ${estado === "rechazada" ? "bad" : "ghost"}`} aria-label="Rechazar" aria-pressed={estado === "rechazada"} onClick={() => responder(false, "Oferta rechazada")}><Icono n="cruz" /></button>
-      <button className={`btn ${estado === "aceptada" ? "ok" : "ghost"}`} aria-label="Aceptar" aria-pressed={estado === "aceptada"}
+      <button className="btn rechaza" aria-label="Rechazar" aria-pressed={estado === "rechazada"} onClick={() => responder(false, "Oferta rechazada")}><Icono n="cruz" /></button>
+      <button className="btn confirma" aria-label="Aceptar" aria-pressed={estado === "aceptada"}
         onClick={() => responder(true, `Aceptada: cuenta ya en tu saldo futuro y se cobra a las ${j.config.cierreHora}:00`, () => j.acc.responderOfertaMaquina(j.me, id, false, j))}><Icono n="check" /></button>
     </div>
   );

@@ -18,9 +18,9 @@ function OfertaDeMiembro({ j, o, run }) {
         {aceptada && <small>Aceptada, se completa al cierre</small>}
         {otra && <small>Ya has aceptado otra por él</small>}</div>
       <div className="oferta-acc">
-        {aceptada ? <button className="btn ghost sm" onClick={() => run(() => j.acc.desacordarOferta(j.me, o, j), "Ya no la aceptas: vuelve a estar pendiente")}>Echarme atrás</button> : <>
-          <button className="btn ghost" aria-label="Rechazar" onClick={() => run(() => j.acc.responderOferta(j.me, o, false, j), "Oferta rechazada")}><Icono n="cruz" /></button>
-          <button className="btn ok" aria-label="Aceptar" disabled={otra} onClick={() => run(() => j.acc.responderOferta(j.me, o, true, j), "Aceptada: se completa en el cierre del mercado")}><Icono n="check" /></button>
+        {aceptada ? <button className="btn rechaza sm" onClick={() => run(() => j.acc.desacordarOferta(j.me, o, j), "Ya no la aceptas: vuelve a estar pendiente")}>Echarme atrás</button> : <>
+          <button className="btn rechaza" aria-label="Rechazar" onClick={() => run(() => j.acc.responderOferta(j.me, o, false, j), "Oferta rechazada")}><Icono n="cruz" /></button>
+          <button className="btn confirma" aria-label="Aceptar" disabled={otra} onClick={() => run(() => j.acc.responderOferta(j.me, o, true, j), "Aceptada: se completa en el cierre del mercado")}><Icono n="check" /></button>
         </>}
       </div>
     </div>

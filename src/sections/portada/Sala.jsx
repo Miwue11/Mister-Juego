@@ -42,7 +42,7 @@ export function Sala({ j }) {
         <div className="btns center">
           {!seguro
             ? <button className="btn ok play" onClick={() => setSeguro(true)}>{j.configRaw?.cerrada ? "Volver a empezar" : "Jugar"}</button>
-            : <button className="btn ok play" onClick={() => run(() => arrancarLiga(j.codigo, j.me), "¡En marcha!")}>¿Empezamos con {miembros.length}? Sí</button>}
+            : <button className="btn confirma play" onClick={() => run(() => arrancarLiga(j.codigo, j.me), "¡En marcha!")}>¿Empezamos con {miembros.length}? Sí</button>}
         </div>
       ) : (
         <p className="note center">Esperando a que {Object.keys(j.liga.miembros).find(m => j.liga.miembros[m].admin) || "el creador"} arranque la liga.</p>

@@ -28,7 +28,7 @@ export function HojaJugador({ j, p, pestana = "vender", enVenta, onClose }) {
           </div>
           {pest === "clausula" && propio && <ClausulaSlider j={j} p={p} onDone={onClose} />}
           {pest === "vender" && propio && (confirma ? (
-            <Confirmar peligro okLabel={`Vender por ${formatMillions(venta)}`} onCancel={() => setConfirma(false)}
+            <Confirmar okLabel={`Vender por ${formatMillions(venta)}`} onCancel={() => setConfirma(false)}
               lineas={[["Recibes", formatMillions(venta)], ["Saldo ahora", formatMillions(saldo)], ["Saldo después", formatMillions(saldo + venta), "ok"], ["Pierdes", `${formatMillions(p.valor - venta)} (${100 - j.config.ventaPct} %)`, "warn"]]}
               onOk={() => run(() => j.acc.ventaInmediata(j.me, p.id, j), v => `Vendido por ${formatMillions(v)}`, onClose)} />
           ) : (
@@ -45,9 +45,9 @@ export function HojaJugador({ j, p, pestana = "vender", enVenta, onClose }) {
                 );
               })()}
               <div className="btns">
-                {enVenta ? <button className="btn ghost" onClick={() => run(() => j.acc.quitarDeVenta(j.me, p.id), "Quitado del mercado", null, () => j.acc.ponerEnVenta(j.me, p.id, j))}>Quitar del mercado</button>
-                  : <button className="btn ok" onClick={() => run(() => j.acc.ponerEnVenta(j.me, p.id, j), "Puesto en el mercado", onClose, () => j.acc.quitarDeVenta(j.me, p.id))}>Poner en el mercado</button>}
-                {j.config.ventaInmediata && <button className="btn bad" onClick={() => setConfirma(true)}>Vender ya por {formatMillions(venta)}</button>}
+                {enVenta ? <button className="btn rechaza" onClick={() => run(() => j.acc.quitarDeVenta(j.me, p.id), "Quitado del mercado", null, () => j.acc.ponerEnVenta(j.me, p.id, j))}>Quitar del mercado</button>
+                  : <button className="btn confirma" onClick={() => run(() => j.acc.ponerEnVenta(j.me, p.id, j), "Puesto en el mercado", onClose, () => j.acc.quitarDeVenta(j.me, p.id))}>Poner en el mercado</button>}
+                {j.config.ventaInmediata && <button className="btn confirma" onClick={() => setConfirma(true)}>Vender ya por {formatMillions(venta)}</button>}
               </div>
             </>
           ))}
