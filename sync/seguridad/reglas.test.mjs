@@ -567,4 +567,86 @@ await prueba("puja con un valor visto inventado muy bajo", "fallar", () => setDo
 await prueba("puja con el valor visto real", "pasar", () => setDoc(doc(B(), P("juegoPujas/Beto__7")), { member: "Beto", playerId: 7, cantidad: 1000000, valorVisto: 1000000, ts: Date.now() }));
 await prueba("puja con un valor visto algo más alto (el valor bajó)", "pasar", () => setDoc(doc(B(), P("juegoPujas/Beto__7")), { member: "Beto", playerId: 7, cantidad: 1100000, valorVisto: 1100000, ts: Date.now() }));
 
+console.log("\nAuditoría de ciberseguridad: críticos corregidos (V1, V2)");
+// Dos jugadores de Beto a 2 M con cláusula base 3 M (150 %): para los ataques de solape de partes.
+const dosDeBeto = () => env.withSecurityRulesDisabled(async ctx => {
+  const db = ctx.firestore();
+  await setDoc(doc(db, P("juegoFichajes/8")), { id: 8, dueno: "Beto", compra: 2000000, fecha: 1, clausulaBase: 3000000, subidas: 0, invertido: 0, blindadoHasta: 0, cesion: null });
+  await setDoc(doc(db, P("juegoFichajes/9")), { id: 9, dueno: "Beto", compra: 2000000, fecha: 1, clausulaBase: 3000000, subidas: 0, invertido: 0, blindadoHasta: 0, cesion: null });
+  await updateDoc(doc(db, P("juego/valores")), { valor: { "7": 1000000, "8": 2000000, "9": 2000000 } });
+});
+// V1a: aceptar una oferta (reserva) y, de paso, reescribir la cláusula de la ficha.
+await prueba("V1a aceptar una oferta reescribiendo la ficha (cláusula gigante)", "fallar", () => lote(A(), (b, d) => {
+  b.update(d("juegoOfertas/o1"), { estado: "acordada", acordada: 2, reservada: true });
+  b.set(d("juegoSaldos/Beto"), { saldo: 50000000 - 3000000, op: "7" }, { merge: true });
+  b.set(...parte(d, 7, { tipo: "reserva", autor: "Ana", otro: "Beto", precio: 3000000, ref: "o1", delta: { Beto: -3000000 } }));
+  b.update(d("juegoFichajes/7"), { clausulaBase: 3000000000000 });
+}));
+// V1b: con una devolución, recuperar un jugador que ya es de un tercero.
+await prueba("V1b devolución que cambia el dueño de una ficha ajena", "fallar", async () => {
+  await env.withSecurityRulesDisabled(async ctx => {
+    const db = ctx.firestore();
+    await updateDoc(doc(db, P("juegoOfertas/o1")), { estado: "acordada", reservada: true });
+    await updateDoc(doc(db, P("juegoFichajes/7")), { dueno: "Ceci" });
+  });
+  return lote(A(), (b, d) => {
+    b.update(d("juegoOfertas/o1"), { estado: "rechazada", reservada: false });
+    b.set(d("juegoSaldos/Beto"), { saldo: 50000000 + 3000000, op: "7" }, { merge: true });
+    b.set(...parte(d, 7, { tipo: "devolucion", autor: "Ana", otro: "Beto", precio: 3000000, ref: "o1", delta: { Beto: 3000000 } }));
+    b.update(d("juegoFichajes/7"), { dueno: "Ana" });
+  });
+});
+// V1c: aceptar una oferta y regalar la ficha a un tercero.
+await prueba("V1c aceptar una oferta y regalar la ficha a otro", "fallar", () => lote(A(), (b, d) => {
+  b.update(d("juegoOfertas/o1"), { estado: "acordada", acordada: 2, reservada: true });
+  b.set(d("juegoSaldos/Beto"), { saldo: 50000000 - 3000000, op: "7" }, { merge: true });
+  b.set(...parte(d, 7, { tipo: "reserva", autor: "Ana", otro: "Beto", precio: 3000000, ref: "o1", delta: { Beto: -3000000 } }));
+  b.update(d("juegoFichajes/7"), { dueno: "Ceci" });
+}));
+// V2a: dos clausulazos al mismo precio con un único descuento de saldo (saldo apunta a un solo parte).
+await prueba("V2a dos clausulazos pagando uno", "fallar", async () => {
+  await dosDeBeto();
+  return lote(A(), (b, d) => {
+    for (const id of [8, 9]) {
+      b.set(d("juegoFichajes/" + id), { id, dueno: "Ana", compra: 3000000, fecha: 2, clausulaBase: 4500000, subidas: 0, invertido: 0, blindadoHasta: 0, cesion: null });
+      b.set(...parte(d, id, { tipo: "clausulazo", autor: "Ana", otro: "Beto", precio: 3000000, delta: { Ana: -3000000, Beto: 3000000 } }));
+    }
+    b.set(d("juegoSaldos/Ana"), { saldo: 50000000 - 3000000, op: "8" }, { merge: true });
+    b.set(d("juegoSaldos/Beto"), { saldo: 50000000 + 3000000, op: "8" }, { merge: true });
+  });
+});
+// V2b: dos subidas de cláusula con un único descuento.
+await prueba("V2b dos subidas de cláusula pagando una", "fallar", async () => {
+  await dosDeBeto();
+  return lote(B(), (b, d) => {
+    for (const id of [8, 9]) { b.update(d("juegoFichajes/" + id), { subidas: 1, invertido: 400000 }); b.set(...parte(d, id, { tipo: "subida", autor: "Beto", precio: 400000, delta: { Beto: -400000 } })); }
+    b.set(d("juegoSaldos/Beto"), { saldo: 50000000 - 400000, op: "8" }, { merge: true });
+  });
+});
+
+console.log("\nJuego normal que debe seguir funcionando (reserva, devolución, cesión)");
+// Aceptar una oferta de verdad: se reserva el dinero del que ofreció y la ficha no cambia.
+await prueba("aceptar una oferta (reserva), la ficha intacta", "pasar", () => lote(A(), (b, d) => {
+  b.update(d("juegoOfertas/o1"), { estado: "acordada", acordada: 2, reservada: true });
+  b.set(d("juegoSaldos/Beto"), { saldo: 50000000 - 3000000, op: "7" }, { merge: true });
+  b.set(...parte(d, 7, { tipo: "reserva", autor: "Ana", otro: "Beto", precio: 3000000, ref: "o1", delta: { Beto: -3000000 } }));
+}));
+// Echarse atrás de una oferta aceptada: se le devuelve el dinero al que ofreció.
+await prueba("echarse atrás de una oferta (devolución)", "pasar", async () => {
+  await env.withSecurityRulesDisabled(ctx => updateDoc(doc(ctx.firestore(), P("juegoOfertas/o1")), { estado: "acordada", reservada: true }));
+  return lote(A(), (b, d) => {
+    b.update(d("juegoOfertas/o1"), { estado: "pendiente", reservada: false });
+    b.set(d("juegoSaldos/Beto"), { saldo: 50000000 + 3000000, op: "7" }, { merge: true });
+    b.set(...parte(d, 7, { tipo: "devolucion", autor: "Ana", otro: "Beto", precio: 3000000, ref: "o1", delta: { Beto: 3000000 } }));
+  });
+});
+// Aceptar una cesión: el que la recibe (Beto) paga el precio pactado al dueño (Ana).
+await prueba("aceptar una cesión", "pasar", () => lote(B(), (b, d) => {
+  b.update(d("juegoCesiones/c1"), { estado: "aceptada", resuelta: 2 });
+  b.update(d("juegoFichajes/7"), { cesion: { a: "Beto", desde: 1, hasta: Date.now() + 7 * 864e5 } });
+  b.set(d("juegoSaldos/Beto"), { saldo: 50000000 - 500000, op: "7" }, { merge: true });
+  b.set(d("juegoSaldos/Ana"), { saldo: 50000000 + 500000, op: "7" }, { merge: true });
+  b.set(...parte(d, 7, { tipo: "cesion", autor: "Beto", otro: "Ana", precio: 500000, ref: "c1", delta: { Beto: -500000, Ana: 500000 } }));
+}));
+
 await fin();
