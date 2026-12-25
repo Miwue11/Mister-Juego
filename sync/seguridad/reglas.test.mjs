@@ -724,4 +724,31 @@ const reservarDesde = saldoAntes => lote(A(), (b, d) => {
 await prueba("reservar el dinero de una oferta en negativo dentro de la deuda máxima", "pasar", async () => { await conSaldoDe("Beto", 1000000, 2000000); await reservarDesde(1000000); });
 await prueba("reservar el dinero de una oferta pasándose de la deuda máxima", "fallar", async () => { await conSaldoDe("Beto", 1000000, 1999999); await reservarDesde(1000000); });
 
+console.log("\nAuditoría 2: máximo de plantilla (el árbitro publica 'plazas' en juegoSaldos)");
+// 'plazas' lo pone el árbitro; aquí lo sembramos para simular una plantilla llena (maxPlantilla por defecto 24).
+const plazasDe = (n, plazas) => env.withSecurityRulesDisabled(ctx => updateDoc(doc(ctx.firestore(), P("juegoSaldos/" + n)), { plazas }));
+// Clausulazo (lo compra Beto, o.autor): con la plantilla llena no entra; con una plaza libre, sí.
+await prueba("plantilla llena: no se puede clausulazo", "fallar", async () => { await plazasDe("Beto", 24); return clausulazo(B()); });
+await prueba("con una plaza libre, el clausulazo entra", "pasar", async () => { await plazasDe("Beto", 23); return clausulazo(B()); });
+// Reserva de una oferta (la compra Beto, o.otro): con la plantilla llena no se puede aceptar.
+await prueba("plantilla llena: no se puede reservar una oferta", "fallar", async () => {
+  await plazasDe("Beto", 24);
+  return lote(A(), (b, d) => {
+    b.update(d("juegoOfertas/o1"), { estado: "acordada", acordada: 2, reservada: true });
+    b.set(d("juegoSaldos/Beto"), { saldo: 50000000 - 3000000, op: "7" }, { merge: true });
+    b.set(...parte(d, 7, { tipo: "reserva", autor: "Ana", otro: "Beto", precio: 3000000, ref: "o1", delta: { Beto: -3000000 } }));
+  });
+});
+// El contador de plazas solo lo pone el árbitro: desde el móvil no se puede bajar para hacerse sitio.
+await prueba("no se puede bajar tu propio contador de plazas", "fallar", async () => {
+  await plazasDe("Beto", 23);
+  return lote(B(), (b, d) => {
+    b.set(d("juegoFichajes/7"), { id: 7, dueno: "Beto", compra: 1500000, fecha: 2, clausulaBase: 2250000, subidas: 0, invertido: 0, blindadoHasta: Date.now() + 864e5, cesion: null, origen: "clausulazo" });
+    b.set(d("juegoSaldos/Beto"), { saldo: 48500000, op: "7", plazas: 0 }, { merge: true });
+    b.set(d("juegoSaldos/Ana"), { saldo: 51500000, op: "7" }, { merge: true });
+    b.update(d("juegoEquipos/Ana"), { alineacion: { titulares: [], banquillo: [] }, op: "7" });
+    b.set(...parte(d, 7, { tipo: "clausulazo", autor: "Beto", otro: "Ana", precio: 1500000, delta: { Beto: -1500000, Ana: 1500000 } }));
+  });
+});
+
 await fin();
