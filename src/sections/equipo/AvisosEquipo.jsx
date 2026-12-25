@@ -1,7 +1,8 @@
 // Avisos encima del equipo: saldo en negativo, titulares lesionados y huecos que faltan en el once.
 import { POS } from "../../../shared/reglas.js";
+import { textoLesionados } from "../../lib/lesionados.js";
 
-// Avisos con acción para arreglarlos.
+// Avisos con acción para arreglarlos. Los lesionados van en uno solo: «Cambiar» abre el primero (en el campo se ve cuáles son).
 export function AvisosEquipo({ j, al, plantilla, porId, need, fija, onCambiar, goTo }) {
   // Puestos en los que no tienes jugadores suficientes para la formación elegida.
   const faltan = fija ? [] : [1, 2, 3, 4]
@@ -11,12 +12,12 @@ export function AvisosEquipo({ j, al, plantilla, porId, need, fija, onCambiar, g
   return (
     <>
       {j.miEquipo.saldo < 0 && <p className="note err">En negativo: ponte en positivo 1 h antes del primer partido o puntuarás 0.</p>}
-      {lesionados.map(id => (
-        <div key={id} className="aviso-accion les">
-          <span><b>{porId[id].n}</b> está lesionado ({porId[id].les}) y es titular.</span>
-          <div className="btns"><button className="btn sm" onClick={() => onCambiar(id)}>Cambiarlo</button></div>
+      {lesionados.length > 0 && (
+        <div className="aviso-accion les">
+          <span><b>{textoLesionados(lesionados.map(id => porId[id]))}</b> en tu once</span>
+          <button className="btn" onClick={() => onCambiar(lesionados[0])}>Cambiar</button>
         </div>
-      ))}
+      )}
       {faltan.length > 0 && (
         <div className="aviso-accion">
           <span>Te faltan {faltan.map(([ps, n]) => `${n} ${POS[ps]}`).join(", ")} para tu {al.formacion}: cada hueco resta 4.</span>

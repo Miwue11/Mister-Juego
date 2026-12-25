@@ -1,6 +1,6 @@
 /* Inicio: marcador y actividad de la liga, al estilo de la portada de Mister. */
 .act{padding-bottom:8px}
-.act-titulo{font:800 28px var(--head,var(--font));margin:22px 2px 4px}
+.act-titulo{display:flex;align-items:center;gap:8px;font:700 20px/1.2 var(--num);margin:22px 2px 8px}
 
 .act-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;margin-top:14px;overflow:hidden}
 .act-card>header{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:14px 14px 4px;font-size:15px;color:var(--mut)}

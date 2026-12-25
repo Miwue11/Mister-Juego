@@ -35,14 +35,14 @@ export function Alineacion({ j, ed, fija, enVenta, onJugador, onHueco, onComodin
       </div>
       {fija ? <AlineacionFija j={j} fija={fija} porId={porId} marca={marca} onJugador={onJugador} onComodin={onComodin} />
         : <Campo formacion={al.formacion} titulares={al.titulares} porId={porId} capitan={al.capitan} conCapitan={j.config.capitan} onHueco={onHueco} onJugador={onJugador} marca={marca} dato={p => <Media v={p.avg} />} />}
-      {hayFuera && <LeyendaOnce />}
-      <Reservas conSuplentes={!!j.config.suplentes} banquillo={banquillo} resto={resto} enOnce={vista.titulares.length} total={plantilla.length} fila={fila} />
       {sucio && !fija && (
-        <div className="btns guardar-fijo">
+        <div className="guardar-fijo">
           <button className="btn ok cta" onClick={onGuardar}>Guardar alineación</button>
           <button className="btn ghost" onClick={acciones.deshacer}>Deshacer</button>
         </div>
       )}
+      {hayFuera && <LeyendaOnce />}
+      <Reservas conSuplentes={!!j.config.suplentes} banquillo={banquillo} resto={resto} enOnce={vista.titulares.length} total={plantilla.length} fila={fila} />
     </Card>
   );
 }

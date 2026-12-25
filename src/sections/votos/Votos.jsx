@@ -1,14 +1,12 @@
 // Sección «Votos»: propuestas para cambiar las reglas de la liga y sus votaciones.
 import { useEffect, useState } from "react";
 import { Card, Empty } from "../../components/Card.jsx";
-import { Cuenta, Miembro } from "../../components/ui.jsx";
 import { useAccion } from "../../hooks/useAccion.js";
-import { displayName } from "../../lib/format.js";
 import { watchCollection } from "../../services/store.js";
 import { useJuego } from "../../state/JuegoProvider.jsx";
-import { OPCIONES, mayoria, votosVigentes } from "../../../shared/reglas.js";
-
-const valorTxt = (clave, v) => { const o = OPCIONES[clave]; return o?.tipo === "bool" ? (v ? "Sí" : "No") : o?.tipo === "sel" ? (o.valores[v] || String(v)) : String(v); };
+import { OPCIONES } from "../../../shared/reglas.js";
+import { Propuesta } from "./Propuesta.jsx";
+import { valorTxt } from "./valorTxt.js";
 
 // Lista de propuestas abiertas y cerradas, y el formulario para proponer.
 export function Votos() {
@@ -33,31 +31,6 @@ export function Votos() {
         </Card>
       )}
     </>
-  );
-}
-
-// Una propuesta con sus votos y los botones Sí / No.
-function Propuesta({ p, j }) {
-  const run = useAccion();
-  const votos = p.votos || {};
-  const vigentes = votosVigentes(p, j.miembros);
-  const si = vigentes.filter(v => v === true).length, no = vigentes.filter(v => v === false).length;
-  const mio = votos[j.me];
-  return (
-    <Card>
-      <div className="row"><h2>{p.titulo}</h2><span className="sub"><Cuenta hasta={p.plazo} /></span></div>
-      {p.texto && <p className="note">{p.texto}</p>}
-      {p.cambio && <p><span className="tag a">{OPCIONES[p.cambio.clave]?.label}: {valorTxt(p.cambio.clave, j.configRaw?.[p.cambio.clave])} → {valorTxt(p.cambio.clave, p.cambio.valor)}</span></p>}
-      <div className="vbar"><i style={{ width: `${(si / j.miembros.length) * 100}%` }} /><i className="no" style={{ width: `${(no / j.miembros.length) * 100}%` }} /></div>
-      <div className="sub">{si} sí, {no} no. Se aprueba con {mayoria(j.miembros.length)}. De {displayName(p.autor)}</div>
-      <div className="voto">{j.miembros.map(m => votos[m] !== undefined && <span key={m} className={votos[m] ? "" : "dim"}><Miembro m={m} /></span>)}</div>
-      {j.me && (
-        <div className="btns">
-          <button className={`btn ${mio === true ? "ok" : "ghost"}`} onClick={() => run(() => j.acc.votar(j.me, p.id, true), "Votado sí")}>Sí</button>
-          <button className={`btn ${mio === false ? "bad" : "ghost"}`} onClick={() => run(() => j.acc.votar(j.me, p.id, false), "Votado no")}>No</button>
-        </div>
-      )}
-    </Card>
   );
 }
 

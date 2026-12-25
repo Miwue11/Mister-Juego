@@ -7,7 +7,7 @@
 .btn.cta{width:100%;min-height:46px;font-size:15px;border-radius:12px}
 .btn.cta2{width:100%;margin-top:6px}
 .btn.bad-solid{background:var(--bad);color:#fff}
-.ok{color:var(--accent)}.warn{color:#d48a12}
+.ok{color:var(--ok)}.warn{color:#d48a12}
 html[data-theme="dark"] .warn{color:#f0b84a}
 .note.warn{color:#b7740c}
 html[data-theme="dark"] .note.warn{color:#f0b84a}
@@ -76,7 +76,8 @@ html:not([data-theme="dark"]) .toast-btn{color:var(--band-accent)}
 /* aviso con acción */
 .aviso-accion{margin-top:10px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,#e2b23c 16%,var(--panel));border:1px solid color-mix(in srgb,#e2b23c 40%,var(--line));font-size:13px}
 .aviso-accion .btns{margin-top:8px}
-.guardar-fijo{position:sticky;bottom:calc(72px + env(safe-area-inset-bottom));z-index:5;background:var(--panel);padding:8px 0 2px}
+.aviso-accion.les{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 6px 6px 14px;border-color:#d9534a;background:color-mix(in srgb,#d9534a 10%,var(--panel));font-size:15px}
+.aviso-accion.les .btn{flex:none;min-height:44px}
 .rivales-chips{margin-top:10px}
 .rivales-chips .chip-f{border-left:4px solid var(--mc,var(--line))}
 .seg.seg3{grid-template-columns:repeat(3,1fr)}

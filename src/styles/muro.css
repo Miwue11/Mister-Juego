@@ -27,5 +27,4 @@
 .anuncio-ranking .premio small{color:var(--mut);font-size:11px}
 .anuncio-ranking li.yo{font-weight:700}
 .anuncio-extra{display:flex;flex-direction:column;gap:4px;margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:15px}
-.aviso-accion.les{border-color:#d9534a;background:color-mix(in srgb,#d9534a 10%,var(--panel))}
 a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}

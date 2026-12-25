@@ -32,7 +32,6 @@ html[data-theme="dark"] .btn.bad-solid{background:var(--bad);color:#fff}
 .filtro-fila{display:flex;gap:8px;margin-top:4px}
 .filtro-fila .chips{flex:0 1 auto;min-width:0}
 .filtro-fila .chip-f{min-height:44px;min-width:44px}
-html:root .filtro-fila .chip-f.on{background:var(--panel2);color:var(--ink);border-color:var(--accent)}
 .filtro-fila .chip-f b{color:var(--accent)}
 @media (max-width:380px){.filtro-fila,.filtro-fila .chips{gap:4px}.filtro-fila .chip-f{padding-inline:9px}}
 .filtro-fila.vistas{margin-top:12px}

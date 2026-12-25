@@ -5,6 +5,8 @@ import { textoErrores } from "../arbitro/errores.mjs";
 import { pendientesDe } from "../../src/lib/inicio/pendientes.js";
 import { vistaPartido } from "../../src/lib/partidos/vistaPartido.js";
 import { notasProvisionales } from "../../src/lib/partidos/notasProvisionales.js";
+import { datoCabecera } from "../../src/lib/datoCabecera.js";
+import { textoLesionados } from "../../src/lib/lesionados.js";
 
 const ahora = Date.now(), H = 36e5;
 const docu = (id, d) => ({ id, data: () => d });
@@ -63,4 +65,23 @@ test("notasProvisionales: solo si falta alguna nota y la jornada sigue abierta",
   assert.equal(notasProvisionales(j({ fuentes: { as: 5 } }), pts), false);
   assert.equal(notasProvisionales(j(undefined), pts), false);
   assert.equal(notasProvisionales(j({ fuentes: {} }, true), pts), false);
+});
+
+test("datoCabecera: jornada de cuántas y cuánto falta para que cierre el once", () => {
+  const en = ms => ({ 16: { partidos: [{ ts: ahora + ms }, { ts: ahora + ms + H }] }, 17: { partidos: [{ ts: ahora + ms + 170 * H }] } });
+  const eq = (ms, mas) => datoCabecera("equipo", { liga: { nombre: "Liga" }, jornada: 16, calendario: en(ms), ahora, ...mas });
+  assert.equal(eq(29 * H), "El once cierra en 1 d 5 h");
+  assert.equal(eq(100 * H), "El once cierra en 4 d");
+  assert.equal(eq(5 * H), "El once cierra en 5 h");
+  assert.equal(eq(H / 2), "El once cierra en 30 min");
+  assert.equal(eq(-H, { enJuego: true }), "Jornada 16 en juego");
+  assert.equal(datoCabecera("equipo", { liga: { nombre: "Liga" }, ahora }), "Liga");
+  assert.equal(datoCabecera("tabla", { jornada: 1, calendario: { 1: {}, 2: {} }, ahora }), "Jornada 1 de 2");
+  assert.equal(datoCabecera("tabla", { jornada: 16, ahora }), "Jornada 16");
+});
+
+test("textoLesionados: cuenta lesiones y dudas por separado", () => {
+  assert.equal(textoLesionados([]), "");
+  assert.equal(textoLesionados([{ les: "Rotura de fibras" }]), "1 lesionado");
+  assert.equal(textoLesionados([{ les: "Rotura de fibras" }, { les: "Esguince" }, { les: "Duda" }]), "2 lesionados y 1 en duda");
 });
