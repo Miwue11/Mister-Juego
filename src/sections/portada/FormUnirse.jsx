@@ -3,6 +3,7 @@
 import { BotonCopiarCodigo, esAppInstalada } from "../../components/BotonCopiarCodigo.jsx";
 import { BotonPegarCodigo } from "../../components/BotonPegarCodigo.jsx";
 import { CampoPin } from "../../components/CampoPin.jsx";
+import { useCuentaAtras } from "../../hooks/useCuentaAtras.js";
 import { normalizarCodigo, pinValido, pinValidoEntrada } from "../../services/ligas.js";
 import { limpiarNombre } from "../../../shared/reglas.js";
 
@@ -14,6 +15,8 @@ function Previa({ previa }) {
 
 export function FormUnirse({ codigo, setCodigo, porEnlace, invit, ficha, previa, nombre, setNombre, pin, setPin, unirse, volver }) {
   const existe = !!(previa && previa.miembros?.[limpiarNombre(nombre)]);
+  const quedan = useCuentaAtras(codigo, limpiarNombre(nombre));
+  const espera = existe ? quedan : 0;
   return (
     <div className="card form-liga">
       <h2>Unirse a una liga</h2>
@@ -33,7 +36,7 @@ export function FormUnirse({ codigo, setCodigo, porEnlace, invit, ficha, previa,
       <input id="tn2" value={nombre} onChange={e => setNombre(e.target.value)} maxLength={18} placeholder="Tu nombre" autoFocus={!!(invit || ficha)} autoComplete="username" />
       {existe && <p className="note">Ya hay un {limpiarNombre(nombre)} en esta liga. Si eres tú desde otro móvil, pon tu PIN; si no, usa otro nombre.</p>}
       <CampoPin id="pn2" valor={pin} cambiar={setPin} nuevo={!existe} />
-      <button className="btn confirma cta" disabled={!previa || !nombre.trim() || !(existe ? pinValidoEntrada(pin) : pinValido(pin))} onClick={unirse}>{existe ? `Entrar como ${limpiarNombre(nombre)}` : "Unirme"}</button>
+      <button className="btn confirma cta" disabled={espera > 0 || !previa || !nombre.trim() || !(existe ? pinValidoEntrada(pin) : pinValido(pin))} onClick={unirse}>{espera > 0 ? `Espera ${espera} s` : existe ? `Entrar como ${limpiarNombre(nombre)}` : "Unirme"}</button>
       <button className="btn ghost cta2" onClick={volver}>Volver</button>
     </div>
   );
