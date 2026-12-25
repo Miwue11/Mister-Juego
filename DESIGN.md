@@ -103,9 +103,12 @@ que caen en bucle (0,9 s) y se quedan quietas con «reducir movimiento».
   marcador, Jugadores camiseta, Más carpeta con pinza (la secretaría).
 - **Escudo de apartado**: silueta de escudo rellena de `--sec-banda`, contorno de 2 px en `--tiza`, icono
   del apartado en `--sec-luz`. Va en la cabecera (40 × 44) y en los vacíos (en gris).
-- **Escudo de la app: la torre de focos en L.** El poste del foco y la línea del suelo forman la L en tiza,
-  con el balón en la esquina, sobre franjas de césped y una veta de cobre. Sin letras: debe leerse a 16 px.
-  El icono de la app es la misma L sin la silueta del escudo (`scripts/iconos-app.cjs` genera los PNG).
+- **Escudo de la app: «El foco mira».** El poste de la torre de focos y la línea del suelo forman la L en
+  tiza; la cabeza, girada 20°, alumbra el balón con lámparas de cobre sobre verde césped. Tres dibujos por
+  ancho: completo (desde 56 px, seis lámparas y haz), reducido (24 a 55 px, cuatro lámparas) y mínimo
+  (menos de 24 px, una). El icono de la app es el completo sin la silueta del escudo
+  (`scripts/iconos-app.cjs` genera los PNG). Aire libre: un sexto del ancho. No girar, estirar, recolorear
+  ni sombrear.
 
 ## 5. Forma y superficies
 - Dos radios: **12 px** tarjetas y hojas; **8 px** botones, campos, etiquetas y placas. 50 % solo en

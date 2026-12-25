@@ -30,7 +30,7 @@ export async function enablePush(uid) {
   if (!token) throw new UserError("El navegador no ha dado permiso para avisos");
   await setDoc(doc(db, "usuarios", uid), { tokens: arrayUnion(token), avisosDesde: Date.now() }, { merge: true });
   localStorage.setItem(KEY, token);
-  reg.showNotification("Avisos activados", { body: "Te avisaremos de fichajes, clausulazos, ofertas y jornadas.", icon: "liguilla-v3-192.png", tag: "avisos-ok" });
+  reg.showNotification("Avisos activados", { body: "Te avisaremos de fichajes, clausulazos, ofertas y jornadas.", icon: "liguilla-v4-192.png", tag: "avisos-ok" });
 }
 
 // Quita el token de este móvil: deja de recibir avisos.
@@ -45,7 +45,7 @@ export async function disablePush(uid) {
 export async function probarAviso() {
   const reg = await navigator.serviceWorker.getRegistration("./");
   if (!reg) throw new UserError("Activa antes los avisos");
-  await reg.showNotification("Prueba de La Liguilla", { body: "Así te llegarán los avisos.", icon: "liguilla-v3-192.png", tag: "prueba" });
+  await reg.showNotification("Prueba de La Liguilla", { body: "Así te llegarán los avisos.", icon: "liguilla-v4-192.png", tag: "prueba" });
 }
 
 // Avisos de una liga en este móvil: se guardan las ligas silenciadas, así las nuevas llegan activadas.
