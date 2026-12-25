@@ -36,7 +36,9 @@
 .papeleta-lado button{align-self:stretch;margin-top:auto;min-height:48px;border:0;border-top:1px solid var(--line);background:var(--si);color:var(--si-ink);font:600 15px var(--font);cursor:pointer}
 .papeleta-lado.no button{background:var(--no);color:var(--no-ink)}
 .papeleta-lado button:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
-.papeleta:has(.elegido) .papeleta-lado:not(.elegido) button{background:transparent;color:var(--ink)}
+.papeleta-lado button:active,.papeleta-lado.elegido button{background:var(--si-fuerte);color:#fff}
+.papeleta-lado.no button:active,.papeleta-lado.no.elegido button{background:var(--no-fuerte);color:#fff}
+.papeleta:has(.elegido) .papeleta-lado:not(.elegido) button:not(:active){background:transparent;color:var(--mut)}
 .papeleta-faltan{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;font-size:13px;color:var(--mut)}
 .stack>*+*{margin-top:8px}
 .muro{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line);border-left:3px solid var(--mc,transparent);padding-left:8px}

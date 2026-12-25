@@ -130,7 +130,8 @@ que caen en bucle (0,9 s) y se quedan quietas con «reducir movimiento».
   destructivo (abandonar, borrar, cerrar, reiniciar) con borde y texto `--bad` y su icono. Mínimo 44 px.
   **Confirmar** (`.btn.confirma`: pujar, vender, aceptar, ofrecer, pagar, guardar) en verde claro `--si` y
   **rechazar** (`.btn.rechaza`: rechazar, cancelar, retirar) en rojo claro `--no`, iguales en todas las paletas
-  y en claro y oscuro. Abrir o navegar (Gestionar, Cláusula, Compartir) sigue en `--accent` o secundario.
+  y en claro y oscuro. Al pulsarlos se ponen intensos (`--si-fuerte`, `--no-fuerte`); la respuesta que queda
+  elegida (oferta de la liga, papeleta) sigue intensa y la otra se apaga. Abrir o navegar (Gestionar, Cláusula, Compartir) sigue en `--accent` o secundario.
 - **Etiquetas**: 8 px de radio, borde de 1,5 px `--ctl`, texto en `--ink`. Puesto en `--num`.
 - **Avisos**: tarjeta con borde de 1 px del color de su significado e icono; nunca solo color.
 - **Vacíos**: una línea que diga qué hay o qué hacer y el escudo del apartado en gris.
