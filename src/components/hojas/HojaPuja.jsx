@@ -52,7 +52,7 @@ export function HojaPuja({ j, p, puja, onClose, sinFicha }) {
           <div className="chips">
             {PCTS.map(x => {
               const v = Math.round((valor * (1 + x / 100)) / PASO) * PASO;
-              return <button key={x} type="button" className={`chip-f ${Math.abs(cant - v) < PASO ? "on" : ""}`} disabled={v > max} onClick={() => fijar(v)}>{x ? `+${x} %` : "Valor"}</button>;
+              return <button key={x} type="button" aria-pressed={Math.abs(cant - v) < PASO} className={`chip-f ${Math.abs(cant - v) < PASO ? "on" : ""}`} disabled={v > max} onClick={() => fijar(v)}>{x ? `+${x} %` : "Valor"}</button>;
             })}
           </div>
           <div className="puja-sum">

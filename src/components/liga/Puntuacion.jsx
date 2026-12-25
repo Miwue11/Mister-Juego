@@ -17,7 +17,7 @@ export function Puntuacion({ actual, guardar }) {
     <div className="puntuacion">
       <h3>Sistema de puntuación</h3>
       <div className="chips">
-        {PRESETS_PUNTUACION.map(([t, e]) => <button key={t} type="button" className={`chip-f ${igualA(e) ? "on" : ""}`} onClick={() => setGrupos(copia(e))}>{t}</button>)}
+        {PRESETS_PUNTUACION.map(([t, e]) => <button key={t} type="button" aria-pressed={!!igualA(e)} className={`chip-f ${igualA(e) ? "on" : ""}`} onClick={() => setGrupos(copia(e))}>{t}</button>)}
       </div>
       {grupos.map((g, i) => <GrupoPuntuacion key={i} g={g} i={i} quitable={grupos.length > 1}
         cambiar={n => setGrupos(grupos.map((x, k) => (k === i ? n : x)))} quitar={() => setGrupos(grupos.filter((_, k) => k !== i))} />)}

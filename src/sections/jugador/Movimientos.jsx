@@ -14,7 +14,7 @@ const fecha = ts => new Date(ts).toLocaleDateString("es-ES", { day: "numeric", m
 // Lista de movimientos (solo los públicos de la liga).
 export function Movimientos({ j, p }) {
   const eventos = useColeccion(`ligas/${j.codigo}/juegoEventos`, { filtro: ["jugador", String(p.id)] });
-  const lista = eventos.filter(e => TIPOS[e.tipo] && e.publico !== false).sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 8);
+  const lista = (eventos || []).filter(e => TIPOS[e.tipo] && e.publico !== false).sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 8);
   if (!lista.length) return null;
   return (
     <section className="pj-sec">

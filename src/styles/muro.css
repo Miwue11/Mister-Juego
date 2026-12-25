@@ -1,11 +1,11 @@
 /* Tablón de anuncios. */
 /* ===== Tablón de anuncios ===== */
-.tablon-filtros{margin:12px 0 10px}
+.tablon-filtros{padding-block:9px;margin:3px 0 1px}
 .anuncio{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
 .anuncio.mio{border-left:4px solid var(--accent)}
 .anuncio header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
 .anuncio-tipo{font:700 13px var(--head,var(--font));text-transform:uppercase;letter-spacing:.6px;color:var(--mut)}
-.t-clausulazo .anuncio-tipo{color:#e0633a}
+.t-clausulazo .anuncio-tipo{color:color-mix(in srgb,#e0633a 66%,var(--ink))}
 .t-fichaje .anuncio-tipo,.t-jornada .anuncio-tipo{color:var(--accent)}
 .anuncio-cuerpo{display:flex;align-items:center;gap:10px}
 .anuncio-cuerpo .ph{width:48px;height:48px;flex:none}

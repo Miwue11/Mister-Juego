@@ -16,7 +16,7 @@
 .cronica-t small{padding-right:22px;font:700 12px var(--num);text-transform:uppercase;letter-spacing:.4px;color:var(--tono)}
 .cronica-t span{font-size:14px;line-height:1.35;color:var(--mut)}
 .cronica li{position:relative}.cronica li>.icono{position:absolute;top:10px;right:10px}
-html:root .cronica .tag.own{background:color-mix(in srgb,var(--mc,#8a6b70) 22%,var(--panel));color:color-mix(in srgb,var(--mc,#8a6b70) 65%,var(--mix-ink))}
+html:root .cronica .tag.own{background:color-mix(in srgb,var(--mc,#8a6b70) 22%,var(--panel));color:color-mix(in srgb,var(--mc,#8a6b70) 48%,var(--mix-ink))}
 .cronica .btn{display:block;width:calc(100% - 24px);margin:0 12px 12px}
 .cronica-breve{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 12px;width:calc(100% - 24px);min-height:56px;margin:12px;padding:8px 14px;border:1px solid var(--line);border-left:4px solid var(--band-accent);border-radius:12px;background:var(--panel2);font-size:15px}
 .cronica-breve .cronica-k{grid-column:1;color:var(--mut)}.cronica-breve>:nth-child(2){grid-column:1}

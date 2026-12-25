@@ -26,7 +26,7 @@ export function Cabecera({ j, activa, tab, goTo }) {
         {activa && <small>{datoCabecera(tab, { liga: j.liga, config: j.config, jornada: jj?.numero, enJuego: !!jj?.alineaciones && !jj.cerrada, calendario: j.calendario?.jornadas, jugadores: j.pool?.length, ahora })}</small>}
       </div>
       {activa && <BotonAyuda tab={tab} />}
-      {j.miEquipo && <button className="saldo" aria-label="Tu saldo: ver movimientos" onClick={() => goTo?.("liga", { vista: "liga" })}><i aria-hidden="true" />{formatMillions(j.miEquipo.saldo)}</button>}
+      {j.ready && j.miEquipo && <button className="saldo" aria-label="Tu saldo: ver movimientos" onClick={() => goTo?.("liga", { vista: "liga" })}><i aria-hidden="true" />{formatMillions(j.miEquipo.saldo)}</button>}
     </header>
   );
 }

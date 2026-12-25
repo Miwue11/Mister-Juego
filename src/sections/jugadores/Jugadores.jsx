@@ -43,7 +43,7 @@ export function Jugadores() {
       <div className="filtros">
         <input type="search" placeholder="Buscar jugador" value={q} onChange={e => setQ(e.target.value)} aria-label="Buscar jugador" />
         <div className="chips">
-          {[[0, "Todos"], [1, "PT"], [2, "DF"], [3, "MC"], [4, "DL"]].map(([v, l]) => <button key={v} type="button" className={`chip-f ${pos === v ? "on" : ""}`} onClick={() => setPos(v)}>{l}</button>)}
+          {[[0, "Todos"], [1, "PT"], [2, "DF"], [3, "MC"], [4, "DL"]].map(([v, l]) => <button key={v} type="button" aria-pressed={pos === v} className={`chip-f ${pos === v ? "on" : ""}`} onClick={() => setPos(v)}>{l}</button>)}
         </div>
         <div className="grid2">
           <select value={filtro} onChange={e => setFiltro(e.target.value)} aria-label="Filtro">

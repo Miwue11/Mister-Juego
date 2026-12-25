@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useSobreFicha } from "../state/pantallaJugador.js";
 import { useAtrasCierra } from "../hooks/useAtrasCierra.js";
+import { useVentana } from "../hooks/useVentana.js";
 
 // Mientras haya una hoja abierta, la página de detrás no se mueve (también en iPhone).
 let hojasAbiertas = 0, scrollGuardado = 0;
@@ -39,16 +40,13 @@ function useArrastrar(onClose) {
 export function Hoja({ onClose, children, title, alta }) {
   const sobreFicha = useSobreFicha();
   const [dy, arrastre] = useArrastrar(onClose);
-  useEffect(() => {
-    const k = e => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", k);
-    return () => window.removeEventListener("keydown", k);
-  }, [onClose]);
+  const hoja = useRef(null);
+  useVentana(hoja, onClose, sobreFicha ? 1 : 0);
   useEffect(() => { bloquearFondo(); return soltarFondo; }, []);
   useAtrasCierra(onClose);
   return createPortal(
     <div className={`hoja-bg ${sobreFicha ? "sobre-ficha" : ""}`} onClick={onClose}>
-      <div className={`hoja ${alta ? "alta" : ""}`} role="dialog" aria-modal="true" aria-label={typeof title === "string" ? title : undefined} onClick={e => e.stopPropagation()}
+      <div ref={hoja} tabIndex={-1} className={`hoja ${alta ? "alta" : ""}`} role="dialog" aria-modal="true" aria-label={typeof title === "string" ? title : undefined} onClick={e => e.stopPropagation()}
         style={dy ? { transform: `translateY(${dy}px)`, transition: "none" } : undefined}>
         <div className="hoja-cab" {...arrastre}>
           <span className="hoja-asa" aria-hidden="true" />

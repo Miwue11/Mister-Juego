@@ -20,7 +20,7 @@ export function Rivales({ j }) {
     <>
       <Resumen j={j} />
       <div className="chips rivales-chips">
-        {rivales.map(m => <button key={m} type="button" className={`chip-f ${m === actual ? "on" : ""}`} style={memberStyle(m)} onClick={() => setVer(m)}>{displayName(m)}</button>)}
+        {rivales.map(m => <button key={m} type="button" aria-pressed={m === actual} className={`chip-f ${m === actual ? "on" : ""}`} style={memberStyle(m)} onClick={() => setVer(m)}>{displayName(m)}</button>)}
       </div>
       {[actual].map(m => {
         const { al } = repartoEquipo(j, m);

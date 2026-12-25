@@ -6,10 +6,10 @@ import { watchCollection } from "../../services/store.js";
 
 // Lista de tus movimientos de dinero con su concepto e importe.
 export function Movimientos({ j }) {
-  const [rows, setRows] = useState([]);
+  const [rows, setRows] = useState(null);
   // Solo tus movimientos: los de los demás no se pueden leer.
   useEffect(() => (j.me ? watchCollection(`ligas/${j.codigo}/juegoMovs`, setRows, () => setRows([]), { filtro: ["member", j.me] }) : undefined), [j.me, j.codigo]);
-  const mios = [...rows].sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 40);
+  const mios = [...(rows || [])].sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 40);
   return (
     <Card title={displayName(j.me)}>
       {mios.map(r => (
@@ -18,7 +18,7 @@ export function Movimientos({ j }) {
           <b className={`mono ${r.cantidad < 0 ? "err" : "up"}`}>{formatSigned(r.cantidad)}</b>
         </div>
       ))}
-      {!mios.length && <p className="note">Sin movimientos.</p>}
+      {!mios.length && <p className="note">{rows ? "Sin movimientos." : "Cargando…"}</p>}
     </Card>
   );
 }

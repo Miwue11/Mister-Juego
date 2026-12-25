@@ -14,7 +14,7 @@ export function Propuesta({ p, j }) {
     <Card>
       <div className="row"><h2>{p.titulo}</h2><span className="sub"><Cuenta hasta={p.plazo} /></span></div>
       {p.texto && <p className="note">{p.texto}</p>}
-      {p.cambio && <p><span className="tag a">{OPCIONES[p.cambio.clave]?.label}: {valorTxt(p.cambio.clave, j.configRaw?.[p.cambio.clave])} → {valorTxt(p.cambio.clave, p.cambio.valor)}</span></p>}
+      {p.cambio && <p><span className="tag a">{OPCIONES[p.cambio.clave]?.label}: {valorTxt(p.cambio.clave, j.config[p.cambio.clave])} → {valorTxt(p.cambio.clave, p.cambio.valor)}</span></p>}
       <p className="note">Se aprueba con {mayoria(j.miembros.length)}. De {displayName(p.autor)}</p>
       <Papeleta votos={p.votos || {}} miembros={j.miembros} me={j.me} onVotar={votar} />
     </Card>

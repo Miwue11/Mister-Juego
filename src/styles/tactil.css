@@ -1,0 +1,7 @@
+/* Zona táctil de 44 px en los controles pequeños, sin agrandar su dibujo: la capa invisible también recibe el toque. */
+:is(.chip-f,.saldo,.btn-ayuda,.hoja-x,.jornada-volver,.anuncio-mas,.hero-cab,.hero-pie button,.btn){position:relative}
+:is(.chip-f,.saldo,.btn-ayuda,.hoja-x,.jornada-volver,.anuncio-mas,.hero-cab,.hero-pie button,.btn)::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
+/* Las tiras de botones se deslizan y recortan: dejan sitio a esa zona sin moverse */
+:is(.filtros,.pendiente)>.chips{padding-block:9px;margin-block:-9px}
+/* El foco que entra en una ventana al abrirla no se dibuja; sí el de sus botones */
+[aria-modal]:focus{outline:none}

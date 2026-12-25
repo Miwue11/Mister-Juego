@@ -1,6 +1,7 @@
 // Tutorial corto la primera vez (avanza al tocar, se puede saltar) y las marcas de si ya se vio.
 import { Icono } from "./Iconos.jsx";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useVentana } from "../hooks/useVentana.js";
 
 const CLAVE = "cantalTutorial";
 
@@ -21,10 +22,12 @@ export const verTutorialOtraVez = () => { try { localStorage.removeItem(CLAVE); 
 export function Tutorial({ onFin }) {
   const [i, setI] = useState(0);
   const fin = () => { try { localStorage.setItem(CLAVE, "1"); } catch { /* sin almacenamiento */ } onFin(); };
+  const ventana = useRef(null);
+  useVentana(ventana, fin);
   const [icono, titulo, texto] = PASOS[i];
   const ultimo = i === PASOS.length - 1;
   return (
-    <div className="tuto-bg" role="dialog" aria-modal="true" aria-label="Cómo se juega">
+    <div ref={ventana} tabIndex={-1} className="tuto-bg" role="dialog" aria-modal="true" aria-label="Cómo se juega">
       <div className="tuto">
         <div className="tuto-ic"><Icono n={icono} /></div>
         <h2>{titulo}</h2>

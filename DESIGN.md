@@ -176,6 +176,9 @@ que caen en bucle (0,9 s) y se quedan quietas con «reducir movimiento».
 
 ## 9. Accesibilidad
 - Contrastes de la sección 2. Objetivos táctiles de 44 px. Foco visible de 3 px en `--accent`.
+- Los controles que se dibujan más pequeños llevan su zona táctil invisible en `tactil.css`.
+- Ventanas (hojas, ficha, tutorial) con `useVentana`: el foco entra, Tab no sale, Escape cierra solo la de arriba y el foco vuelve.
+- Mientras carga no se enseña una cifra a cero ni un «no hay nada»: esqueleto o nada.
 - Ningún dato se da solo por color: flecha en subidas y bajadas, icono en avisos, texto en el podio.
 - Los motivos y materiales son decorativos (`aria-hidden`); el título de la cabecera es el `h1`.
 

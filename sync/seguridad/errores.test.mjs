@@ -6,6 +6,8 @@ import { pendientesDe } from "../../src/lib/inicio/pendientes.js";
 import { vistaPartido } from "../../src/lib/partidos/vistaPartido.js";
 import { notasProvisionales } from "../../src/lib/partidos/notasProvisionales.js";
 import { datoCabecera } from "../../src/lib/datoCabecera.js";
+import { campoDe, valorDeCampo, valorTxt } from "../../src/sections/votos/valorTxt.js";
+import { memberStyle, setColores } from "../../src/lib/members.js";
 import { textoLesionados } from "../../src/lib/lesionados.js";
 
 const ahora = Date.now(), H = 36e5;
@@ -84,4 +86,25 @@ test("textoLesionados: cuenta lesiones y dudas por separado", () => {
   assert.equal(textoLesionados([]), "");
   assert.equal(textoLesionados([{ les: "Rotura de fibras" }]), "1 lesionado");
   assert.equal(textoLesionados([{ les: "Rotura de fibras" }, { les: "Esguince" }, { les: "Duda" }]), "2 lesionados y 1 en duda");
+});
+
+test("valorTxt: las reglas de dinero se leen en millones y se proponen en millones", () => {
+  assert.equal(valorTxt("premio1", 9000000), "9 M");
+  assert.equal(valorTxt("cierreHora", 17), "17:00");
+  assert.equal(valorTxt("comodines", 2), "2");
+  assert.equal(valorTxt("capitan", false), "No");
+  assert.equal(campoDe("premio1", 6500000), "6,5");
+  assert.equal(campoDe("capitan", true), "no");
+  assert.equal(valorDeCampo("premio1", "6,5"), 6500000);
+  assert.equal(valorDeCampo("premio1", "900"), 20000000);
+  assert.equal(valorDeCampo("comodines", "3"), 3);
+  assert.equal(valorDeCampo("capitan", "si"), true);
+});
+
+test("memberStyle: la inicial va en blanco solo si se lee sobre el color", () => {
+  setColores({ Ana: "#e03131", Eva: "#ff8c1a", Dani: "#f2c230" });
+  assert.equal(memberStyle("Ana")["--mc-on"], "#fff");
+  assert.equal(memberStyle("Eva")["--mc-on"], "#0b1118");
+  assert.equal(memberStyle("Dani")["--mc-on"], "#3a2a00");
+  setColores({});
 });
