@@ -78,8 +78,12 @@
   :root{--rail:256px}
   .wrap.con-nav>:is(main,.pull){max-width:1240px}
   /* Listas largas de jugadores (mercado, jugadores) en dos columnas */
-  main.sec-mercado .card:has(>.jrow),main.sec-jugadores .card:has(>.jrow){display:grid;grid-template-columns:1fr 1fr;column-gap:24px}
+  main.sec-mercado .card:has(>.jrow),:is(main.sec-mercado,main.sec-jugadores) .card:has(>.fm){display:grid;grid-template-columns:1fr 1fr;align-items:end;column-gap:20px}
+  .card>:is(.act-mas-grande,h2){grid-column:1/-1}
 }
+
+/* Móvil tumbado: la barra de saldo no se queda fija, que taparía la lista */
+@media (max-height:480px) and (orientation:landscape){.barra-saldo{position:static}}
 
 /* Cabecera: título corto en móvil cuando el largo no cabe (Cabecera.jsx). */
 .app-header .t-corto{display:none}

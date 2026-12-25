@@ -1,5 +1,6 @@
 // Tablón de la liga, como el de Mister: cada suceso es un anuncio. En los fichajes se pueden
-// desplegar las pujas de los demás; en las jornadas, la clasificación con los premios.
+// desplegar las pujas de los demás; en las jornadas, la clasificación con los premios. El día del cierre de
+// una jornada, su crónica abre el tablón; después queda en una línea dentro de su anuncio.
 import { Icono } from "../../components/Iconos.jsx";
 import { useState } from "react";
 import { Empty } from "../../components/Card.jsx";
@@ -8,7 +9,8 @@ import { useEventosLiga } from "../../hooks/useEventosLiga.js";
 import { displayName, formatMillions, formatWhen } from "../../lib/format.js";
 import { useJuego } from "../../state/JuegoProvider.jsx";
 import { Cronica } from "../../components/jornada/Cronica.jsx";
-import { cronicaDeEvento } from "../../lib/cronica/deEvento.js";
+import { CronicaBreve } from "../../components/jornada/CronicaBreve.jsx";
+import { cronicaDeEvento, eventoDePortada } from "../../lib/cronica/deEvento.js";
 
 const TIPO = {
   fichaje: ["Fichaje", "fichaje"], clausulazo: ["Clausulazo", "rayo"], venta: ["Venta", "billete"], traspaso: ["Traspaso", "traspaso"],
@@ -43,19 +45,21 @@ export function Muro() {
     .filter(e => filtro === "todo" || (filtro === "mercado" && DE_MERCADO.has(e.tipo)) || (filtro === "jornada" && e.tipo === "jornada")
       || (filtro === "mio" && (e.autor === j.me || e.otro === j.me || e.ranking?.some(r => r.m === j.me))))
     .slice(0, ampliado ? 120 : 60);
+  const portada = filtro === "todo" || filtro === "jornada" ? eventoDePortada(j, rows) : null;
   return (
     <>
       <div className="chips tablon-filtros" role="tablist" aria-label="Filtrar el tablón">
         {FILTROS.map(([k, t]) => <button key={k} role="tab" aria-selected={filtro === k} className={`chip-f ${filtro === k ? "on" : ""}`} onClick={() => setFiltro(k)}>{t}</button>)}
       </div>
-      {!rows.length ? <Empty>Aún no hay anuncios.</Empty> : rows.map(e => <Anuncio key={e.id} e={e} j={j} />)}
+      {portada && <Cronica j={j} c={cronicaDeEvento(j, portada)} />}
+      {!rows.length ? <Empty>Aún no hay anuncios.</Empty> : rows.map(e => <Anuncio key={e.id} e={e} j={j} sinCronica={e === portada} />)}
       {hayMas && <button className="act-mas-grande" onClick={() => setAmpliado(true)}>Ver más anuncios</button>}
     </>
   );
 }
 
 // Un anuncio del tablón (fichaje, venta, clausulazo…).
-function Anuncio({ e, j }) {
+function Anuncio({ e, j, sinCronica }) {
   const [abierto, setAbierto] = useState(false);
   const [label, icono] = TIPO[e.tipo] || ["Aviso", "punto"];
   const p = e.jugador ? { ...j.porId[e.jugador], id: e.jugador } : null;
@@ -64,7 +68,7 @@ function Anuncio({ e, j }) {
   const perdidas = e.tipo === "fichaje" ? pujas.filter(x => !(x.m === e.autor && x.c === e.cantidad)) : pujas;
   const mio = e.autor === j.me || e.otro === j.me;
 
-  if (e.tipo === "jornada" && e.ranking) return <AnuncioJornada e={e} j={j} />;
+  if (e.tipo === "jornada" && e.ranking) return <AnuncioJornada e={e} j={j} cronica={sinCronica ? null : cronicaDeEvento(j, e)} />;
 
   return (
     <article className={`anuncio t-${e.tipo} ${mio ? "mio" : ""}`}>
@@ -100,9 +104,8 @@ function Anuncio({ e, j }) {
   );
 }
 
-// Un anuncio del tablón (fichaje, venta, clausulazo…).
-// Anuncio de fin de jornada: clasificación, premios y la crónica.
-function AnuncioJornada({ e, j }) {
+// Anuncio de fin de jornada: clasificación, premios y la línea de la crónica.
+function AnuncioJornada({ e, j, cronica }) {
   const [abierto, setAbierto] = useState(false);
   const lista = abierto ? e.ranking : e.ranking.slice(0, 3);
   const mejor = e.mejor ? { ...j.porId[e.mejor.id], id: e.mejor.id } : null;
@@ -128,7 +131,7 @@ function AnuncioJornada({ e, j }) {
           {e.ultimo && <span><Icono n="bajada" /> Farolillo rojo: <b>{displayName(e.ultimo)}</b></span>}
         </div>
       )}
-      {cronicaDeEvento(j, e) && <Cronica j={j} c={cronicaDeEvento(j, e)} />}
+      {cronica && <CronicaBreve j={j} c={cronica} />}
     </article>
   );
 }

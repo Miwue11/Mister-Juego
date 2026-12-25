@@ -28,7 +28,7 @@
 .puntuacion .pct{display:flex;align-items:center;gap:6px;color:var(--mut)}
 .puntuacion .pct input{width:74px;text-align:right}
 .puntuacion .total{font-weight:700}
-.puntuacion .total.ok b{color:var(--accent)}.puntuacion .total.bad b{color:#e5484d}
+.puntuacion .total.ok b{color:var(--ok)}.puntuacion .total.bad b{color:#e5484d}
 .puntuacion .pct input{width:72px;min-width:72px;max-width:none;padding:6px 10px;text-align:right;-moz-appearance:textfield}
 .puntuacion .pct input::-webkit-outer-spin-button,.puntuacion .pct input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .puntuacion .grupo{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0;background:var(--panel2)}

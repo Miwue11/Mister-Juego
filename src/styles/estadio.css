@@ -88,8 +88,7 @@ html[data-theme="dark"] .fc-foto{background:var(--panel2)}
 .filtros{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .chips{display:flex;gap:6px;overflow-x:auto}
 .chip-f{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:4px 12px;font:600 13px var(--font);cursor:pointer;flex:none}
-.chip-f.on{background:var(--band);color:var(--band-ink);border-color:var(--band)}
-.chip-f.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.chip-f.on{background:var(--panel2);border-color:var(--accent)}
 .delta{display:inline-flex;align-items:center;gap:2px;font:500 11px var(--num);white-space:nowrap;padding:1px 5px;border-radius:8px}
 .delta i{font-style:normal;font-size:11px}
 .delta.up{color:#1f8a4c;background:rgba(42,157,75,.12)}.delta.down{color:#c63c32;background:rgba(217,83,74,.12)}
@@ -99,7 +98,6 @@ html[data-theme="dark"] .delta.up{color:#4fe08f;background:rgba(61,220,132,.12)}
 .fc-once{position:absolute;right:-5px;bottom:-3px;width:16px;height:16px;border-radius:50%;display:inline-grid;place-items:center;font:800 10px/1 var(--font);color:#fff;background:#d9534a;border:2px solid #1d4d2b;box-sizing:content-box}
 .once-leyenda{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:var(--s2) 0 0;font:500 11px var(--font);color:var(--mut)}
 .once-leyenda .fc-once{position:static;border:0;margin-right:-4px}
-/* Formación como «chip» y botón de guardar flotante sobre la barra de abajo. */
+/* Formación como «chip» y, bajo el campo, la barra de guardar: siempre a la vista al deslizar, sin tapar al portero. */
 .lineas>.row select.auto{border-radius:999px;min-height:34px;padding:4px 12px;font:600 13px var(--font);width:auto}
-.guardar-fijo{background:transparent!important;padding:var(--s2) 0!important}
-.guardar-fijo .cta{box-shadow:0 0 0 1px var(--line)}
+.guardar-fijo{position:sticky;top:calc(48px + env(safe-area-inset-top));bottom:calc(70px + env(safe-area-inset-bottom));z-index:5;display:grid;grid-template-columns:1fr auto;gap:8px;margin:8px calc(-1*var(--s4)) 0;padding:10px var(--s4);background:var(--panel);border-block:1px solid var(--line)}

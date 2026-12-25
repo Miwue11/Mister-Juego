@@ -1,4 +1,5 @@
-// Fila de cifras del jugador (se desliza en horizontal): puntos, media, valor, cláusula, partidos y goles.
+// Cifras del jugador en dos bloques: lo que juega (puntos, media, partidos y goles) en placas de marcador y lo
+// que cuesta (valor y cláusula) junto debajo.
 import { Delta } from "../../components/ui.jsx";
 
 const num = v => (v == null ? "–" : Number(v).toLocaleString("es-ES"));
@@ -10,17 +11,19 @@ export function Cifras({ p, ficha, jornadas }) {
   const deLiga = jugadas.length > 0;
   const total = jugadas.reduce((a, x) => a + x.pts, 0);
   const media = deLiga ? (Math.round((total / jugadas.length) * 10) / 10).toString() : p.avg != null ? String(p.avg) : null;
-  const cifras = [
+  const placas = [
     ["Puntos", num(deLiga ? total : p.pts)],
     ["Media", media != null ? media.replace(".", ",") : "–"],
-    ["Valor", num(p.valor), <Delta key="d" v={p.v} vp={p.vp} />],
-    p.clausula ? ["Cláusula", num(p.clausula)] : null,
     ficha?.partidos != null ? ["Partidos", num(ficha.partidos)] : null,
     ficha?.goles != null ? ["Goles", num(ficha.goles)] : null
   ].filter(Boolean);
   return (
     <div className="pj-cifras">
-      {cifras.map(([k, v, extra]) => <div key={k}><small>{k}</small><b>{v}</b>{extra}</div>)}
+      <div className="pj-placas">{placas.map(([k, v]) => <div key={k}><small>{k}</small><b>{v}</b></div>)}</div>
+      <div className="pj-dinero">
+        <div><small>Valor</small><b>{num(p.valor)}</b><Delta v={p.v} vp={p.vp} /></div>
+        {p.clausula ? <div><small>Cláusula</small><b>{num(p.clausula)}</b></div> : null}
+      </div>
     </div>
   );
 }

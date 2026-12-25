@@ -77,6 +77,8 @@ que caen en bucle (0,9 s) y se quedan quietas con «reducir movimiento».
 - Puntos: negativos `--p-neg` #e5534b, 0–1 `--p-mal` #f0883e, 2–4 `--p-med` #e3b341, 5–9 `--p-bien`
   #57ab5a, 10+ `--p-top` #539bf5; «–» gris si no jugó. **La cifra va en `--carbon`**, nunca en blanco.
 - Podio (bases y medallas de las filas): oro #d6b04f, plata #c2b6a0, bronce #c98a5a, con cifra en `--carbon`.
+- `--accent` es para actuar y para lo elegido: el filtro activo va con borde, sin relleno. El dinero que te queda en
+  positivo, en `--ok`.
 - Subidas de precio, gol y entrada en `--ok`; bajadas, gol en propia, penalti fallado y salida en `--bad`;
   asistencia en `--p-top`.
 
@@ -117,7 +119,7 @@ que caen en bucle (0,9 s) y se quedan quietas con «reducir movimiento».
 ## 6. Componentes
 - **Cabecera** (`Cabecera.jsx`): banda del apartado con su material y la lluvia, escudo, título en
   `--num` y debajo un **dato vivo** en `--tiza-mut`: Inicio, nombre de la liga; Mercado, «Cierra hoy a las
-  17:00»; Equipo, «Jornada 16 en 1 d 3 h»; Clasificación, «Jornada 15 de 38»; Jugadores, cuántos hay;
+  17:00»; Equipo, «El once cierra en 1 d 5 h» o «Jornada 16 en juego»; Clasificación y Jornada, «Jornada 15 de 38»; Jugadores, cuántos hay;
   Más, lo que contiene. A la derecha, el motivo del apartado en SVG plano (tiza al 45 % y un toque de
   `--sec-luz`). Al bajar se pliega a una línea y el motivo desaparece.
 - **Barra de abajo** (`Nav.jsx`): fondo `--band`, iconos y etiquetas en `--band-mut`. El activo lleva
@@ -153,6 +155,9 @@ que caen en bucle (0,9 s) y se quedan quietas con «reducir movimiento».
 - **Jugadores — el cromo.** Fila de buscador con puntos, valor y estrella en columnas fijas y la racha bajo
   el nombre; en la ficha, cabecera tipo cromo con borde de
   costura discontinua y las cifras clave en `--num`.
+- **Jugador — la ficha.** Puntos, media, partidos y goles en placas de marcador; valor y cláusula juntos debajo.
+- **Votos — la papeleta.** Partida en dos: Sí (`--ok`) y No (`--bad`) con sus nombres y su botón; debajo, quién falta.
+- **Crónica.** Completa solo al abrir el Tablón el día del cierre y en Temporada; en el resto, una línea que la abre.
 - **Inicio — la placa de la jornada.** Tu puntuación en grande, tu puesto y los titulares que ya han
   puntuado; debajo, la general y el cierre del mercado.
 
