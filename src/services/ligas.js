@@ -5,6 +5,7 @@
 import { arrayRemove, arrayUnion, deleteField, doc, getDoc, runTransaction, serverTimestamp, setDoc, updateDoc, writeBatch } from "firebase/firestore";
 import { db } from "../config/firebase.js";
 import { UserError } from "../lib/errors.js";
+import { empezarEspera, finEspera } from "./esperaPin.js";
 import { COLORES, MAX_MIEMBROS, limpiarNombre, nuevoCodigo } from "../../shared/reglas.js";
 
 const usuario = uid => doc(db, "usuarios", uid);
@@ -114,9 +115,12 @@ async function entrarDesdeOtroMovil(ref, uid, codigo, n, pin, sal) {
   try {
     await setDoc(doc(db, "ligas", codigo, "intentos", n), { uid, prueba: await prueba(sal, n, pin), ts: serverTimestamp() });
   } catch (e) {
-    if (denegado(e)) throw new UserError("Demasiado seguido. Espera 20 segundos y vuelve a probar");
-    throw e;
+    if (!denegado(e)) throw e;
+    // Lo bloqueó otro intento del que este móvil no sabe la hora: se cuenta la espera entera.
+    if (finEspera(codigo, n) <= Date.now()) empezarEspera(codigo, n);
+    throw new UserError("Demasiado seguido. Espera a que termine la cuenta atrás");
   }
+  empezarEspera(codigo, n);
   const b = writeBatch(db);
   b.update(ref, { [`miembros.${n}.uids`]: arrayUnion(uid), uids: arrayUnion(uid), acceso: n });
   b.set(usuario(uid), { ligas: arrayUnion(codigo) }, { merge: true });
@@ -124,7 +128,7 @@ async function entrarDesdeOtroMovil(ref, uid, codigo, n, pin, sal) {
   catch (e) {
     if (!denegado(e)) throw e;
     await espera(300);
-    throw new UserError("PIN incorrecto. Espera 20 segundos para volver a probar");
+    throw new UserError("PIN incorrecto");
   }
 }
 
