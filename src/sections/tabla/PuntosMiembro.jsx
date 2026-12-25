@@ -6,7 +6,7 @@ import { useJuego } from "../../state/JuegoProvider.jsx";
 import { useWatchCol } from "../../state/useWatch.js";
 import { puntosDe, useJornadaVista } from "../../state/jornadaVista.js";
 import { OnceCampo } from "../../components/jornada/OnceCampo.jsx";
-import { EquipoMiembro } from "../../components/EquipoMiembro.jsx";
+import { EquipoMiembro, ListaMiembro } from "../../components/EquipoMiembro.jsx";
 import { useAbrirJugador } from "../../state/pantallaJugador.js";
 
 // Jornadas en las que jugó el miembro, de la más antigua a la actual: { n, pts } (pts null si sigue en juego).
@@ -33,7 +33,7 @@ export function PuntosMiembro({ m, n0 }) {
           </button>
         ))}
       </div>
-      {r ? <><p className="vacio-corto">{r.total} puntos en la jornada {n}</p><OnceCampo j={jv} r={r} /></>
+      {r ? <><p className="vacio-corto">{r.total} puntos en la jornada {n}</p><OnceCampo j={jv} r={r} /><ListaMiembro j={j} m={m} onJugador={p => abrir(p.id)} /></>
         : <EquipoMiembro j={j} m={m} onJugador={p => abrir(p.id)} />}
     </>
   );

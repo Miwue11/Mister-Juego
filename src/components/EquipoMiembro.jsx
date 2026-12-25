@@ -1,7 +1,9 @@
-// El equipo de un miembro: su once en el campo, el banquillo y el resto de la plantilla.
+// El equipo de un miembro: su once en el campo y, debajo, toda la plantilla (titulares incluidos).
 // Lo usan Rivales (mercado) y la hoja de equipo de la Clasificación.
 import { Campo } from "./Campo.jsx";
 import { Jugador, M } from "./ui.jsx";
+import { ListaPlantilla } from "./ListaPlantilla.jsx";
+import { PapelTag } from "./PapelTag.jsx";
 
 // Plantilla de un miembro repartida en once, banquillo y fuera, según su alineación guardada.
 export function repartoEquipo(j, m) {
@@ -14,18 +16,21 @@ export function repartoEquipo(j, m) {
   return { pl, porId, al, titulares, banquillo, resto };
 }
 
-// Campo + banquillo + fuera. `fila(p)` pinta cada jugador de las listas y `dato(p)` lo que sale bajo cada ficha del campo.
+// Toda la plantilla de un miembro en lista. `fila(p, papel)` pinta cada jugador (por defecto con su papel y su valor).
+export function ListaMiembro({ j, m, onJugador, fila }) {
+  const { pl, titulares, banquillo } = repartoEquipo(j, m);
+  const pinta = fila || ((p, papel) => <Jugador key={p.id} p={p} sub={<PapelTag papel={papel} />} right={<M v={p.valor} />} onClick={onJugador ? () => onJugador(p) : undefined} />);
+  return <ListaPlantilla pl={pl} titulares={titulares} banquillo={banquillo} conSuplentes={!!j.config.suplentes} fila={pinta} />;
+}
+
+// Campo + plantilla completa. `dato(p)` es lo que sale bajo cada ficha del campo.
 export function EquipoMiembro({ j, m, onJugador, dato, fila }) {
-  const { porId, al, titulares, banquillo, resto } = repartoEquipo(j, m);
-  const pinta = fila || (p => <Jugador key={p.id} p={p} right={<M v={p.valor} />} onClick={onJugador ? () => onJugador(p) : undefined} />);
+  const { porId, al, titulares } = repartoEquipo(j, m);
   return (
     <>
       <Campo formacion={al.formacion} titulares={titulares} porId={porId} capitan={al.capitan} conCapitan={j.config.capitan}
         onHueco={() => {}} onJugador={id => onJugador?.(porId[id])} dato={dato} soloVer />
-      {banquillo.length > 0 && <h3><span>Banquillo</span><span>{banquillo.length}</span></h3>}
-      {banquillo.map(id => pinta(porId[id]))}
-      {resto.length > 0 && <h3><span>No convocados</span><span>{resto.length}</span></h3>}
-      {resto.map(pinta)}
+      <ListaMiembro j={j} m={m} onJugador={onJugador} fila={fila} />
     </>
   );
 }

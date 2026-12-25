@@ -4,11 +4,12 @@ import { Card, Empty } from "../../components/Card.jsx";
 import { Jugador, M, Miembro } from "../../components/ui.jsx";
 import { displayName, formatMillions } from "../../lib/format.js";
 import { EquipoMiembro, repartoEquipo } from "../../components/EquipoMiembro.jsx";
+import { PapelTag } from "../../components/PapelTag.jsx";
 import { memberStyle } from "../../lib/members.js";
 import { Resumen } from "./Resumen.jsx";
 import { useAbrirJugador } from "../../state/pantallaJugador.js";
 
-// Chips con cada rival y su campo, banquillo y resto de jugadores.
+// Chips con cada rival y su campo y toda su plantilla.
 export function Rivales({ j }) {
   const abrir = useAbrirJugador();
   const ahora = Date.now();
@@ -24,11 +25,14 @@ export function Rivales({ j }) {
       </div>
       {[actual].map(m => {
         const { al } = repartoEquipo(j, m);
-        const fila = p => {
+        const fila = (p, papel) => {
           const blind = (p.blindadoHasta || 0) > ahora;
           return (
             <Jugador key={p.id} p={p} className={blind || p.cedidoA ? "dim" : ""} onClick={() => abrir(p.id)}
-              sub={blind ? <span className="tag">Blindado</span> : p.cedidoA ? <span className="tag">Cedido</span> : p.subidas ? <span className="tag">+{p.subidas}</span> : null}
+              sub={<>
+                <PapelTag papel={papel} />
+                {blind ? <span className="tag">Blindado</span> : p.cedidoA ? <span className="tag">Cedido</span> : p.subidas ? <span className="tag">+{p.subidas}</span> : null}
+              </>}
               right={<M v={p.clausula} />} />
           );
         };

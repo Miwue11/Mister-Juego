@@ -1,5 +1,5 @@
-// Tarjeta de la alineación: formación, campo con el once (con la media de puntos de cada uno), banquillo
-// y el resto de la plantilla.
+// Tarjeta de la alineación: formación, campo con el once (con la media de puntos de cada uno) y, debajo,
+// toda la plantilla con el papel de cada jugador.
 // Con la jornada en juego se ve la alineación fijada (solo lectura) y el botón del comodín.
 import { Card } from "../../components/Card.jsx";
 import { Campo } from "../../components/Campo.jsx";
@@ -7,7 +7,7 @@ import { FORMACIONES } from "../../../shared/reglas.js";
 import { FilaPlantilla } from "./FilaPlantilla.jsx";
 import { enElOnce } from "../../lib/partidos/onces.js";
 import { AlineacionFija } from "./AlineacionFija.jsx";
-import { Reservas } from "./Reservas.jsx";
+import { ListaPlantilla } from "../../components/ListaPlantilla.jsx";
 import { LeyendaOnce } from "./LeyendaOnce.jsx";
 import { MarcaOnce } from "./MarcaOnce.jsx";
 import { Media } from "../../components/jugador/index.js";
@@ -18,9 +18,7 @@ export function Alineacion({ j, ed, fija, enVenta, onJugador, onHueco, onComodin
   const { al, porId, plantilla, sucio, acciones } = ed;
   if (!plantilla.length) return <EquipoVacio onMercado={onMercado} />;
   const vista = fija || al;
-  const banquillo = vista.banquillo.filter(id => porId[id]).map(id => porId[id]);
-  const resto = plantilla.filter(p => !vista.titulares.includes(p.id) && !vista.banquillo.includes(p.id));
-  const fila = p => <FilaPlantilla key={p.id} j={j} p={p} capitan={vista.capitan === p.id} enVenta={enVenta.has(p.id)} onClick={() => onJugador(p.id)} />;
+  const fila = (p, papel) => <FilaPlantilla key={p.id} j={j} p={p} papel={papel} capitan={vista.capitan === p.id} enVenta={enVenta.has(p.id)} onClick={() => onJugador(p.id)} />;
   const partidos = j.actual?.partidos || [];
   const marca = p => <MarcaOnce o={enElOnce(partidos, p)} />;
   const hayFuera = vista.titulares.some(id => porId[id] && enElOnce(partidos, porId[id])?.titular === false);
@@ -42,7 +40,7 @@ export function Alineacion({ j, ed, fija, enVenta, onJugador, onHueco, onComodin
         </div>
       )}
       {hayFuera && <LeyendaOnce />}
-      <Reservas conSuplentes={!!j.config.suplentes} banquillo={banquillo} resto={resto} enOnce={vista.titulares.length} total={plantilla.length} fila={fila} />
+      <ListaPlantilla pl={plantilla} titulares={vista.titulares} banquillo={vista.banquillo.filter(id => porId[id])} conSuplentes={!!j.config.suplentes} fila={fila} />
     </Card>
   );
 }
