@@ -34,7 +34,7 @@ export function ElegirInicio({ j }) {
             </button>
           ))}
         </div>
-        <button className="btn ok cta" disabled={!modo || busy} onClick={go}>
+        <button className="btn confirma cta" disabled={!modo || busy} onClick={go}>
           {!modo ? "Elige una opción" : modo === "aleatorio" ? "Rellenar mi equipo" : `Empezar con ${saldo}`}
         </button>
       </div>

@@ -10,13 +10,13 @@ import { ventaYaAceptada } from "../../../shared/reglas.js";
 function Botones({ o, j, run }) {
   const recibida = o.a === j.me;
   if (o.estado === "acordada") return recibida
-    ? <button className="btn ghost sm" onClick={() => run(() => j.acc.desacordarOferta(j.me, o, j), "Ya no la aceptas: vuelve a estar pendiente")}>Echarme atrás</button>
+    ? <button className="btn rechaza sm" onClick={() => run(() => j.acc.desacordarOferta(j.me, o, j), "Ya no la aceptas: vuelve a estar pendiente")}>Echarme atrás</button>
     : <span className="note">No se puede retirar: ya la ha aceptado.</span>;
   const otra = recibida && ventaYaAceptada(j.me, o.playerId, j.mercado?.items, j.ofertas, o.id);
   return recibida ? <>
-    {otra ? <span className="note">Ya has aceptado otra por él.</span> : <button className="btn ok sm" onClick={() => run(() => j.acc.responderOferta(j.me, o, true, j), "Aceptada: se completa en el cierre del mercado")}>Aceptar</button>}
-    <button className="btn bad sm" onClick={() => run(() => j.acc.responderOferta(j.me, o, false, j), "Oferta rechazada")}>Rechazar</button>
-  </> : <button className="btn ghost sm" onClick={() => run(() => j.acc.cancelarOferta(o.id), "Oferta retirada")}>Retirar</button>;
+    {otra ? <span className="note">Ya has aceptado otra por él.</span> : <button className="btn confirma sm" onClick={() => run(() => j.acc.responderOferta(j.me, o, true, j), "Aceptada: se completa en el cierre del mercado")}>Aceptar</button>}
+    <button className="btn rechaza sm" onClick={() => run(() => j.acc.responderOferta(j.me, o, false, j), "Oferta rechazada")}>Rechazar</button>
+  </> : <button className="btn rechaza sm" onClick={() => run(() => j.acc.cancelarOferta(o.id), "Oferta retirada")}>Retirar</button>;
 }
 
 // Ofertas pendientes y aceptadas (a la espera del cierre).

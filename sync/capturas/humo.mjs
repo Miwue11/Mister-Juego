@@ -82,7 +82,7 @@ try {
   for (const p of [ana, beto]) {
     await p.reload(); await espera(3000);
     await p.getByRole("radio").first().click(); await espera(300);
-    await p.locator(".btn.ok.cta").first().click(); await espera(2500);
+    await p.locator(".btn.confirma.cta").first().click(); await espera(2500);
   }
   arbitro();
   await db.doc(`ligas/${codigo}/juego/config`).update({ desdeJornada: 16 });
@@ -116,7 +116,7 @@ try {
   console.log("Pujar desde la ficha del jugador");
   await ana.goto(`${URL}?tab=mercado`); await espera(3000);
   await ana.getByRole("button", { name: /Pujar/i }).first().click().catch(() => {});
-  await ana.locator(".hoja .btn.ok.cta").first().click({ timeout: 20000 }).catch(() => {});
+  await ana.locator(".hoja .btn.confirma.cta").first().click({ timeout: 20000 }).catch(() => {});
   (await hasta(async () => (await db.collection(`ligas/${codigo}/juegoPujas`).get()).size > 0)) ? bien("la puja se guarda") : fallo("no deja pujar (la hoja no responde)");
 
   console.log("Cambiar el código de la liga");

@@ -43,16 +43,16 @@ export function HojaClausula({ j, p, onClose, sinFicha }) {
               {cerradas ? <p className="note warn">Clausulazos cerrados hasta el primer partido. Las ofertas sí.</p>
                 : blind ? <p className="note">Blindado hasta {formatWhen(p.blindadoHasta)}.</p>
                 : llena ? <p className="note warn">Tienes la plantilla llena: vende o suelta a alguien antes de fichar.</p>
-                : <button className="btn ok cta" disabled={!llega} onClick={() => setPaso("clausula")}>{llega ? `Clausulazo por ${formatMillions(p.clausula)}` : `Te pasas ${formatMillions(p.clausula - saldo - (j.deudaMax || 0))} de tu deuda máxima`}</button>}
+                : <button className="btn confirma cta" disabled={!llega} onClick={() => setPaso("clausula")}>{llega ? `Clausulazo por ${formatMillions(p.clausula)}` : `Te pasas ${formatMillions(p.clausula - saldo - (j.deudaMax || 0))} de tu deuda máxima`}</button>}
               {!llena && !llega && !cerradas && !blind && j.deudaPendiente > 0 && <p className="note">El dinero de tus ventas aceptadas se reconoce en unos minutos.</p>}
               {mia ? (
                 <div className="row oferta-mia"><span>Ofreces <M v={mia.cantidad} /></span>{mia.estado === "acordada"
                   ? <span className="tag v">Aceptada, se completa al cierre</span>
-                  : <button className="btn ghost sm" onClick={() => run(() => j.acc.cancelarOferta(mia.id), "Oferta retirada")}>Retirar</button>}</div>
+                  : <button className="btn rechaza sm" onClick={() => run(() => j.acc.cancelarOferta(mia.id), "Oferta retirada")}>Retirar</button>}</div>
               ) : (
                 <div className="oferta-fila">
                   <MoneyInput id="oferta" label={`Oferta a ${displayName(p.dueno)}`} value={oferta} onChange={setOferta} />
-                  <button className="btn" onClick={() => setPaso("oferta")} disabled={!cantOferta || llena} title={llena ? "Tienes la plantilla llena" : undefined}>Ofrecer</button>
+                  <button className="btn confirma" onClick={() => setPaso("oferta")} disabled={!cantOferta || llena} title={llena ? "Tienes la plantilla llena" : undefined}>Ofrecer</button>
                 </div>
               )}
             </>

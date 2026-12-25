@@ -24,7 +24,7 @@ export function Puntuacion({ actual, guardar }) {
       {grupos.length < 4 && <div className="btns"><button type="button" className="btn ghost sm" onClick={() => setGrupos([...grupos, { peso: 0, fuentes: { sofascore: 100 } }])}>+ Añadir grupo</button></div>}
       <div className={`row pl total ${total === 100 ? "ok" : "bad"}`}><span>Total de los grupos</span><b>{total} %</b></div>
       {esquema.grupos.length > 0 && <p className="formula">Puntos = {textoPuntuacion(esquema)}</p>}
-      {cambiado && <div className="btns"><button className="btn ok" disabled={!valido} onClick={() => guardar({ grupos: esquema.grupos })}>{valido ? "Guardar puntuación" : "Los % tienen que sumar 100"}</button><button className="btn ghost" onClick={() => setGrupos(inicial())}>Deshacer</button></div>}
+      {cambiado && <div className="btns"><button className="btn confirma" disabled={!valido} onClick={() => guardar({ grupos: esquema.grupos })}>{valido ? "Guardar puntuación" : "Los % tienen que sumar 100"}</button><button className="btn rechaza" onClick={() => setGrupos(inicial())}>Deshacer</button></div>}
       <p className="note">En directo cuenta SofaScore; los cronistas se suman unas horas después del partido.</p>
     </div>
   );

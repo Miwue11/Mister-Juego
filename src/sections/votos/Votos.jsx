@@ -64,8 +64,8 @@ function Nueva({ j }) {
         ? <select aria-label="Valor" value={valor} onChange={e => setValor(e.target.value)} style={{ marginTop: 8 }}>{Object.entries(op.valores).map(([x, t]) => <option key={x} value={x}>{t}</option>)}</select>
         : <input aria-label="Valor" inputMode="decimal" value={valor} onChange={e => setValor(e.target.value)} style={{ marginTop: 8 }} />)}
       <div className="btns">
-        <button className="btn ok" onClick={() => run(() => j.acc.proponer(j.me, { titulo, texto, cambio }, j.config.votoHoras), "Propuesta abierta", reset)}>Proponer</button>
-        <button className="btn ghost" onClick={reset}>Cancelar</button>
+        <button className="btn confirma" onClick={() => run(() => j.acc.proponer(j.me, { titulo, texto, cambio }, j.config.votoHoras), "Propuesta abierta", reset)}>Proponer</button>
+        <button className="btn rechaza" onClick={reset}>Cancelar</button>
       </div>
     </Card>
   );

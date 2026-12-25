@@ -62,10 +62,10 @@ export function HojaPuja({ j, p, puja, onClose, sinFicha }) {
           </div>
           {tras < 0 && <p className="note warn">Si ganas tus pujas te quedas en negativo: si sigues así 1 h antes del primer partido, puntúas 0 y no cobras premio.</p>}
           {llena && <p className="note warn">Tienes la plantilla llena: vende o suelta a alguien antes de pujar.</p>}
-          <button className="btn ok cta" disabled={llena} onClick={() => run(() => j.acc.pujar(j.me, p.id, cant, j), puja ? "Puja cambiada" : "Puja hecha", onClose, deshacerPuja)}>
+          <button className="btn confirma cta" disabled={llena} onClick={() => run(() => j.acc.pujar(j.me, p.id, cant, j), puja ? "Puja cambiada" : "Puja hecha", onClose, deshacerPuja)}>
             {puja ? "Cambiar puja a" : "Pujar"} {formatMillions(cant)}
           </button>
-          {puja && <button className="btn ghost cta2" onClick={() => run(() => j.acc.quitarPuja(j.me, p.id), "Puja retirada", onClose, () => j.acc.pujar(j.me, p.id, puja.cantidad, j))}>Retirar puja de {formatMillions(puja.cantidad)}</button>}
+          {puja && <button className="btn rechaza cta2" onClick={() => run(() => j.acc.quitarPuja(j.me, p.id), "Puja retirada", onClose, () => j.acc.pujar(j.me, p.id, puja.cantidad, j))}>Retirar puja de {formatMillions(puja.cantidad)}</button>}
         </div>
       )}
       {!sinFicha && <Ficha p={p} valor={valor} />}

@@ -33,9 +33,10 @@
 .papeleta-k{font:700 15px var(--num);text-transform:uppercase;color:var(--voto)}
 .papeleta-lado>b{font:700 34px/1 var(--num);color:var(--voto)}
 .papeleta-quien{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;padding:0 8px 12px}
-.papeleta-lado button{align-self:stretch;margin-top:auto;min-height:48px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:600 15px var(--font);cursor:pointer}
+.papeleta-lado button{align-self:stretch;margin-top:auto;min-height:48px;border:0;border-top:1px solid var(--line);background:var(--si);color:var(--si-ink);font:600 15px var(--font);cursor:pointer}
+.papeleta-lado.no button{background:var(--no);color:var(--no-ink)}
 .papeleta-lado button:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
-.papeleta-lado.elegido button{background:color-mix(in srgb,var(--voto) 16%,transparent);color:var(--voto)}
+.papeleta:has(.elegido) .papeleta-lado:not(.elegido) button{background:transparent;color:var(--ink)}
 .papeleta-faltan{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;font-size:13px;color:var(--mut)}
 .stack>*+*{margin-top:8px}
 .muro{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line);border-left:3px solid var(--mc,transparent);padding-left:8px}
