@@ -9,8 +9,14 @@ let registro = {};
 export const setColores = r => { registro = r || {}; };
 const PALETA = ["#e03131", "#1f8ef0", "#2fa84f", "#f2c230", "#9b5de5", "#ff8c1a", "#00b8a9", "#f15bb5"];
 const hash = m => [...String(m)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+// Solo dejamos pasar un hex #rrggbb: así un color manipulado (p. ej. url(...) para delatar quién lo mira)
+// nunca entra en la variable CSS --mc; si no es válido, usamos un color sacado del nombre.
+const HEX = /^#[0-9a-fA-F]{6}$/;
 // Color de un miembro.
-export const memberColor = m => registro[m] || PALETA[hash(m) % PALETA.length];
+export const memberColor = m => {
+  const c = registro[m];
+  return typeof c === "string" && HEX.test(c) ? c : PALETA[hash(m) % PALETA.length];
+};
 // Estilo con el color del miembro (para etiquetas y bordes).
 export function memberStyle(m) {
   if (!m) return undefined;

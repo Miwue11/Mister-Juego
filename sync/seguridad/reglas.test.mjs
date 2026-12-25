@@ -187,7 +187,7 @@ await prueba("crear una liga con su config", "pasar", () => {
 await prueba("ver una liga sabiendo el código", "pasar", () => getDoc(doc(X(), "ligas", L)));
 await prueba("unirse a una liga creando tu PIN", "pasar", () => {
   const b = writeBatch(X());
-  b.update(doc(X(), "ligas", L), { "miembros.Dani": { uids: ["extrano"], admin: false, pin: true }, uids: arrayUnion("extrano"), acceso: "Dani" });
+  b.update(doc(X(), "ligas", L), { "miembros.Dani": { uids: ["extrano"], color: "#1f8ef0", admin: false, unido: Date.now(), pin: true }, uids: arrayUnion("extrano"), acceso: "Dani" });
   b.set(doc(X(), P("claves/Dani")), { h: huella(L, "Dani", "5555"), creada: serverTimestamp() });
   return b.commit();
 });
@@ -338,7 +338,7 @@ await prueba("echarse atrás sin devolver el dinero", "fallar", async () => {
 });
 await prueba("completar uno mismo el traspaso de una oferta", "fallar", () => updateDoc(doc(A(), P("juegoOfertas/o1")), { estado: "aceptada", resuelta: 2 }));
 await prueba("aceptar una cesión", "pasar", () => lote(B(), (b, d) => {
-  b.update(d("juegoFichajes/7"), { cesion: { a: "Beto", desde: 1, hasta: 2 } });
+  b.update(d("juegoFichajes/7"), { cesion: { a: "Beto", desde: Date.now(), hasta: Date.now() + 7 * 864e5 } });
   b.set(d("juegoSaldos/Beto"), { saldo: 49500000, op: "7" }, { merge: true });
   b.set(d("juegoSaldos/Ana"), { saldo: 50500000, op: "7" }, { merge: true });
   b.update(d("juegoEquipos/Ana"), { alineacion: { titulares: [], banquillo: [] }, op: "7" });
@@ -643,10 +643,46 @@ await prueba("echarse atrás de una oferta (devolución)", "pasar", async () => 
 // Aceptar una cesión: el que la recibe (Beto) paga el precio pactado al dueño (Ana).
 await prueba("aceptar una cesión", "pasar", () => lote(B(), (b, d) => {
   b.update(d("juegoCesiones/c1"), { estado: "aceptada", resuelta: 2 });
-  b.update(d("juegoFichajes/7"), { cesion: { a: "Beto", desde: 1, hasta: Date.now() + 7 * 864e5 } });
+  b.update(d("juegoFichajes/7"), { cesion: { a: "Beto", desde: Date.now(), hasta: Date.now() + 7 * 864e5 } });
   b.set(d("juegoSaldos/Beto"), { saldo: 50000000 - 500000, op: "7" }, { merge: true });
   b.set(d("juegoSaldos/Ana"), { saldo: 50000000 + 500000, op: "7" }, { merge: true });
   b.set(...parte(d, 7, { tipo: "cesion", autor: "Beto", otro: "Ana", precio: 500000, ref: "c1", delta: { Beto: -500000, Ana: 500000 } }));
 }));
+
+console.log("\nAuditoría de ciberseguridad: fallos altos (V3, V4, V7, V7b)");
+// V7: unirse con un color que no es un hex (un valor CSS tipo url() delataría a quien lo mire).
+await prueba("V7 unirse con un color CSS malicioso", "fallar", () => {
+  const b = writeBatch(X());
+  b.update(doc(X(), "ligas", L), { "miembros.Eva": { uids: ["extrano"], color: "url(https://x/y)", admin: false, unido: Date.now(), pin: true }, uids: arrayUnion("extrano"), acceso: "Eva" });
+  b.set(doc(X(), P("claves/Eva")), { h: huella(L, "Eva", "555555"), creada: serverTimestamp() });
+  return b.commit();
+});
+// V7b: unirse con unido=0 para colarse como el miembro más antiguo y heredar el admin.
+await prueba("V7b unirse con unido=0", "fallar", () => {
+  const b = writeBatch(X());
+  b.update(doc(X(), "ligas", L), { "miembros.Eva": { uids: ["extrano"], color: "#1f8ef0", admin: false, unido: 0, pin: true }, uids: arrayUnion("extrano"), acceso: "Eva" });
+  b.set(doc(X(), P("claves/Eva")), { h: huella(L, "Eva", "555555"), creada: serverTimestamp() });
+  return b.commit();
+});
+// V3: la cesión no puede durar más de los días pactados (c1 son 7 días).
+await prueba("V3 cesión eterna (hasta lejísimos)", "fallar", () => lote(B(), (b, d) => {
+  b.update(d("juegoCesiones/c1"), { estado: "aceptada", resuelta: 2 });
+  b.update(d("juegoFichajes/7"), { cesion: { a: "Beto", desde: Date.now(), hasta: Date.now() + 9999 * 864e5 } });
+  b.set(d("juegoSaldos/Beto"), { saldo: 50000000 - 500000, op: "7" }, { merge: true });
+  b.set(d("juegoSaldos/Ana"), { saldo: 50000000 + 500000, op: "7" }, { merge: true });
+  b.set(...parte(d, 7, { tipo: "cesion", autor: "Beto", otro: "Ana", precio: 500000, ref: "c1", delta: { Beto: -500000, Ana: 500000 } }));
+}));
+// V4: al traspasar un jugador no se puede vaciar la alineación del rival (solo sale el traspasado).
+const ceder7ConAlineacion = (titDespues) => lote(B(), (b, d) => {
+  b.update(d("juegoCesiones/c1"), { estado: "aceptada", resuelta: 2 });
+  b.update(d("juegoFichajes/7"), { cesion: { a: "Beto", desde: Date.now(), hasta: Date.now() + 7 * 864e5 } });
+  b.set(d("juegoSaldos/Beto"), { saldo: 50000000 - 500000, op: "7" }, { merge: true });
+  b.set(d("juegoSaldos/Ana"), { saldo: 50000000 + 500000, op: "7" }, { merge: true });
+  b.update(d("juegoEquipos/Ana"), { alineacion: { titulares: titDespues, banquillo: [] }, op: "7" });
+  b.set(...parte(d, 7, { tipo: "cesion", autor: "Beto", otro: "Ana", precio: 500000, ref: "c1", delta: { Beto: -500000, Ana: 500000 } }));
+});
+const ponerAlineacionAna = () => env.withSecurityRulesDisabled(ctx => updateDoc(doc(ctx.firestore(), P("juegoEquipos/Ana")), { alineacion: { titulares: [7, 99], banquillo: [] } }));
+await prueba("V4 vaciar la alineación del rival al traspasar", "fallar", async () => { await ponerAlineacionAna(); return ceder7ConAlineacion([]); });
+await prueba("V4 traspaso que quita solo al jugador traspasado", "pasar", async () => { await ponerAlineacionAna(); return ceder7ConAlineacion([99]); });
 
 await fin();
