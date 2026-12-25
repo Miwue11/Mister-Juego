@@ -19,7 +19,11 @@ function dbFalsa(colecciones = {}) {
       return { docs, empty: !docs.length };
     }
   });
-  const ref = ruta => ({ ruta, set: async () => {}, update: async () => {}, delete: async () => {} });
+  const ref = ruta => ({
+    ruta,
+    get: async () => { const i = ruta.indexOf("/"); const d = (colecciones[ruta.slice(0, i)] || []).find(x => x.id === ruta.slice(i + 1)); return { exists: !!d, data: () => d?.datos }; },
+    set: async () => {}, update: async () => {}, delete: async () => {}
+  });
   const coleccion = nombre => ({ ...consulta(nombre), doc: () => ref(`${nombre}/auto${++n}`) });
   const batch = () => ({
     set: (r, datos, op) => escrito.push({ ruta: r.ruta, datos, op }),
@@ -47,8 +51,8 @@ function liga({ saldos = {}, fichajes = {}, items, config = {} } = {}) {
 }
 
 // Lanza el cierre y devuelve los fichajes nuevos (id → dueño y precio), los cobros y las pujas que quedan sin borrar.
-async function cierra(s, pujas) {
-  const db = dbFalsa({ juegoPujas: pujas });
+async function cierra(s, pujas, saldosVivos) {
+  const db = dbFalsa({ juegoPujas: pujas, ...(saldosVivos ? { juegoSaldos: Object.entries(saldosVivos).map(([id, saldo]) => ({ id, datos: { saldo } })) } : {}) });
   const log = console.log;
   console.log = () => {};
   try { await mercado(db, s); } finally { console.log = log; }
@@ -169,4 +173,21 @@ test("las pujas de un jugador se borran en el mismo lote que su fichaje", async 
   const orden = r.db.escrito.map(e => (e.borrar && e.ruta.startsWith("juegoPujas/") ? "borra" : e.ruta === "juegoFichajes/1" ? "fichaje" : null)).filter(Boolean);
   assert.deepEqual(orden.sort(), ["borra", "borra", "fichaje"]);
   assert.equal(r.borradas.length, 2, "cada puja se borra una sola vez");
+});
+
+// R1 (carrera): si el pujador gastó justo en los segundos del cierre, su saldo vivo (juegoSaldos) ya no le llega,
+// aunque la foto del inicio dijera que sí. La puja se anula y no se queda en negativo.
+test("R1 puja anulada si el saldo vivo ya no llega (gasto en el cierre)", async () => {
+  const s = liga();
+  // Foto: Beto tiene 50 M. En vivo ya solo le queda 1 M (gastó fuera mientras corría el cierre).
+  const r = await cierra(s, [puja("Beto", 1, 7e6, 1)], { Beto: 1e6 });
+  assert.deepEqual(r.fichados, {}, "no se le adjudica una puja que ya no puede pagar");
+  assert.deepEqual(r.cobros, [], "no se le cobra");
+});
+
+// Control: con el saldo vivo intacto, la misma puja sí gana (la deriva es 0).
+test("con el saldo vivo intacto la puja gana como siempre", async () => {
+  const s = liga();
+  const r = await cierra(s, [puja("Beto", 1, 7e6, 1)], { Beto: 50e6 });
+  assert.deepEqual(r.fichados, { 1: ["Beto", 7e6] });
 });

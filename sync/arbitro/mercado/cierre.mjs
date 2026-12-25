@@ -21,7 +21,9 @@ function pujaValida(x, p, item) {
   // Si el dueño aceptó la oferta de la liga, solo le gana una puja mayor.
   if (item.vendedor && item.oferta?.estado === "aceptada" && p.cantidad <= item.oferta.cantidad) return false;
   if (plantillaDe(s, m).length >= c.maxPlantilla) { log(`Puja por ${p.playerId} anulada: plantilla llena`); return false; }
-  if (p.cantidad > pujaMaxima(saldo[m], valorPlantilla(s, m), c)) { log(`Puja por ${p.playerId} anulada: no le llega al pujador`); return false; }
+  // Saldo real al adjudicar: la foto del inicio más lo que el pujador haya movido fuera entre tanto (deriva),
+  // para que una compra hecha justo en los segundos del cierre no le deje pagando de más (carrera R1).
+  if (p.cantidad > pujaMaxima(saldo[m] + (x.drift[m] || 0), valorPlantilla(s, m), c)) { log(`Puja por ${p.playerId} anulada: no le llega al pujador`); return false; }
   if (p.cantidad < pujaMinima(valorDe(s, p.playerId), p.valorVisto)) { log(`Puja por ${p.playerId} anulada: por debajo de su valor`); return false; }
   return true;
 }
@@ -53,12 +55,23 @@ async function registrarFichaje(x, p, item) {
     titulo: "Fichaje", para: [m, ...(item.vendedor ? [item.vendedor] : [])], tab: "equipo" });
 }
 
+// Deriva del saldo de un pujador: cuánto ha cambiado su saldo de verdad (juegoSaldos, en vivo) respecto a la foto
+// con la que empezó el cierre. Se mide una sola vez por miembro, antes de adjudicarle nada. Si no tiene documento
+// de saldo, no se aplica deriva (se usa la foto tal cual).
+async function ajustarSaldoVivo(x, m) {
+  if (m in x.drift) return;
+  const d = await x.db.doc("juegoSaldos/" + m).get();
+  x.drift[m] = d.exists ? (+d.data().saldo || 0) - (x.saldo[m] ?? 0) : 0;
+}
+
 // Las pujas van de mayor a menor: la primera válida por jugador se lo lleva.
 async function adjudicarPujas(x) {
   const enMercado = new Map(x.items.map(i => [i.id, i]));
   for (const p of x.pujas) {
     const item = enMercado.get(p.playerId);
-    if (!item || x.vendidos.has(p.playerId) || !pujaValida(x, p, item)) continue;
+    if (!item || x.vendidos.has(p.playerId)) continue;
+    await ajustarSaldoVivo(x, p.member);
+    if (!pujaValida(x, p, item)) continue;
     await registrarFichaje(x, p, item);
   }
   // Las pujas que no ganaron nada (las de los jugadores adjudicados ya se borraron con su fichaje).
@@ -122,7 +135,7 @@ async function contextoCierre(db, s, caja) {
   // anterior cortado a medias lo dejó fichado pero aún en la lista).
   s.mercado.items = (s.mercado.items || []).filter(i => !(i.vendedor && traspasados.has(String(i.id))) && (i.vendedor || !s.fichajes[String(i.id)]));
   return { db, s, c: cfg(s.config), caja, pujas: await leerPujas(db), items: [...(s.mercado.items || [])],
-    saldo: Object.fromEntries(Object.entries(s.equipos).map(([m, e]) => [m, +e.saldo || 0])), vendidos: new Set(), ventas: [] };
+    saldo: Object.fromEntries(Object.entries(s.equipos).map(([m, e]) => [m, +e.saldo || 0])), drift: {}, vendidos: new Set(), ventas: [] };
 }
 
 export async function cerrarMercado(db, s, cierre1, cierre2) {
