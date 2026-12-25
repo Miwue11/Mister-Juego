@@ -4,7 +4,7 @@
 import {
   arrayRemove, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, getDocs, increment, query, serverTimestamp, setDoc, updateDoc, where, writeBatch
 } from "firebase/firestore";
-import { A, B, C, F7, L, P, X, como, env, fin, huella, lote, parte, prueba, pruebaPin } from "./entorno.mjs";
+import { A, B, C, F7, L, P, X, como, env, fin, huella, lote, parte, prueba, pruebaPin, sembrar } from "./entorno.mjs";
 
 // Foto de perfil mínima válida (data:image/jpeg;base64,…).
 const FOTO = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==";
@@ -772,5 +772,11 @@ const prepararDeshacer = (saldoAna, limiteAna) => env.withSecurityRulesDisabled(
 await prueba("deshacer una venta aceptada cuyo dinero ya gastaste", "fallar", async () => { await prepararDeshacer(-3000000, 3000000); return deshacerVenta(); });
 // No la ha gastado (saldo 0): sin ese dinero sigue cuadrando, así que sí puede deshacerla.
 await prueba("deshacer una venta aceptada que no has gastado", "pasar", async () => { await prepararDeshacer(0, 3000000); return deshacerVenta(); });
+
+console.log("\nTraspasos de un jugador alineado, con los id como texto (así los guarda la app)");
+const alinear = (titulares, banquillo = []) => env.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), P("juegoEquipos/Ana")), { inicio: "vacio", cambiosUsados: 0, alineacion: { titulares, banquillo } }));
+await prueba("clausulazo a un titular con id de texto", "pasar", async () => { await sembrar(); await alinear(["7"]); return clausulazo(B()); });
+await prueba("clausulazo a un suplente con id de texto", "pasar", async () => { await sembrar(); await alinear([], ["7"]); return clausulazo(B()); });
+await prueba("clausulazo sacando además a otro del once", "fallar", async () => { await sembrar(); await alinear(["7", "8"]); return clausulazo(B()); });
 
 await fin();

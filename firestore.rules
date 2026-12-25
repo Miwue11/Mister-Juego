@@ -447,8 +447,9 @@ service cloud.firestore {
               && resource.data.alineacion.get('titulares', []).hasAll(request.resource.data.alineacion.get('titulares', []))
               && resource.data.alineacion.get('banquillo', []).hasAll(request.resource.data.alineacion.get('banquillo', []))
               // Y solo puede salir el jugador traspasado (el del parte): no se vacía la alineación del rival.
-              && request.resource.data.alineacion.get('titulares', []).concat([int(request.resource.data.op)]).hasAll(resource.data.alineacion.get('titulares', []))
-              && request.resource.data.alineacion.get('banquillo', []).concat([int(request.resource.data.op)]).hasAll(resource.data.alineacion.get('banquillo', []))));
+              // Los id de la app son texto (pool/actual); se admite también el número.
+              && request.resource.data.alineacion.get('titulares', []).concat([request.resource.data.op, int(request.resource.data.op)]).hasAll(resource.data.alineacion.get('titulares', []))
+              && request.resource.data.alineacion.get('banquillo', []).concat([request.resource.data.op, int(request.resource.data.op)]).hasAll(resource.data.alineacion.get('banquillo', []))));
       }
       // Fichajes: solo cambian con un parte de esta misma escritura (que ya comprueba cómo quedan).
       match /juegoFichajes/{id} {
