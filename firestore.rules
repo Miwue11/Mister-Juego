@@ -57,7 +57,13 @@ service cloud.firestore {
       return n is string && n in dm && dm.diff(am).affectedKeys().hasOnly([n]) && (
         // Entrar nuevo: tu ficha, solo tu móvil y tu PIN creado a la vez.
         (!(n in am) && !(uid() in au) && dm.size() <= 12 && du == au.concat([uid()]) && dm[n].uids == [uid()]
-          && dm[n].get('admin', false) == false && dm[n].get('pin', false) == true && claveNueva(c, n))
+          && dm[n].keys().hasOnly(['uids', 'color', 'admin', 'unido', 'pin'])
+          && dm[n].get('admin', false) == false && dm[n].get('pin', false) == true && claveNueva(c, n)
+          // El color es un hex de la paleta (no un valor CSS tipo url() que delate a quien lo mire)
+          // y «unido» es de ahora (no un 0 que te cuele como el miembro más antiguo y herede el admin).
+          && dm[n].get('color', '') is string && dm[n].get('color', '').matches('#[0-9a-fA-F]{6}')
+          && dm[n].get('unido', 0) is int && dm[n].get('unido', 0) > request.time.toMillis() - 300000
+          && dm[n].get('unido', 0) < request.time.toMillis() + 300000)
         // Entrar desde otro móvil: con tu PIN.
         || (n in am && !(uid() in au) && du == au.concat([uid()]) && am[n].get('pin', false) == true
           && dm[n].diff(am[n]).affectedKeys().hasOnly(['uids']) && dm[n].uids == am[n].get('uids', []).concat([uid()])
@@ -210,7 +216,12 @@ service cloud.firestore {
           && o.delta[o.autor] == -o.precio && o.delta[o.otro] == o.precio
           && paga(c, o.autor, -o.precio, id) && paga(c, o.otro, o.precio, id)
           && getAfter(fRef).data.diff(f).affectedKeys().hasOnly(['cesion'])
-          && getAfter(fRef).data.cesion.a == o.autor)
+          && getAfter(fRef).data.cesion.a == o.autor
+          // La cesión dura exactamente los días pactados: empieza ahora y acaba en desde + días (no es eterna).
+          && getAfter(fRef).data.cesion.get('desde', 0) is int
+          && getAfter(fRef).data.cesion.get('desde', 0) > request.time.toMillis() - 300000
+          && getAfter(fRef).data.cesion.get('desde', 0) < request.time.toMillis() + 300000
+          && getAfter(fRef).data.cesion.get('hasta', 0) == getAfter(fRef).data.cesion.get('desde', 0) + cesion(c, o).dias * 86400000)
       );
     }
 
@@ -417,7 +428,10 @@ service cloud.firestore {
             || (cambia(['alineacion', 'op']) && request.resource.data.op is string
               && parteAhora(c, request.resource.data.op) && enParte(c, request.resource.data.op, n)
               && resource.data.alineacion.get('titulares', []).hasAll(request.resource.data.alineacion.get('titulares', []))
-              && resource.data.alineacion.get('banquillo', []).hasAll(request.resource.data.alineacion.get('banquillo', []))));
+              && resource.data.alineacion.get('banquillo', []).hasAll(request.resource.data.alineacion.get('banquillo', []))
+              // Y solo puede salir el jugador traspasado (el del parte): no se vacía la alineación del rival.
+              && request.resource.data.alineacion.get('titulares', []).concat([int(request.resource.data.op)]).hasAll(resource.data.alineacion.get('titulares', []))
+              && request.resource.data.alineacion.get('banquillo', []).concat([int(request.resource.data.op)]).hasAll(resource.data.alineacion.get('banquillo', []))));
       }
       // Fichajes: solo cambian con un parte de esta misma escritura (que ya comprueba cómo quedan).
       match /juegoFichajes/{id} {

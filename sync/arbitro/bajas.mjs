@@ -2,7 +2,7 @@
 // Sus jugadores vuelven al mercado como libres, desaparecen su equipo, saldo, pujas, ofertas, ventas y
 // cesiones, y deja de ser miembro. Si era el admin, pasa a serlo el miembro más antiguo; si era el
 // último, la liga se borra entera.
-import { FieldValue } from "firebase-admin/firestore";
+import { FieldValue, FieldPath } from "firebase-admin/firestore";
 import { borrarLiga } from "./borrar.mjs";
 import { log, now } from "./base.mjs";
 import { aliasLiga } from "../lib/registro.mjs";
@@ -68,13 +68,15 @@ async function borrarRastro(db, raiz, n) {
 // 3. Deja de ser miembro (y de ver la liga en sus móviles). Si era el único admin, pasa a serlo el más antiguo.
 async function quitarMiembro(raiz, codigo, liga, n, quedan) {
   const admins = (liga.admins || []).filter(a => a !== n);
-  if (!admins.length) admins.push([...quedan].sort((a, c) => (liga.miembros[a].unido || 0) - (liga.miembros[c].unido || 0))[0]);
+  // Si no queda admin, lo hereda el más antiguo. Un «unido» ausente o 0 va al final (no se cuela como el más antiguo).
+  if (!admins.length) admins.push([...quedan].sort((a, c) => (liga.miembros[a].unido || Infinity) - (liga.miembros[c].unido || Infinity))[0]);
   const uids = liga.miembros[n].uids || [];
-  await raiz.doc("ligas/" + codigo).update({
-    [`miembros.${n}`]: FieldValue.delete(), admins,
-    ...(uids.length ? { uids: FieldValue.arrayRemove(...uids) } : {}),
-    ...(admins[0] && !liga.miembros[admins[0]]?.admin ? { [`miembros.${admins[0]}.admin`]: true } : {})
-  });
+  // Los nombres van como segmentos literales (FieldPath): un nombre con «.» no puede inyectar una ruta de campo
+  // y borrar o tocar datos de otro miembro.
+  const campos = [new FieldPath("miembros", n), FieldValue.delete(), "admins", admins];
+  if (uids.length) campos.push("uids", FieldValue.arrayRemove(...uids));
+  if (admins[0] && !liga.miembros[admins[0]]?.admin) campos.push(new FieldPath("miembros", admins[0], "admin"), true);
+  await raiz.doc("ligas/" + codigo).update(...campos);
   for (const u of uids) await raiz.doc("usuarios/" + u).set({ ligas: FieldValue.arrayRemove(codigo) }, { merge: true });
 }
 
