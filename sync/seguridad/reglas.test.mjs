@@ -452,25 +452,12 @@ await prueba("crear una invitación de tu liga y que otro la lea", "pasar", asyn
 await prueba("guardar tus avisos del móvil", "pasar", () => setDoc(doc(X(), "usuarios/extrano"), { tokens: ["t"] }, { merge: true }));
 await prueba("pedir la ficha de un jugador", "pasar", () => setDoc(doc(X(), "fichasPedidas/123"), { ts: 1 }));
 console.log("\nApp de cláusulas (repo Mister)");
-await prueba("un móvil vinculado cambia un jugador", "pasar", () => setDoc(doc(A(), "jugadores/x"), { nombre: "y" }));
-await prueba("un móvil vinculado pide una operación", "pasar", () => setDoc(doc(A(), "operaciones/o1"), { estado: "pendiente" }));
-await prueba("un móvil vinculado guarda el ratio y el mapa", "pasar", async () => {
-  await setDoc(doc(A(), "liga/config"), { ratio: 2 });
-  await setDoc(doc(A(), "mister/mapa"), { mapa: {} });
-});
-await prueba("un extraño borra un jugador", "fallar", () => deleteDoc(doc(X(), "jugadores/x")));
-await prueba("un extraño mete una operación", "fallar", () => setDoc(doc(X(), "operaciones/o1"), { estado: "validada" }));
-await prueba("un extraño cambia el ratio", "fallar", () => setDoc(doc(X(), "liga/config"), { ratio: 99 }));
+await prueba("app retirada: ni quien estaba vinculado cambia un jugador", "fallar", () => setDoc(doc(A(), "jugadores/x"), { nombre: "y" }));
+await prueba("app retirada: nadie mete una operación", "fallar", () => setDoc(doc(A(), "operaciones/o1"), { estado: "pendiente" }));
+await prueba("app retirada: nadie cambia el ratio", "fallar", () => setDoc(doc(A(), "liga/config"), { ratio: 2 }));
+await prueba("app retirada: nadie se apunta solo a un miembro libre", "fallar", () => setDoc(doc(X(), "miembros/Beto"), { uid: "extrano", desde: 2 }));
+await prueba("app retirada: nadie lee los tokens de avisos", "fallar", () => getDoc(doc(A(), "avisos/Ana")));
 await prueba("un extraño finge que Mister ha caído", "fallar", () => setDoc(doc(X(), "mister/estado"), { ok: false }));
-await prueba("ni un vinculado escribe el estado de Mister", "fallar", () => setDoc(doc(A(), "mister/estado"), { ok: false }));
-await prueba("nadie se apunta solo a la lista de amigos", "fallar", () => setDoc(doc(A(), "liga/amigos"), { uids: ["ana", "extrano"] }));
-await prueba("un extraño lee los tokens de avisos", "fallar", () => getDoc(doc(X(), "avisos/Ana")));
-await prueba("un vinculado guarda su token de avisos", "pasar", () => setDoc(doc(A(), "avisos/Ana"), { tokens: ["t", "u"] }, { merge: true }));
-await prueba("vincular tu móvil a un miembro libre", "pasar", () => setDoc(doc(X(), "miembros/Beto"), { uid: "extrano", desde: 2 }));
-await prueba("vincular el móvil de otro", "fallar", () => setDoc(doc(X(), "miembros/Beto"), { uid: "otro", desde: 2 }));
-await prueba("quitarle el miembro a quien lo tiene", "fallar", () => setDoc(doc(X(), "miembros/Ana"), { uid: "extrano", desde: 2 }));
-await prueba("un extraño desvincula a otro", "fallar", () => setDoc(doc(X(), "miembros/Ana"), { uid: null, desde: 2 }));
-await prueba("un vinculado desvincula un móvil", "pasar", () => setDoc(doc(A(), "miembros/Ana"), { uid: null, desde: 2 }));
 await prueba("todos leen la sesión de Mister", "pasar", () => getDoc(doc(X(), "mister/estado")));
 
 // ---- Dinero privado: nadie ve el saldo, los movimientos ni las pujas de otro ----

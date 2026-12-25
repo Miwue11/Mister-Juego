@@ -1,6 +1,5 @@
 // Datos fijos del juego.
 export const MISTER_CDN = "https://cdn-mister.mundodeportivo.com/";
-export const APP_CLAUSULAS = "https://miwue11.github.io/Mister/";
 
 export const TABS = [
   { id: "mercado", label: "Mercado" },

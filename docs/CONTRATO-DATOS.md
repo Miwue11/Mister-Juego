@@ -1,7 +1,7 @@
-# Datos que el juego lee de la app de cláusulas
+# Datos que el juego lee de Mister
 
-La Liguilla no habla con Mister: lee lo que ya copia la app de cláusulas (repo **Miwue11/Mister**) en el
-mismo proyecto de Firebase. Si esa app cambia el formato de estos documentos, el juego se rompe. Antes de
+La Liguilla no habla con Mister: lee lo que ya copia el repo **Miwue11/Mister** (solo lectura de Mister) en el
+mismo proyecto de Firebase. Si ese repo cambia el formato de estos documentos, el juego se rompe. Antes de
 tocarlos allí, revisa esta lista (y la comprobación `comprobarContrato` de `sync/arbitro/base.mjs`, que avisa
 en el registro del árbitro si algo no encaja).
 
@@ -11,7 +11,7 @@ en el registro del árbitro si algo no encaja).
 | `jornada/actual` | sync de Mister | `numero`, `partidos[]` (como en `jornadas/{n}`) |
 | `jornadas/{n}` | sync de Mister | `partidos[]`: `ts` inicio (ms), `estado` `fixture`/`live`/`played`, `local`, `visitante` (ids de equipo), `jugadores{ equipo: [ { id, pts, jugado, vivo, pos } ] }` |
 | `fichas/m{id}` | sync de Mister | historial de puntos y valor de un jugador (solo se enseña): `jornadas[]` `{n, pts, jugo, rival}`, `valores[]` `{f, v}`, `proximo`, `edad`, `altura`, `lesion`, `partidos`, `goles`, `tarjetas`, `sync` (ms). Se rehace si tiene más de 12 h |
-| `fichasPedidas/{id}` | el juego | `{ ts }`: lo crea el juego al abrir un jugador sin ficha; la app de cláusulas la hace en su siguiente pasada (≤ 5 min) y borra la petición |
+| `fichasPedidas/{id}` | el juego | `{ ts }`: lo crea el juego al abrir un jugador sin ficha; el repo Mister la hace en su siguiente pasada (≤ 5 min) y borra la petición |
 | `fotos/actual` | árbitro del juego (`sync/notas.mjs`) | `jugadores{ idMister: URL }` de FutbolFantasy; si falta o falla, se usa `f` del pool |
 | `notas/j{n}` | árbitro del juego (`sync/notas.mjs`) | notas de cronistas y SofaScore por jugador |
 

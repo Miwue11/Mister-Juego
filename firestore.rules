@@ -1,5 +1,5 @@
 rules_version = '2';
-// Reglas de Firestore del proyecto clausulas-mister (La Liguilla + app de cláusulas).
+// Reglas de Firestore del proyecto clausulas-mister (La Liguilla).
 // El árbitro y la sincronización (GitHub Actions) usan la cuenta de servicio y no pasan por aquí.
 // Se prueban en el emulador con sync/seguridad/reglas.test.mjs antes de publicarse.
 //
@@ -541,28 +541,9 @@ service cloud.firestore {
       }
     }
 
-    // ---------- App de cláusulas (una sola liga entre amigos, repo Mister) ----------
-    // Escribe solo un móvil vinculado a un miembro: su uid está en liga/amigos.uids, que copia el árbitro
-    // de miembros/* en cada pasada (sync/arbitro/amigos.mjs). Antes, cualquier sesión anónima podía
-    // borrar o cambiar las cláusulas. La sincronización (cuenta de servicio) no pasa por aquí.
-    function amigo() {
-      let a = /databases/$(database)/documents/liga/amigos;
-      return signed() && exists(a) && uid() in get(a).data.get('uids', []);
-    }
-    match /jugadores/{d} { allow read: if signed(); allow write: if amigo(); }
-    match /operaciones/{d} { allow read: if signed(); allow write: if amigo(); }
-    // liga/amigos solo lo escribe el árbitro; liga/config (el ratio) lo cambia un amigo.
-    match /liga/{d} { allow read: if signed(); allow write: if amigo() && d != 'amigos'; }
-    // Los tokens de avisos solo los ven y cambian los amigos.
-    match /avisos/{d} { allow read, write: if amigo(); }
-    // Estado de la sesión de Mister y fichas: solo la sincronización. El mapa de mánagers, un amigo.
-    match /mister/{d} { allow read: if signed(); allow write: if amigo() && d == 'mapa'; }
-    // Vincular un móvil a un miembro libre (solo el tuyo), o desvincular siendo amigo.
-    match /miembros/{d} {
-      allow read: if signed();
-      allow write: if signed() && request.resource.data.keys().hasOnly(['uid', 'desde']) && request.resource.data.desde is int && (
-        ((resource == null || resource.data.get('uid', null) == null) && request.resource.data.uid == uid())
-        || (request.resource.data.uid == null && amigo()));
-    }
+    // ---------- Sesión de Mister ----------
+    // La escribe la lectura de Mister (repo Mister). El resto de colecciones de la antigua app de cláusulas
+    // (jugadores, operaciones, liga, avisos, miembros) conservan sus datos pero quedan cerradas a los móviles.
+    match /mister/{d} { allow read: if signed() && d == 'estado'; }
   }
 }

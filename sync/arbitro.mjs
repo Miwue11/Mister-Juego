@@ -14,7 +14,6 @@ import { comprobarContrato, jornadasEnCurso, load, log, now, tick, vistaLiga } f
 import { mercado, plantillas, publicarValores } from "./arbitro/mercado.mjs";
 import { bajas } from "./arbitro/bajas.mjs";
 import { horasDePartidos, tocaPasada } from "./arbitro/ritmo.mjs";
-import { copiarAmigos, escucharAmigos } from "./arbitro/amigos.mjs";
 import { cierreOnce } from "./arbitro/jornada/cierreOnce.mjs";
 import { resumenErrores } from "./arbitro/errores.mjs";
 import { aliasLiga, taparNombres } from "./lib/registro.mjs";
@@ -89,7 +88,6 @@ function prepararRegistro(l) {
 
 async function main() {
   const db = initDb();
-  try { log(`Móviles de la app de cláusulas: ${(await copiarAmigos(db)).length}`); } catch (e) { console.error("amigos:", e.message); }
   const ligas = (await db.collection("ligas").get()).docs;
   ligas.forEach(prepararRegistro);
   const estados = await estadosDeLigas(db, ligas);
@@ -174,10 +172,8 @@ async function guardia(db) {
     } finally { ocupado = false; }
   };
   const parar = escucharLigas(db, codigo => { pendientes.add(codigo); procesar(); });
-  const pararAmigos = escucharAmigos(db, e => console.error("guardia (amigos):", e.message));
   await new Promise(r => setTimeout(r, ms));
   parar();
-  pararAmigos();
   while (ocupado) await new Promise(r => setTimeout(r, 1000));
 }
 
