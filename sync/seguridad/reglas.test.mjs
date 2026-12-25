@@ -751,4 +751,26 @@ await prueba("no se puede bajar tu propio contador de plazas", "fallar", async (
   });
 });
 
+console.log("\nAuditoría 2: deshacer una venta aceptada cuyo dinero ya gastaste");
+// Ana aceptó una oferta de Beto por su jugador (o1 acordada): ese dinero cuenta ya para su deuda máxima (limite).
+// Deshacerla (devolución) solo vale si, sin ese dinero, no se pasa de su deuda máxima.
+const deshacerVenta = () => lote(A(), (b, d) => {
+  b.update(d("juegoOfertas/o1"), { estado: "pendiente", reservada: false });
+  b.set(d("juegoSaldos/Beto"), { saldo: 53000000, op: "7" }, { merge: true });
+  b.set(...parte(d, 7, { tipo: "devolucion", autor: "Ana", otro: "Beto", precio: 3000000, ref: "o1", delta: { Beto: 3000000 } }));
+});
+const prepararDeshacer = (saldoAna, limiteAna) => env.withSecurityRulesDisabled(ctx => {
+  const db = ctx.firestore();
+  return Promise.all([
+    setDoc(doc(db, P("juegoFichajes/7")), { id: 7, dueno: "Ana", compra: 1000000, fecha: 1, clausulaBase: 1500000, subidas: 0, invertido: 0, blindadoHasta: 0, cesion: null }),
+    setDoc(doc(db, P("juegoOfertas/o1")), { de: "Beto", a: "Ana", playerId: 7, cantidad: 3000000, estado: "acordada", reservada: true }),
+    setDoc(doc(db, P("juegoSaldos/Beto")), { saldo: 50000000 }),
+    setDoc(doc(db, P("juegoSaldos/Ana")), { saldo: saldoAna, limite: limiteAna }),
+  ]);
+});
+// Ya gastó el dinero (saldo -3M con deuda máxima 3M, toda de esta venta): sin ella se pasaría, no puede deshacerla.
+await prueba("deshacer una venta aceptada cuyo dinero ya gastaste", "fallar", async () => { await prepararDeshacer(-3000000, 3000000); return deshacerVenta(); });
+// No la ha gastado (saldo 0): sin ese dinero sigue cuadrando, así que sí puede deshacerla.
+await prueba("deshacer una venta aceptada que no has gastado", "pasar", async () => { await prepararDeshacer(0, 3000000); return deshacerVenta(); });
+
 await fin();
