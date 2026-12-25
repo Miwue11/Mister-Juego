@@ -20,6 +20,7 @@ import { Cifras } from "./Cifras.jsx";
 import { Movimientos } from "./Movimientos.jsx";
 import { ProximoPartido } from "./ProximoPartido.jsx";
 import { jugadorCompleto, modoDe } from "./datos.js";
+import { SobreFichaCtx } from "../../state/pantallaJugador.js";
 import { useHistorialJugador } from "./useHistorialJugador.js";
 
 // Historial del jugador (fichas/m{id}); si aún no existe, se pide a la app de cláusulas.
@@ -56,6 +57,7 @@ export function PantallaJugador({ j, id, accion = null, onClose, goTo }) {
   const modo = modoDe(j, p);
   const cerrarHoja = () => setHoja(null);
   return (
+    <SobreFichaCtx.Provider value={true}>
     <div className="pj" role="dialog" aria-modal="true" aria-label={p.n}>
       <div className="pj-top">
         <button className="pj-volver" onClick={onClose} aria-label="Volver">
@@ -87,5 +89,6 @@ export function PantallaJugador({ j, id, accion = null, onClose, goTo }) {
       {hoja === "clausular" && <HojaClausula j={j} p={p} onClose={cerrarHoja} sinFicha />}
       {(hoja === "gestionar" || hoja === "clausula") && <HojaJugador j={j} p={p} pestana={hoja === "clausula" ? "clausula" : "vender"} enVenta={!!p.item} onClose={cerrarHoja} />}
     </div>
+    </SobreFichaCtx.Provider>
   );
 }
