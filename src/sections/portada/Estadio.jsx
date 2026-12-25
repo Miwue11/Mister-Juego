@@ -12,10 +12,9 @@ function TorreLejana({ x }) {
   );
 }
 
-// Rayas de lluvia en diagonal por todo el cielo.
+// La lluvia: dos capas de gotas cayendo (se dibujan y se mueven en portada.css).
 function Lluvia() {
-  const rayas = Array.from({ length: 34 }, (_, i) => `M${(i * 37) % 400} ${(i * 53) % 120}l-7 26`);
-  return <path d={rayas.join("")} stroke="#f2ead6" strokeOpacity=".16" strokeWidth="1.5" strokeLinecap="round" />;
+  return <div className="hero-lluvia" aria-hidden="true"><i className="lejos" /><i className="cerca" /></div>;
 }
 
 // La grada al pie: escalones de ladrillo y una barandilla verde.
@@ -31,14 +30,16 @@ function Grada() {
   );
 }
 
-// El fondo completo, estirado al ancho de la portada.
+// El fondo completo, estirado al ancho de la portada, y la lluvia por delante.
 export function Estadio() {
   return (
-    <svg className="hero-fondo" viewBox="0 0 400 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-      <TorreLejana x={56} />
-      <TorreLejana x={344} />
+    <>
+      <svg className="hero-fondo" viewBox="0 0 400 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <TorreLejana x={56} />
+        <TorreLejana x={344} />
+        <Grada />
+      </svg>
       <Lluvia />
-      <Grada />
-    </svg>
+    </>
   );
 }

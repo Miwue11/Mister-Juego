@@ -72,6 +72,7 @@ El color de apartado (`--sec-luz`) **solo** va en: el escudo del apartado, la l�
 cabecera y el fondo del botón activo de la barra. Nunca en texto, cifras, puntos ni botones.
 Sobre todas las cabeceras va la lluvia: rayas diagonales de 1 px en tiza al 10 % y gotas de 1,5 px al 22 %,
 que caen en bucle (0,9 s) y se quedan quietas con «reducir movimiento».
+En la portada la lluvia cae en dos capas (lejana y cercana, `.hero-lluvia`), por detrás del texto y por delante de la grada.
 
 ### Colores fijos con significado (todas las paletas)
 - Puntos: negativos `--p-neg` #e5534b, 0–1 `--p-mal` #f0883e, 2–4 `--p-med` #e3b341, 5–9 `--p-bien`
