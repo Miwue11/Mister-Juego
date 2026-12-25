@@ -7,10 +7,7 @@
 .btn.cta{width:100%;min-height:46px;font-size:15px;border-radius:12px}
 .btn.cta2{width:100%;margin-top:6px}
 .btn.bad-solid{background:var(--bad);color:#fff}
-.ok{color:var(--ok)}.warn{color:#d48a12}
-html[data-theme="dark"] .warn{color:#f0b84a}
-.note.warn{color:#b7740c}
-html[data-theme="dark"] .note.warn{color:#f0b84a}
+.ok{color:var(--ok)}.warn,.note.warn{color:var(--gold)}
 /* barra inferior */
 .wrap.con-nav{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .tabs{display:none}

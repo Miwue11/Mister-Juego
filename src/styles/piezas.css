@@ -15,7 +15,7 @@
 .fm-precio{position:relative;align-self:stretch;height:auto;min-height:80px;width:104px;max-width:38%;padding:0 8px;border-radius:0;border-left:2px dashed var(--ctl);background:color-mix(in srgb,var(--accent) 16%,var(--panel2));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;overflow:visible}
 .fm-precio::before,.fm-precio::after{content:"";position:absolute;left:-9px;width:16px;height:16px;border-radius:50%;background:var(--panel);border:1px solid var(--line)}
 .fm-precio::before{top:-9px}.fm-precio::after{bottom:-9px}
-.fm-precio small{font:700 11px var(--font);text-transform:uppercase;letter-spacing:.5px;color:var(--accent)}
+.fm-precio small{font:700 11px var(--font);text-transform:uppercase;letter-spacing:.5px;color:color-mix(in srgb,var(--accent) 70%,var(--ink))}
 .fm-precio b{font:700 15px var(--num);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .fm-precio.con-puja{background:var(--accent);border-left-color:var(--on-accent)}
 .fm-precio.con-puja small,.fm-precio.con-puja b{color:var(--on-accent)}

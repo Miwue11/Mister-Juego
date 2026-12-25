@@ -1,18 +1,19 @@
 // Sección «Votos»: propuestas para cambiar las reglas de la liga y sus votaciones.
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Card, Empty } from "../../components/Card.jsx";
+import { Esqueleto } from "../../components/Esqueleto.jsx";
 import { useAccion } from "../../hooks/useAccion.js";
-import { watchCollection } from "../../services/store.js";
+import { useColeccion } from "../../hooks/useColeccion.js";
 import { useJuego } from "../../state/JuegoProvider.jsx";
 import { OPCIONES } from "../../../shared/reglas.js";
 import { Propuesta } from "./Propuesta.jsx";
-import { valorTxt } from "./valorTxt.js";
+import { campoDe, valorDeCampo, valorTxt } from "./valorTxt.js";
 
 // Lista de propuestas abiertas y cerradas, y el formulario para proponer.
 export function Votos() {
   const j = useJuego();
-  const [rows, setRows] = useState([]);
-  useEffect(() => watchCollection(`ligas/${j.codigo}/juegoPropuestas`, setRows, () => setRows([])), [j.codigo]);
+  const rows = useColeccion(`ligas/${j.codigo}/juegoPropuestas`);
+  if (!rows) return <Esqueleto />;
   const abiertas = rows.filter(r => r.estado === "abierta").sort((a, b) => a.plazo - b.plazo);
   const cerradas = rows.filter(r => r.estado !== "abierta").sort((a, b) => (b.resuelta || 0) - (a.resuelta || 0)).slice(0, 15);
   return (
@@ -44,7 +45,7 @@ function Nueva({ j }) {
   const [valor, setValor] = useState("");
   const op = OPCIONES[clave];
   if (!open) return <div className="btns"><button className="btn ok" onClick={() => setOpen(true)}>Nueva propuesta</button></div>;
-  const cambio = op ? { clave, valor: op.tipo === "bool" ? valor === "si" : op.tipo === "sel" ? (valor in op.valores ? valor : Object.keys(op.valores)[0]) : Math.max(op.min, Math.min(op.max, +valor || 0)) } : null;
+  const cambio = op ? { clave, valor: valorDeCampo(clave, valor) } : null;
   const reset = () => { setOpen(false); setTitulo(""); setTexto(""); setClave(""); setValor(""); };
   return (
     <Card title="Nueva propuesta">
@@ -53,7 +54,7 @@ function Nueva({ j }) {
       <label htmlFor="px">Detalle</label>
       <input id="px" value={texto} onChange={e => setTexto(e.target.value)} maxLength={300} />
       <label htmlFor="pc">Cambia una regla</label>
-      <select id="pc" value={clave} onChange={e => { setClave(e.target.value); setValor(OPCIONES[e.target.value]?.tipo === "bool" ? (j.configRaw?.[e.target.value] ? "no" : "si") : String(j.configRaw?.[e.target.value] ?? "")); }}>
+      <select id="pc" value={clave} onChange={e => { setClave(e.target.value); setValor(campoDe(e.target.value, j.config[e.target.value])); }}>
         <option value="">Ninguna (la aplica el árbitro)</option>
         {Object.entries(OPCIONES).map(([k, o]) => <option key={k} value={k}>{o.label}</option>)}
       </select>
@@ -61,7 +62,7 @@ function Nueva({ j }) {
         ? <select aria-label="Valor" value={valor} onChange={e => setValor(e.target.value)} style={{ marginTop: 8 }}><option value="si">Sí</option><option value="no">No</option></select>
         : op.tipo === "sel"
         ? <select aria-label="Valor" value={valor} onChange={e => setValor(e.target.value)} style={{ marginTop: 8 }}>{Object.entries(op.valores).map(([x, t]) => <option key={x} value={x}>{t}</option>)}</select>
-        : <input aria-label="Valor" inputMode="numeric" value={valor} onChange={e => setValor(e.target.value)} style={{ marginTop: 8 }} />)}
+        : <input aria-label="Valor" inputMode="decimal" value={valor} onChange={e => setValor(e.target.value)} style={{ marginTop: 8 }} />)}
       <div className="btns">
         <button className="btn ok" onClick={() => run(() => j.acc.proponer(j.me, { titulo, texto, cambio }, j.config.votoHoras), "Propuesta abierta", reset)}>Proponer</button>
         <button className="btn ghost" onClick={reset}>Cancelar</button>

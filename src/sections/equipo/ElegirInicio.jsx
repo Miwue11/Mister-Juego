@@ -1,6 +1,7 @@
 // Primer paso al entrar en una liga (rellenar el equipo o empezar desde cero) y la segunda
 // oportunidad, solo una vez, para quien se quedó con el equipo vacío por el fallo del 1 de diciembre.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useVentana } from "../../hooks/useVentana.js";
 import { bloquearFondo, soltarFondo } from "../../components/ui.jsx";
 import { useAccion } from "../../hooks/useAccion.js";
 import { formatMillions } from "../../lib/format.js";
@@ -13,6 +14,8 @@ export function ElegirInicio({ j }) {
   const [modo, setModo] = useState(null);
   const saldo = formatMillions(j.config.saldoInicial);
   useEffect(() => { bloquearFondo(); return soltarFondo; }, []);
+  const ventana = useRef(null);
+  useVentana(ventana);
   const go = () => { setBusy(true); run(() => j.acc.empezar(j.me, modo, j), modo === "aleatorio" ? "Plantilla pedida: llega en menos de un minuto" : "¡Equipo creado!", null).finally(() => setBusy(false)); };
   const opciones = [
     { v: "aleatorio", t: "Rellenar el equipo", d: `15 jugadores al azar (2 PT, 4 DF, 6 MC, 3 DL). Su valor se descuenta de los ${saldo} y juegas desde la primera jornada.`, off: !j.pool.length, espera: "Cargando la lista de jugadores…" },
@@ -20,7 +23,7 @@ export function ElegirInicio({ j }) {
   ];
   return (
     <div className="hoja-bg inicio-bg">
-      <div className="hoja inicio" role="dialog" aria-modal="true" aria-labelledby="inicio-t">
+      <div ref={ventana} tabIndex={-1} className="hoja inicio" role="dialog" aria-modal="true" aria-labelledby="inicio-t">
         <h2 id="inicio-t">Bienvenido a {j.liga?.nombre || "la liga"}</h2>
         <p className="note">Antes de nada, decide cómo empiezas. <b>Solo se elige una vez</b>: después no se puede cambiar.</p>
         <div className="inicio-ops" role="radiogroup">

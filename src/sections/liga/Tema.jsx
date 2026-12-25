@@ -9,7 +9,7 @@ export function Tema() {
   const ops = [["light", "Claro"], ["dark", "Oscuro"], ["auto", "Auto"]];
   return (
     <>
-      <div className="seg seg3">{ops.map(([v, l]) => <button key={v} type="button" className={t === v ? "on" : ""} onClick={() => { setT(v); setThemePref(v); }}>{l}</button>)}</div>
+      <div className="seg seg3">{ops.map(([v, l]) => <button key={v} type="button" aria-pressed={t === v} className={t === v ? "on" : ""} onClick={() => { setT(v); setThemePref(v); }}>{l}</button>)}</div>
       <div className="paletas" role="radiogroup" aria-label="Colores">
         {PALETAS.map(p => (
           <button key={p.id} type="button" role="radio" aria-checked={pal === p.id} className={`paleta ${pal === p.id ? "on" : ""}`}

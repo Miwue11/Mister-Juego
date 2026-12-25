@@ -26,9 +26,8 @@
 .jrow{min-height:60px;padding:8px 0;border-top:0;position:relative}
 .jrow+.jrow::before,.card>div+div>.jrow::before{content:"";position:absolute;left:54px;right:0;top:0;height:1px;background:var(--line)}
 .jrow-main .pn{font:600 15px/1.25 var(--font);letter-spacing:-.01em}
-.tag.pos{color:#fff!important;border:0}
-.tag.p1{background:#d9a21b}.tag.p2{background:#2f7fd8}.tag.p3{background:#2a9d4b}.tag.p4{background:#d9534a}
-html[data-theme="dark"] .tag.p1,html[data-theme="dark"] .tag.p2,html[data-theme="dark"] .tag.p3,html[data-theme="dark"] .tag.p4{color:#fff}
+.tag.pos{color:#fff!important;border:0}.tag.pos.p1{color:#2a1c00!important}
+.tag.p1{background:#d9a21b}.tag.p2{background:#2470c4}.tag.p3{background:#23803e}.tag.p4{background:#c9403a}
 /* Títulos de tarjeta: discretos (13 gris), como los encabezados de sección de iOS/Android. */
 .card h2,.lineas h2{font:600 13px var(--font);color:var(--mut);letter-spacing:0;text-transform:none}
 /* cifras estilo suizo: sans, peso medio, sin condensar */

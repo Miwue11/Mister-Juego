@@ -8,9 +8,10 @@ export const EVENTOS_TOPE = 150;
 // Opciones de la escucha (iguales en Inicio y Tablón para que la compartan).
 const opciones = max => ({ order: { field: "ts", dir: "desc" }, max });
 
-// eventos: lista de la más nueva a la más vieja; hayMas: si al ampliar llegarían más.
+// eventos: lista de la más nueva a la más vieja; hayMas: si al ampliar llegarían más; cargando: aún no ha llegado nada.
 export function useEventosLiga(codigo, ampliado) {
   const max = ampliado ? EVENTOS_TOPE : EVENTOS_INICIALES;
-  const eventos = useColeccion(`ligas/${codigo}/juegoEventos`, opciones(max));
-  return { eventos, hayMas: !ampliado && eventos.length >= max };
+  const lista = useColeccion(`ligas/${codigo}/juegoEventos`, opciones(max));
+  const eventos = lista || [];
+  return { eventos, cargando: !lista, hayMas: !ampliado && eventos.length >= max };
 }

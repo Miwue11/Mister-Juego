@@ -4,6 +4,7 @@
 import { Icono } from "../../components/Iconos.jsx";
 import { useState } from "react";
 import { Empty } from "../../components/Card.jsx";
+import { Esqueleto } from "../../components/Esqueleto.jsx";
 import { Foto, Miembro, PosTag } from "../../components/ui.jsx";
 import { useEventosLiga } from "../../hooks/useEventosLiga.js";
 import { displayName, formatMillions, formatWhen } from "../../lib/format.js";
@@ -39,7 +40,7 @@ export function Muro() {
   const j = useJuego();
   const [filtro, setFiltro] = useState("todo");
   const [ampliado, setAmpliado] = useState(false);
-  const { eventos, hayMas } = useEventosLiga(j.codigo, ampliado);
+  const { eventos, cargando, hayMas } = useEventosLiga(j.codigo, ampliado);
   const rows = eventos
     .filter(e => e.publico)
     .filter(e => filtro === "todo" || (filtro === "mercado" && DE_MERCADO.has(e.tipo)) || (filtro === "jornada" && e.tipo === "jornada")
@@ -52,7 +53,7 @@ export function Muro() {
         {FILTROS.map(([k, t]) => <button key={k} role="tab" aria-selected={filtro === k} className={`chip-f ${filtro === k ? "on" : ""}`} onClick={() => setFiltro(k)}>{t}</button>)}
       </div>
       {portada && <Cronica j={j} c={cronicaDeEvento(j, portada)} />}
-      {!rows.length ? <Empty>Aún no hay anuncios.</Empty> : rows.map(e => <Anuncio key={e.id} e={e} j={j} sinCronica={e === portada} />)}
+      {cargando ? <Esqueleto /> : !rows.length ? <Empty>Aún no hay anuncios.</Empty> : rows.map(e => <Anuncio key={e.id} e={e} j={j} sinCronica={e === portada} />)}
       {hayMas && <button className="act-mas-grande" onClick={() => setAmpliado(true)}>Ver más anuncios</button>}
     </>
   );

@@ -19,7 +19,7 @@ import { Pendiente } from "./Pendiente.jsx";
 export function Inicio({ goTo }) {
   const j = useJuego();
   const [cuantos, setCuantos] = useState(10);
-  const { eventos, hayMas } = useEventosLiga(j.codigo, cuantos > 10);
+  const { eventos, cargando, hayMas } = useEventosLiga(j.codigo, cuantos > 10);
   const grupos = useMemo(() => agrupar(soloUltimoCierre(eventos.filter(e => e.publico && e.tipo !== "aviso"))), [eventos]);
   return (
     <div className="act">
@@ -33,7 +33,7 @@ export function Inicio({ goTo }) {
         <NovedadesMercado j={j} goTo={goTo} />
         {grupos.slice(0, cuantos).map(gr => <Grupo key={gr.items[0].id} gr={gr} j={j} goTo={goTo} />)}
       </div>
-      {!grupos.length && <Empty>Aún no ha pasado nada en la liga.</Empty>}
+      {!cargando && !grupos.length && <Empty>Aún no ha pasado nada en la liga.</Empty>}
       {(grupos.length > cuantos || hayMas) && <button className="act-mas-grande" onClick={() => setCuantos(c => c + 10)}>Ver más actividad</button>}
       <div className="act-pie"><PrimerosPasos j={j} /></div>
     </div>

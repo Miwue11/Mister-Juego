@@ -1,5 +1,6 @@
 // Volver a elegir cómo empiezas mientras la liga aún no ha arrancado.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useVentana } from "../../hooks/useVentana.js";
 import { bloquearFondo, soltarFondo } from "../../components/ui.jsx";
 import { useAccion } from "../../hooks/useAccion.js";
 import { formatMillions } from "../../lib/format.js";
@@ -18,10 +19,12 @@ export function Reelegir({ j }) {
   const [busy, setBusy] = useState(false);
   const saldo = formatMillions(j.config.saldoInicial);
   useEffect(() => { bloquearFondo(); return soltarFondo; }, []);
+  const ventana = useRef(null);
+  useVentana(ventana);
   const go = aleatorio => { setBusy(true); run(() => j.acc.reelegir(j.me, aleatorio), aleatorio ? "Plantilla pedida: llega en menos de un minuto" : "Sigues desde cero", null).finally(() => setBusy(false)); };
   return (
     <div className="hoja-bg inicio-bg">
-      <div className="hoja inicio" role="dialog" aria-modal="true" aria-labelledby="reelegir-t">
+      <div ref={ventana} tabIndex={-1} className="hoja inicio" role="dialog" aria-modal="true" aria-labelledby="reelegir-t">
         <h2 id="reelegir-t">Arreglo de un fallo</h2>
         <p className="note">Algunos equipos se quedaron vacíos por un fallo. <b>Solo esta vez</b> puedes volver a elegir cómo empiezas.</p>
         <div className="inicio-ops">
