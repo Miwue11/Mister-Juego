@@ -2,6 +2,7 @@
 import { aplicarMezcla, cfg, conPagados, deudaConVentas, deudaMaxima, jornadasClausulas, jornadasVivas, mapaPuntos, pesosDe, plantillaLlena, pujaMaxima, valorJuego, ventasAceptadas } from "../../shared/reglas.js";
 import { mercadoVisto, ofertasPendientesPara, pendientesDeCierre, plantillaDeMiembro, rivalesDe, saldoFuturo, valorPlantillaDe } from "./derivados.js";
 import { setColores } from "../lib/members.js";
+import { equiposVisibles } from "../lib/onceVisible.js";
 
 // Quién soy en esta liga (el miembro que tiene el uid de este móvil) y los miembros por orden de entrada.
 function miembrosYYo(liga, uid) {
@@ -99,7 +100,7 @@ export function construirValor(ses, d) {
     esAdmin, config: c, configRaw: config,
     // Fuente de los datos de Mister: respaldo de FutbolFantasy si la sesión ha caído, y cuándo caduca.
     fuenteValores: pool?.fuente || "mister", misterOk: estadoMister?.ok !== false, misterCaduca: estadoMister?.caduca || null,
-    pool: p.pool, porId: p.porId, valorDe: p.valorDe, fichajes: p.fichajes, equipos: p.equipos, miEquipo: p.miEquipo,
+    pool: p.pool, porId: p.porId, valorDe: p.valorDe, fichajes: p.fichajes, equipos: equiposVisibles(p.equipos, jornadaJuego, me), miEquipo: p.miEquipo,
     plantillaDe: p.plantillaDe, valorPlantilla: p.valorPlantilla,
     laliga, calendario, actual, jornadaJuego, arbitro, temporada: temporada || null,
     // Total de la temporada de un miembro, con las jornadas jugadas que aún no se han cerrado.

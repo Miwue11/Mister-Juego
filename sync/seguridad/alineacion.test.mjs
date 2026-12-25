@@ -4,6 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { puntuar, alineacionValida, sanearAlineacion } from "../../shared/reglas/alineacion.js";
 import { siguienteJornada } from "../../src/lib/partidos/siguienteJornada.js";
+import { equiposVisibles } from "../../src/lib/onceVisible.js";
 
 // Once 4-4-2 completo: 1 PT (id 1), 4 DF (2-5), 4 MC (6-9), 2 DL (10-11); banquillo 12 (DF), 13 (MC), 14 (DL).
 const POS = { 1: 1, 2: 2, 3: 2, 4: 2, 5: 2, 6: 3, 7: 3, 8: 3, 9: 3, 10: 4, 11: 4, 12: 2, 13: 3, 14: 4, 15: 1 };
@@ -301,4 +302,19 @@ test("siguiente jornada: un adelantado que empieza antes manda, como al fijar el
 test("siguiente jornada: sin calendario o ya todo empezado no hay ninguna", () => {
   assert.equal(siguienteJornada(undefined, undefined, 0, 100), null);
   assert.equal(siguienteJornada({ numero: 38, ...partidos(50) }, {}, 0, 100), null);
+});
+
+// ---------- equiposVisibles (qué once se ve de cada uno) ----------
+const equipos = { Yo: { alineacion: { titulares: [1] } }, Rival: { total: 5, alineacion: { titulares: [2] } } };
+const enJuego = { cerrada: false, alineaciones: { Yo: { titulares: [8] }, Rival: { titulares: [9] } } };
+
+test("once visible: en juego, del rival se ve el fijado y del tuyo el guardado", () => {
+  const r = equiposVisibles(equipos, enJuego, "Yo");
+  assert.deepEqual(r.Rival, { total: 5, alineacion: { titulares: [9] } });
+  assert.deepEqual(r.Yo.alineacion.titulares, [1]);
+});
+
+test("once visible: sin jornada en juego se ve el guardado", () => {
+  assert.equal(equiposVisibles(equipos, null, "Yo"), equipos);
+  assert.equal(equiposVisibles(equipos, { ...enJuego, cerrada: true }, "Yo"), equipos);
 });
