@@ -7,8 +7,9 @@ import { puedePagar } from "../../../shared/reglas.js";
 // Acciones de cesiones, con los ayudantes de la liga (c).
 export function accionesCesiones(c) {
   const { doc, collection, eqRef, sRef, cobra, saldoDe, fRef, parte, mov, evento, fmtM, sinJugador } = c;
-  async function ofrecerCesion(me, id, a, dias, precio) {
+  async function ofrecerCesion(me, id, a, dias, precio, j) {
     if (![3, 7, 14, 28].includes(dias)) throw new UserError("Duración no válida");
+    if (j?.plantillaLlena(a)) throw new UserError(`${a} tiene la plantilla llena`);
     await runTransaction(db, async t => {
       t.set(doc(collection(db, "juegoCesiones")), { de: me, a, playerId: id, dias, precio: Math.max(0, Math.round(precio)), estado: "pendiente", ts: Date.now() });
       evento(t, { tipo: "cesion-oferta", publico: false, jugador: id, autor: me, titulo: "Te ofrecen una cesión", texto: `${me} te cede un jugador ${dias} días por ${fmtM(precio)}`, para: [a], tab: "equipo" });
@@ -19,6 +20,7 @@ export function accionesCesiones(c) {
     const ref = doc(db, "juegoCesiones", ces.id);
     if (!acepta) return updateDoc(ref, { estado: "rechazada", resuelta: Date.now() });
     const nombre = j.porId[ces.playerId]?.n || ces.playerId;
+    if (j.plantillaLlena(me)) throw new UserError("Tienes la plantilla llena");
     await runTransaction(db, async t => {
       const c = await t.get(ref); const f = await t.get(fRef(ces.playerId));
       const yo = await t.get(sRef(me)); const el = await t.get(eqRef(ces.de));

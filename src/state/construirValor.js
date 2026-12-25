@@ -1,5 +1,5 @@
 // Arma el valor del contexto del juego a partir de la sesión y de los datos en tiempo real (función pura salvo los colores).
-import { aplicarMezcla, cfg, conPagados, deudaConVentas, deudaMaxima, jornadasClausulas, jornadasVivas, mapaPuntos, pesosDe, pujaMaxima, valorJuego, ventasAceptadas } from "../../shared/reglas.js";
+import { aplicarMezcla, cfg, conPagados, deudaConVentas, deudaMaxima, jornadasClausulas, jornadasVivas, mapaPuntos, pesosDe, plantillaLlena, pujaMaxima, valorJuego, ventasAceptadas } from "../../shared/reglas.js";
 import { mercadoVisto, ofertasPendientesPara, pendientesDeCierre, plantillaDeMiembro, rivalesDe, saldoFuturo, valorPlantillaDe } from "./derivados.js";
 import { setColores } from "../lib/members.js";
 
@@ -50,6 +50,8 @@ function datosMercado(d, me, p) {
   return {
     mercado: merc,
     ventasAceptadas: ventas,
+    // ¿Tiene `m` la plantilla llena? Cuentan sus jugadores y las compras que ya le han aceptado (pendientes del cierre).
+    plantillaLlena: m => plantillaLlena(m, p.plantillaDe(m), ofertasRows, c),
     // Lo que puedes quedarte en negativo al gastar. El árbitro reconoce tus ventas aceptadas en unos minutos: hasta
     // entonces las reglas siguen con su cifra (limite), así que se usa la menor.
     deudaMax: Math.min(deudaViva, deudaMaxima(miEquipo?.limite)),

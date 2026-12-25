@@ -17,6 +17,13 @@ export function ventasAceptadas(m, items = [], ofertas = [], fichajes = null) {
   const deMiembros = (ofertas || []).filter(o => o.a === m && o.estado === "acordada" && suyo(o.playerId)).reduce((a, o) => a + (+o.cantidad || 0), 0);
   return deLaLiga + deMiembros;
 }
+// Plazas que ocupa `m` en su plantilla: sus jugadores (sin los que tiene cedidos de otro) más las compras que ya le han
+// aceptado y se completan en el cierre del mercado, para que una venta aceptada no falle luego por plantilla llena.
+export const plazasOcupadas = (m, plantilla = [], ofertas = []) =>
+  (plantilla || []).filter(p => !p.cedidoPor).length + (ofertas || []).filter(o => o.de === m && o.estado === "acordada").length;
+// ¿Está la plantilla de `m` llena? Con la plantilla llena no se puede iniciar nada que sume un jugador.
+export const plantillaLlena = (m, plantilla, ofertas, c) => plazasOcupadas(m, plantilla, ofertas) >= cfg(c).maxPlantilla;
+
 // Lo que puede quedarse en negativo (el % de la liga sobre el valor de su plantilla) y, si ya ha aceptado ventas, ese dinero también.
 export const deudaConVentas = (valorPlantilla, ventas, c) => Math.max(0, pujaMaxima(0, valorPlantilla, c)) + (+ventas || 0);
 

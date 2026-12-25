@@ -11,6 +11,7 @@ async function ofertar(c, me, id, cantidad, j) {
   const f = j.fichajes[id];
   if (!f || f.dueno === me) throw new UserError("No se puede");
   if (f.cesion) throw new UserError("Está cedido");
+  if (j.plantillaLlena(me)) throw new UserError("Tienes la plantilla llena");
   if (!(cantidad > 0)) throw new UserError("Pon una cantidad");
   if (!puedePagar(j.miEquipo?.saldo, cantidad, j.deudaMax)) throw new UserError("Te pasarías de tu deuda máxima");
   const nombre = nombreDe(j, id);
@@ -49,7 +50,7 @@ function avisoRespuesta(c, t, me, of, nombre, acepta) {
 async function responderOferta(c, me, of, acepta, j) {
   const ref = c.doc(db, "juegoOfertas", of.id);
   const nombre = nombreDe(j, of.playerId);
-  if (acepta && j.plantillaDe(of.de).filter(p => !p.cedidoPor).length >= j.config.maxPlantilla) throw new UserError(`${of.de} tiene la plantilla llena`);
+  if (acepta && j.plantillaLlena(of.de)) throw new UserError(`${of.de} tiene la plantilla llena`);
   try {
     await runTransaction(db, async t => {
       const o = await t.get(ref);

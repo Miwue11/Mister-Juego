@@ -11,9 +11,9 @@ function comprobarPuja(me, id, cantidad, j) {
   if (item.vendedor === me) throw new UserError("Es tuyo");
   if (!j.miEquipo) throw new UserError("Primero empieza tu equipo");
   if (j.miEquipo.pideAleatorio) throw new UserError("Espera a que llegue tu plantilla");
+  if (j.plantillaLlena(me)) throw new UserError("Tienes la plantilla llena");
   if (cantidad < j.valorDe(id)) throw new UserError("La puja mínima es su valor");
   if (cantidad > j.pujaMax) throw new UserError("Supera tu puja máxima");
-  if (j.plantillaDe(me).filter(p => !p.cedidoPor).length >= j.config.maxPlantilla) throw new UserError("Tienes la plantilla llena");
 }
 
 async function pujar(c, me, id, cantidad, j) {

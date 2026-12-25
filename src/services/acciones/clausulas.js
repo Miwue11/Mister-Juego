@@ -54,7 +54,7 @@ async function bajarClausula(c, me, id, j, anunciar = true) {
 // Antes de la transacción: ¿está abierto el clausulazo y hay hueco en la plantilla?
 function comprobarClausulazo(me, j) {
   if (!j.config.clausulasEnJornada && clausulasCerradas(j.jornadasClausulas)) throw new UserError("Clausulazos cerrados las 24 h antes de que empiece la jornada");
-  if (j.plantillaDe(me).filter(p => !p.cedidoPor).length >= j.config.maxPlantilla) throw new UserError("Tienes la plantilla llena");
+  if (j.plantillaLlena(me)) throw new UserError("Tienes la plantilla llena");
 }
 
 // Con la jornada empezada y los onces sin fijar: de quién era el jugador al empezar y qué puesto tenía, para que el árbitro
