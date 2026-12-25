@@ -113,3 +113,32 @@ test("contrato con la app de cláusulas: avisa si los datos no encajan, sin romp
   assert.ok(avisos.some(a => a.includes("no es texto")));
   assert.ok(avisos.some(a => a.includes("sin partidos")));
 });
+
+// Un db mínimo para ventasAlMercado: doc().update/delete devuelven promesas y se apunta lo escrito.
+function dbVentas() {
+  const escrito = [];
+  const ref = ruta => ({ ruta, update: async datos => { escrito.push({ ruta, datos }); }, delete: async () => { escrito.push({ ruta, borrar: true }); } });
+  return { escrito, doc: ref };
+}
+
+// Estado con una venta de la liga YA ACEPTADA por Ana y una respuesta suya que la rechaza (deshacerla).
+const estadoVenta = (saldo, limite) => ({
+  fichajes: { 1: { dueno: "Ana", id: "1" } },
+  equipos: { Ana: { saldo, limite } },
+  mercado: { items: [{ id: "1", vendedor: "Ana", desde: 0, oferta: { cantidad: 5e6, ts: 100, estado: "aceptada" } }] },
+  ventas: { 1: { vendedor: "Ana", desde: 0, respuesta: { estado: "rechazada", ts: 200 } } },
+});
+
+test("venta aceptada: si ya gastaste el dinero, no se puede deshacer", async () => {
+  // Deuda máxima 5M (incluye la venta); saldo -4M. Sin la venta la deuda baja a 0 y -4M se pasa: no se deshace.
+  const s = estadoVenta(-4e6, 5e6);
+  await mercado.ventasAlMercado(dbVentas(), s);
+  assert.equal(s.mercado.items[0].oferta.estado, "aceptada", "la venta se mantiene");
+});
+
+test("venta aceptada: si no has gastado ese dinero, sí se puede deshacer", async () => {
+  // Saldo 0; sin la venta la deuda baja a 0 y 0 cuadra: la respuesta de rechazo entra.
+  const s = estadoVenta(0, 5e6);
+  await mercado.ventasAlMercado(dbVentas(), s);
+  assert.equal(s.mercado.items[0].oferta.estado, "rechazada", "la venta se deshace");
+});

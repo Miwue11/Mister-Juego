@@ -139,6 +139,12 @@ service cloud.firestore {
         && (d >= 0 || saldoDespues(c, n) >= -get(ruta(c, 'juegoSaldos/' + n)).data.get('limite', 0))
         && apunta(c, n, id);
     }
+    // Al deshacer una venta aceptada, al vendedor le tiene que seguir cuadrando el dinero sin ese ingreso futuro:
+    // una venta aceptada cuenta ya para su deuda máxima (puede gastar ese dinero), así que si ya lo comprometió,
+    // su saldo quedaría por debajo de la deuda máxima recalculada sin esa venta y no puede echarse atrás.
+    function cuadraSinVenta(c, n, importe) {
+      return saldoAntes(c, n) >= -mayor(0, get(ruta(c, 'juegoSaldos/' + n)).data.get('limite', 0) - importe);
+    }
     // Parte hecho en esta misma escritura sobre el jugador id.
     function parteAhora(c, id) {
       return existsAfter(ruta(c, 'juegoOps/' + id)) && getAfter(ruta(c, 'juegoOps/' + id)).data.cuando == request.time;
@@ -215,6 +221,7 @@ service cloud.firestore {
           && string(oferta(c, o).playerId) == id && oferta(c, o).cantidad == o.precio
           && getAfter(ruta(c, 'juegoOfertas/' + o.ref)).data.estado in ['pendiente', 'rechazada']
           && o.delta[o.otro] == o.precio && paga(c, o.otro, o.precio, id)
+          && cuadraSinVenta(c, o.autor, o.precio)
           && getAfter(fRef).data == f)
         // Cesión aceptada: el que la recibe paga el precio pactado.
         || (o.tipo == 'cesion' && solo2(o) && f.dueno == o.otro && o.ref is string
