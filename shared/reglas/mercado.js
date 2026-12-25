@@ -13,9 +13,18 @@ export function ofertaMaquinaDe(valor, modo = "mister", r = Math.random()) {
 // y para lo que puede gastar. Con `fichajes`, solo cuenta lo que sigue siendo suyo y no está cedido (como el cierre).
 export function ventasAceptadas(m, items = [], ofertas = [], fichajes = null) {
   const suyo = id => !fichajes || (fichajes[String(id)]?.dueno === m && !fichajes[String(id)]?.cesion);
-  const deLaLiga = (items || []).filter(i => i.vendedor === m && i.oferta?.estado === "aceptada" && suyo(i.id)).reduce((a, i) => a + (+i.oferta.cantidad || 0), 0);
-  const deMiembros = (ofertas || []).filter(o => o.a === m && o.estado === "acordada" && suyo(o.playerId)).reduce((a, o) => a + (+o.cantidad || 0), 0);
-  return deLaLiga + deMiembros;
+  // Un jugador solo se vende una vez. Si quedaran varias aceptadas, cuenta la que se ejecuta en el cierre: la primera
+  // oferta de miembro aceptada (van antes que las pujas) y, si no hay, la de la liga.
+  const porJugador = new Map();
+  for (const i of items || []) if (i.vendedor === m && i.oferta?.estado === "aceptada" && suyo(i.id)) porJugador.set(String(i.id), +i.oferta.cantidad || 0);
+  const acordadas = (ofertas || []).filter(o => o.a === m && o.estado === "acordada" && suyo(o.playerId)).sort((a, b) => (b.acordada || 0) - (a.acordada || 0));
+  for (const o of acordadas) porJugador.set(String(o.playerId), +o.cantidad || 0);
+  return [...porJugador.values()].reduce((a, x) => a + x, 0);
+}
+// ¿Ya ha aceptado `m` vender a ese jugador? A la liga o a otro miembro (`menos`: la oferta que no cuenta).
+export function ventaYaAceptada(m, id, items = [], ofertas = [], menos = null) {
+  return (items || []).some(i => i.vendedor === m && String(i.id) === String(id) && i.oferta?.estado === "aceptada")
+    || (ofertas || []).some(o => o.id !== menos && o.a === m && String(o.playerId) === String(id) && o.estado === "acordada");
 }
 // Plazas que ocupa `m` en su plantilla: sus jugadores (sin los que tiene cedidos de otro) más las compras que ya le han
 // aceptado y se completan en el cierre del mercado, para que una venta aceptada no falle luego por plantilla llena.

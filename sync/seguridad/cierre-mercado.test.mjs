@@ -4,7 +4,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mercado } from "../arbitro/mercado.mjs";
 import { MERCADO_V, now } from "../arbitro/base.mjs";
-import { CONFIG_INICIAL } from "../../shared/reglas.js";
+import { CONFIG_INICIAL, ventaYaAceptada, ventasAceptadas } from "../../shared/reglas.js";
+import { cesiones } from "../arbitro/acuerdos.mjs";
 
 // Firestore de mentira: colecciones en memoria con get(), where() y limit(); las escrituras se apuntan en una lista.
 function dbFalsa(colecciones = {}) {
@@ -233,12 +234,42 @@ test("una respuesta anterior a la oferta de la liga no vale", async () => {
 test("deuda máxima: el % del valor de la plantilla más lo aceptado a la liga y a otros miembros", async () => {
   const s = ligaConVenta("aceptada");
   const guardado = {};
-  const db = { collection: () => ({ where: () => ({ get: async () => ({ docs: [{ data: () => ({ a: "Ana", estado: "acordada", playerId: 9, cantidad: 1e6 }) }] }) }) }),
+  const db = { collection: () => ({ where: () => ({ get: async () => ({ docs: [{ data: () => ({ a: "Ana", estado: "acordada", playerId: 10, cantidad: 1e6 }) }] }) }) }),
     doc: ruta => ({ set: async d => { guardado[ruta] = d; } }) };
   s.fichajes[9].cesion = null;
+  s.pool.push({ id: 10, v: 2e6, n: "Diez", pos: 3, pts: 1 });
+  s.fichajes[10] = { id: 10, dueno: "Ana" };
+  s.poolById[10] = s.pool.at(-1);
   const { limitesDeuda } = await import("../arbitro/mercado/valores.mjs");
   await limitesDeuda(db, s);
-  const extra = 0.25 * 2e6;                 // 25 % del valor de su plantilla (solo el jugador 9, de 2 M)
+  const extra = 0.25 * 4e6;                 // 25 % del valor de su plantilla (los jugadores 9 y 10, de 2 M)
   assert.equal(guardado["juegoSaldos/Ana"].limite, extra + 6e6 + 1e6);
   assert.equal(guardado["juegoSaldos/Beto"].limite, 0);
+});
+
+// Con los id como texto, igual que los guarda la app (pool/actual).
+const conTexto = s => { s.pool.forEach(p => { p.id = String(p.id); }); s.poolById = Object.fromEntries(s.pool.map(p => [p.id, p])); s.mercado.items.forEach(i => { i.id = String(i.id); }); return s; };
+const avisos = r => r.db.escrito.filter(e => e.ruta.startsWith("juegoEventos/") && /perdida/i.test(e.datos.titulo || "")).map(e => [e.datos.para, e.datos.texto]);
+
+test("quien gana unas pujas y pierde otras recibe el aviso con las perdidas", async () => {
+  const r = await cierra(conTexto(liga()), [puja("Ana", "1", 6e6, 1), puja("Beto", "1", 7e6, 2), puja("Ana", "2", 4.5e6, 3), puja("Ana", "3", 3.1e6, 4), puja("Cris", "3", 4e6, 5)]);
+  assert.deepEqual(avisos(r), [[["Ana"], "No te has llevado a Uno y Tres"]]);
+});
+
+test("una venta aceptada a la vez a la liga y a dos rivales solo cuenta una vez: la primera acordada", () => {
+  const items = [{ id: "7", vendedor: "Ana", oferta: { cantidad: 5e6, estado: "aceptada" } }];
+  const oferta = (cantidad, acordada) => ({ a: "Ana", playerId: "7", cantidad, estado: "acordada", acordada });
+  assert.equal(ventasAceptadas("Ana", items, [oferta(9e6, 200), oferta(7e6, 100)]), 7e6);
+  assert.equal(ventasAceptadas("Ana", items, []), 5e6);
+  assert.equal(ventaYaAceptada("Ana", "7", items, []), true);
+  assert.equal(ventaYaAceptada("Ana", "7", [], [{ ...oferta(7e6, 100), id: "o1" }], "o1"), false);
+});
+
+test("las cesiones sin contestar caducan a las 72 h o si el jugador ya no está", async () => {
+  const c = (id, extra) => ({ id, datos: { de: "Ana", a: "Beto", playerId: "7", estado: "pendiente", ts: now - 36e5, ...extra } });
+  const cambiados = [];
+  const docs = [c("nueva", {}), c("vieja", { ts: now - 73 * 36e5 }), c("sinJugador", { playerId: "8" })];
+  const db = { collection: () => ({ where: () => ({ get: async () => ({ docs: docs.map(d => ({ data: () => d.datos, ref: { update: async u => cambiados.push([d.id, u.estado]) } })) }) }) }), batch: () => ({ commit: async () => {} }) };
+  await cesiones(db, { config: CONFIG_INICIAL, fichajes: { 7: { id: "7", dueno: "Ana", cesion: null } }, equipos: {} });
+  assert.deepEqual(cambiados, [["vieja", "caducada"], ["sinJugador", "caducada"]]);
 });

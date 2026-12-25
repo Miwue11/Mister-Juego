@@ -15,6 +15,17 @@ export async function cesiones(db, s) {
     f.cesion = null;
   }
   await caja.flush();
+  await cesionesPendientes(db, s);
+}
+
+// Las cesiones sin contestar caducan como las ofertas, y también si el jugador ya no es de quien lo cedía o está cedido.
+async function cesionesPendientes(db, s) {
+  const horas = cfg(s.config).ofertaHoras;
+  const pend = (await db.collection("juegoCesiones").where("estado", "==", "pendiente").get()).docs;
+  for (const d of pend) {
+    const c = d.data(), f = s.fichajes[String(c.playerId)];
+    if (now - (c.ts || 0) > horas * 36e5 || !f || f.dueno !== c.de || f.cesion) await d.ref.update({ estado: "caducada", resuelta: now });
+  }
 }
 
 // ---------- Ofertas entre jugadores: caducan a las 72 h (o lo que diga la liga) ----------

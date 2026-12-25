@@ -5,11 +5,32 @@ import { Hoja, Jugador, M, Miembro } from "../../components/ui.jsx";
 import { useAccion } from "../../hooks/useAccion.js";
 import { hace } from "./orden.js";
 import { RespuestaOferta } from "../../components/RespuestaOferta.jsx";
+import { ventaYaAceptada } from "../../../shared/reglas.js";
+
+// La oferta de un rival: aceptar o rechazar. Aceptada sigue a la vista hasta el cierre; y con otra ya aceptada
+// por el mismo jugador, solo se puede rechazar.
+function OfertaDeMiembro({ j, o, run }) {
+  const aceptada = o.estado === "acordada";
+  const otra = !aceptada && ventaYaAceptada(j.me, o.playerId, j.mercado?.items, j.ofertas, o.id);
+  return (
+    <div className={`oferta-card ${aceptada ? "aceptada" : ""}`}>
+      <div><span className="sub"><Miembro m={o.de} /> {hace(o.ts)}</span><b className="oferta-cant">{o.cantidad.toLocaleString("es-ES")}</b>
+        {aceptada && <small>Aceptada, se completa al cierre</small>}
+        {otra && <small>Ya has aceptado otra por él</small>}</div>
+      <div className="oferta-acc">
+        {aceptada ? <button className="btn ghost sm" onClick={() => run(() => j.acc.desacordarOferta(j.me, o, j), "Ya no la aceptas: vuelve a estar pendiente")}>Echarme atrás</button> : <>
+          <button className="btn ghost" aria-label="Rechazar" onClick={() => run(() => j.acc.responderOferta(j.me, o, false, j), "Oferta rechazada")}><Icono n="cruz" /></button>
+          <button className="btn ok" aria-label="Aceptar" disabled={otra} onClick={() => run(() => j.acc.responderOferta(j.me, o, true, j), "Aceptada: se completa en el cierre del mercado")}><Icono n="check" /></button>
+        </>}
+      </div>
+    </div>
+  );
+}
 
 // Ofertas recibidas: las de la liga por tus jugadores en venta y las de otros jugadores.
 export function OfertasRecibidas({ j, onClose }) {
   const run = useAccion();
-  const deMiembros = j.ofertas.filter(o => o.estado === "pendiente" && o.a === j.me);
+  const deMiembros = j.ofertas.filter(o => (o.estado === "pendiente" || o.estado === "acordada") && o.a === j.me);
   return (
     <Hoja title="Ofertas recibidas" onClose={onClose}>
       {j.misVentas.map(i => {
@@ -34,13 +55,7 @@ export function OfertasRecibidas({ j, onClose }) {
         return (
           <div key={o.id} className="oferta-bloque">
             <Jugador p={p} right={<M v={p.valor} />} />
-            <div className="oferta-card">
-              <div><span className="sub"><Miembro m={o.de} /> {hace(o.ts)}</span><b className="oferta-cant">{o.cantidad.toLocaleString("es-ES")}</b></div>
-              <div className="oferta-acc">
-                <button className="btn ghost" aria-label="Rechazar" onClick={() => run(() => j.acc.responderOferta(j.me, o, false, j), "Oferta rechazada")}><Icono n="cruz" /></button>
-                <button className="btn ok" aria-label="Aceptar" onClick={() => run(() => j.acc.responderOferta(j.me, o, true, j), "Vendido")}><Icono n="check" /></button>
-              </div>
-            </div>
+            <OfertaDeMiembro j={j} o={o} run={run} />
           </div>
         );
       })}

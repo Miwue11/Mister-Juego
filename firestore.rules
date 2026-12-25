@@ -529,6 +529,7 @@ service cloud.firestore {
           && get(ruta(c, 'juegoFichajes/' + string(request.resource.data.playerId))).data.dueno == request.resource.data.de;
         allow update: if resource.data.estado == 'pendiente' && cambia(['estado', 'resuelta']) && (
           (soy(c, resource.data.a) && request.resource.data.estado == 'rechazada')
+          || (soy(c, resource.data.de) && request.resource.data.estado == 'cancelada')
           || (request.resource.data.estado == 'aceptada' && parteAhora(c, string(resource.data.playerId))));
       }
       // Votaciones: cada uno solo su voto.

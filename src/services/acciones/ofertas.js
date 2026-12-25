@@ -2,7 +2,7 @@
 import { runTransaction } from "firebase/firestore";
 import { db } from "../../config/firebase.js";
 import { UserError } from "../../lib/errors.js";
-import { puedePagar } from "../../../shared/reglas.js";
+import { puedePagar, ventaYaAceptada } from "../../../shared/reglas.js";
 
 const nombreDe = (j, id) => j.porId[id]?.n || id;
 
@@ -50,6 +50,7 @@ function avisoRespuesta(c, t, me, of, nombre, acepta) {
 async function responderOferta(c, me, of, acepta, j) {
   const ref = c.doc(db, "juegoOfertas", of.id);
   const nombre = nombreDe(j, of.playerId);
+  if (acepta && ventaYaAceptada(me, of.playerId, j.mercado?.items, j.ofertas, of.id)) throw new UserError(`Ya has aceptado vender a ${nombre}: échate atrás antes de aceptar otra`);
   if (acepta && j.plantillaLlena(of.de)) throw new UserError(`${of.de} tiene la plantilla llena`);
   try {
     await runTransaction(db, async t => {

@@ -2,7 +2,7 @@
 import { deleteDoc, runTransaction, setDoc, updateDoc } from "firebase/firestore";
 import { db } from "../../config/firebase.js";
 import { UserError } from "../../lib/errors.js";
-import { puedePagar } from "../../../shared/reglas.js";
+import { puedePagar, ventaYaAceptada } from "../../../shared/reglas.js";
 
 // Las condiciones para pujar; lanza el motivo si no se puede.
 function comprobarPuja(me, id, cantidad, j) {
@@ -39,6 +39,7 @@ async function responderOfertaMaquina(c, me, id, acepta, j) {
   if (!acepta && antes?.estado === "aceptada" && !puedePagar(j.miEquipo?.saldo, 0, j.deudaViva - antes.cantidad)) {
     throw new UserError("Ya has gastado ese dinero: sin él te pasarías de tu deuda máxima");
   }
+  if (acepta && ventaYaAceptada(me, id, [], j.ofertas)) throw new UserError("Ya has aceptado la oferta de un rival por él: échate atrás antes");
   await updateDoc(c.vRef(id), { respuesta: { estado: acepta ? "aceptada" : "rechazada", ts: Date.now() } });
 }
 
