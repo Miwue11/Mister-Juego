@@ -37,7 +37,7 @@
 .puntuacion .grupo .chips{margin-bottom:4px}
 .puntuacion .formula{font:500 15px var(--num);background:var(--panel2);border-radius:8px;padding:10px 12px;margin:10px 0 4px;line-height:1.5}
 /* Fotos de FutbolFantasy (medio cuerpo): zoom a la cara */
-.ph.ph-ff{display:block;position:relative;overflow:hidden;background:#e4e6e5}
+.ph.ph-ff{display:block;position:relative;overflow:hidden;background:var(--panel2)}
 .ph.ph-ff img{position:absolute;width:170%;max-width:none;left:-35%;top:-4%;height:auto}
 
 /* Instalar en tu móvil */
