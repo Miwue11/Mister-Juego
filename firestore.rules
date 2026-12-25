@@ -93,6 +93,10 @@ service cloud.firestore {
 
     // ---------- Dinero ----------
     function conf(c) { return get(ruta(c, 'juego/config')).data; }
+    // ¿Le cabe un jugador más a n? El árbitro publica en juegoSaldos/{n}.plazas lo que ya ocupa (sus jugadores + las
+    // compras ya aceptadas); las reglas no pueden contar una colección, así que usan ese contador para cortar, con la
+    // plantilla llena, lo que sume un jugador (clausulazo, oferta, reserva de oferta).
+    function cabe(c, n) { return get(ruta(c, 'juegoSaldos/' + n)).data.get('plazas', 0) < conf(c).get('maxPlantilla', 24); }
     function valor(c, id) { return get(ruta(c, 'juego/valores')).data.valor[id]; }
     function mayor(a, b) { return a > b ? a : b; }
     // El once (sin comodín) se puede cambiar hasta que empieza la jornada. El árbitro publica en
@@ -185,6 +189,7 @@ service cloud.firestore {
           && o.precio == clausula(c, f, valor(c, id))
           && o.delta[o.autor] == -o.precio && o.delta[o.otro] == o.precio
           && pagaConDeuda(c, o.autor, -o.precio, id) && paga(c, o.otro, o.precio, id)
+          && cabe(c, o.autor)
           && fichajeNuevo(c, getAfter(fRef).data, o.autor, o.precio, valor(c, id)))
         // Oferta de otro aceptada por el dueño: el que ofreció paga lo que ofreció.
         || (o.tipo == 'oferta' && solo2(o) && f.dueno == o.autor && o.ref is string
@@ -193,6 +198,7 @@ service cloud.firestore {
           && getAfter(ruta(c, 'juegoOfertas/' + o.ref)).data.estado == 'aceptada'
           && o.delta[o.autor] == o.precio && o.delta[o.otro] == -o.precio
           && paga(c, o.autor, o.precio, id) && pagaConDeuda(c, o.otro, -o.precio, id)
+          && cabe(c, o.otro)
           && fichajeNuevo(c, getAfter(fRef).data, o.otro, o.precio, valor(c, id)))
         // Oferta aceptada por el dueño: al que ofreció se le retira (reserva) el dinero hasta el cierre del mercado.
         || (o.tipo == 'reserva' && soloOtro(o) && f.dueno == o.autor && o.ref is string
@@ -200,6 +206,7 @@ service cloud.firestore {
           && string(oferta(c, o).playerId) == id && oferta(c, o).cantidad == o.precio
           && getAfter(ruta(c, 'juegoOfertas/' + o.ref)).data.estado == 'acordada'
           && o.delta[o.otro] == -o.precio && pagaConDeuda(c, o.otro, -o.precio, id)
+          && cabe(c, o.otro)
           && getAfter(fRef).data == f)
         // El dueño se echa atrás (o la rechaza) antes del cierre: el dinero reservado vuelve al que ofreció.
         || (o.tipo == 'devolucion' && soloOtro(o) && o.ref is string
@@ -392,8 +399,10 @@ service cloud.firestore {
           && request.resource.data.saldo == conf(c).get('saldoInicial', 50000000)
           && !exists(ruta(c, 'juegoEquipos/' + n)) && existsAfter(ruta(c, 'juegoEquipos/' + n));
         // El límite de deuda lo pone el árbitro; desde el móvil no se toca.
-        allow update: if miembro(c) && request.resource.data.keys().hasOnly(['saldo', 'op', 'limite'])
+        allow update: if miembro(c) && request.resource.data.keys().hasOnly(['saldo', 'op', 'limite', 'plazas'])
           && request.resource.data.get('limite', 0) == resource.data.get('limite', 0)
+          // El contador de plazas lo pone el árbitro; desde el móvil no se toca (va con merge, no hace falta mandarlo).
+          && request.resource.data.get('plazas', 0) == resource.data.get('plazas', 0)
           && request.resource.data.saldo is int
           && request.resource.data.op is string && parteAhora(c, request.resource.data.op)
           && enParte(c, request.resource.data.op, n);
