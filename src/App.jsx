@@ -1,6 +1,7 @@
 // Raíz de la app: cabecera, la sección elegida (o la portada), menús de navegación (abajo en móvil,
 // lateral en portátil) y los avisos que tapan la pantalla (elegir inicio, tutorial).
 import { Suspense, useState } from "react";
+import { createPortal } from "react-dom";
 import { Empty } from "./components/Card.jsx";
 import { Nav } from "./components/Nav.jsx";
 import { Rail } from "./components/Rail.jsx";
@@ -58,7 +59,7 @@ export function App() {
         {j.ready && j.me && j.liga?.miembros?.[j.me] && !j.liga.miembros[j.me].pin && <PonerPin j={j} />}
         {j.authError ? <Empty>No se pudo conectar: {j.authError}</Empty> : !j.ready ? <Esqueleto /> : activa ? <PantallaJugadorCtx.Provider value={abrir}><Suspense fallback={<Esqueleto />}><Section goTo={goTo} params={params} /></Suspense></PantallaJugadorCtx.Provider> : <Landing />}
       </main>
-      {listo && jugador && <PantallaJugador key={jugador} j={j} id={jugador} accion={accion} onClose={cerrar} goTo={irA} />}
+      {listo && jugador && createPortal(<PantallaJugador key={jugador} j={j} id={jugador} accion={accion} onClose={cerrar} goTo={irA} />, document.body)}
       {listo && <Bloqueos j={j} tuto={tuto} finTuto={() => setTuto(false)} />}
       {listo && <Nav tab={tab} setTab={irA} avisos={pendientes} />}
       {listo && <Rail tab={tab} setTab={irA} avisos={pendientes} nombre={j.liga?.nombre} />}
