@@ -3,6 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { puntuar, alineacionValida, sanearAlineacion } from "../../shared/reglas/alineacion.js";
+import { siguienteJornada } from "../../src/lib/partidos/siguienteJornada.js";
 
 // Once 4-4-2 completo: 1 PT (id 1), 4 DF (2-5), 4 MC (6-9), 2 DL (10-11); banquillo 12 (DF), 13 (MC), 14 (DL).
 const POS = { 1: 1, 2: 2, 3: 2, 4: 2, 5: 2, 6: 3, 7: 3, 8: 3, 9: 3, 10: 4, 11: 4, 12: 2, 13: 3, 14: 4, 15: 1 };
@@ -278,4 +279,26 @@ test("intercambiar: el capitán que sale del once pasa la capitanía al que entr
   assert.deepEqual(r, { titulares: [1, 3], banquillo: [2], capitan: 3 });
   const pos = { 1: 1, 2: 2, 3: 2, 4: 2, 5: 2, 6: 2 };
   assert.deepEqual(recortarOnce([1, 2, 3, 4, 5, 6], "3-4-3", id => pos[id]), [1, 2, 3, 4]);
+});
+
+// ---------- siguienteJornada (para qué jornada vale el once guardado) ----------
+const partidos = (...ts) => ({ partidos: ts.map(t => ({ ts: t })) });
+
+test("siguiente jornada: antes de empezar es la actual", () => {
+  assert.equal(siguienteJornada({ numero: 18, ...partidos(200, 300) }, { 19: partidos(900) }, 0, 100).numero, 18);
+});
+
+test("siguiente jornada: con la actual en juego es la que viene", () => {
+  const r = siguienteJornada({ numero: 18, ...partidos(50, 300) }, { 18: partidos(50), 19: partidos(900), 20: partidos(1500) }, 0, 100);
+  assert.equal(r.numero, 19);
+  assert.equal(r.inicio, 900);
+});
+
+test("siguiente jornada: un adelantado que empieza antes manda, como al fijar el once", () => {
+  assert.equal(siguienteJornada({ numero: 18, ...partidos(50) }, { 19: partidos(900), 25: partidos(400, 5000) }, 0, 100).numero, 25);
+});
+
+test("siguiente jornada: sin calendario o ya todo empezado no hay ninguna", () => {
+  assert.equal(siguienteJornada(undefined, undefined, 0, 100), null);
+  assert.equal(siguienteJornada({ numero: 38, ...partidos(50) }, {}, 0, 100), null);
 });

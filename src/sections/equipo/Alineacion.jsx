@@ -15,12 +15,11 @@ import { EquipoVacio } from "./EquipoVacio.jsx";
 import { EstadoGuardado } from "./EstadoGuardado.jsx";
 
 // La tarjeta de la alineación (editable o fijada por la jornada); sin jugadores, la invitación a fichar.
-export function Alineacion({ j, ed, fija, enVenta, onJugador, onHueco, onComodin, guardado, onMercado }) {
+export function Alineacion({ j, ed, fija, partidos = [], enVenta, onJugador, onHueco, onComodin, guardado, onMercado }) {
   const { al, porId, plantilla, acciones } = ed;
   if (!plantilla.length) return <EquipoVacio onMercado={onMercado} />;
   const vista = fija || al;
   const fila = (p, papel) => <FilaPlantilla key={p.id} j={j} p={p} papel={papel} capitan={vista.capitan === p.id} enVenta={enVenta.has(p.id)} onClick={() => onJugador(p.id)} />;
-  const partidos = j.actual?.partidos || [];
   const marca = p => <MarcaOnce o={enElOnce(partidos, p)} />;
   const hayFuera = vista.titulares.some(id => porId[id] && enElOnce(partidos, porId[id])?.titular === false);
 

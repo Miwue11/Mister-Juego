@@ -16,6 +16,8 @@ import { useAbrirJugador } from "../../state/pantallaJugador.js";
 import { OfertasEquipo } from "./OfertasEquipo.jsx";
 import { useAlineacion } from "./useAlineacion.js";
 import { useGuardadoAuto } from "./useGuardadoAuto.js";
+import { useJornadaEquipo } from "./useJornadaEquipo.js";
+import { CabeceraJornada } from "./CabeceraJornada.jsx";
 
 // Junta las piezas del equipo y las hojas que se abren desde él.
 export function MiEquipo({ j, goTo }) {
@@ -26,9 +28,9 @@ export function MiEquipo({ j, goTo }) {
   const [elegir, setElegir] = useState(null);  // puesto del hueco que se está llenando
   const [comodin, setComodin] = useState(false);
 
-  // Con la jornada en juego manda la alineación fijada por el árbitro.
-  const enJuego = j.jornadaJuego?.alineaciones && !j.jornadaJuego.cerrada;
-  const fija = enJuego ? j.jornadaJuego.alineaciones[j.me] : null;
+  // La jornada que se mira; con la que está en juego manda la alineación fijada por el árbitro.
+  const jornada = useJornadaEquipo(j);
+  const { fija } = jornada;
   // Ya empezó la jornada pero el árbitro aún no ha fijado el once: las reglas no dejan guardarlo (cierreOnce).
   const cerrado = !fija && onceSinFijar(j.arbitro?.cierreOnce);
   const guardado = useGuardadoAuto(j, !!fija || cerrado);
@@ -41,6 +43,7 @@ export function MiEquipo({ j, goTo }) {
 
   return (
     <>
+      <CabeceraJornada j={j} pestanas={jornada.pestanas} sel={jornada.sel} onElegir={jornada.elegir} />
       <div className="datos d2">
         <Dato k="Valor" v={formatMillions(j.valorPlantilla(j.me))} />
         <Dato k="Jugadores" v={`${plantilla.filter(p => !p.cedidoPor).length}/${j.config.maxPlantilla}`} />
@@ -48,7 +51,7 @@ export function MiEquipo({ j, goTo }) {
       <AvisosEquipo j={j} al={al} plantilla={plantilla} porId={porId} need={need} fija={fija} onCambiar={tocar} goTo={goTo} />
 
       <div className="equipo-cols">
-        <Alineacion j={j} ed={ed} fija={fija} enVenta={enVenta} onJugador={tocar} onHueco={setElegir} onComodin={() => setComodin(true)} guardado={guardado.estado} onMercado={() => goTo("mercado")} />
+        <Alineacion j={j} ed={ed} fija={fija} partidos={jornada.sel?.partidos} enVenta={enVenta} onJugador={tocar} onHueco={setElegir} onComodin={() => setComodin(true)} guardado={guardado.estado} onMercado={() => goTo("mercado")} />
         <div>
           {cesiones.map(c => <Cesion key={c.id} c={c} j={j} run={run} />)}
           <OfertasEquipo j={j} run={run} />

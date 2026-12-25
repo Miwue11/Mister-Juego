@@ -101,3 +101,11 @@ html[data-theme="dark"] .delta.up{color:#4fe08f;background:rgba(61,220,132,.12)}
 /* Formación como «chip» y, a su lado, el estado del guardado automático. */
 .lineas>.row select.auto{border-radius:999px;min-height:34px;padding:4px 12px;font:600 13px var(--font);width:auto}
 .lineas>.row .guardado{margin-left:auto;margin-right:8px;font:600 13px var(--font);color:var(--mut)}.lineas>.row .guardado.mal{color:var(--bad)}
+
+/* Equipo: pestañas de jornada (la que se juega y la que viene) sobre sus partidos. */
+.pest-jornada{display:flex;gap:var(--s4);border-bottom:1px solid var(--line)}
+.pest-jornada button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-height:44px;padding:4px 12px 8px;border-bottom:3px solid transparent;margin-bottom:-1px}
+.pest-jornada small{font:600 11px var(--font);text-transform:uppercase;color:var(--mut)}
+.pest-jornada b{font:700 15px var(--font);color:var(--ink)}
+.pest-jornada button[aria-selected="true"]{border-bottom-color:var(--accent)}
+.pest-jornada button:focus-visible{outline:2px solid var(--ok)}

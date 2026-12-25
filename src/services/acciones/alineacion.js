@@ -30,8 +30,10 @@ export function accionesAlineacion(c) {
       const nueva = { ...al, titulares: al.titulares.map(x => (x === sale ? entra : x)), banquillo: al.banquillo.filter(x => x !== entra), capitan: al.capitan === sale ? null : al.capitan };
       t.update(jr, { [`alineaciones.${me}`]: nueva, ultimoCambio: me });
       const base = e.data()?.alineacion || {};
+      // El once guardado es ya el de la jornada siguiente: solo se arrastra el cambio si no lo has tocado.
+      const intacto = JSON.stringify(base.titulares || []) === JSON.stringify(al.titulares);
       t.update(eqRef(me), { cambiosUsados: usados + 1, cambio: { jornada: numero, sale, entra, ts: Date.now() },
-        alineacion: { ...base, titulares: (base.titulares || []).map(x => (x === sale ? entra : x)), banquillo: (base.banquillo || []).filter(x => x !== entra), capitan: base.capitan === sale ? null : (base.capitan || null) } });
+        ...(intacto && { alineacion: { ...base, titulares: nueva.titulares, banquillo: (base.banquillo || []).filter(x => x !== entra), capitan: base.capitan === sale ? null : (base.capitan || null) } }) });
     });
   }
   return { guardarAlineacion, cambioEnDirecto };
