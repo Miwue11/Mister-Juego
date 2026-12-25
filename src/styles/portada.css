@@ -6,6 +6,17 @@
 .hero{position:relative;overflow:hidden;margin:0 calc(-1*var(--pad));padding:28px var(--pad) 74px;text-align:center;color:var(--tiza);
   background:#22472a repeating-linear-gradient(90deg,#22472a 0 40px,#275030 40px 80px);border-bottom:3px solid var(--band-accent)}
 .hero-fondo{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+/* Lluvia: dos capas de gotas (lejana y cercana) que caen en bucle. Cada capa sobra por arriba y por la derecha
+   justo un mosaico y se desplaza ese mosaico, así el bucle no salta; la caída lleva la misma inclinación que la gota. */
+.hero-lluvia{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.hero-lluvia i{position:absolute;left:0;bottom:0;top:calc(-1*var(--alto));right:calc(-1*var(--ancho));background-repeat:repeat;will-change:transform}
+.hero-lluvia .lejos{--ancho:210px;--alto:360px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='210' height='360'%3E%3Cpath d='M72 7l-2.8 11M196 24l-2.5 10M166 39l-2.8 11M142 61l-3 12M114 75l-3.5 14M134 94l-2.8 11M202 109l-2.8 11M64 126l-2.5 10M175 144l-3.2 13M186 160l-3 12M155 181l-3 12M84 197l-3.8 15M7 208l-3 12M95 232l-3.8 15M55 247l-2.5 10M32 262l-3 12M23 280l-2.5 10M18 294l-3.5 14M126 318l-3 12M44 330l-3.2 13M106 348l-2.5 10' stroke='%23f2ead6' stroke-opacity='.2' stroke-width='1' stroke-linecap='round' fill='none'/%3E%3C/svg%3E")}
+.hero-lluvia .cerca{--ancho:290px;--alto:520px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='290' height='520'%3E%3Cpath d='M90 9l-6.8 27M74 41l-5.5 22M106 73l-5.2 21M19 92l-5.8 23M203 130l-6.2 25M185 160l-7 28M5 180l-5 20M295 180l-5 20M171 212l-6 24M120 242l-5.2 21M252 267l-5.8 23M40 292l-7.2 29M59 326l-6 24M152 363l-7.5 30M212 381l-5 20M137 421l-6.5 26M265 444l-5.8 23M285 469l-5.2 21M-5 469l-5.2 21M231 494l-6.5 26M231 -26l-6.5 26' stroke='%23f2ead6' stroke-opacity='.34' stroke-width='1.3' stroke-linecap='round' fill='none'/%3E%3C/svg%3E")}
+@keyframes lluvia-portada{to{transform:translate3d(calc(-1*var(--ancho)),var(--alto),0)}}
+@media (prefers-reduced-motion:no-preference){
+  .hero-lluvia .lejos{animation:lluvia-portada .9s linear infinite}
+  .hero-lluvia .cerca{animation:lluvia-portada .75s linear infinite}
+}
 .hero-txt{position:relative;display:flex;flex-direction:column;align-items:center}
 .hero-marca{margin:10px 0 0;font:700 15px var(--num);letter-spacing:.12em;text-transform:uppercase;color:var(--band-accent)}
 .hero h2{margin:2px 0 6px;font:700 34px/1.02 var(--num);text-transform:uppercase;letter-spacing:.01em;color:var(--tiza);text-wrap:balance;max-width:17ch}
