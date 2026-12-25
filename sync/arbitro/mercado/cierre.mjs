@@ -119,12 +119,25 @@ async function renovarJugadores(x, cierre, cierre1, cierre2) {
   return { quedan, nuevos, objetivo };
 }
 
+// «A», «A y B», «A, B y C».
+const enLista = nombres => (nombres.length < 2 ? nombres.join("") : `${nombres.slice(0, -1).join(", ")} y ${nombres.at(-1)}`);
+
+// A cada uno, en privado, los jugadores por los que pujó y no se ha llevado (aunque haya ganado otros).
+async function avisarPujasPerdidas(x) {
+  const { s, caja, pujas, ventas } = x;
+  for (const m of new Set(pujas.map(p => p.member))) {
+    const perdidas = pujas.filter(p => p.member === m && !ventas.some(v => v.id === p.playerId && v.comprador === m));
+    if (!perdidas.length) continue;
+    await caja.evento({ tipo: "aviso", publico: false, titulo: perdidas.length === 1 ? "Puja perdida" : "Pujas perdidas",
+      texto: `No te has llevado a ${enLista(perdidas.map(p => nombreDe(s, p.playerId)))}`, para: [m], tab: "mercado" });
+  }
+}
+
 async function avisarCierre(x, nuevos, quedan) {
   const { s, caja, db, pujas, ventas, items } = x;
   await caja.evento({ tipo: "cierre", texto: `Mercado cerrado: ${ventas.length} fichaje${ventas.length === 1 ? "" : "s"}. ${nuevos.length} jugadores nuevos`,
     titulo: "Mercado cerrado", para: [...s.miembros], tab: "mercado" });
-  const pierden = [...new Set(pujas.map(p => p.member))].filter(m => !ventas.some(v => v.comprador === m));
-  if (pierden.length) await caja.evento({ tipo: "aviso", publico: false, texto: "No te has llevado ninguna de tus pujas", titulo: "Pujas perdidas", para: pierden, tab: "mercado" });
+  await avisarPujasPerdidas(x);
   await avisarFavoritos(caja, db, [...nuevos, ...quedan.filter(i => !items.some(v => v.id === i.id))], s);
 }
 

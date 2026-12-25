@@ -25,13 +25,19 @@ function datoEnDirecto(j) {
   };
 }
 
+// Los titulares fijados aunque ya no estén en tu plantilla (vendidos, cedidos o clausulados después): siguen puntuando.
+const titularesFijos = (j, fija, porId) => Object.fromEntries((fija.titulares || []).map(id => [id, porId[id] || (j.porId[id] && {
+  ...j.porId[id], id, pos: fija.posiciones?.[id] ?? j.porId[id].pos, eq: fija.equipos?.[id] ?? j.porId[id].eq, valor: j.valorDe(id)
+})]).filter(([, p]) => p));
+
 // Tus puntos de la jornada con la fórmula de la liga (capitán y suplentes incluidos).
 const totalMio = j => puntosDe(j)?.[j.me]?.total ?? 0;
 
 export function AlineacionFija({ j, fija, porId, marca, onJugador, onComodin }) {
   const gastado = j.config.comodines > 0 && (j.miEquipo.cambiosUsados || 0) >= j.config.comodines;
   // Sin titulares no hay nadie a quien cambiar: el comodín no se ofrece.
-  const titulares = fija.titulares.filter(id => porId[id]);
+  const fijos = titularesFijos(j, fija, porId);
+  const titulares = fija.titulares.filter(id => fijos[id]);
   const conTitulares = titulares.length > 0;
   const puedeComodin = conTitulares && !fija.cero && (j.miEquipo.saldo || 0) >= 0 && (j.miEquipo.cambiosUsados || 0) < j.config.comodines;
   return (
@@ -41,7 +47,7 @@ export function AlineacionFija({ j, fija, porId, marca, onJugador, onComodin }) 
         <Dato k="Tus puntos" v={String(totalMio(j)).replace(".", ",")} />
         <Dato k="Han jugado" v={`${yaJugando(j, titulares)}/${titulares.length}`} />
       </div>
-      <Campo formacion={fija.formacion} titulares={titulares} porId={porId} capitan={fija.capitan} conCapitan={j.config.capitan}
+      <Campo formacion={fija.formacion} titulares={titulares} porId={fijos} capitan={fija.capitan} conCapitan={j.config.capitan}
         onHueco={() => {}} onJugador={onJugador} soloVer marca={marca} dato={datoEnDirecto(j)} />
       <div className="btns">
         {gastado ? <ComodinUsado j={j} /> : puedeComodin ? <button className="btn" onClick={onComodin}>Usar comodín (1 por temporada)</button> : <span className="note">{sinComodin(j, conTitulares)}</span>}

@@ -779,4 +779,10 @@ await prueba("clausulazo a un titular con id de texto", "pasar", async () => { a
 await prueba("clausulazo a un suplente con id de texto", "pasar", async () => { await sembrar(); await alinear([], ["7"]); return clausulazo(B()); });
 await prueba("clausulazo sacando además a otro del once", "fallar", async () => { await sembrar(); await alinear(["7", "8"]); return clausulazo(B()); });
 
+console.log("\nRetirar una cesión, con el id del jugador como texto");
+const cesionTexto = () => env.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), P("juegoCesiones/c2")), { de: "Ana", a: "Beto", playerId: "7", dias: 7, precio: 0, estado: "pendiente", ts: 1 }));
+const retirar = db => updateDoc(doc(db, P("juegoCesiones/c2")), { estado: "cancelada", resuelta: Date.now() });
+await prueba("retirar tu cesión sin contestar", "pasar", async () => { await sembrar(); await cesionTexto(); return retirar(A()); });
+await prueba("retirar la cesión de otro", "fallar", async () => { await sembrar(); await cesionTexto(); return retirar(B()); });
+
 await fin();

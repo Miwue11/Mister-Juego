@@ -50,6 +50,7 @@ html[data-theme="dark"] .btn.bad-solid{background:var(--bad);color:#fff}
 .oferta-card small{font-size:11px}
 .oferta-acc{display:flex;gap:8px}
 .oferta-acc .btn{min-width:56px;min-height:46px;font-size:20px;padding:0}
+.oferta-acc .btn.sm{font-size:14px;padding:0 12px}
 .oferta-acc .btn.ok{background:transparent;color:var(--accent);border:2px solid var(--accent)}
 .opcion{gap:10px}
 .opcion select,.opcion input{width:auto;max-width:52%;min-height:40px;margin:0}
