@@ -44,9 +44,9 @@ html:root .campo{border:3px solid var(--sec-banda,#1e2a25);border-radius:12px}
 html:root .tabla-fila.me{background:transparent;border:2px solid var(--accent);border-radius:12px;margin-inline:0;width:100%;padding-inline:10px}
 html:root .tabla-fila.me+.tabla-fila{border-top:0}
 html:root .tabla-fila.me .tabla-nm b{color:var(--ink)}
-.tabla-tu{display:inline-block;margin-left:6px;padding:0 6px;border-radius:8px;background:var(--accent);color:var(--on-accent);font:700 11px/1.6 var(--font);vertical-align:2px}
+.tabla-tu{display:inline-block;padding:0 6px;border-radius:8px;background:var(--accent);color:var(--on-accent);font:700 11px/1.6 var(--font)}
 .tabla-ultimo{color:var(--bad)}
-.tabla-dist{flex:none;min-width:40px;text-align:right;font:600 17px var(--num);color:var(--mut)}
+.tabla-dist{flex:none;font:600 15px var(--num);color:var(--mut)}
 
 /* Podio: oro, plata y bronce, con cifras del marcador */
 .podio .podio-base{font-family:var(--num);color:var(--carbon)}

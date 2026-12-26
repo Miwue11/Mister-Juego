@@ -13,7 +13,7 @@
 .codigo{all:unset;cursor:pointer;display:flex;justify-content:center;gap:6px}
 .codigo span{width:40px;height:52px;display:grid;place-items:center;background:rgba(255,255,255,.08);border-radius:8px;font:600 28px var(--num);color:#fff}
 .miembros{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.miembro{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:var(--panel2);font-weight:600;font-size:15px}
+.miembro{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:var(--panel2);font-weight:600;font-size:15px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .miembro i{width:10px;height:10px;border-radius:50%;background:var(--mc);box-shadow:0 0 0 1px var(--mc-edge,transparent)}
 .miembro small{color:var(--mut);font-weight:500}
 html[data-theme="dark"] .btn.ghost{background:var(--panel2);color:var(--ink);border:1px solid var(--line)}

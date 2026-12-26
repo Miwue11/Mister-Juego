@@ -42,7 +42,7 @@ export function Clasificacion({ j, pts }) {
           <div key={m}>
             <button type="button" className={`rank jrow ${m === j.me ? "me" : ""}`} style={memberStyle(m)} onClick={() => setAbierto(abierto === m ? null : m)}>
               <span className="t-rank">{premios[m]?.puesto}</span>
-              <span className="nm">{displayName(m)}{pts[m].cero && m === j.me && <span className="tag"> Saldo negativo</span>}</span>
+              <span className="nm"><span className="nom-m">{displayName(m)}</span>{pts[m].cero && m === j.me && <span className="tag">Saldo negativo</span>}</span>
               <span className="sub">{jj.cerrada ? "" : "≈ "}{formatMillions(premios[m]?.total)}</span>
               <b className="placa-pts">{pts[m].total}</b>
             </button>
