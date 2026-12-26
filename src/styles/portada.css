@@ -34,7 +34,7 @@
 .entrada-matriz{display:grid;place-items:center;border-left:2px dashed var(--ctl);color:var(--accent)}
 .entrada-btn.crear{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .entrada-btn.crear::before,.entrada-btn.crear::after{border-color:var(--accent)}
-.entrada-btn.crear small{color:var(--on-accent);opacity:.85}
+.entrada-btn.crear small{color:var(--on-accent)}
 .entrada-btn.crear .entrada-matriz{color:var(--on-accent);border-left-color:color-mix(in srgb,var(--on-accent) 45%,var(--accent))}
 .entrada-btn:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 @media (prefers-reduced-motion:no-preference){.entrada-btn{transition:transform .15s ease-out}.entrada-btn:active{transform:scale(.98)}}

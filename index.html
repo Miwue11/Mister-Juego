@@ -3,7 +3,30 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>La Liguilla</title>
+  <title>La Liguilla: fantasy de LaLiga con amigos y reglas propias</title>
+  <meta name="description" content="Monta vuestra liga fantasy de LaLiga: pujas, clausulazos y reglas a medida. Gratis y entre amigos.">
+  <link rel="canonical" href="https://miwue11.github.io/Mister-Juego/">
+  <!-- Vista previa al compartir (WhatsApp y demás): no ejecutan JavaScript y piden direcciones completas. -->
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_ES">
+  <meta property="og:site_name" content="La Liguilla">
+  <meta property="og:url" content="https://miwue11.github.io/Mister-Juego/">
+  <meta property="og:title" content="La Liguilla: vuestra liga, vuestras reglas">
+  <meta property="og:description" content="Fantasy de LaLiga entre amigos: pujas, clausulazos y reglas a medida.">
+  <meta property="og:image" content="https://miwue11.github.io/Mister-Juego/compartir.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Escudo de La Liguilla y el lema «Vuestra liga, vuestras reglas»">
+  <meta name="twitter:card" content="summary_large_image">
+  <script>
+    // Los enlaces con invitación o código de liga no deben salir en buscadores.
+    (function () {
+      var q = new URLSearchParams(location.search);
+      if (!q.has("unirse") && !q.has("i") && !q.has("liga")) return;
+      var m = document.createElement("meta"); m.name = "robots"; m.content = "noindex"; document.head.appendChild(m);
+      var c = document.querySelector('link[rel="canonical"]'); if (c) c.remove();
+    })();
+  </script>
   <link rel="manifest" href="./manifest.json">
   <meta name="theme-color" content="#0d1f2d">
   <script>
