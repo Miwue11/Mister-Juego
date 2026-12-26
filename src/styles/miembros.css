@@ -64,3 +64,7 @@ details.team .t-avatar{color:var(--mc-on,#fff);box-shadow:inset 0 0 0 1px var(--
 .lpc-row{gap:7px}
 .lpc-pos{width:28px;height:28px;font-size:13px}
 .lpc-n b{font-size:13px;letter-spacing:-.1px;word-break:normal;overflow-wrap:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+/* Los nombres de miembros nunca saltan de línea: si no caben, se acortan con puntos suspensivos. */
+.tag.own,.act-pujas li>span:not(.act-av){min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.temp-fila>.tag.own{flex:none;max-width:45%}
