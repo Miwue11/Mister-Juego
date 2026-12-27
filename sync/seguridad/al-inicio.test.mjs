@@ -27,8 +27,8 @@ function clausular(s, fecha, extra = {}) {
 async function fijar(ahora, hace, foto, config = {}) {
   tick();
   let escrito = null;
-  const doc = () => ({ get: async () => ({ exists: false }), set: async d => { escrito = d; } });
-  const db = { doc, collection: () => ({ doc: () => ({}) }), batch: () => ({ set() {}, commit: async () => {} }) };
+  const doc = ruta => ({ ruta, get: async () => ({ exists: false }) });
+  const db = { doc, collection: () => ({ doc: () => ({}) }), batch: () => ({ set: (r, d) => { if (r.ruta?.startsWith("juegoJornadas/")) escrito = d; }, commit: async () => {} }) };
   const s = { ...ahora, ajuste: {}, config: { desdeJornada: 1, ...config }, actual: { numero: 18, partidos: [{ ts: Date.now() - hace }] } };
   await fijarAlineaciones(db, s, s.actual, async () => { if (!foto) throw new Error("sin foto"); return { ...copia(foto), saldos: {} }; });
   return escrito.alineaciones;
@@ -82,8 +82,8 @@ async function fijarConBorrador(s0, hace) {
   tick();
   let escrito = null;
   const ops = [];
-  const db = { doc: ruta => ({ ruta, get: async () => ({ exists: false }), set: async d => { escrito = d; } }), collection: () => ({ doc: () => ({}) }),
-    batch: () => ({ set() {}, update: (r, d) => ops.push(["update", r.ruta, d]), delete: r => ops.push(["delete", r.ruta]), commit: async () => {} }) };
+  const db = { doc: ruta => ({ ruta, get: async () => ({ exists: false }) }), collection: () => ({ doc: () => ({}) }),
+    batch: () => ({ set: (r, d) => { if (r.ruta?.startsWith("juegoJornadas/")) escrito = d; }, update: (r, d) => ops.push(["update", r.ruta, d]), delete: r => ops.push(["delete", r.ruta]), commit: async () => {} }) };
   const s = { ...s0, ajuste: {}, config: { desdeJornada: 1, onceAuto: false, capitanAuto: false }, actual: { numero: 19, partidos: [{ ts: Date.now() - hace }] } };
   await fijarAlineaciones(db, s, s.actual, async () => ({ ...copia(s0), saldos: {} }));
   return { al: escrito.alineaciones, ops, s };
@@ -111,4 +111,24 @@ test("un jugador vendido, cedido o perdido por cláusula no entra desde el once 
   for (const id of ["a1", "a2", "a9"]) assert.ok(!al.Ana.titulares.includes(id), id);
   assert.equal(al.Ana.capitan, null);
   assert.ok(!ops.find(o => o[1] === "juegoEquipos/Ana")[2].alineacion.titulares.includes("a9"));
+});
+
+test("si la pasada se corta al guardar, no queda nada a medias y la siguiente lo completa", async () => {
+  tick();
+  const s0 = liga();
+  s0.equipos.Ana.borrador = { formacion: "4-4-2", titulares: ids("a"), banquillo: [], capitan: "a1" };
+  const docs = new Map();
+  let cortes = 1;
+  const db = { doc: ruta => ({ ruta, get: async () => ({ exists: docs.has(ruta), data: () => docs.get(ruta) }) }), collection: () => ({ doc: () => ({}) }),
+    batch: () => { const cola = []; return { set: (r, d) => cola.push([r.ruta, d]), update: (r, d) => cola.push([r.ruta, d]), delete: r => cola.push([r.ruta, null]),
+      commit: async () => { if (cortes-- > 0) throw new Error("corte"); for (const [ruta, d] of cola) docs.set(ruta, d); } }; } };
+  const actual = { numero: 19, partidos: [{ ts: Date.now() - 5 * MIN }] };
+  const pasada = () => fijarAlineaciones(db, { ...copia(s0), ajuste: {}, config: { desdeJornada: 1, onceAuto: false, capitanAuto: false }, actual }, actual,
+    async () => ({ ...copia(s0), saldos: {} }));
+  await assert.rejects(pasada, /corte/);
+  assert.equal(docs.size, 0);
+  await pasada();
+  assert.equal(docs.get("juegoJornadas/19").alineaciones.Ana.capitan, "a1");
+  assert.equal(docs.get("juegoEquipos/Ana").alineacion.capitan, "a1");
+  assert.equal(docs.get("juegoBorradores/Ana"), null, "el borrador se borra en el mismo lote");
 });

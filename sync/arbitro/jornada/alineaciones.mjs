@@ -61,7 +61,9 @@ export async function fijarAlineaciones(db, s, j = s.actual, leer = undefined) {
     alineaciones[m] = fotoFija(x, e, al, libres, negativos, m);
   }
   // «fijas» es la copia que nadie puede tocar: con ella se comprueba el cambio del comodín al puntuar.
-  await ref.set({ numero: n, inicio, alineaciones, fijas: alineaciones, creada: now, cerrada: false }, { merge: true });
+  // Va en el mismo lote que los onces preparados que se publican: si la pasada se corta, no queda nada a medias
+  // y la siguiente lo repite entero.
+  await x.caja.op(b => b.set(ref, { numero: n, inicio, alineaciones, fijas: alineaciones, creada: now, cerrada: false }, { merge: true }));
   for (const m of Object.keys(alineaciones)) if (s.equipos[m]?.borrador) await publicarBorrador(x, db, s, m);
   await x.caja.flush();
   (s.fijadas ||= new Set()).add(n);
