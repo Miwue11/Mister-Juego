@@ -20,6 +20,8 @@ const ultimoDia = (j, p) => !p.vendedor && p.hasta && j.mercado?.cierre && p.has
 
 export function FilaMercado({ j, p, puja, abrir }) {
   const propio = p.vendedor === j.me;
+  const nombre = p.n || p.nombre || p.id;
+  const accion = propio ? `${nombre} está en venta, lo vendes tú` : puja ? `Cambiar tu puja por ${nombre}, actual ${formatMoney(puja.cantidad)}` : `Pujar por ${nombre}, mínimo ${formatMoney(p.valor)}`;
   return (
     <div className="fm">
       <span className="fm-cab">{vendedorDe(j, p)}{ultimoDia(j, p) ? ", último día" : ""}</span>
@@ -34,7 +36,7 @@ export function FilaMercado({ j, p, puja, abrir }) {
           </span>
         </button>
         <button type="button" className={`fm-precio ${puja ? "con-puja" : ""}`} disabled={propio}
-          onClick={() => abrir(p.id, "pujar")} aria-label={propio ? "Lo vendes tú" : puja ? "Cambiar tu puja" : "Pujar"}>
+          onClick={() => abrir(p.id, "pujar")} aria-label={accion}>
           <small>{propio ? "Tuyo" : puja ? "Tu puja" : "Pujar"}</small>
           <b>{propio ? "En venta" : formatMoney(puja ? puja.cantidad : p.valor)}</b>
         </button>

@@ -5,6 +5,7 @@ import * as R from "../../shared/reglas.js";
 import { enDirecto } from "../../src/lib/partidos/partidos.js";
 import { subidaDeHoy } from "../../src/lib/subida.js";
 import { hace } from "../../src/sections/mercado/orden.js";
+import { avisoPuja, leerCifra } from "../../src/lib/puja.js";
 
 const pos = { 1: 1, 2: 2, 3: 2, 4: 3, 5: 4, 6: 2, 7: 2, 8: 2 };
 const posDe = id => pos[id] || 0;
@@ -260,4 +261,17 @@ test("primeraSinEmpezar: salta una jornada entera cancelada, no una sin fecha to
   const j = (estado, ts) => ({ partidos: [{ estado, ts }] });
   assert.equal(R.primeraSinEmpezar({ 1: j("cancelled", t), 2: j("fixture", t + 864e5) }, ahora), 2);
   assert.equal(R.primeraSinEmpezar({ 1: j("fixture"), 2: j("fixture", t) }, ahora), 1);
+});
+
+test("puja: lo escrito no se recorta y, si no vale, se dice por qué", () => {
+  const lim = { valor: 10e6, max: 42e6, paso: 1e4 };
+  assert.equal(leerCifra("45", lim), 45e6);
+  assert.equal(leerCifra("41,5", lim), 41.5e6);
+  assert.equal(leerCifra("", lim), 0);
+  assert.equal(leerCifra("42", { ...lim, max: 41999999 }), 42e6, "pasarse por poco sigue siendo pasarse");
+  assert.match(avisoPuja(45e6, 10e6, 42e6), /^Máximo 42/);
+  assert.match(avisoPuja(9e6, 10e6, 42e6), /^Mínimo 10/);
+  assert.match(avisoPuja(10e6, 10e6, 8e6), /^Te faltan 2\s?M/);
+  assert.equal(avisoPuja(10e6, 10e6, 10e6), null);
+  assert.equal(avisoPuja(41.5e6, 10e6, 42e6), null);
 });

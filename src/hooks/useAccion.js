@@ -9,7 +9,8 @@ import { useToast } from "../state/ToastProvider.jsx";
 // Vibración corta al confirmar algo (si el móvil la tiene).
 export const vibrar = (ms = 15) => { try { navigator.vibrate?.(ms); } catch { /* sin vibración */ } };
 
-// Ejecuta una acción con aviso de éxito o error y, si se puede, botón de deshacer.
+// Ejecuta una acción con aviso de éxito o error y, si se puede, botón de deshacer. `deshacer` es la función que la
+// deshace, o { fn, label, hecho } cuando lo que hace no es volver atrás y hay que llamarlo por su nombre.
 export function useAccion() {
   const toast = useToast();
   const liga = useJuego()?.codigo;
@@ -18,9 +19,10 @@ export function useAccion() {
       const r = await fn();
       vibrar();
       const texto = typeof ok === "function" ? ok(r) : ok;   // sin texto (p. ej. compartir cancelado), sin aviso
-      if (texto) toast(texto, deshacer ? {
-        label: "Deshacer",
-        fn: async () => { try { await deshacer(r); toast("Deshecho"); } catch (e) { toast(friendlyError(e)); } }
+      const { fn: volver, label = "Deshacer", hecho = "Deshecho" } = typeof deshacer === "function" ? { fn: deshacer } : deshacer || {};
+      if (texto) toast(texto, volver ? {
+        label,
+        fn: async () => { try { await volver(r); toast(hecho); } catch (e) { toast(friendlyError(e)); } }
       } : null);
       after?.(r);
     } catch (e) {
