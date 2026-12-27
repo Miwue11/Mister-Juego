@@ -1,0 +1,48 @@
+<!doctype html>
+<!-- Visor local del CSV. Solo pide miniaturas a Commons al pulsar el botón. -->
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La Liguilla · Revisión de fotos</title>
+<style>
+*{box-sizing:border-box}body{max-width:1180px;margin:auto;padding:24px;background:#f6f5ee;color:#232920;font:16px/1.45 system-ui}h1{letter-spacing:-.05em;margin:8px 0}b,a{color:#88452d}input,select,button{padding:10px;border:1px solid #ccc;border-radius:8px;max-width:100%;font:inherit;background:white}button{background:#374932;color:white;cursor:pointer}section,article{display:flex;align-items:center;gap:12px;flex-wrap:wrap}main{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px}article{background:white;border-radius:12px;padding:14px;flex-wrap:nowrap}article div{min-width:0;overflow-wrap:anywhere}small,a{display:block}img,aside{width:84px;height:84px;object-fit:cover;border-radius:50%;background:#e2e4d8;flex:none}aside{display:grid;place-items:center}h3{margin:0}footer{margin:16px 0}
+</style>
+<b>LA LIGUILLA / INVESTIGACIÓN</b><h1>Fotos de jugadores</h1>
+<p>Abre catalogo.csv de esta carpeta. Todas las fotos requieren revisión. Las miniaturas se solicitan directamente a Wikimedia al activar la vista previa.</p>
+<section><input type=file id=archivo accept=".csv" aria-label="Catálogo"><input type=search placeholder="Buscar jugador" id=nombre aria-label="Jugador"><select id=club aria-label="Club"><option value="">Todos los clubes</option></select><select id=estado aria-label="Estado"><option value="">Todos los estados</option></select><button id=ver>Ver miniaturas</button></section>
+<p id=total aria-live=polite></p><main></main><footer><button id=mas hidden>Mostrar más</button></footer>
+<script>
+const el=id=>document.getElementById(id), lista=document.querySelector('main');
+let filas=[],fotos=false,limite=24;
+function leer(texto){
+ const [cab,...datos]=texto.trim().replace(/^\uFEFF/,'').split(/\r?\n/).map(linea=>linea.slice(1,-1).split('","').map(s=>s.replaceAll('""','"')));
+ return datos.map(f=>Object.fromEntries(cab.map((k,i)=>[k,f[i]])));
+}
+const plano=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function pintar(){
+ const f=filas.filter(j=>plano(j.nombre).includes(plano(el('nombre').value))&&['club','estado'].every(k=>!el(k).value||j[k]===el(k).value));
+ lista.replaceChildren();el('total').textContent=f.length+' jugadores · '+f.filter(j=>j.ficha).length+' con candidata';
+ el('mas').hidden=f.length<=limite;
+ for(const j of f.slice(0,limite)){
+  const a=document.createElement('article'),d=document.createElement('div'),c=document.createElement('aside');
+  c.textContent=j.nombre[0];a.append(c,d);
+  function texto(t,s){const e=document.createElement(t);e.textContent=s;d.append(e);return e}
+  texto('small',j.club);texto('h3',j.nombre);texto('small',j.estado);
+  if(j.ficha.startsWith('https://commons.wikimedia.org/wiki/File:')){
+   const l=texto('a',j.licencia+' · Ver original');l.href=j.ficha;l.target='_blank';l.rel='noreferrer';
+   texto('small',j.autor+' · '+j.resolucion);
+   if(fotos){
+    const i=new Image();i.loading='lazy';i.alt=j.nombre;i.referrerPolicy='no-referrer';
+    i.onerror=()=>{if(i.src.startsWith("https://commons.")&&j.url_original.startsWith("https://upload.wikimedia.org/wikipedia/commons/")){const u=j.url_original;i.src=u.replace("/commons/","/commons/thumb/")+"/250px-"+u.split("/").pop()}else c.textContent="Sin vista"};i.src='https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(j.archivo)+'?width=180';c.replaceChildren(i);
+   }
+  }
+  lista.append(a);
+ }
+}
+el('archivo').onchange=async e=>{
+ filas=leer(await e.target.files[0].text());
+ for(const k of ['club','estado']){el(k).length=1;for(const v of [...new Set(filas.map(j=>j[k]))].sort())el(k).add(new Option(v,v))}
+ limite=24;pintar();
+};
+for(const k of ['nombre','club','estado'])el(k).oninput=()=>{limite=24;pintar()};
+el('ver').onclick=()=>{fotos=!fotos;el('ver').textContent=fotos?'Ocultar miniaturas':'Ver miniaturas';pintar()};
+el('mas').onclick=()=>{limite+=24;pintar()};
+</script></html>
