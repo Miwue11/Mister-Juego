@@ -1,0 +1,57 @@
+name: Dibujar las caras de los jugadores
+# Dibuja las caras de los fichajes nuevos (o de las fotos que cambian) y publica la app si hay alguna.
+# Para quitar una cara que salga mal: apuntar su id en sync/caras/excluidas.json.
+on:
+  schedule:
+    - cron: "40 4 * * *"   # cada mañana
+  workflow_dispatch: {}
+
+concurrency:
+  group: caras
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  caras:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - name: Instalar herramientas
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libegl1 libgles2
+          pip install -q -r sync/caras/requisitos.txt
+          (cd sync && npm install --no-audit --no-fund)
+      - name: Bajar los modelos de MediaPipe
+        run: |
+          mkdir -p "$RUNNER_TEMP/modelos" && cd "$RUNNER_TEMP/modelos"
+          base=https://storage.googleapis.com/mediapipe-models
+          curl -sfO $base/face_landmarker/face_landmarker/float16/1/face_landmarker.task
+          curl -sfO $base/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite
+          echo "64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff  face_landmarker.task" | sha256sum -c
+          echo "c6748b1253a99067ef71f7e26ca71096cd449baefa8f101900ea23016507e0e0  selfie_multiclass_256x256.tflite" | sha256sum -c
+      - name: Lista de jugadores con foto
+        working-directory: sync
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: node caras/lista.mjs "$RUNNER_TEMP/lista.json"
+      - name: Dibujar las que faltan
+        run: python sync/caras/generar.py "$RUNNER_TEMP/lista.json" "$RUNNER_TEMP/modelos"
+      - name: Guardar y publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add public/caras src/lib/caras/indice.json
+          if git diff --cached --quiet; then echo "Nada nuevo"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "Caras de jugadores nuevas"
+          git pull -q --rebase && git push -q
+          gh workflow run deploy.yml --ref main
