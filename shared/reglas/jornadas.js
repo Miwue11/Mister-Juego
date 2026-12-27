@@ -105,7 +105,9 @@ export const primerPartido = (partidos = []) => Math.min(...partidos.filter(p =>
 // Primera jornada que aún no ha empezado (ni por un adelantado), según el calendario: desde ella puntúa una liga
 // que arranca ahora. No vale «jornada actual + 1»: si la actual es un adelantado de otra jornada, se salta varias.
 export function primeraSinEmpezar(cal = {}, ahora = Date.now()) {
-  const nums = Object.entries(cal || {}).filter(([, c]) => primerPartido(c?.partidos || []) > ahora).map(([k]) => +k).filter(n => n > 0);
+  // Una jornada entera cancelada o aplazada no cuenta (sin fecha todavía, pero por jugar, sí).
+  const porJugar = ps => ps.some(p => !NO_SE_JUEGA.has(p.estado)) && primerPartido(ps) > ahora;
+  const nums = Object.entries(cal || {}).filter(([, c]) => porJugar(c?.partidos || [])).map(([k]) => +k).filter(n => n > 0);
   return nums.length ? Math.min(...nums) : null;
 }
 export const inicioJornada = (partidos = []) => Math.min(...bloqueJornada(partidos).principal.map(p => p.ts).filter(t => t > 0));

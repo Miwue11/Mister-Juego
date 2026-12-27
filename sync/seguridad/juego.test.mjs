@@ -254,3 +254,10 @@ test("hace cuánto: «ahora», minutos y horas cumplidas", () => {
   const m = n => hace(Date.now() - n * 6e4);
   assert.deepEqual([m(0), m(59), m(90), m(120)], ["ahora", "hace 59 min", "hace 1 h", "hace 2 h"]);
 });
+
+test("primeraSinEmpezar: salta una jornada entera cancelada, no una sin fecha todavía", () => {
+  const t = Date.UTC(2027, 1, 7, 19), ahora = t - 864e5;
+  const j = (estado, ts) => ({ partidos: [{ estado, ts }] });
+  assert.equal(R.primeraSinEmpezar({ 1: j("cancelled", t), 2: j("fixture", t + 864e5) }, ahora), 2);
+  assert.equal(R.primeraSinEmpezar({ 1: j("fixture"), 2: j("fixture", t) }, ahora), 1);
+});
