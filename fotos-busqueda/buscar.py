@@ -1,7 +1,7 @@
 """Busca fotos con licencia libre de los jugadores de jugadores.json (Commons, Wikipedias y Openverse).
 
 Un fallo se apunta como error, nunca como «sin resultados», y se reintenta. Guarda en resultados.json
-y lo sube a la rama cada 10 minutos, así que se puede relanzar y sigue donde estaba.
+y lo sube a la rama cada 5 minutos, así que se puede relanzar y sigue donde estaba.
 """
 import json, os, re, subprocess, time, html, unicodedata, urllib.request, urllib.parse, urllib.error
 
@@ -51,12 +51,12 @@ def pedir(url, datos=None):
 
 def api(host, **p):
     p["format"] = "json"
-    for k in range(3):
+    for k in range(2):
         d = pedir(f"https://{host}/w/api.php", urllib.parse.urlencode(p).encode())
         time.sleep(1.5)
         if "error" not in d:
             return d
-        time.sleep(15 * (k + 1))
+        time.sleep(10)
     raise Limite(d["error"].get("code"))
 
 
@@ -118,17 +118,26 @@ def consultas(j):
     return q
 
 
-def busca_commons(j, reg, via, q):
-    extra = {}
-    for _ in range(3):
-        d = api("commons.wikimedia.org", generator="search", gsrsearch=q, gsrnamespace=6, gsrlimit=50, **IMAGEINFO, **extra)
+def fichas(titulos, j, reg, via):
+    for k in range(0, len(titulos), 40):
+        d = api("commons.wikimedia.org", titles="|".join(titulos[k:k + 40]), **IMAGEINFO)
         for p in d.get("query", {}).get("pages", {}).values():
             f = ficha(p)
-            if f and vale(f, j, via.split()[0]):
-                anota(reg, f, via.split()[0])
+            if f and vale(f, j, via):
+                anota(reg, f, via)
+
+
+def busca_commons(j, reg, via, q):
+    """Búsqueda ligera (solo títulos) y después la ficha de cada fichero: el buscador se satura mucho menos."""
+    titulos, extra = [], {}
+    for _ in range(3):
+        d = api("commons.wikimedia.org", action="query", list="search", srsearch=q, srnamespace=6, srlimit=50, srprop="", **extra)
+        titulos += [r["title"] for r in d.get("query", {}).get("search", [])]
         extra = d.get("continue")
         if not extra:
-            return
+            break
+    vistos = {x["titulo"] for x in reg["c"]}
+    fichas([t for t in titulos if t not in vistos and t.lower().endswith((".jpg", ".jpeg", ".png"))], j, reg, via.split()[0])
 
 
 def busca_wikis(j, reg):
@@ -142,13 +151,7 @@ def busca_wikis(j, reg):
                 nombre = n(im["title"].split(":", 1)[-1])
                 if any(a in nombre.split() for a in apellidos):
                     titulos.add("File:" + im["title"].split(":", 1)[-1])
-    titulos = sorted(titulos)
-    for k in range(0, len(titulos), 40):
-        d = api("commons.wikimedia.org", titles="|".join(titulos[k:k + 40]), **IMAGEINFO)
-        for p in d.get("query", {}).get("pages", {}).values():
-            f = ficha(p)
-            if f and vale(f, j, "articulo"):
-                anota(reg, f, "articulo")
+    fichas(sorted(titulos), j, reg, "articulo")
 
 
 def busca_openverse(j, reg):
@@ -160,7 +163,7 @@ def busca_openverse(j, reg):
 
 def guardar(res, subir=False):
     json.dump(res, open(SALIDA, "w"), ensure_ascii=False, indent=1)
-    if os.environ.get("GITHUB_ACTIONS") and (subir or time.time() - SUBIDA[0] > 600):
+    if os.environ.get("GITHUB_ACTIONS") and (subir or time.time() - SUBIDA[0] > 300):
         SUBIDA[0] = time.time()
         for orden in (["git", "add", SALIDA], ["git", "commit", "-qm", "Resultados de la búsqueda de fotos"],
                       ["git", "pull", "-q", "--rebase"], ["git", "push", "-q"]):
@@ -171,7 +174,7 @@ def main():
     jugadores = json.load(open(os.path.join(AQUI, "jugadores.json")))
     res = json.load(open(SALIDA)) if os.path.exists(SALIDA) else {}
     openverse = True
-    for vuelta in range(3):
+    for vuelta in range(6):
         fallos = 0
         for i, j in enumerate(jugadores):
             if time.time() - INICIO > TOPE:
