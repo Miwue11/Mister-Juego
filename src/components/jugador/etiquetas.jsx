@@ -2,9 +2,13 @@
 import { POS, nivelDimension, nivelNota, nivelPts } from "../../../shared/reglas.js";
 import { displayName, formatMillions } from "../../lib/format.js";
 import { memberStyle } from "../../lib/members.js";
+import { Icono } from "../Iconos.jsx";
 
-// Puntos en su caja de color (escala Comuniazo). Sin puntos: «?» si su partido está por jugar (pendiente), «–» si no.
-export const Pts = ({ v, className = "", pendiente = false }) => <b className={`ptsc ${nivelPts(v)} ${className}`}>{v == null ? (pendiente ? "?" : "–") : String(v).replace(".", ",")}</b>;
+// Puntos en su caja de color (escala Comuniazo). Sin puntos: un reloj si su partido está por jugar (pendiente), «–» si no.
+export const Pts = ({ v, className = "", pendiente = false }) => <b className={`ptsc ${nivelPts(v)} ${className}`}>{v == null ? <SinPuntos pendiente={pendiente} /> : String(v).replace(".", ",")}</b>;
+const SinPuntos = ({ pendiente }) => pendiente
+  ? <span className="sin-pts" role="img" aria-label="Partido pendiente" title="Partido pendiente"><Icono n="reloj" t={14} /></span>
+  : <span className="sin-pts" role="img" aria-label="Sin puntuación" title="Sin puntuación">–</span>;
 
 // Media de puntos con un decimal; el color de la escala va en la cifra, no en el fondo.
 export const Media = ({ v }) => <b className={`media-c ${nivelPts(v)}`}>{v == null ? "–" : (+v).toFixed(1).replace(".", ",")}</b>;

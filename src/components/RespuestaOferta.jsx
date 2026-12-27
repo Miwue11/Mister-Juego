@@ -10,11 +10,14 @@ export function RespuestaOferta({ j, id, estado }) {
     if (estado === (acepta ? "aceptada" : "rechazada")) return;
     run(() => j.acc.responderOfertaMaquina(j.me, id, acepta, j), ok, null, deshacer);
   };
+  // Desde «pendiente» no se puede volver atrás: la otra salida es rechazarla, y así se llama.
+  const rechazar = () => j.acc.responderOfertaMaquina(j.me, id, false, j);
+  const trasAceptar = estado === "pendiente" ? { fn: rechazar, label: "Rechazar oferta", hecho: "Oferta rechazada" } : rechazar;
   return (
     <div className="oferta-acc">
       <button className="btn rechaza" aria-label="Rechazar" aria-pressed={estado === "rechazada"} onClick={() => responder(false, "Oferta rechazada")}><Icono n="cruz" /></button>
       <button className="btn confirma" aria-label="Aceptar" aria-pressed={estado === "aceptada"}
-        onClick={() => responder(true, `Aceptada: cuenta ya en tu saldo futuro y se cobra a las ${j.config.cierreHora}:00`, () => j.acc.responderOfertaMaquina(j.me, id, false, j))}><Icono n="check" /></button>
+        onClick={() => responder(true, `Aceptada: cuenta ya en tu saldo futuro y se cobra a las ${j.config.cierreHora}:00`, trasAceptar)}><Icono n="check" /></button>
     </div>
   );
 }
