@@ -17,7 +17,7 @@ permissions:
 jobs:
   caras:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -34,9 +34,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/modelos" && cd "$RUNNER_TEMP/modelos"
           base=https://storage.googleapis.com/mediapipe-models
           curl -sfO $base/face_landmarker/face_landmarker/float16/1/face_landmarker.task
-          curl -sfO $base/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite
+          curl -sfLo bisenet34.onnx https://github.com/yakhyo/face-parsing/releases/download/weights/resnet34.onnx
           echo "64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff  face_landmarker.task" | sha256sum -c
-          echo "c6748b1253a99067ef71f7e26ca71096cd449baefa8f101900ea23016507e0e0  selfie_multiclass_256x256.tflite" | sha256sum -c
+          echo "5b805bba7b5660ab7070b5a381dcf75e5b3e04199f1e9387232a77a00095102e  bisenet34.onnx" | sha256sum -c
       - name: Lista de jugadores con foto
         working-directory: sync
         env:
