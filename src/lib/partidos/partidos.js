@@ -1,5 +1,5 @@
 // Utilidades de los partidos: formato de fechas y puntos, estado del partido y si está en directo.
-import { bloqueJornada, primerPartido } from "../../../shared/reglas.js";
+import { bloqueJornada, primerPartido, CANCELADO } from "../../../shared/reglas.js";
 
 // Número con coma decimal.
 export const coma = v => String(v).replace(".", ",");
@@ -27,7 +27,7 @@ export const fecha = ts => new Date(ts).toLocaleString("es-ES", { weekday: "shor
 export const diaDe = ts => new Date(ts).toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Madrid" });
 
 // En directo: empezado, sin acabar y de hoy (un aplazado o suspendido de hace semanas no cuenta).
-export const enDirecto = p => p.estado && !"played fixture postponed suspended cancelled".split(" ").includes(p.estado) && p.ts > Date.now() - 5 * 36e5 && p.ts < Date.now() + 6e5;
+export const enDirecto = p => p.estado && !"played fixture postponed suspended".split(" ").includes(p.estado) && !CANCELADO.has(p.estado) && p.ts > Date.now() - 5 * 36e5 && p.ts < Date.now() + 6e5;
 
 // Día corto para la tira de jornadas («mié 2»).
 export const diaCorto = ts => new Date(ts).toLocaleDateString("es-ES", { weekday: "short", day: "numeric", timeZone: "Europe/Madrid" }).replace(",", "");

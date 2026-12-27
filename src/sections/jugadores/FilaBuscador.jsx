@@ -16,7 +16,7 @@ export function FilaBuscador({ j, p, fav, onFav, onAbrir }) {
       {cabecera(j, p) && <span className="fm-cab">{cabecera(j, p)}</span>}
       <div className="fm-fila">
         <Jugador p={p} tipo="columnas" onClick={onAbrir} right={<M v={p.valor} />} />
-        <button type="button" className={`fm-fav ${fav ? "on" : ""}`} onClick={onFav} aria-pressed={fav} aria-label={fav ? "Quitar de favoritos" : "Marcar como favorito"}>
+        <button type="button" className={`fm-fav ${fav ? "on" : ""}`} onClick={onFav} aria-pressed={fav} aria-label={fav ? `Quitar a ${p.n} de favoritos` : `Marcar a ${p.n} como favorito`}>
           <Icono n="estrella" t={20} />
         </button>
       </div>

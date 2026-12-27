@@ -41,6 +41,9 @@ export function estadoEquipos(partidos = []) {
 // Cuentan en su jornada (puntúan en ella), pero no marcan su inicio ni la tienen «en juego» semanas:
 // el once se fija cuando empieza el bloque principal, ya con los puntos de los adelantados conocidos.
 const FUERA = 5 * 864e5;
+// Cancelado oficialmente (con sus dos grafías) y, además, lo que no se juega a su hora.
+export const CANCELADO = new Set(["cancelled", "canceled"]);
+const NO_SE_JUEGA = new Set([...CANCELADO, "postponed"]);
 export function bloqueJornada(partidos = []) {
   const ts = partidos.map(p => p.ts).filter(t => t > 0).sort((a, b) => a - b);
   if (!ts.length) return { principal: partidos, adelantados: [], aplazados: [] };
@@ -95,7 +98,8 @@ export function jornadasVivas(cal = {}, actual = 0, ahora = Date.now(), antes = 
 }
 
 // Primer partido de la jornada, adelantados incluidos: ahí se fija el once para toda la jornada.
-export const primerPartido = (partidos = []) => Math.min(...partidos.map(p => p.ts).filter(t => t > 0));
+// Un cancelado o aplazado puede conservar su hora antigua: no cuenta.
+export const primerPartido = (partidos = []) => Math.min(...partidos.filter(p => !NO_SE_JUEGA.has(p.estado)).map(p => p.ts).filter(t => t > 0));
 
 // Hora de inicio del bloque principal de la jornada (sin adelantados ni aplazados).
 // Primera jornada que aún no ha empezado (ni por un adelantado), según el calendario: desde ella puntúa una liga
@@ -113,7 +117,6 @@ export function tipoPartido(m, partidos = []) {
 
 // ¿Jornada terminada? Todos sus partidos jugados: un aplazado la deja abierta (sin premios ni salarios)
 // hasta que se juegue. Solo un partido cancelado oficialmente se da por cerrado sin jugarse.
-const CANCELADO = new Set(["cancelled", "canceled"]);
 export const jornadaAcabada = (partidos = []) =>
   partidos.some(p => p.estado === "played") && partidos.every(p => p.estado === "played" || CANCELADO.has(p.estado));
 
@@ -148,7 +151,7 @@ export const jornadaEnJuego = (partidos = []) => {
 export const CIERRE_CLAUSULAS_MS = 24 * 36e5;
 // Momentos en que «empieza» una jornada: su primer partido y el inicio de su bloque principal.
 export function iniciosJornada(partidos = []) {
-  const vivos = partidos.filter(p => p?.ts > 0 && !["postponed", "suspended", "cancelled"].includes(p.estado));
+  const vivos = partidos.filter(p => p?.ts > 0 && !NO_SE_JUEGA.has(p.estado) && p.estado !== "suspended");
   const ts = vivos.map(p => p.ts), principal = bloqueJornada(vivos).principal.map(p => p.ts);
   return [...new Set([Math.min(...ts), Math.min(...principal)].filter(Number.isFinite))];
 }

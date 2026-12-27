@@ -2,6 +2,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as R from "../../shared/reglas.js";
+import { enDirecto } from "../../src/lib/partidos/partidos.js";
+import { subidaDeHoy } from "../../src/lib/subida.js";
+import { hace } from "../../src/sections/mercado/orden.js";
 
 const pos = { 1: 1, 2: 2, 3: 2, 4: 3, 5: 4, 6: 2, 7: 2, 8: 2 };
 const posDe = id => pos[id] || 0;
@@ -227,4 +230,27 @@ test("primeraSinEmpezar: un adelantado de otra jornada no hace saltar jornadas",
     16: { partidos: [{ ts: ahora + 10 * dia }] }, 23: { partidos: [{ ts: ahora + dia }, { ts: ahora + 60 * dia }] } };
   assert.equal(R.primeraSinEmpezar(cal, ahora), 15);
   assert.equal(R.primeraSinEmpezar({}, ahora), null);
+});
+
+test("un partido cancelado o aplazado con hora antigua no adelanta el inicio de la jornada", () => {
+  const h = 36e5, t = Date.UTC(2027, 1, 7, 19);
+  for (const estado of ["cancelled", "canceled", "postponed"]) {
+    const ps = [{ estado, ts: t - 24 * h }, { estado: "fixture", ts: t }];
+    assert.equal(R.primerPartido(ps), t, estado);
+    assert.deepEqual(R.iniciosJornada(ps), [t], estado);
+    assert.equal(enDirecto({ estado, ts: Date.now() }), false, estado);
+  }
+  // Un suspendido pudo llegar a empezar: sigue marcando el inicio.
+  assert.equal(R.primerPartido([{ estado: "suspended", ts: t - h }, { estado: "fixture", ts: t }]), t - h);
+});
+
+test("«Sube hoy»: sin valor anterior no cuenta como subida", () => {
+  assert.equal(subidaDeHoy({ v: 5e6, vp: 0 }), 0);
+  assert.equal(subidaDeHoy({ v: 5e6 }), 0);
+  assert.equal(subidaDeHoy({ v: 5e6, vp: 4e6 }), 1e6);
+});
+
+test("hace cuánto: «ahora», minutos y horas cumplidas", () => {
+  const m = n => hace(Date.now() - n * 6e4);
+  assert.deepEqual([m(0), m(59), m(90), m(120)], ["ahora", "hace 59 min", "hace 1 h", "hace 2 h"]);
 });

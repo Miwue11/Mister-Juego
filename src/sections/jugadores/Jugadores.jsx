@@ -6,9 +6,10 @@ import { useMemo, useState } from "react";
 import { Card, Empty } from "../../components/Card.jsx";
 import { useAbrirJugador } from "../../state/pantallaJugador.js";
 import { clausulaDe } from "../../../shared/reglas.js";
+import { subidaDeHoy } from "../../lib/subida.js";
 import { useJuego } from "../../state/JuegoProvider.jsx";
 
-const ORDEN = { valor: ["Valor", p => p.valor], pts: ["Puntos", p => p.pts || 0], avg: ["Media", p => p.avg || 0], racha: ["Racha", p => (p.r || []).reduce((a, x) => a + (+x || 0), 0)], sube: ["Sube hoy", p => (p.v || 0) - (p.vp || 0)], clausula: ["Cláusula", p => p.clausula || 0] };
+const ORDEN = { valor: ["Valor", p => p.valor], pts: ["Puntos", p => p.pts || 0], avg: ["Media", p => p.avg || 0], racha: ["Racha", p => (p.r || []).reduce((a, x) => a + (+x || 0), 0)], sube: ["Sube hoy", subidaDeHoy], clausula: ["Cláusula", p => p.clausula || 0] };
 const sinTilde = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 // Sección «Jugadores»: todos los de LaLiga con filtros (puesto, libres, en el mercado, de rivales, míos, favoritos)
