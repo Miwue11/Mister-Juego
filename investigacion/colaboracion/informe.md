@@ -34,7 +34,7 @@ Detalle fila a fila: `cruce.csv` (columna `resultado_conjunto`).
 7. Pablo Barrios: sigue sin foto individual usable. Vivian: ninguna candidata en ninguno.
 
 ### Límites de esta revisión
-- Miré 36 de sus 42 candidatas que yo no tenía aprobadas. Las otras 6 no llegaron a bajarse.
+- Sus candidatas que yo no tenía aprobadas son 43. Excluí el mural (ID 2196106), intenté bajar 42 y miré 36; 6 no llegaron a bajarse.
 - De mis 258 "por datos" solo hay 9 miradas a ojo. Hace falta revisarlas antes de usarlas.
 - No uso reconocimiento facial. La identidad se apoya en Wikidata, Wikipedia, descripción y dorsal.
 - Ambas búsquedas sufrieron saturación de Wikimedia: "sin candidata" significa "no encontrada", no "no existe".
