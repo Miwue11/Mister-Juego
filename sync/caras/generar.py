@@ -3,16 +3,12 @@
 import hashlib
 import json
 import pathlib
+import subprocess
 import sys
 import tempfile
 import urllib.request
 
-import numpy as np
-
-from comic import dibujar
-from encuadre import encuadrar
-from foto import crear_modelos, preparar
-from gestos import gesto
+from medir import crear_modelos, medir
 
 AQUI = pathlib.Path(__file__).resolve().parent
 RAIZ = AQUI.parent.parent
@@ -22,7 +18,7 @@ EXCLUIDAS = AQUI / "excluidas.json"  # ids sin dibujo (se ve la foto)
 SOLO_MISTER = AQUI / "solo-mister.json"  # ids cuya foto de FutbolFantasy sale mal: se dibujan con la de Mister
 FUENTES = ("https://media.futbolfantasy.com/", "https://cdn-mister.mundodeportivo.com/")
 ESTADOS = ("forma", "normal", "mala")
-ESTILO = "comic-2"  # al cambiar el estilo, subirlo redibuja todas
+GIROS = (1.66, 2.05)  # cuánto puede girar la cabeza: primero de frente y, si ninguna foto lo está, algo más
 # Color de la camiseta por equipo (id de Mister); los porteros van de oscuro.
 CAMISETA = {1: "#ee2523", 2: "#cb3524", 3: "#a50044", 4: "#0bb363", 5: "#8ac3ee", 6: "#1a5fb4", 8: "#007fc8",
             9: "#005999", 12: "#7a1f3d", 13: "#55a7e0", 14: "#f4f4f4", 15: "#f4f4f4", 16: "#1560bd", 17: "#f4f4f4",
@@ -32,7 +28,7 @@ PORTERO = "#22262b"
 
 def huella(url):
     """Cambia si cambia la foto: sirve para redibujar y para que el móvil no enseñe la vieja."""
-    return hashlib.sha1(f"{ESTILO} {url}".encode()).hexdigest()[:8]
+    return hashlib.sha1(url.encode()).hexdigest()[:8]
 
 
 def leer_json(ruta, defecto):
@@ -51,10 +47,10 @@ def pendientes(lista, indice, excluidas, solo_mister):
 
 
 def bajar(url, destino):
-    """Baja la foto, en grande si se puede (solo de los dos sitios de fotos conocidos)."""
+    """Baja la foto, a tamaño 300 si se puede (solo de los dos sitios de fotos conocidos)."""
     if not url.startswith(FUENTES):
         return False
-    url = url.replace("/thumb/150x150/", "/thumb/1000x1000/")
+    url = url.replace("/thumb/150x150/", "/thumb/300x300/")
     try:
         pet = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
         destino.write_bytes(urllib.request.urlopen(pet, timeout=30).read())
@@ -63,34 +59,34 @@ def bajar(url, destino):
         return False
 
 
-def preparar_primera(jugador, modelos, foto, solo_mister):
-    """La cabeza preparada y la foto usada: la primera fuente en la que se ve la cara."""
-    for url in fotos(jugador, solo_mister):
-        lista = preparar(modelos, str(foto)) if bajar(url, foto) else None
-        if lista:
-            return lista, url
+def medir_primera(jugador, modelos, foto, solo_mister):
+    """Medidas y foto usada: la primera fuente en la que se ve bien la cara."""
+    for giro in GIROS:
+        for url in fotos(jugador, solo_mister):
+            m = medir(modelos, str(foto), giro) if bajar(url, foto) else None
+            if m:
+                return m, url
     return None, None
 
 
-def guardar_caras(jugador, cabeza):
-    """Dibuja los tres estados y los guarda."""
-    img, figura, P, partes = cabeza
-    ropa = PORTERO if jugador.get("pos") == 1 else CAMISETA.get(jugador.get("eq"), "#444444")
-    base, info = dibujar(img, figura, P, partes, np.float32([int(ropa[i:i + 2], 16) for i in (1, 3, 5)]))
-    for e in ESTADOS:
-        cara = gesto(base, P, info, e, int(jugador["id"]))
-        encuadrar(cara, P).save(SALIDA / f"{jugador['id']}-{e}.webp", quality=80, method=4)
-
-
-def dibujar_todas(lista, modelos, tmp, solo_mister):
-    """{id: huella de la foto usada} de los que han quedado dibujados."""
-    hechas = {}
+def medir_todas(lista, modelos, tmp, solo_mister):
+    medidas = []
     for j in lista:
-        cabeza, url = preparar_primera(j, modelos, tmp / f"{int(j['id'])}.png", solo_mister)
-        if cabeza:
-            guardar_caras(j, cabeza)
-            hechas[j["id"]] = huella(url)
-    return hechas
+        m, url = medir_primera(j, modelos, tmp / f"{int(j['id'])}.png", solo_mister)
+        if m:
+            ropa = PORTERO if j.get("pos") == 1 else CAMISETA.get(j.get("eq"), "#444444")
+            medidas.append({"id": j["id"], "ropa": ropa, "medidas": m, "url": url})
+    return medidas
+
+
+def dibujar_todas(medidas, tmp):
+    entrada = tmp / "medidas.json"
+    entrada.write_text(json.dumps(medidas))
+    subprocess.run(["node", str(AQUI / "dibujar.mjs"), str(entrada), str(tmp)], check=True)
+
+
+def guardar_webp(ids, tmp):
+    subprocess.run([sys.executable, str(AQUI / "pintar.py"), str(tmp), str(SALIDA), *ids], check=True)
 
 
 def borrar_caras(ident):
@@ -113,11 +109,17 @@ def main(ruta_lista, carpeta_modelos):
     SALIDA.mkdir(parents=True, exist_ok=True)
     faltan = pendientes(lista, indice, excluidas, solo_mister)
     with tempfile.TemporaryDirectory() as carpeta:
-        hechas = dibujar_todas(faltan, crear_modelos(carpeta_modelos), pathlib.Path(carpeta), solo_mister) if faltan else {}
-    indice.update(hechas)
+        tmp = pathlib.Path(carpeta)
+        medidas = medir_todas(faltan, crear_modelos(carpeta_modelos), tmp, solo_mister) if faltan else []
+        if medidas:
+            dibujar_todas(medidas, tmp)
+        if medidas:
+            guardar_webp([m["id"] for m in medidas], tmp)
+        for m in medidas:
+            indice[m["id"]] = huella(m["url"])
     guardar_indice(indice)
     # solo cifras: los registros de Actions son públicos
-    print(f"caras: {len(hechas)} nuevas, {len(faltan) - len(hechas)} sin cara, {len(indice)} en total")
+    print(f"caras: {len(medidas)} nuevas, {len(faltan) - len(medidas)} sin cara, {len(indice)} en total")
 
 
 if __name__ == "__main__":
