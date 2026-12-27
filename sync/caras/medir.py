@@ -231,13 +231,13 @@ def _formas_rasgos(img, P, z):
                 cejas_m=[manchas(_dilatar(_poligono(P, b), 13) & oscuro, 150, 1.5, 5) for b in CEJAS])
 
 
-def _de_frente(P):
+def _de_frente(P, giro):
     """¿La cara mira más o menos de frente? (si no, el dibujo sale torcido)."""
     izq, der = np.linalg.norm(P[1] - P[234]), np.linalg.norm(P[454] - P[1])
-    return .6 < izq / max(der, 1) < 1.66
+    return 1 / giro < izq / max(der, 1) < giro
 
 
-def medir(modelos, ruta):
+def medir(modelos, ruta, giro=1.66):
     """Medidas de la foto, o None si no hay una sola cara clara y de frente."""
     puntos, partes = modelos
     leida = _leer(ruta)
@@ -252,7 +252,7 @@ def medir(modelos, ruta):
     if not caras:
         return None
     P = np.array([(p.x * LADO, p.y * LADO) for p in caras[0]])
-    if not _de_frente(P):
+    if not _de_frente(P, giro):
         return None
     cls = _clases(partes, img)
     z = _zonas(img, figura, cls, P)
