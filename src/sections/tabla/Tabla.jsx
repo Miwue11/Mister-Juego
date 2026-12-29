@@ -11,10 +11,10 @@ import { TablaJornada } from "./TablaJornada.jsx";
 import { Temporada } from "./Temporada.jsx";
 
 // Las dos clasificaciones, la temporada y la hoja del equipo tocado.
-export function Tabla({ goTo }) {
+export function Tabla({ goTo, params = {} }) {
   const j0 = useJuego();
-  const [vista, setVista] = useState("general");
-  const [sel, setSel] = useState(null);
+  const [vista, setVista] = useState(params.vista || "general");
+  const [sel, setSel] = useState(params.n ?? null);
   const [miembro, setMiembro] = useState(null);
   const n = sel ?? jornadaPorDefecto(j0);
   const j = useJornadaVista(j0, n);

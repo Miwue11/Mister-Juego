@@ -81,3 +81,9 @@ html:not([data-theme="dark"]) .toast-btn{color:var(--band-accent)}
 
 /* Aviso de lecturas fallidas (AvisoLectura) */
 .aviso-lectura{background:color-mix(in srgb,var(--bad) 14%,var(--panel));color:var(--ink);border:1px solid var(--bad);border-radius:8px;font-size:13px;padding:8px 12px;margin:8px 12px}
+/* nombres, fotos y jornadas que abren su pantalla: se ven como estaban y se tocan con holgura */
+button:where(.ver-equipo,.ver-jugador,.ver-jornada){border:0;padding:0;margin:0;background:none;color:inherit;font:inherit;text-align:inherit;cursor:pointer}
+button.suelto,button.ver-jornada{position:relative}
+button.suelto::after,button.ver-jornada::after{content:"";position:absolute;inset:-8px -4px}
+button.suelto>b,button.ver-jornada{text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+button.pj-partido{width:100%;color:inherit;font-family:inherit;cursor:pointer}

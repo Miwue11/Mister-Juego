@@ -7,7 +7,7 @@ import { useWatchCol } from "../../state/useWatch.js";
 import { puntosDe, useJornadaVista } from "../../state/jornadaVista.js";
 import { OnceCampo } from "../../components/jornada/OnceCampo.jsx";
 import { EquipoMiembro, ListaMiembro } from "../../components/EquipoMiembro.jsx";
-import { useAbrirJugador } from "../../state/pantallaJugador.js";
+import { useAbrirDesdeHoja } from "../../state/useAbrirDesdeHoja.js";
 
 // Jornadas en las que jugó el miembro, de la más antigua a la actual: { n, pts } (pts null si sigue en juego).
 export function tiraDe(docs, m) {
@@ -17,7 +17,7 @@ export function tiraDe(docs, m) {
 }
 
 export function PuntosMiembro({ m, n0 }) {
-  const abrir = useAbrirJugador();
+  const abrir = useAbrirDesdeHoja();
   const j = useJuego();   // siempre la liga completa: cada jornada se carga aparte
   const docs = useWatchCol(j.codigo ? `ligas/${j.codigo}/juegoJornadas` : null);
   const tira = useMemo(() => tiraDe(docs, m), [docs, m]);

@@ -1,4 +1,5 @@
 // Tarjeta de inicio de un clausulazo: el jugador, quién lo pierde y a cuánto pasa su cláusula.
+import { VerEquipo } from "../../components/VerEquipo.jsx";
 import { useAbrirJugador } from "../../state/pantallaJugador.js";
 import { Escudo, Foto, PosTag } from "../../components/ui.jsx";
 import { displayName, formatMillions } from "../../lib/format.js";
@@ -10,7 +11,7 @@ export function Clausula({ e, j }) {
   const d = (e.despues || 0) - (e.antes || 0);
   return (
     <div className={`act-item ${e.autor === j.me ? "mio" : ""}`}>
-      <p className="act-frase"><button type="button" className="act-nombre" onClick={() => abrir(p.id)}>{p.n || "Jugador"}</button>, de <b>{displayName(e.autor)}</b></p>
+      <p className="act-frase"><button type="button" className="act-nombre" onClick={() => abrir(p.id)}>{p.n || "Jugador"}</button>, de <VerEquipo m={e.autor}><b>{displayName(e.autor)}</b></VerEquipo></p>
       <div className="act-fila">
         <span className="act-lado"><Escudo eq={p.eq} esc={p.esc} size={26} />{p.pos ? <PosTag pos={p.pos} /> : null}<span className="act-avg">{p.pts ?? "–"}</span></span>
         <button type="button" className="act-foto" onClick={() => abrir(p.id)} aria-label={`Ver a ${p.n || "este jugador"}`}><Foto p={p} /></button>

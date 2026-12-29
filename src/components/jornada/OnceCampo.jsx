@@ -2,7 +2,7 @@
 // en la caja de color de la escala, el capitán marcado y, debajo, el banquillo con los suyos.
 import { Campo } from "../Campo.jsx";
 import { Jugador, Pts } from "../ui.jsx";
-import { useAbrirJugador } from "../../state/pantallaJugador.js";
+import { useAbrirDesdeHoja } from "../../state/useAbrirDesdeHoja.js";
 import { Eventos } from "../partido/Eventos.jsx";
 import { eventosDe } from "../../lib/partidos/eventosDe.js";
 import { pendienteDe } from "../../lib/partidos/pendiente.js";
@@ -16,7 +16,7 @@ export function titularesDe(r) {
 }
 
 export function OnceCampo({ j, r }) {
-  const abrir = useAbrirJugador();
+  const abrir = useAbrirDesdeHoja();
   const { ids, pts, capitan } = titularesDe(r);
   const porId = Object.fromEntries(ids.map(id => [id, { ...j.porId[id], id }]));
   const jugaron = new Set((r.detalle || []).map(d => d.quien));
