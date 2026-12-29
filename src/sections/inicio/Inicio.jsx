@@ -8,6 +8,7 @@ import { useEventosLiga } from "../../hooks/useEventosLiga.js";
 import { useJuego } from "../../state/JuegoProvider.jsx";
 import { agrupar, soloUltimoCierre } from "./actividad.js";
 import { Marcador } from "./Marcador.jsx";
+import { Campeon } from "./Campeon.jsx";
 import { AvisoDatos } from "./AvisoDatos.jsx";
 import { PrimerosPasos } from "../../components/liga/PrimerosPasos.jsx";
 import { ProximaJornada } from "./ProximaJornada.jsx";
@@ -24,6 +25,7 @@ export function Inicio({ goTo }) {
   return (
     <div className="act">
       <AvisoDatos j={j} />
+      <Campeon j={j} goTo={goTo} />
       <Marcador j={j} goTo={goTo} />
       <Pendiente j={j} goTo={goTo} />
       <ProximaJornada j={j} />
