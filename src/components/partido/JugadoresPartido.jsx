@@ -13,7 +13,7 @@ export function JugadoresPartido({ j, m, pts, vista }) {
   const abrirPerfil = useAbrirJugador();
   return (
     <>
-      {vista === "liga" ? <MiLiga j={j} m={m} pts={pts} onVer={setVer} /> : vista === "once" ? <OnceEquipos j={j} m={m} onVer={abrirPerfil} /> : <Todos j={j} m={m} onVer={setVer} />}
+      {vista === "liga" ? <MiLiga j={j} m={m} pts={pts} onVer={setVer} /> : vista === "once" ? <OnceEquipos j={j} m={m} onVer={id => abrirPerfil(id, null, { encima: true })} /> : <Todos j={j} m={m} onVer={setVer} />}
       {ver != null && <PuntosJugador j={j} id={ver} onClose={() => setVer(null)} />}
     </>
   );

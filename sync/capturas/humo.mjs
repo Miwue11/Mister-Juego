@@ -113,6 +113,23 @@ try {
     (await ana.locator(".hoja").count()) ? fallo("atrás no cierra la hoja de ayuda") : bien("atrás cierra la hoja de ayuda");
   } else fallo("no se abrió la ayuda");
 
+  console.log("Del partido al perfil del jugador y vuelta");
+  await ana.goto(`${URL}?tab=inicio`); await espera(2500);
+  await ana.locator(".prox-partido").first().click(); await espera(800);
+  await ana.locator(".hoja").getByText("Alineaciones", { exact: true }).click(); await espera(500);
+  for (const [como, volver] of [["la flecha", () => ana.locator(".pj-volver").click()], ["atrás del móvil", () => ana.goBack()]]) {
+    await ana.locator(".hoja .campo button.ficha-c:not(.vacio)").first().click(); await espera(1500);
+    const arriba = await ana.evaluate(() => !!document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest(".pj"));
+    arriba ? bien("el perfil se abre por encima del partido") : fallo("el perfil no queda encima del partido");
+    await ana.screenshot({ path: `${SALIDA}/perfil-desde-partido.png` });
+    await volver(); await espera(1200);
+    const vuelto = !(await ana.locator(".pj").count()) && (await ana.locator(".hoja .campo").count()) === 1;
+    vuelto ? bien(`con ${como} se vuelve a las alineaciones`) : fallo(`con ${como} no se vuelve al partido`);
+    await ana.screenshot({ path: `${SALIDA}/vuelta-al-partido.png` });
+  }
+  await ana.goBack(); await espera(1200);
+  !(await ana.locator(".hoja").count()) && /inicio/i.test(ana.url() + (await ana.locator(".app-header h1").innerText())) ? bien("otro atrás cierra el partido") : fallo("el partido no se cierra con atrás");
+
   console.log("Pujar desde la ficha del jugador");
   await ana.goto(`${URL}?tab=mercado`); await espera(3000);
   await ana.getByRole("button", { name: /Pujar/i }).first().click().catch(() => {});
