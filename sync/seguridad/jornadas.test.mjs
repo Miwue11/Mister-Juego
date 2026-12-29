@@ -10,6 +10,7 @@ import { actualizarNotas, notasCompletas } from "../notas.mjs";
 import { conDiferencias, revisarJornada } from "../diag/revisarJornada.mjs";
 import { puntosJornada } from "../arbitro/jornada/puntos.mjs";
 import { pendientesDeCierre } from "../../src/state/derivados.js";
+import { campeonDe } from "../../src/lib/campeon.js";
 
 const D = 864e5, H = 36e5;
 const base = Date.UTC(2026, 2, 14, 18);
@@ -336,4 +337,12 @@ test("repaso de una jornada pasada: cuadra recién cerrada y detecta cada difere
   cambia({ datos: { ...datos, pts: { ...datos.pts, 1: { ...datos.pts[1], pts: 5 } } } }, "puntosDistintos");
   cambia({ datos: { ...datos, pts: { ...datos.pts, 1: { ...datos.pts[1], pts: 5 } } } }, "jugadoresDistintos");
   cambia({ jj: { ...jj, premios: { ...jj.premios, Ana: { ...jj.premios.Ana, total: 1 } } } }, "premiosMal");
+});
+
+test("campeón: solo con la jornada 38 cerrada y nada pendiente; desempata el valor", () => {
+  const filas = [{ m: "a", total: 50, valor: 1 }, { m: "b", total: 50, valor: 2 }];
+  assert.equal(campeonDe({ hasta: 37 }, [], filas), null);
+  assert.equal(campeonDe(null, [], filas), null);
+  assert.equal(campeonDe({ hasta: 38 }, [21], filas), null);
+  assert.equal(campeonDe({ hasta: 38 }, [], filas).m, "b");
 });
