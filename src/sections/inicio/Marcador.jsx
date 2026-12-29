@@ -33,7 +33,7 @@ export function Marcador({ j, goTo }) {
         <span>{n ? `Jornada ${n}` : "Temporada"}</span>
         {estado && <span className={`hero-estado ${estado.tipo}`}>{estado.tipo === "directo" && <i aria-hidden="true" />}{estado.texto}</span>}
       </button>
-      <button className="hero-pts" onClick={() => goTo("tabla")}>
+      <button className="hero-pts" onClick={() => goTo("tabla", mio ? { vista: "jornada", n } : undefined)}>
         <b>{mio ? mio.total : general.puesto ? j.totalDe(j.me) : "–"}</b>
         <span>{mio ? `puntos, ${enJornada.puesto}º en la jornada` : `puntos, ${general.puesto || "–"}º de ${general.de} en la general`}</span>
       </button>

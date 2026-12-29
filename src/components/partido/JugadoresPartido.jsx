@@ -6,14 +6,14 @@ import { OnceEquipos } from "./OnceEquipos.jsx";
 import { MiLiga } from "./MiLiga.jsx";
 import { Todos } from "./Todos.jsx";
 import { PuntosJugador } from "./PuntosJugador.jsx";
-import { useAbrirJugador } from "../../state/pantallaJugador.js";
+import { useAbrirDesdeHoja } from "../../state/useAbrirDesdeHoja.js";
 
 export function JugadoresPartido({ j, m, pts, vista }) {
   const [ver, setVer] = useState(null);
-  const abrirPerfil = useAbrirJugador();
+  const abrirPerfil = useAbrirDesdeHoja();
   return (
     <>
-      {vista === "liga" ? <MiLiga j={j} m={m} pts={pts} onVer={setVer} /> : vista === "once" ? <OnceEquipos j={j} m={m} onVer={id => abrirPerfil(id, null, { encima: true })} /> : <Todos j={j} m={m} onVer={setVer} />}
+      {vista === "liga" ? <MiLiga j={j} m={m} pts={pts} onVer={setVer} /> : vista === "once" ? <OnceEquipos j={j} m={m} onVer={abrirPerfil} /> : <Todos j={j} m={m} onVer={setVer} />}
       {ver != null && <PuntosJugador j={j} id={ver} onClose={() => setVer(null)} />}
     </>
   );

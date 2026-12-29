@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Icono, trazoIcono } from "../Iconos.jsx";
 import { escudoSvg } from "./escudoSvg.js";
-import { Miembro } from "../ui.jsx";
+import { EnlaceMiembro } from "../VerEquipo.jsx";
 import { nombreCorto } from "../../lib/format.js";
 import { lineasCronica } from "../../lib/cronica/lineas.js";
 import { imagenCronica } from "../../lib/cronica/imagen.js";
@@ -33,7 +33,7 @@ export function Cronica({ j, c }) {
         {lineas.map(l => (
           <li key={l.clave} data-tono={l.tono}>
             <Icono n={l.icono} t={20} />
-            <span className="cronica-t"><small>{l.k}</small><span><Miembro m={l.quien} /> {l.v}</span></span>
+            <span className="cronica-t"><small>{l.k}</small><span><EnlaceMiembro m={l.quien} n={c.numero} /> {l.v}</span></span>
           </li>
         ))}
       </ul>

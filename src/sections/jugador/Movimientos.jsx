@@ -1,4 +1,5 @@
 // Últimos movimientos del jugador en la liga (fichajes, clausulazos, traspasos, ventas, cesiones), de lo más nuevo a lo más viejo.
+import { VerEquipo } from "../../components/VerEquipo.jsx";
 import { useColeccion } from "../../hooks/useColeccion.js";
 import { formatMoney } from "../../lib/format.js";
 import { nombreDe } from "../../components/Avatar.jsx";
@@ -24,7 +25,7 @@ export function Movimientos({ j, p }) {
           const [de, a] = RUTA[e.tipo](e);
           return (
             <div key={e.id} className="pj-mov">
-              <span><small>{fecha(e.ts)}, {TIPOS[e.tipo]}</small><span>De <b>{nombreDe(de)}</b> a <b>{nombreDe(a)}</b></span></span>
+              <span><small>{fecha(e.ts)}, {TIPOS[e.tipo]}</small><span>De <VerEquipo m={de}><b>{nombreDe(de)}</b></VerEquipo> a <VerEquipo m={a}><b>{nombreDe(a)}</b></VerEquipo></span></span>
               {e.cantidad != null && <b className="pj-mov-c">{formatMoney(e.cantidad)}</b>}
             </div>
           );

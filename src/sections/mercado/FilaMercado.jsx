@@ -2,6 +2,7 @@
 // columna con escudo, puesto y puntos, la foto, el nombre grande, su valor con la flecha del día, la media
 // con la racha y el próximo rival. Tiene forma de entrada: a la derecha, la matriz es el botón de puja
 // («Pujar» y el precio, o «Tu puja» en cobre) separada por una línea discontinua.
+import { VerEquipo } from "../../components/VerEquipo.jsx";
 import { Escudo, Foto, PosTag, Racha, Rival, Semaforo } from "../../components/jugador/index.js";
 import { displayName, formatMoney, nombreCorto } from "../../lib/format.js";
 
@@ -24,7 +25,7 @@ export function FilaMercado({ j, p, puja, abrir }) {
   const accion = propio ? `${nombre} está en venta, lo vendes tú` : puja ? `Cambiar tu puja por ${nombre}, actual ${formatMoney(puja.cantidad)}` : `Pujar por ${nombre}, mínimo ${formatMoney(p.valor)}`;
   return (
     <div className="fm">
-      <span className="fm-cab">{vendedorDe(j, p)}{ultimoDia(j, p) ? ", último día" : ""}</span>
+      <span className="fm-cab">{p.vendedor ? <VerEquipo m={p.vendedor}>{vendedorDe(j, p)}</VerEquipo> : vendedorDe(j, p)}{ultimoDia(j, p) ? ", último día" : ""}</span>
       <div className="fm-fila">
         <button type="button" className="tm" onClick={() => abrir(p.id)}>
           <span className="tm-izq"><Escudo eq={p.eq} esc={p.esc} size={22} /><PosTag pos={p.pos} /><b className="tm-pts">{p.pts ?? "–"}</b></span>

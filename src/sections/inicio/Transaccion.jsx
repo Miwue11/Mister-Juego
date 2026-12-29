@@ -1,4 +1,5 @@
 // Tarjeta de inicio de un fichaje o venta: el jugador, quién compra y vende, y por cuánto.
+import { VerEquipo } from "../../components/VerEquipo.jsx";
 import { useAbrirJugador } from "../../state/pantallaJugador.js";
 import { useState } from "react";
 import { Escudo, Foto, PosTag } from "../../components/ui.jsx";
@@ -24,7 +25,7 @@ export function Transaccion({ e, j }) {
   const mio = de === j.me || a === j.me;
   return (
     <div className={`act-item ${mio ? "mio" : ""}`}>
-      <p className="act-frase"><button type="button" className="act-nombre" onClick={() => abrir(p.id)}>{p.n || "Jugador"}</button> {verbo} <b>{nombreDe(de)}</b> a <b>{nombreDe(a)}</b>{e.tipo === "clausulazo" && <span className="act-tag cl">Clausulazo</span>}</p>
+      <p className="act-frase"><button type="button" className="act-nombre" onClick={() => abrir(p.id)}>{p.n || "Jugador"}</button> {verbo} <VerEquipo m={de}><b>{nombreDe(de)}</b></VerEquipo> a <VerEquipo m={a}><b>{nombreDe(a)}</b></VerEquipo>{e.tipo === "clausulazo" && <span className="act-tag cl">Clausulazo</span>}</p>
       <div className="act-fila">
         <span className="act-lado"><Escudo eq={p.eq} esc={p.esc} size={26} />{p.pos ? <PosTag pos={p.pos} /> : null}<span className="act-avg">{p.pts ?? "–"}</span></span>
         <button type="button" className="act-foto" onClick={() => abrir(p.id)} aria-label={`Ver a ${p.n || "este jugador"}`}><Foto p={p} /></button>
@@ -48,7 +49,7 @@ function Pujas({ e, pujas }) {
     <ol className="act-pujas">
       {pujas.map((x, i) => {
         const gana = e.tipo === "fichaje" && x.m === e.autor && x.c === e.cantidad;
-        return <li key={i} className={gana ? "gana" : ""}><Avatar m={x.m} mini /><span>{displayName(x.m)}</span><b>{formatMoney(x.c)}</b></li>;
+        return <li key={i} className={gana ? "gana" : ""}><Avatar m={x.m} mini /><span><VerEquipo m={x.m}>{displayName(x.m)}</VerEquipo></span><b>{formatMoney(x.c)}</b></li>;
       })}
       {e.tipo === "venta" && e.a === "liga" && <li className="gana"><Avatar m="liga" mini /><span>La liga</span><b>{formatMoney(e.cantidad)}</b></li>}
     </ol>

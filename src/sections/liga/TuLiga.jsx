@@ -1,4 +1,5 @@
 // Tarjeta de la liga: nombre, código, miembros, invitar, cambiar de liga y salir.
+import { VerEquipo } from "../../components/VerEquipo.jsx";
 import { Card } from "../../components/Card.jsx";
 import { useAccion } from "../../hooks/useAccion.js";
 import { displayName } from "../../lib/format.js";
@@ -14,7 +15,7 @@ export function TuLiga({ j, goTo }) {
   return (
     <Card title={j.liga.nombre}>
       <div className="row"><span className="sub">Código</span><b className="codigo-mini">{j.codigo}</b></div>
-      <div className="miembros">{j.miembros.map(m => <span key={m} className="miembro" style={memberStyle(m)}><i />{displayName(m)}{m === j.me && <small> (tú)</small>}</span>)}</div>
+      <div className="miembros">{j.miembros.map(m => <VerEquipo key={m} m={m} className="miembro" style={memberStyle(m)}><i />{displayName(m)}{m === j.me && <small> (tú)</small>}</VerEquipo>)}</div>
       <Invitar j={j} />
       <div className="btns">
         <button className="btn ghost" onClick={() => (goTo ? goTo("ligas") : j.irAPortada(null))}>Cambiar de liga</button>

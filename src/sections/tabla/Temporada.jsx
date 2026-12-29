@@ -1,8 +1,10 @@
 // Pestaña «Temporada» de Clasificación: la crónica de la última jornada, récords, puntos por millón de cada
 // plantilla, mejores y peores fichajes y tu cara a cara con cada rival. Todo sale de juego/temporada,
 // que el árbitro rehace al cerrar cada jornada (el móvil lee un solo documento).
+import { VerJugador } from "../../components/VerJugador.jsx";
+import { EnlaceMiembro } from "../../components/VerEquipo.jsx";
 import { Card, Empty } from "../../components/Card.jsx";
-import { Dato, Miembro } from "../../components/ui.jsx";
+import { Dato } from "../../components/ui.jsx";
 import { Cronica } from "../../components/jornada/Cronica.jsx";
 import { formatMillions, nombreCorto, plural } from "../../lib/format.js";
 
@@ -13,8 +15,8 @@ function Records({ t }) {
   const { jornada, ganadas } = t.records || {};
   return (
     <div className="temp-datos">
-      <Dato k="Récord en una jornada" v={jornada ? <><Miembro m={jornada.m} /> {coma(jornada.pts)}</> : "–"} />
-      <Dato k="Más jornadas ganadas" v={ganadas ? <><Miembro m={ganadas.m} /> {ganadas.n}</> : "–"} />
+      <Dato k="Récord en una jornada" v={jornada ? <><EnlaceMiembro m={jornada.m} /> {coma(jornada.pts)}</> : "–"} />
+      <Dato k="Más jornadas ganadas" v={ganadas ? <><EnlaceMiembro m={ganadas.m} /> {ganadas.n}</> : "–"} />
     </div>
   );
 }
@@ -26,7 +28,7 @@ function PorMillon({ t }) {
     <Card title="Puntos por millón">
       {filas.map(([m, r]) => (
         <div key={m} className="temp-fila">
-          <Miembro m={m} /><span className="sub">{coma(r.pts)} pts, {plural(r.ganadas, "ganada", "ganadas")}</span>
+          <EnlaceMiembro m={m} /><span className="sub">{coma(r.pts)} pts, {plural(r.ganadas, "ganada", "ganadas")}</span>
           <span className="temp-n">{coma(r.porMillon)}<small>pts/M</small></span>
         </div>
       ))}
@@ -41,8 +43,8 @@ function Fichajes({ j, titulo, lista }) {
     <Card title={titulo}>
       {lista.map(f => (
         <div key={f.id} className="temp-fila">
-          <span><b>{nombreCorto(j.porId[f.id]?.n || "?")}</b><br /><span className="sub">{formatMillions(f.precio)}, {coma(f.pts)} pts</span></span>
-          <Miembro m={f.m} />
+          <span><VerJugador id={f.id}><b>{nombreCorto(j.porId[f.id]?.n || "?")}</b></VerJugador><br /><span className="sub">{formatMillions(f.precio)}, {coma(f.pts)} pts</span></span>
+          <EnlaceMiembro m={f.m} />
           <span className="temp-n">{coma(f.porM)}<small>pts/M</small></span>
         </div>
       ))}
@@ -61,7 +63,7 @@ function CaraACara({ j, t }) {
         <tbody>
           {rivales.map(m => {
             const yo = t.cara?.[j.me]?.[m] || 0, el = t.cara?.[m]?.[j.me] || 0;
-            return <tr key={m}><td><Miembro m={m} /></td><td className={yo > el ? "gana" : ""}>{yo}</td><td className={el > yo ? "gana" : ""}>{el}</td></tr>;
+            return <tr key={m}><td><EnlaceMiembro m={m} /></td><td className={yo > el ? "gana" : ""}>{yo}</td><td className={el > yo ? "gana" : ""}>{el}</td></tr>;
           })}
         </tbody>
       </table>

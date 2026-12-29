@@ -1,7 +1,8 @@
 // Hoja con las ofertas por tus jugadores en venta: las de la liga (máquina) y las de otros miembros.
+import { EnlaceMiembro } from "../../components/VerEquipo.jsx";
 import { Icono } from "../../components/Iconos.jsx";
 import { horaTanda } from "../../lib/tanda.js";
-import { Hoja, Jugador, M, Miembro } from "../../components/ui.jsx";
+import { Hoja, Jugador, M } from "../../components/ui.jsx";
 import { useAccion } from "../../hooks/useAccion.js";
 import { hace } from "./orden.js";
 import { RespuestaOferta } from "../../components/RespuestaOferta.jsx";
@@ -14,7 +15,7 @@ function OfertaDeMiembro({ j, o, run }) {
   const otra = !aceptada && ventaYaAceptada(j.me, o.playerId, j.mercado?.items, j.ofertas, o.id);
   return (
     <div className={`oferta-card ${aceptada ? "aceptada" : ""}`}>
-      <div><span className="sub"><Miembro m={o.de} /> {hace(o.ts)}</span><b className="oferta-cant">{o.cantidad.toLocaleString("es-ES")}</b>
+      <div><span className="sub"><EnlaceMiembro m={o.de} /> {hace(o.ts)}</span><b className="oferta-cant">{o.cantidad.toLocaleString("es-ES")}</b>
         {aceptada && <small>Aceptada, se completa al cierre</small>}
         {otra && <small>Ya has aceptado otra por él</small>}</div>
       <div className="oferta-acc">

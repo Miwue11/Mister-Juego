@@ -1,4 +1,5 @@
 // Fila de jugador en una lista, al estilo Mister.
+import { useAbrirDesdeHoja } from "../../state/useAbrirDesdeHoja.js";
 import { nombreCorto } from "../../lib/format.js";
 import { Foto } from "./Foto.jsx";
 import { Escudo } from "./Escudo.jsx";
@@ -13,8 +14,9 @@ import { Semaforo } from "./Semaforo.jsx";
 export function Jugador({ p, sub, right, onClick, className = "", tipo = "lista" }) {
   const racha = <Racha r={p.r} />;
   const conCifras = tipo !== "puntos";
+  const abrir = useAbrirDesdeHoja();   // sin otra acción, tocar la fila abre su perfil
   return (
-    <button type="button" className={`jrow ${tipo !== "lista" ? `jrow-${tipo}` : ""} ${className}`} onClick={onClick}>
+    <button type="button" className={`jrow ${tipo !== "lista" ? `jrow-${tipo}` : ""} ${className}`} onClick={onClick || (() => abrir(p.id))}>
       <span className="jfoto"><Foto p={p} /><PosTag pos={p.pos} /><Semaforo p={p} /></span>
       <span className="jrow-main">
         <span className="pn">{nombreCorto(p.n || p.nombre) || p.id}</span>
