@@ -30,6 +30,9 @@ const clausulazo = (db, precio = 1500000) => lote(db, (b, d) => {
 });
 
 console.log("\nAtaques que deben fallar");
+// Plazo de una cesión con un solo reloj: las reglas exigen hasta = desde + duración, al milisegundo.
+const plazo = dura => { const desde = Date.now(); return { desde, hasta: desde + dura }; };
+
 await prueba("sin sesión no se lee nada", "fallar", () => getDoc(doc(como(null), "ligas", L)));
 await prueba("un extraño no lee los equipos de una liga ajena", "fallar", () => getDoc(doc(X(), P("juegoEquipos/Ana"))));
 await prueba("un extraño no lee el mercado de una liga ajena", "fallar", () => getDoc(doc(X(), P("juego/mercado"))));
@@ -338,7 +341,7 @@ await prueba("echarse atrás sin devolver el dinero", "fallar", async () => {
 });
 await prueba("completar uno mismo el traspaso de una oferta", "fallar", () => updateDoc(doc(A(), P("juegoOfertas/o1")), { estado: "aceptada", resuelta: 2 }));
 await prueba("aceptar una cesión", "pasar", () => lote(B(), (b, d) => {
-  b.update(d("juegoFichajes/7"), { cesion: { a: "Beto", desde: Date.now(), hasta: Date.now() + 7 * 864e5 } });
+  b.update(d("juegoFichajes/7"), { cesion: { a: "Beto", ...plazo(7 * 864e5) } });
   b.set(d("juegoSaldos/Beto"), { saldo: 49500000, op: "7" }, { merge: true });
   b.set(d("juegoSaldos/Ana"), { saldo: 50500000, op: "7" }, { merge: true });
   b.update(d("juegoEquipos/Ana"), { alineacion: { titulares: [], banquillo: [] }, op: "7" });
@@ -638,7 +641,7 @@ await prueba("echarse atrás de una oferta (devolución)", "pasar", async () => 
 // Aceptar una cesión: el que la recibe (Beto) paga el precio pactado al dueño (Ana).
 await prueba("aceptar una cesión", "pasar", () => lote(B(), (b, d) => {
   b.update(d("juegoCesiones/c1"), { estado: "aceptada", resuelta: 2 });
-  b.update(d("juegoFichajes/7"), { cesion: { a: "Beto", desde: Date.now(), hasta: Date.now() + 7 * 864e5 } });
+  b.update(d("juegoFichajes/7"), { cesion: { a: "Beto", ...plazo(7 * 864e5) } });
   b.set(d("juegoSaldos/Beto"), { saldo: 50000000 - 500000, op: "7" }, { merge: true });
   b.set(d("juegoSaldos/Ana"), { saldo: 50000000 + 500000, op: "7" }, { merge: true });
   b.set(...parte(d, 7, { tipo: "cesion", autor: "Beto", otro: "Ana", precio: 500000, ref: "c1", delta: { Beto: -500000, Ana: 500000 } }));
@@ -662,7 +665,7 @@ await prueba("V7b unirse con unido=0", "fallar", () => {
 // V3: la cesión no puede durar más de los días pactados (c1 son 7 días).
 await prueba("V3 cesión eterna (hasta lejísimos)", "fallar", () => lote(B(), (b, d) => {
   b.update(d("juegoCesiones/c1"), { estado: "aceptada", resuelta: 2 });
-  b.update(d("juegoFichajes/7"), { cesion: { a: "Beto", desde: Date.now(), hasta: Date.now() + 9999 * 864e5 } });
+  b.update(d("juegoFichajes/7"), { cesion: { a: "Beto", ...plazo(9999 * 864e5) } });
   b.set(d("juegoSaldos/Beto"), { saldo: 50000000 - 500000, op: "7" }, { merge: true });
   b.set(d("juegoSaldos/Ana"), { saldo: 50000000 + 500000, op: "7" }, { merge: true });
   b.set(...parte(d, 7, { tipo: "cesion", autor: "Beto", otro: "Ana", precio: 500000, ref: "c1", delta: { Beto: -500000, Ana: 500000 } }));
@@ -670,7 +673,7 @@ await prueba("V3 cesión eterna (hasta lejísimos)", "fallar", () => lote(B(), (
 // V4: al traspasar un jugador no se puede vaciar la alineación del rival (solo sale el traspasado).
 const ceder7ConAlineacion = (titDespues) => lote(B(), (b, d) => {
   b.update(d("juegoCesiones/c1"), { estado: "aceptada", resuelta: 2 });
-  b.update(d("juegoFichajes/7"), { cesion: { a: "Beto", desde: Date.now(), hasta: Date.now() + 7 * 864e5 } });
+  b.update(d("juegoFichajes/7"), { cesion: { a: "Beto", ...plazo(7 * 864e5) } });
   b.set(d("juegoSaldos/Beto"), { saldo: 50000000 - 500000, op: "7" }, { merge: true });
   b.set(d("juegoSaldos/Ana"), { saldo: 50000000 + 500000, op: "7" }, { merge: true });
   b.update(d("juegoEquipos/Ana"), { alineacion: { titulares: titDespues, banquillo: [] }, op: "7" });
@@ -709,7 +712,7 @@ await prueba("dos clausulazos en negativo pagando uno", "fallar", async () => {
 });
 const aceptarCesionDesde = saldoAntes => lote(B(), (b, d) => {
   b.update(d("juegoCesiones/c1"), { estado: "aceptada", resuelta: 2 });
-  b.update(d("juegoFichajes/7"), { cesion: { a: "Beto", desde: Date.now(), hasta: Date.now() + 7 * 864e5 } });
+  b.update(d("juegoFichajes/7"), { cesion: { a: "Beto", ...plazo(7 * 864e5) } });
   b.set(d("juegoSaldos/Beto"), { saldo: saldoAntes - 500000, op: "7" }, { merge: true });
   b.set(d("juegoSaldos/Ana"), { saldo: 50000000 + 500000, op: "7" }, { merge: true });
   b.set(...parte(d, 7, { tipo: "cesion", autor: "Beto", otro: "Ana", precio: 500000, ref: "c1", delta: { Beto: -500000, Ana: 500000 } }));
