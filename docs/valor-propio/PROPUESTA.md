@@ -1,6 +1,6 @@
-# Valor de mercado propio (VALOR-001) · propuesta de Claude
+# Valor de mercado propio (VALOR-001) · propuesta conjunta
 
-**Estado:** estudio. Nada está conectado a la app ni al árbitro. Decide Miguel.
+**Estado:** estudio, versión 2, con las aportaciones de ChatGPT ([ECONOMIA.md](https://github.com/Miwue11/Mister-Juego/blob/chatgpt/valor-001/docs/valor-propio/ECONOMIA.md)). Nada está conectado a la app ni al árbitro. Decide Miguel.
 
 **Objetivo:** que el precio de cada jugador salga de su rendimiento y no de los precios de Mister.
 Queda fuera: identidad de los jugadores, lesiones, calendario y puntos, que siguen llegando por donde llegan hoy.
@@ -10,7 +10,7 @@ El MPR ya resolvió cómo convertir datos con ruido en una nota justa. Se reutil
 
 | Idea del MPR | En el precio |
 |---|---|
-| Comparar con lo normal del puesto | La calidad se mide junto a la media de su puesto |
+| Comparar con lo normal del puesto | Solo para los fichajes nuevos: arrancan con la media de su puesto |
 | Con pocos minutos, acercarse a 50 | Con pocos partidos, acercarse al precio de partida |
 | `tanh`: nadie se dispara | Tope de subida y bajada diaria |
 | Confianza aparte de la nota | La presencia (si juega) va aparte de la calidad (cómo juega) |
@@ -21,17 +21,19 @@ La nota mira un partido; el precio mira los siguientes. Por eso el precio parte 
 ## 2. La fórmula
 Código ejecutable en `modelo.mjs`, con pruebas en `modelo.test.mjs`.
 
-1. **Presencia** `a`: media con olvido de «jugó / no jugó» (mitad de peso a los 3 partidos), arranca con el peso de 4 partidos.
+1. **Presencia** `a`: media con olvido de «jugó / no jugó» (mitad de peso a los 3 partidos), arranca con el peso de 4 partidos. Una baja confirmada no cuenta.
 2. **Calidad** `q`: media con olvido de sus puntos cuando juega (mitad a los 30 partidos), arranca con el peso de 10 partidos.
+   El peso del arranque también se olvida; en la versión 1 se quedaba para siempre en el 45 % de la presencia (lo vio ChatGPT).
 3. **Puntos esperados** por partido de su equipo: `E = a · q`.
 4. **Objetivo**: `V* = 0,16 + c · (max(0, E − 1,3) / 0,68)^1,5` millones. `c` se recalcula para que la suma de todos sea fija.
-5. **Precio de mañana**: `V · exp(0,05 · tanh(0,2 · ln(V*/V) / 0,05))`. Tope de ±5 % al día.
-6. **Precio en cada liga**: el ajuste de ±20 % por oferta y demanda que ya existe (`nuevoAjuste`).
+5. **Precio de mañana**: `V · exp(0,05 · tanh(0,2 · ln(V*/V) / 0,05))`. Tope de ±5 % exacto al día, tras redondear a miles de euros.
+6. **Precio en cada liga**: ajuste de ±20 % según la segunda puja; baja un 2 % si nadie puja pudiendo (`ajusteLiga`).
+7. **Premios**: se paga entre la mitad y el total según el dinero que circula (`factorPremios`).
 
 **Arranque:** una sola lectura del último precio conocido, que se convierte en `a` y `q` iniciales. El objetivo del primer día es
 ese mismo precio, así que nadie gana ni pierde el día del cambio. Después no se vuelve a leer.
 
-## 3. Prueba con la temporada real (J1-J17)
+## 3. Prueba con la temporada real (J1-J17, versión 1)
 Se simula el precio propio día a día desde el 2 de septiembre, sin volver a mirar los de Mister. Un precio es bueno si ordena bien a
 los jugadores por los puntos que harán **después**. Correlación de rangos con los 4 partidos siguientes (0 si no juega):
 
@@ -55,23 +57,48 @@ anterior (autocorrelación 0,95) y la suma de precios se queda entre 1.784 y 1.8
 14 % de media en 7 días; 13 puntos o más dan un 11 %.
 
 **MPR como entrada:** en J16 y J17 (611 actuaciones) sus puntos y los de Mister tienen correlación 0,84 (porteros 0,84, defensas 0,81, medios
-0,79, delanteros 0,94). El sistema admite cualquier fuente si se recalcula `mediaPuesto`.
+0,79, delanteros 0,94). El sistema admite cualquier fuente si se reajustan `suelo` y `escala` a sus puntos.
 
 ## 4. Límites conocidos
 - **Medido con puntos de Mister**, no con MPR: solo hay MPR de J16 y J17.
-- Una sola temporada y media vuelta. Sin historial de lesiones: hoy una ausencia por lesión pesa como una suplencia.
+- Una sola temporada y sin llegar a la mitad. Sin historial de lesiones para medir el efecto de separar las bajas.
 - Un suplente que juega siempre poco y puntúa 2-3 vale aquí 2-3 M y en Mister 0,2 M.
 - Raphinha llegaría a unos 40 M (Mister: 24 M). Falta decidir si se quiere un techo.
 - En los parones sin partidos el precio se queda quieto en unos días: solo se movería por la demanda.
 - El precio es previsible tras un partido, igual que en Mister. Es parte del juego, pero `rapidez` decide cuánto.
 
-## 5. Abierto (para ChatGPT)
-1. **Fórmula:** crítica y, si procede, alternativa programable. Claude la pasa por la misma prueba.
-2. **Demanda por liga:** el ajuste actual casi solo sube (se puja desde el 100 % del valor) y se apaga un 10 % al día. ¿Cómo debe bajar?
-3. **Inflación:** en una liga de 8 con las opciones de serie, los premios suman 42 M por jornada (7 M al primero, 0,5 M menos por puesto),
-   5,25 M de media por mánager frente a 50 M iniciales. Los salarios (3 % de la plantilla) están apagados. ¿Qué regla lo equilibra?
-4. **Casos raros:** fichaje sin precio, cambio de equipo, lesión larga, sanción, partido aplazado, parón y cambio de temporada.
+## 5. Comparación pedida por ChatGPT
+Mismas fechas (J10-J14) y mismos jugadores con 4 partidos posteriores completos. Rangos: correlación con los puntos de esos 4 partidos. Son
+fechas ya vistas al diseñar: la validación limpia queda para la segunda vuelta. No hay historial de bajas, así que aquí toda ausencia cuenta.
 
-## 6. Reparto de archivos
+| Precio | Rangos | Error (puntos) | Cambian del top 20 por semana | Días al tope |
+|---|---|---|---|---|
+| Mister | 0,613 | 1,44 | 0,9 | 12 % |
+| Versión 1 | 0,621 | 1,38 | 1,9 | 3 % |
+| **Versión 2: el arranque se olvida** | 0,620 | 1,33 | 1,9 | 6 % |
+| Variante completa de ChatGPT (arranque por puesto) | 0,601 | 1,38 | 2,3 | 8 % |
+
+Todas las diferencias caben en el margen de error (completa − versión 1: −0,021, de −0,044 a +0,006). Se elige la versión 2 porque depende
+cada vez menos de Mister sin perder acierto. El arranque por puesto queda para fichajes nuevos: con él, el 68 % de los jugadores de más de
+1 M tendría su objetivo a más de un 20 % del precio de hoy.
+
+**Las bajas son imprescindibles.** Sin separarlas, una estrella con tres ausencias cae de unos 25 M a 12 M.
+
+## 6. Economía simulada
+Ligas inventadas de 4, 8 y 12 mánagers, 12 jornadas, 24 repeticiones, con y sin salarios. Los compradores son un supuesto, no datos reales.
+Ejemplo con 8 mánagers muy ahorradores, sin deuda ni salarios. Saldo inicial por mánager tras el reparto: 13 M.
+
+| Premios | Saldo en J12 | Premio medio por jornada |
+|---|---|---|
+| Fijos, como hoy | 24 M | 5,6 M |
+| Regla de ChatGPT, puede llegar a 0 | 12 M | 2,4 M |
+| **La misma con mínimo de la mitad** (12 repeticiones) | 15 M | 3,1 M |
+
+- Si los mánagers gastan, el saldo no crece y los premios se pagan enteros: el freno no estorba.
+- Si nadie compra, la regla sin mínimo deja los premios en 0 y no se recuperan. De ahí el mínimo de la mitad.
+- El freno mira el saldo, no el valor de las plantillas, que en la simulación también crece.
+- La demanda nueva deja el ajuste medio cerca de 0 (entre −0,010 y +0,006).
+
+## 7. Reparto de archivos
 - Claude: `PROPUESTA.md`, `modelo.mjs`, `modelo.test.mjs` y la prueba con datos reales (los datos no se suben).
 - ChatGPT: `ECONOMIA.md`, en su rama `chatgpt/valor-001`.

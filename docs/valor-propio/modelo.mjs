@@ -6,7 +6,6 @@ export const PARAMS = {
   suelo: 1.3,              // puntos por partido de un jugador de relleno: por debajo, precio mínimo
   escala: 0.68,            // puntos por encima del suelo que valen 1 M
   exponente: 1.5,          // cuánto más caro es un crack que un jugador normal
-  mediaPuesto: { 1: 4.47, 2: 3.59, 3: 4.02, 4: 4.43 }, // puntos medios cuando juega (J1-J17)
   pesoCalidad: 10,         // el precio de partida cuenta como 10 partidos jugados
   pesoPresencia: 4,        // …y como 4 partidos para saber si juega
   olvidoCalidad: 30,       // partidos en los que un resultado pierde la mitad de su peso
@@ -29,28 +28,21 @@ export function semilla(precio, p = PARAMS) {
   return { presencia, calidad: e / presencia };
 }
 
-// Media con olvido que arranca en `inicio` con el peso de `k` partidos. `datos` va del más antiguo al más reciente.
-export function mediaConOlvido(datos, inicio, k, mitad) {
-  let peso = k, suma = k * inicio;
-  datos.forEach((x, i) => { const w = 0.5 ** ((datos.length - 1 - i) / mitad); peso += w; suma += w * x; });
-  return suma / peso;
-}
-
-// Olvido por partidos del equipo: cada resultado se descuenta según lo lejos que queda, haya jugado o no después.
-function calidadDe(partidos, inicio, p) {
-  let peso = p.pesoCalidad, suma = p.pesoCalidad * inicio;
-  partidos.forEach((pts, i) => {
-    if (pts === null) return;
-    const w = 0.5 ** ((partidos.length - 1 - i) / p.olvidoCalidad); peso += w; suma += w * pts;
-  });
-  return suma / peso;
-}
+// Un paso de una media con olvido: lo anterior pierde fuerza (también el precio de partida) y entra el dato nuevo.
+const paso = ([suma, peso], x, mitad) => { const d = 0.5 ** (1 / mitad); return [d * suma + x, d * peso + 1]; };
 
 // Puntos esperados por partido del equipo = probabilidad de jugar × puntos cuando juega.
-// `partidos`: puntos de cada partido de su equipo, null si no jugó.
+// `partidos`, del más antiguo al más reciente: puntos, null si no jugó, "baja" si estaba lesionado o sancionado
+// (una baja confirmada no enseña nada sobre si es titular, así que no cuenta).
 export function puntosEsperados(sem, partidos, p = PARAMS) {
-  const presencia = mediaConOlvido(partidos.map(x => (x === null ? 0 : 1)), sem.presencia, p.pesoPresencia, p.olvidoPresencia);
-  return presencia * calidadDe(partidos, sem.calidad, p);
+  let presencia = [p.pesoPresencia * sem.presencia, p.pesoPresencia];
+  let calidad = [p.pesoCalidad * sem.calidad, p.pesoCalidad];
+  for (const x of partidos) {
+    if (x === "baja") continue;
+    presencia = paso(presencia, x === null ? 0 : 1, p.olvidoPresencia);
+    if (x !== null) calidad = paso(calidad, x, p.olvidoCalidad);
+  }
+  return (presencia[0] / presencia[1]) * (calidad[0] / calidad[1]);
 }
 
 // Precios objetivo de todos, con la suma total fija (`masa`): el mercado no se infla ni se desinfla solo.
@@ -61,8 +53,24 @@ export function objetivos(esperados, masa, p = PARAMS) {
   return extra.map(x => p.minimo + c * x);
 }
 
-// Precio de mañana: se acerca al objetivo sin pasar nunca del tope diario.
+// Precio de mañana: se acerca al objetivo sin pasar nunca del ±5 %, contado ya el redondeo a miles de euros.
 export function precioSiguiente(precio, objetivo, p = PARAMS) {
   const distancia = Math.log(objetivo / precio);
-  return Math.max(p.minimo, precio * Math.exp(p.topeDiario * Math.tanh((p.rapidez * distancia) / p.topeDiario)));
+  const libre = Math.round(1000 * precio * Math.exp(p.topeDiario * Math.tanh((p.rapidez * distancia) / p.topeDiario)));
+  const bajo = Math.max(Math.round(1000 * p.minimo), Math.ceil(1000 * precio * (1 - p.topeDiario) - 1e-6));
+  const alto = Math.floor(1000 * precio * (1 + p.topeDiario) + 1e-6);
+  return limitar(libre, bajo, alto) / 1000;
 }
+
+// Ajuste de cada liga tras un cierre (idea de ChatGPT): manda la segunda puja, y si nadie puja pudiendo, baja.
+// `pujas`: cantidades válidas de mánagers distintos. `expuesto`: estuvo en venta el ciclo entero y al menos dos podían pagarlo.
+export function ajusteLiga(anterior, precio, pujas, expuesto) {
+  const segunda = [...pujas].sort((a, b) => b - a)[1];
+  const senal = segunda ? 0.02 + 0.2 * limitar(segunda / precio - 1, 0, 0.2) : !pujas.length && expuesto ? -0.02 : 0;
+  return limitar(0.9 * anterior + senal, -0.2, 0.2);
+}
+
+// Parte de los premios que se paga en la jornada siguiente (idea de ChatGPT, con un mínimo de la mitad).
+// `gastado`: media reciente de lo que se queda la liga; `inicial` y `actual`: dinero de todos; `tope`: premios completos.
+export const factorPremios = (gastado, inicial, actual, tope, minimo = 0.5) =>
+  tope > 0 ? limitar((gastado + 0.25 * (inicial - actual)) / tope, minimo, 1) : 0;

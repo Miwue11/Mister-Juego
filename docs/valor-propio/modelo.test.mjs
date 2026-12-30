@@ -1,7 +1,7 @@
 // Pruebas del prototipo de valor propio, con números inventados: node --test docs/valor-propio/modelo.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { esperadosDe, objetivos, precioDe, precioSiguiente, puntosEsperados, semilla } from "./modelo.mjs";
+import { ajusteLiga, esperadosDe, factorPremios, objetivos, precioDe, precioSiguiente, puntosEsperados, semilla } from "./modelo.mjs";
 
 const cerca = (a, b, tol = 1e-6) => assert.ok(Math.abs(a - b) <= tol, `${a} no es ${b}`);
 
@@ -32,8 +32,31 @@ test("ningún día pasa del tope, y se acaba llegando al objetivo", () => {
   let v = 5;
   for (let d = 0; d < 80; d++) {
     const n = precioSiguiente(v, 15);
-    assert.ok(n >= v && n / v <= Math.exp(0.05) + 1e-9);
+    assert.ok(n >= v && n / v <= 1.05 + 1e-9);
     v = n;
   }
   cerca(v, 15, 0.01);
+});
+
+test("el precio de partida se acaba olvidando", () => {
+  const muchos = Array(300).fill(5);
+  cerca(puntosEsperados(semilla(1), muchos), puntosEsperados(semilla(25), muchos), 0.01);
+});
+
+test("una baja confirmada no toca el precio", () => {
+  const s = semilla(10);
+  cerca(puntosEsperados(s, ["baja", "baja"]), puntosEsperados(s, []));
+});
+
+test("la demanda sube con dos pujas, no con una, y baja si nadie quiere", () => {
+  cerca(ajusteLiga(0, 10, [12, 11], true), 0.04);
+  assert.equal(ajusteLiga(0, 10, [18], true), 0);
+  cerca(ajusteLiga(0, 10, [], true), -0.02);
+  assert.equal(ajusteLiga(0, 10, [], false), 0);
+});
+
+test("los premios nunca bajan de la mitad ni pasan del total", () => {
+  cerca(factorPremios(30, 0, 8, 53), 28 / 53);
+  assert.equal(factorPremios(0, 0, 80, 53), 0.5);
+  assert.equal(factorPremios(90, 0, 0, 53), 1);
 });
