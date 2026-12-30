@@ -1,7 +1,7 @@
 // Pruebas del prototipo de valor propio, con números inventados: node --test docs/valor-propio/modelo.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ajusteLiga, conInercia, esperadosDe, factorPremios, fondoSiguiente, objetivoLocal, objetivos, precioDe, precioSiguiente, puntosEsperados, semilla } from "./modelo.mjs";
+import { ajusteLiga, apertura, conInercia, esperadosDe, factorPremios, fondoSiguiente, objetivoLocal, objetivos, precioDe, precioSiguiente, puntosEsperados, segunPuesto, semilla } from "./modelo.mjs";
 
 const cerca = (a, b, tol = 1e-6) => assert.ok(Math.abs(a - b) <= tol, `${a} no es ${b}`);
 
@@ -79,4 +79,18 @@ test("en un parón el precio sigue moviéndose hacia la forma reciente", () => {
   assert.equal(conInercia(5, racha, 4), 5);
   assert.ok(conInercia(5, racha, 8) > 5 && conInercia(5, racha, 14) > conInercia(5, racha, 8));
   assert.ok(conInercia(5, mala, 14) < 5);
+});
+
+test("un portero vale más que otro jugador con los mismos puntos, y tampoco salta el día del cambio", () => {
+  assert.ok(precioDe(segunPuesto(4.5, true)) > precioDe(segunPuesto(4.5, false)));
+  cerca(precioDe(segunPuesto(puntosEsperados(semilla(12, true), []), true)), 12);
+});
+
+test("una suma imposible avisa en vez de dar otra", () => {
+  assert.throws(() => objetivos([1, 1], 7), RangeError);
+});
+
+test("la apertura respeta el techo desde el primer día", () => {
+  assert.equal(apertura(30), 25.99);
+  assert.equal(apertura(12), 12);
 });

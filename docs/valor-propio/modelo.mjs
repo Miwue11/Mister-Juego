@@ -12,7 +12,8 @@ export const PARAMS = {
   olvidoCalidad: 30,       // partidos en los que un resultado pierde la mitad de su peso
   olvidoPresencia: 3,
   topeDiario: 0.05,        // subida o bajada máxima de un día
-  rapidez: 0.2,            // parte de la distancia al objetivo que se recorre cada día
+  rapidez: 0.1,            // parte de la distancia al objetivo que se recorre cada día
+  factorPortero: 1.25,     // el MPR ve menos trabajo del portero: sus puntos esperados cuentan un 25 % más para el precio
   inercia: 0.8,            // en un parón, cuánto acaba pesando la forma reciente
   mitadInercia: 14,        // días de parón en los que esa forma alcanza la mitad de su peso
   diasNormales: 4,         // hasta aquí es el descanso normal entre partidos
@@ -27,11 +28,14 @@ export const precioDe = (e, p = PARAMS, escala = p.escala) =>
 export const esperadosDe = (precio, p = PARAMS) => precio <= p.minimo + 0.01 ? p.relleno
   : p.suelo + p.escala * Math.sqrt(-Math.log(1 - Math.min(0.9995, (precio - p.minimo) / (p.techo - p.minimo))));
 
+// Puntos esperados que cuentan para el precio: iguales para todos menos para los porteros.
+export const segunPuesto = (e, portero, p = PARAMS) => portero ? e * p.factorPortero : e;
+
 // Punto de partida: qué presencia y qué calidad explican el precio inicial de un jugador.
-export function semilla(precio, p = PARAMS) {
+export function semilla(precio, portero = false, p = PARAMS) {
   const e = esperadosDe(precio, p);
   const presencia = limitar(0.45 + (0.5 * (e - 1)) / 3.5, 0.25, 0.93);
-  return { presencia, calidad: e / presencia };
+  return { presencia, calidad: e / presencia / (portero ? p.factorPortero : 1) };
 }
 
 // Un paso de una media con olvido: lo anterior pierde fuerza (también el precio de partida) y entra el dato nuevo.
@@ -62,6 +66,7 @@ export function conInercia(esperados, partidos, dias, p = PARAMS) {
 }
 
 // Precios objetivo de todos, con la suma total fija (`masa`): se busca la escala que la cumple, así el techo se respeta siempre.
+// Si con esos puntos esperados no hay escala que dé esa suma, avisa en vez de devolver otra (lo vio ChatGPT).
 export function objetivos(esperados, masa, p = PARAMS) {
   const con = escala => esperados.map(e => precioDe(e, p, escala));
   let a = 0.5, b = 40;
@@ -69,8 +74,13 @@ export function objetivos(esperados, masa, p = PARAMS) {
     const m = (a + b) / 2;
     if (con(m).reduce((x, y) => x + y, 0) > masa) a = m; else b = m;
   }
-  return con((a + b) / 2);
+  const precios = con((a + b) / 2), suma = precios.reduce((x, y) => x + y, 0);
+  if (Math.abs(suma - masa) > 1e-3 * masa) throw new RangeError(`Suma imposible: se piden ${masa} M y salen ${suma.toFixed(2)} M`);
+  return precios;
 }
+
+// Primer precio propio: entra ya entre el mínimo y el techo. El ±5 % diario cuenta desde el día siguiente.
+export const apertura = (precio, p = PARAMS) => limitar(precio, p.minimo, p.techo - 0.01);
 
 // Precio objetivo en una liga: suma su ajuste de demanda, que se encoge cerca del techo para no pasarlo.
 export const objetivoLocal = (base, ajuste, p = PARAMS) =>
