@@ -1,0 +1,19 @@
+name: Sondeo valor (temporal)
+on:
+  push:
+    branches: [claude/project-thread-jx6b5i]
+    paths: [.github/workflows/sondeo-valor.yml, sync/sondeo-valor.mjs]
+permissions:
+  contents: read
+jobs:
+  sondeo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node sondeo-valor.mjs
+        working-directory: sync
+      - uses: actions/upload-artifact@v4
+        with: { name: sondeo, path: sync/sondeo.json, retention-days: 1 }
