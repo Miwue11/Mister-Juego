@@ -83,10 +83,8 @@ Orden decidido por Miguel (30-dic-2026): ESPN primero, después una reserva grat
   el 96 % queda a 1 punto o menos.
 
 **Alternativas de [FUENTES-ALTERNATIVAS.md](https://github.com/Miwue11/Mister-Juego/blob/chatgpt/valor-003/docs/valor-propio/FUENTES-ALTERNATIVAS.md)** (ChatGPT, VALOR-003), contrastadas en las webs de cada proveedor el 30-dic-2026:
-- **Statpad, por validar: el plan no cuenta con él.** Gratis (2.500 consultas al mes, sin tarjeta, con cuenta y clave; permite guardar los datos en la app). Trae todo lo que usa el MPR, también los
-  pases clave (el asistente de cada remate). **No es independiente de ESPN:** en su partido de muestra (Atlético-Barcelona, J12) el xG, el xA y los pases
-  clave de los 14 jugadores con remate o pase salen idénticos a los de ESPN con cuatro decimales. Serviría si ESPN nos bloquea a nosotros, no si se
-  apaga su fuente. Datos de LaLiga desde noviembre de 2026, sin garantía de servicio.
+- **Statpad: descartado** como fuente automática (VALOR-004, PR #94). Casi seguro sale de ESPN: en su partido de muestra, los datos de los 14 jugadores
+  con remate o pase son idénticos con cuatro decimales. No protege de una caída de ESPN.
 - **BALLDONTLIE, 39,99 USD al mes:** remates con posición y xG (temporada en curso), pases clave, entradas, paradas y lesiones. Es la mejor de pago y se
   puede contratar un mes suelto si fallan las gratuitas. No se contrata ahora.
 - **Live Football API** (9,99 USD una vez) y **SportScore** (gratis): no añaden nada que no den ya ESPN o FutbolFantasy para este uso.
@@ -120,6 +118,8 @@ Orden decidido por Miguel (30-dic-2026): ESPN primero, después una reserva grat
 
 ## 6. Límites conocidos
 - El 25 % de los porteros es un ajuste hecho a mano para cumplir el requisito 6, no una medida de su trabajo: no mejora la predicción.
+- El MPR recalculado arrastra dos fallos del código actual, vistos en VALOR-004 y sin corregir: un gol del 45+3 se le cuenta al que entra en el descanso, y un
+  penalti fallado sin dato cuenta como 0. No se ha medido cuánto cambian las cifras de §2.
 - La mezcla «pocos puntos pero siempre titular» vale más aquí que en Mister.
 - Sin historial de bajas pasadas, su efecto solo está comprobado con los lesionados de hoy.
 - Los goles y tarjetas de los puntos MPR salen hoy de los eventos de Mister; hay que tomarlos de ESPN.
