@@ -15,5 +15,3 @@ jobs:
         with: { node-version: 20 }
       - run: node sondeo-valor.mjs
         working-directory: sync
-      - uses: actions/upload-artifact@v4
-        with: { name: sondeo, path: sync/sondeo.json, retention-days: 1 }
