@@ -22,17 +22,29 @@ async function liberar(db, s, id, nombre) {
   });
 }
 
-// Ofertas y cesiones por él que quedan sin sentido; al que ya había reservado el dinero se le devuelve.
-async function anularAcuerdos(db, s, caja, id, nombre) {
-  const de = async (col, estado) => (await db.collection(col).where("estado", "==", estado).get()).docs.filter(d => String(d.data().playerId) === id);
-  for (const d of await de("juegoOfertas", "acordada")) {
-    const o = d.data();
-    await caja.asegurar(3);
-    await caja.op(b => b.update(d.ref, { estado: "fallida", motivo: "el jugador ya no está en LaLiga", resuelta: now }));
-    if (o.reservada && s.equipos[o.de]) await caja.mov(o.de, o.cantidad, `Devuelto: ${nombre} ya no está en LaLiga`, "oferta");
-  }
+// Cierra una oferta o cesión por él mirando cómo está en ese mismo momento: si el dueño acaba de aceptarla o de
+// echarse atrás desde la app, no se devuelve dos veces ni se pierde el dinero reservado.
+async function anular(db, s, ref, nombre) {
+  const devuelto = await db.raiz.runTransaction(async t => {
+    const a = (await t.get(ref)).data();
+    if (a?.estado === "pendiente") t.update(ref, { estado: "caducada", resuelta: now });
+    if (a?.estado !== "acordada") return null;
+    t.update(ref, { estado: "fallida", motivo: "el jugador ya no está en LaLiga", resuelta: now });
+    if (!a.reservada || !s.equipos[a.de]) return null;
+    t.set(db.collection("juegoMovs").doc(), { member: a.de, cantidad: a.cantidad, concepto: `Devuelto: ${nombre} ya no está en LaLiga`, tipo: "oferta", ts: now });
+    t.set(db.doc("juegoSaldos/" + a.de), { saldo: FV.increment(a.cantidad) }, { merge: true });
+    return a;
+  });
+  // También el saldo de esta pasada: si no, el chequeo de saldo le vería aún en negativo.
+  if (devuelto) s.equipos[devuelto.de].saldo = (+s.equipos[devuelto.de].saldo || 0) + devuelto.cantidad;
+}
+
+// Ofertas y cesiones por él que quedan sin sentido.
+async function anularAcuerdos(db, s, id, nombre) {
   for (const col of ["juegoOfertas", "juegoCesiones"])
-    for (const d of await de(col, "pendiente")) await caja.op(b => b.update(d.ref, { estado: "caducada", resuelta: now }));
+    for (const estado of ["acordada", "pendiente"])
+      for (const d of (await db.collection(col).where("estado", "==", estado).get()).docs)
+        if (String(d.data().playerId) === id) await anular(db, s, d.ref, nombre);
 }
 
 // Lo que quede de él en el mercado: su anuncio, las pujas y la venta pedida.
@@ -49,7 +61,7 @@ async function sacarDelMercado(db, s, caja, id) {
 async function darSalida(db, s, id) {
   const nombre = await nombreDe(db, id);
   const caja = new Caja(db);
-  await anularAcuerdos(db, s, caja, id, nombre);
+  await anularAcuerdos(db, s, id, nombre);
   await sacarDelMercado(db, s, caja, id);
   await caja.flush();
   const hecho = await liberar(db, s, id, nombre);

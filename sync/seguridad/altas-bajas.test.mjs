@@ -85,6 +85,7 @@ test("a las 48 h sale de todas partes: el dueño cobra su valor, se devuelve la 
   await sinRegistro(() => salidas(db, s));
   const movs = db.escrito.filter(e => e.ruta.startsWith("juegoMovs/")).map(e => [e.d.member, e.d.cantidad]);
   assert.deepEqual(movs, [["Cris", 4e6], ["Ana", 5e6]]);
+  assert.equal(s.equipos.Cris.saldo, 4e6, "el saldo de la pasada también sube");
   assert.ok(db.escrito.some(e => e.borrar && e.ruta === "juegoFichajes/1"));
   assert.equal(s.fichajes[1], undefined);
   assert.deepEqual(s.mercado.items, []);
@@ -99,4 +100,14 @@ test("con la lista incompleta o de respaldo no se quita a nadie", async () => {
     await salidas(db, { ...s, ...cambio });
     assert.equal(db.escrito.length, 0);
   }
+});
+
+test("si se echan atrás de la oferta justo antes de anularla, no se devuelve dos veces", async () => {
+  const { db, s } = escena(ahora - 49 * H);
+  // La consulta la ve «acordada», pero al leerla dentro de la transacción ya está «pendiente».
+  db.raiz.runTransaction = fn => fn({ get: async r => r.ruta.startsWith("juegoOfertas/") ? { data: () => ({ playerId: "1", estado: "pendiente", de: "Cris", cantidad: 4e6, reservada: false }) } : r.get(),
+    set: (r, d) => db.escrito.push({ ruta: r.ruta, d }), update: (r, d) => db.escrito.push({ ruta: r.ruta, d }), delete: r => db.escrito.push({ ruta: r.ruta, borrar: true }) });
+  await sinRegistro(() => salidas(db, s));
+  assert.deepEqual(db.escrito.filter(e => e.ruta.startsWith("juegoMovs/")).map(e => e.d.member), ["Ana"]);
+  assert.equal(s.equipos.Cris.saldo, 0);
 });
