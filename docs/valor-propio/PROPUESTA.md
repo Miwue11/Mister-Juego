@@ -63,7 +63,7 @@ Orden decidido por Miguel (30-dic-2026): ESPN primero, después una reserva grat
 
 | Dato | Primera | Reserva | Último recurso |
 |---|---|---|---|
-| Onces, minutos, goles, asistencias, tarjetas, penaltis | ESPN (170 de 170 partidos) | FutbolFantasy | Mister (goles, tarjetas y cambios) |
+| Onces, minutos, goles, asistencias, tarjetas, penaltis | ESPN (170 de 170 partidos) | FutbolFantasy | Mister |
 | Paradas, faltas, pases clave, remates y minuto de cada uno | ESPN | FutbolFantasy | **Nada** |
 | Lugar de cada remate (de ahí salen el xG y el xA) | ESPN | **No hay**: media según el tipo de remate | **Nada** |
 | Plantillas y dorsales | ESPN (242 de los 245 de más de 1 M) | FutbolFantasy, página de cada equipo | Mister |
