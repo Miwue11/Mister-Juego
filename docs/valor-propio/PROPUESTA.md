@@ -8,7 +8,7 @@
 1. Ningún jugador pasa de 26 M.
 2. En los parones el precio sigue moviéndose según los últimos partidos.
 3. El precio se rige por MPR, puntúe como puntúe cada liga.
-4. Al acabar la 26/27, ningún dato depende de Mister.
+4. Al acabar la 26/27 el juego funciona sin Mister, que queda solo como último recurso si fallan ESPN y la reserva.
 5. Las pujas siguen libres: el techo es solo del valor.
 6. Los porteros titulares con buena media valen de media entre 10 y 14 M.
 7. Sin proveedores de pago: es para él y sus amigos (de 3 a 5 ligas).
@@ -58,24 +58,53 @@ No se ha calculado el margen de error de esta versión. Son fechas ya vistas al 
 ## 3. Economía
 Los premios siguen fijos, como hoy (Miguel, 30-dic-2026). Se descartan los premios variables y el fondo de ECONOMIA.md.
 
-## 4. Datos sin Mister
+## 4. Datos: ESPN, reserva y Mister al final
+Orden decidido por Miguel (30-dic-2026): ESPN primero, después una reserva gratuita y Mister solo como último recurso. Sin proveedores de pago.
 
-| Dato | Fuente comprobada | Resultado |
-|---|---|---|
-| Partidos, onces, minutos, goles y tarjetas | ESPN | 170 de 170 partidos |
-| Plantillas y dorsales | ESPN | 20 equipos, 666 jugadores; cubre 242 de los 245 de más de 1 M |
-| Puesto fantasy | FutbolFantasy | 244 de los 245 de más de 1 M |
-| Lesiones, con fecha de inicio | FutbolFantasy | 85 lesionados; ESPN no da ninguno |
-| Sanciones, calendario y fotos | FutbolFantasy | Páginas públicas; falta escribir la lectura |
-| Notas de Marca, AS, MD y SofaScore | FutbolFantasy | Ya se leen de ahí |
+| Dato | Primera | Reserva | Último recurso |
+|---|---|---|---|
+| Onces, minutos, goles, asistencias, tarjetas, penaltis | ESPN (170 de 170 partidos) | FutbolFantasy | Mister (goles, tarjetas y cambios) |
+| Paradas, faltas, pases clave, remates y minuto de cada uno | ESPN | FutbolFantasy | **Nada** |
+| Lugar de cada remate (de ahí salen el xG y el xA) | ESPN | **No hay**: media según el tipo de remate | **Nada** |
+| Plantillas y dorsales | ESPN (242 de los 245 de más de 1 M) | FutbolFantasy, página de cada equipo | Mister |
+| Puesto fantasy | FutbolFantasy (244 de 245) | ESPN; una vez fijado, se guarda | Mister |
+| Calendario | ESPN | FutbolFantasy; openfootball solo para fechas | Mister |
+| Lesiones y sanciones | FutbolFantasy (85 lesionados con fecha; página de sancionados) | **No hay** | Mister |
+| Notas de Marca, AS, MD y SofaScore | FutbolFantasy | **No hay** | Mister |
 
-- Miguel descarta proveedores de pago: se sigue con ESPN y FutbolFantasy. Las condiciones de ESPN prohíben la extracción automática y el aviso
-  legal de FutbolFantasy (§4) no cede derechos de explotación. Pueden cortar el acceso, así que hay que guardar lo leído y mostrar «pendiente» si falla.
-- Hay que pasar los identificadores de Mister a propios, con una tabla de equivalencias mientras los dos funcionen.
+**Prueba de la reserva.** 51 partidos de J1 a J17 (3 por jornada), 1.604 actuaciones, comparando FutbolFantasy con ESPN. 6 jugadores sin pareja.
+- Coinciden: goles, asistencias, rojas, penaltis cometidos y goles en propia, 100 %; faltas, 99,8 %; amarillas, 99,2 %; paradas, 99 %;
+  minutos con 2 o menos de diferencia, 99,4 %. Los pases clave casi siempre (correlación 0,997).
+- El xG se sustituye por la media de cada tipo de remate (gol, a puerta, fuera, bloqueado), calculada en las jornadas pares y probada en las
+  impares, y al revés. Correlación con el xG de ESPN: 0,70; xA, 0,76.
+- **Puntos MPR con la reserva:** en los porteros, iguales en el 99 %. En los de campo, iguales en el 64 %, a 1 punto o menos en el 98 % y a más
+  de 2 en el 0,1 %; 0,2 puntos más altos de media. La prueba cuenta cada gol igual en las dos fuentes.
+- El puesto exacto del once (lateral, extremo…) no se ha leído de FutbolFantasy: se usa el que ya tenía el jugador. Con solo su puesto general,
+  el 96 % queda a 1 punto o menos.
+
+**Cómo se detecta el corte.** Una lectura vale solo si responde y está completa. Tiempos propuestos, por ajustar en el ensayo:
+1. Partido completo: 11 titulares por equipo, los goles de los jugadores suman el marcador, hay cambios con minuto y, en ESPN, remates con posición.
+2. En juego: si ESPN falla se conserva lo último leído y se reintenta en cada pasada (20 min).
+3. **2 horas después del final** sin lectura completa de ESPN: ese partido entero pasa a FutbolFantasy y queda marcado «reserva».
+4. **12 horas después** sin ninguna de las dos: Mister. No hay MPR posible, así que el partido se puntúa con el Mixto de Mister, como ya hace hoy
+   una liga de MPR sin datos (`RESERVA_MPR`), y no mueve el precio hasta tener MPR.
+5. Si tampoco hay Mister: «pendiente» y se conserva el último precio.
+6. Nunca se mezclan dos fuentes en un partido. Si ESPN vuelve antes de cerrar la jornada, se recalcula una vez; después no se toca.
+7. Datos diarios (plantillas, lesiones, sanciones): se descarta una lectura con menos de 20 equipos, menos de 18 jugadores en alguno o un 20 % menos
+   que la anterior. Se usa la última buena y, a los 3 días, la siguiente fuente. Una página de lesionados vacía también se descarta.
+8. Aviso a Miguel con 3 partidos seguidos en reserva o al usar Mister. ESPN se vuelve a probar en cada pasada.
+
+**Lo que hay que saber**
+- FutbolFantasy es a la vez reserva de ESPN y fuente principal de lesiones, sanciones y notas: si cae, solo queda Mister para eso.
+- Mister como último recurso obliga a mantener su lectura, la cuenta con una liga y la tabla de identificadores después de junio, aunque no se use.
+- No se ha medido cuánto tarda FutbolFantasy en completar un partido al acabar.
+- Las condiciones de ESPN prohíben la extracción automática y el aviso legal de FutbolFantasy (§4) no cede derechos de explotación. Cualquiera puede
+  cortar el acceso: se guarda todo lo leído.
+- Hay que pasar los identificadores de Mister a propios, con una tabla de equivalencias.
 
 ## 5. Calendario propuesto
 1. **Segunda vuelta 26/27:** ensayo en paralelo, sin que cuente. Leer todo de las dos fuentes y comparar.
-2. **Junio de 2027** (la J38 es el 30 de mayo): parar Mister, cerrar los datos propios y migrar identificadores.
+2. **Junio de 2027** (la J38 es el 30 de mayo): dejar Mister como último recurso, cerrar los datos propios y migrar identificadores.
 3. **27/28:** precio de salida con el método de SIN-MISTER.md §1: la media propia pesa más cuantos más partidos tenga, y el resto lo pone la
    media del puesto. Para ascendidos y fichajes de otras ligas, la media del puesto si no hay datos comparables.
 
