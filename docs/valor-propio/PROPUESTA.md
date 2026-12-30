@@ -28,7 +28,7 @@ Código ejecutable en `modelo.mjs`, con pruebas en `modelo.test.mjs`.
 4. **Objetivo**: `V* = 0,16 + c · (max(0, E − 1,3) / 0,68)^1,5` millones. `c` se recalcula para que la suma de todos sea fija.
 5. **Precio de mañana**: `V · exp(0,05 · tanh(0,2 · ln(V*/V) / 0,05))`. Tope de ±5 % exacto al día, tras redondear a miles de euros.
 6. **Precio en cada liga**: ajuste de ±20 % según la segunda puja; baja un 2 % si nadie puja pudiendo (`ajusteLiga`).
-7. **Premios**: se paga entre la mitad y el total según el dinero que circula (`factorPremios`).
+7. **Premios**: bajan cuando sobra dinero. Un fondo con lo ya retirado los sube hasta la mitad mientras dure (`factorPremios`).
 
 **Arranque:** una sola lectura del último precio conocido, que se convierte en `a` y `q` iniciales. El objetivo del primer día es
 ese mismo precio, así que nadie gana ni pierde el día del cambio. Después no se vuelve a leer.
@@ -85,19 +85,21 @@ cada vez menos de Mister sin perder acierto. El arranque por puesto queda para f
 **Las bajas son imprescindibles.** Sin separarlas, una estrella con tres ausencias cae de unos 25 M a 12 M.
 
 ## 6. Economía simulada
-Ligas inventadas de 4, 8 y 12 mánagers, 12 jornadas, 24 repeticiones, con y sin salarios. Los compradores son un supuesto, no datos reales.
-Ejemplo con 8 mánagers muy ahorradores, sin deuda ni salarios. Saldo inicial por mánager tras el reparto: 13 M.
+Ligas inventadas de 8 mánagers, sin deuda ni salarios, 12 jornadas, 16 repeticiones. Los compradores son un supuesto, no datos reales.
+Saldo inicial por mánager tras el reparto: 13 M. Entre paréntesis, el premio medio por jornada y mánager.
 
-| Premios | Saldo en J12 | Premio medio por jornada |
+| Premios | Muy ahorradores: saldo en J12 | Nadie compra: saldo en J12 |
 |---|---|---|
-| Fijos, como hoy | 24 M | 5,6 M |
-| Regla de ChatGPT, puede llegar a 0 | 12 M | 2,4 M |
-| **La misma con mínimo de la mitad** (12 repeticiones) | 15 M | 3,1 M |
+| Fijos, como hoy | 24 M (5,6 M) | 78 M (5,4 M) |
+| Regla de ChatGPT | 12 M (2,4 M) | 18 M (0,5 M) |
+| Con mínimo de la mitad | 15 M (3,1 M) | 48 M (3,0 M) |
+| **Con fondo (elegida)** | 13 M (2,8 M) | 18 M (0,5 M) |
 
-- Si los mánagers gastan, el saldo no crece y los premios se pagan enteros: el freno no estorba.
-- Si nadie compra, la regla sin mínimo deja los premios en 0 y no se recuperan. De ahí el mínimo de la mitad.
+- El mínimo fijo de la mitad queda descartado: si nadie compra, sigue metiendo dinero. Lo señaló ChatGPT, que propuso el fondo.
+- Los premios se recuperan en una o dos jornadas cuando se vuelve a comprar (probado con 4 jornadas más).
+- Sin ninguna compra, los premios llegan a 0. Es un caso extremo, pero hay que saberlo.
+- Si los mánagers gastan, los premios se pagan enteros o casi.
 - El freno mira el saldo, no el valor de las plantillas, que en la simulación también crece.
-- La demanda nueva deja el ajuste medio cerca de 0 (entre −0,010 y +0,006).
 
 ## 7. Reparto de archivos
 - Claude: `PROPUESTA.md`, `modelo.mjs`, `modelo.test.mjs` y la prueba con datos reales (los datos no se suben).
