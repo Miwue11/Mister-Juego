@@ -63,9 +63,9 @@ Orden decidido por Miguel (30-dic-2026): ESPN primero, después una reserva grat
 
 | Dato | Primera | Reserva | Último recurso |
 |---|---|---|---|
-| Onces, minutos, goles, asistencias, tarjetas, penaltis | ESPN (170 de 170 partidos) | FutbolFantasy | Mister |
-| Paradas, faltas, pases clave, remates y minuto de cada uno | ESPN | FutbolFantasy | **Nada** |
-| Lugar de cada remate (de ahí salen el xG y el xA) | ESPN | **No hay**: media según el tipo de remate | **Nada** |
+| Onces, minutos, goles, asistencias, tarjetas, penaltis | ESPN (170 de 170 partidos) | Statpad, luego FutbolFantasy | Mister |
+| Paradas, faltas, pases clave, remates y minuto de cada uno | ESPN | Statpad, luego FutbolFantasy | **Nada** |
+| Lugar de cada remate (de ahí salen el xG y el xA) | ESPN | Statpad; si cae también, media según el tipo de remate | **Nada** |
 | Plantillas y dorsales | ESPN (242 de los 245 de más de 1 M) | FutbolFantasy, página de cada equipo | Mister |
 | Puesto fantasy | FutbolFantasy (244 de 245) | ESPN; una vez fijado, se guarda | Mister |
 | Calendario | ESPN | FutbolFantasy; openfootball solo para fechas | Mister |
@@ -82,11 +82,22 @@ Orden decidido por Miguel (30-dic-2026): ESPN primero, después una reserva grat
 - El puesto exacto del once (lateral, extremo…) no se ha leído de FutbolFantasy: se usa el que ya tenía el jugador. Con solo su puesto general,
   el 96 % queda a 1 punto o menos.
 
+**Alternativas de [FUENTES-ALTERNATIVAS.md](https://github.com/Miwue11/Mister-Juego/blob/chatgpt/valor-003/docs/valor-propio/FUENTES-ALTERNATIVAS.md)** (ChatGPT, VALOR-003), contrastadas en las webs de cada proveedor el 30-dic-2026:
+- **Statpad, gratis** (2.500 consultas al mes, sin tarjeta, con cuenta y clave; permite guardar los datos en la app). Trae todo lo que usa el MPR, también los
+  pases clave (el asistente de cada remate). **No es independiente de ESPN:** en su partido de muestra (Atlético-Barcelona, J12) el xG, el xA y los pases
+  clave de los 14 jugadores con remate o pase salen idénticos a los de ESPN con cuatro decimales. Sirve si ESPN nos bloquea a nosotros, no si se
+  apaga su fuente. Va delante de FutbolFantasy porque el MPR sale igual. Datos de LaLiga desde noviembre de 2026, sin garantía de servicio.
+- **BALLDONTLIE, 39,99 USD al mes:** remates con posición y xG (temporada en curso), pases clave, entradas, paradas y lesiones. Es la mejor de pago y se
+  puede contratar un mes suelto si fallan las gratuitas. No se contrata ahora.
+- **Live Football API** (9,99 USD una vez) y **SportScore** (gratis): no añaden nada que no den ya ESPN o FutbolFantasy para este uso.
+- Nada de esto se ha probado con una cuenta ni desde Actions.
+
 **Cómo se detecta el corte.** Una lectura vale solo si responde y está completa. Tiempos propuestos, por ajustar en el ensayo:
 1. Partido completo: 11 titulares por equipo, los goles de los jugadores suman el marcador, hay cambios con minuto y, en ESPN, remates con posición.
 2. En juego: si ESPN falla se conserva lo último leído y se reintenta en cada pasada (20 min).
-3. **2 horas después del final** sin lectura completa de ESPN: ese partido entero pasa a FutbolFantasy y queda marcado «reserva».
-4. **12 horas después** sin ninguna de las dos: Mister. No hay MPR posible, así que el partido se puntúa con el Mixto de Mister, como ya hace hoy
+3. **2 horas después del final** sin lectura completa de ESPN: ese partido entero pasa a Statpad y, si tampoco está completo, a FutbolFantasy.
+   Queda marcado «reserva».
+4. **12 horas después** sin ninguna de las tres: Mister. No hay MPR posible, así que el partido se puntúa con el Mixto de Mister, como ya hace hoy
    una liga de MPR sin datos (`RESERVA_MPR`), y no mueve el precio hasta tener MPR.
 5. Si tampoco hay Mister: «pendiente» y se conserva el último precio.
 6. Nunca se mezclan dos fuentes en un partido. Si ESPN vuelve antes de cerrar la jornada, se recalcula una vez; después no se toca.
