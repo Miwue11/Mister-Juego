@@ -31,8 +31,9 @@ export async function limitesDeuda(db, s) {
 // Valor de cada jugador en esta liga, para que las reglas de la base de datos comprueben los precios.
 export async function publicarValores(db, s) {
   const valor = Object.fromEntries(s.pool.map(p => [String(p.id), valorDe(s, p.id)]));
-  if (JSON.stringify(valor) !== JSON.stringify(s.valores?.valor || {})) {
+  // Solo se miran los de la lista: los que se han ido siguen guardados y no deben forzar una escritura cada pasada.
+  if (Object.entries(valor).some(([id, v]) => s.valores?.valor?.[id] !== v)) {
     await db.doc("juego/valores").set({ valor, valorFecha: now }, { merge: true });
-    s.valores = { ...(s.valores || {}), valor };
+    s.valores = { ...(s.valores || {}), valor: { ...s.valores?.valor, ...valor } };
   }
 }

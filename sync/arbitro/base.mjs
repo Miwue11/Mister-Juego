@@ -54,6 +54,7 @@ export async function load(db) {
   return {
     config: configS.exists ? configS.data() : null,
     pool, poolById: Object.fromEntries(pool.map(p => [p.id, p])),
+    fuentePool: poolS.data()?.fuente, fechaPool: poolS.data()?.fecha || 0,
     mercado: mercadoS.exists ? mercadoS.data() : null,
     ajuste: valoresS.exists ? valoresS.data().ajuste || {} : {},
     valores: valoresS.exists ? valoresS.data() : {},
@@ -111,7 +112,8 @@ export class Caja {
 }
 
 // ---------- Mercado ----------
-export const valorDe = (s, id) => valorJuego(s.poolById[id]?.v, s.ajuste[id]);
+// Quien ya no está en la lista (se ha ido de LaLiga) conserva el último valor publicado en la liga.
+export const valorDe = (s, id) => (!s.poolById[id] && s.valores?.valor?.[id]) || valorJuego(s.poolById[id]?.v, s.ajuste[id]);
 export const plantillaDe = (s, m) => Object.entries(s.fichajes).filter(([, f]) => f.dueno === m).map(([id]) => id);
 export const valorPlantilla = (s, m) => plantillaDe(s, m).reduce((a, id) => a + valorDe(s, id), 0);
 

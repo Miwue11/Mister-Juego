@@ -15,6 +15,9 @@ en el registro del árbitro si algo no encaja).
 | `fotos/actual` | árbitro del juego (`sync/notas.mjs`) | `jugadores{ idMister: URL }` de FutbolFantasy; si falta o falla, se usa `f` del pool |
 | `notas/j{n}` | árbitro del juego (`sync/notas.mjs`) | notas de cronistas y SofaScore por jugador |
 
+El árbitro lleva además `pool/registro` (no lo escribe Mister): fichajes recientes (pueden salir al mercado 30 días
+valgan lo que valgan) y jugadores que faltan de la lista (a las 48 h salen de las plantillas y se paga su valor).
+
 Datos de prueba anónimos con esta forma: `sync/seguridad/datos-prueba.mjs` (los usa `contrato.test.mjs`).
 
 Los ids de jugador van siempre como **texto** (`"14379"`), también en alineaciones y fichajes.
