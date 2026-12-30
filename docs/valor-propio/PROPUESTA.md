@@ -12,6 +12,7 @@
 5. Las pujas siguen libres: el techo es solo del valor.
 6. Los porteros titulares con buena media valen de media entre 10 y 14 M.
 7. Sin proveedores de pago: es para él y sus amigos (de 3 a 5 ligas).
+8. Los premios siguen fijos.
 
 ## 1. La fórmula (`modelo.mjs`)
 1. **Presencia** `a`: media con olvido de «jugó / no jugó» (mitad de peso a los 3 partidos). Una baja confirmada no cuenta.
@@ -22,7 +23,6 @@
    `s` (4,14 de partida) se busca cada día para que la suma de los objetivos sea fija; si no se puede, avisa. El ajuste de cada liga no entra en esa suma.
 6. **Precio de mañana**: recorre un 10 % de la distancia al objetivo, con un tope de ±5 % exacto. El día de apertura entra ya bajo el techo.
 7. **En cada liga**: ajuste de ±20 % según la segunda puja, encogido cerca del techo: `V*·(1 + u·(1 − V*/26))` si sube.
-8. **Premios**: bajan cuando sobra dinero; un fondo con lo ya retirado los sube hasta la mitad mientras dure.
 
 ## 2. Prueba (J1-J17)
 El MPR de las 17 jornadas se ha recalculado con datos de ESPN: 170 partidos, 5.356 actuaciones, 20 jugadores sin pareja. Coincide en las 612
@@ -55,16 +55,8 @@ No se ha calculado el margen de error de esta versión. Son fechas ya vistas al 
   rebote que corregir: tras el parón los precios siguen en la misma dirección, con y sin apagado. Se deja como estaba.
 - **Bajas:** con las fechas de lesión que publica FutbolFantasy (solo lesionados actuales), Lamine Yamal queda en 23,6 M (Mister: 25,1 M; sin separarlas, 10,0 M en la versión 3).
 
-## 3. Economía simulada
-Ligas inventadas de 8 mánagers, sin deuda ni salarios, 12 jornadas, 16 repeticiones, con la curva de la versión 1. Los compradores son un supuesto.
-Saldo inicial por mánager tras el reparto: 13 M. Entre paréntesis, el premio medio por jornada y mánager.
-
-| Premios | Muy ahorradores: saldo en J12 | Nadie compra: saldo en J12 |
-|---|---|---|
-| Fijos, como hoy | 24 M (5,6 M) | 78 M (5,4 M) |
-| Regla de ChatGPT sin fondo | 12 M (2,4 M) | 18 M (0,5 M) |
-| Con mínimo de la mitad | 15 M (3,1 M) | 48 M (3,0 M) |
-| **Con fondo (elegida)** | 13 M (2,8 M) | 18 M (0,5 M) |
+## 3. Economía
+Los premios siguen fijos, como hoy (Miguel, 30-dic-2026). Se descartan los premios variables y el fondo de ECONOMIA.md.
 
 ## 4. Datos sin Mister
 

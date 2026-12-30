@@ -102,15 +102,3 @@ export function ajusteLiga(anterior, precio, pujas, expuesto) {
   const senal = segunda ? 0.02 + 0.2 * limitar(segunda / precio - 1, 0, 0.2) : !pujas.length && expuesto ? -0.02 : 0;
   return limitar(0.9 * anterior + senal, -0.2, 0.2);
 }
-
-// Parte de los premios que se paga en la jornada siguiente (idea de ChatGPT).
-// `gastado`: media reciente de lo que se queda la liga; `inicial` y `actual`: dinero de todos; `tope`: premios completos.
-// `fondo`: dinero ya retirado y aún no repartido. Solo se usa para llegar hasta la mitad de los premios.
-export function factorPremios(gastado, inicial, actual, tope, fondo = 0) {
-  if (!(tope > 0)) return 0;
-  const k = limitar((gastado + 0.25 * (inicial - actual)) / tope, 0, 1);
-  return k >= 0.5 ? k : Math.min(0.5, k + Math.max(0, fondo) / tope);
-}
-
-// Fondo tras una jornada: entra lo que se quedó la liga y salen los premios pagados.
-export const fondoSiguiente = (fondo, retirado, pagado) => Math.max(0, fondo + retirado - pagado);
