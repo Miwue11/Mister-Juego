@@ -1,106 +1,87 @@
-# Valor de mercado propio (VALOR-001) · propuesta conjunta
+# Valor de mercado propio (VALOR-001 y VALOR-002) · propuesta conjunta
 
-**Estado:** estudio, versión 2, con las aportaciones de ChatGPT ([ECONOMIA.md](https://github.com/Miwue11/Mister-Juego/blob/chatgpt/valor-001/docs/valor-propio/ECONOMIA.md)). Nada está conectado a la app ni al árbitro. Decide Miguel.
+**Estado:** estudio, versión 3. Nada está conectado a la app ni al árbitro. Decide Miguel. Incluye lo aceptado de
+[ECONOMIA.md](https://github.com/Miwue11/Mister-Juego/blob/chatgpt/valor-001/docs/valor-propio/ECONOMIA.md) (ChatGPT).
 
-**Objetivo:** que el precio de cada jugador salga de su rendimiento y no de los precios de Mister.
-Queda fuera: identidad de los jugadores, lesiones, calendario y puntos, que siguen llegando por donde llegan hoy.
+**Requisitos de Miguel (30-dic-2026):**
+1. Ningún jugador pasa de 26 M.
+2. En los parones el precio sigue moviéndose según los últimos partidos.
+3. El precio se rige por MPR, puntúe como puntúe cada liga.
+4. Al acabar la 26/27, ningún dato depende de Mister.
 
-## 1. Del MPR al precio
-El MPR ya resolvió cómo convertir datos con ruido en una nota justa. Se reutilizan sus cinco ideas:
+## 1. La fórmula (`modelo.mjs`)
+1. **Presencia** `a`: media con olvido de «jugó / no jugó» (mitad de peso a los 3 partidos). Una baja confirmada no cuenta.
+2. **Calidad** `q`: media con olvido de sus puntos MPR cuando juega (mitad a los 30 partidos).
+3. **Puntos esperados**: `E = a · q`. El precio de partida da el primer `a` y `q`, y se va olvidando.
+4. **Parón**: pasados 4 días sin jugar, `E` se acerca a la media de sus últimos 5 partidos. Peso `0,8 · (1 − 2^(−días/14))`; vuelve a 0 al jugar.
+5. **Precio objetivo**: `V* = 0,16 + 25,84 · (1 − exp(−((E − 1,56)/s)²))`. Crece cada vez más deprisa y se frena cerca de 26 M.
+   `s` (4,14 de partida) se busca cada día para que la suma de todos los precios sea fija.
+6. **Precio de mañana**: se acerca al objetivo con un tope de ±5 % exacto.
+7. **En cada liga**: ajuste de ±20 % según la segunda puja, encogido cerca del techo: `V*·(1 + u·(1 − V*/26))` si sube.
+8. **Premios**: bajan cuando sobra dinero; un fondo con lo ya retirado los sube hasta la mitad mientras dure.
 
-| Idea del MPR | En el precio |
-|---|---|
-| Comparar con lo normal del puesto | Solo para los fichajes nuevos: arrancan con la media de su puesto |
-| Con pocos minutos, acercarse a 50 | Con pocos partidos, acercarse al precio de partida |
-| `tanh`: nadie se dispara | Tope de subida y bajada diaria |
-| Confianza aparte de la nota | La presencia (si juega) va aparte de la calidad (cómo juega) |
-| Lo que no se sabe no se inventa | Sin partidos nuevos, el objetivo no cambia |
+## 2. Prueba (J1-J17)
+El MPR de las 17 jornadas se ha recalculado con datos de ESPN: 170 partidos, 5.356 actuaciones, 20 jugadores sin pareja. Coincide en las 612
+comparables ya guardadas (J16 y J17). No se ha guardado en la app.
 
-La nota mira un partido; el precio mira los siguientes. Por eso el precio parte de **puntos esperados**, no de puntos hechos.
+Correlación de rangos entre el precio en J10-J14 y los puntos de los 4 partidos siguientes:
 
-## 2. La fórmula
-Código ejecutable en `modelo.mjs`, con pruebas en `modelo.test.mjs`.
+| Precio | Predice puntos MPR | Predice puntos de Mister | Precio máximo |
+|---|---|---|---|
+| Mister | 0,595 | 0,613 | 25,5 M |
+| Propio, versión 3 con MPR | 0,611 | 0,592 | 25,6 M |
 
-1. **Presencia** `a`: media con olvido de «jugó / no jugó» (mitad de peso a los 3 partidos), arranca con el peso de 4 partidos. Una baja confirmada no cuenta.
-2. **Calidad** `q`: media con olvido de sus puntos cuando juega (mitad a los 30 partidos), arranca con el peso de 10 partidos.
-   El peso del arranque también se olvida; en la versión 1 se quedaba para siempre en el 45 % de la presencia (lo vio ChatGPT).
-3. **Puntos esperados** por partido de su equipo: `E = a · q`.
-4. **Objetivo**: `V* = 0,16 + c · (max(0, E − 1,3) / 0,68)^1,5` millones. `c` se recalcula para que la suma de todos sea fija.
-5. **Precio de mañana**: `V · exp(0,05 · tanh(0,2 · ln(V*/V) / 0,05))`. Tope de ±5 % exacto al día, tras redondear a miles de euros.
-6. **Precio en cada liga**: ajuste de ±20 % según la segunda puja; baja un 2 % si nadie puja pudiendo (`ajusteLiga`).
-7. **Premios**: bajan cuando sobra dinero. Un fondo con lo ya retirado los sube hasta la mitad mientras dure (`factorPremios`).
+Las diferencias son del tamaño que en las versiones anteriores cabía en el margen de error; para esta versión no se ha calculado el intervalo.
+Son fechas ya vistas al diseñar: la validación limpia es la segunda vuelta.
 
-**Arranque:** una sola lectura del último precio conocido, que se convierte en `a` y `q` iniciales. El objetivo del primer día es
-ese mismo precio, así que nadie gana ni pierde el día del cambio. Después no se vuelve a leer.
+- **Techo:** la curva con techo ajusta mejor que la anterior (error 2,778 frente a 2,831, con puntos de Mister).
+- **Parones:** cambio diario mediano el último día de cada parón, para jugadores de más de 1 M:
 
-## 3. Prueba con la temporada real (J1-J17, versión 1)
-Se simula el precio propio día a día desde el 2 de septiembre, sin volver a mirar los de Mister. Un precio es bueno si ordena bien a
-los jugadores por los puntos que harán **después**. Correlación de rangos con los 4 partidos siguientes (0 si no juega):
+| Parón | Mister | Sin inercia | Con inercia |
+|---|---|---|---|
+| Septiembre-octubre | 1,2 % | 0,1 % | 1,4 % |
+| Noviembre | 1,5 % | 0,3 % | 1,5 % |
+| Navidad (hasta hoy) | 1,2 % | 0,3 % | 1,4 % |
 
-| Precio | J10-J14, todos | J10-J14, desde 1 M |
-|---|---|---|
-| Mister | 0,613 | 0,419 |
-| Propio (`rapidez` 0,2) | 0,621 | 0,432 |
-| Propio, puntos con el ruido del MPR | 0,640 frente a 0,646 sin ruido* | 0,437 frente a 0,451* |
+- **Bajas:** con las fechas de lesión que publica FutbolFantasy (solo lesionados actuales), Lamine Yamal queda en 23,7 M en vez de 10,0 M (Mister: 25,1 M).
 
-\* Medido sobre los puntos esperados, antes de pasar por el tope diario. Compárese solo dentro de la fila.
-
-- Diferencia propio − Mister: **empate**. En todos, +0,009 (intervalo del 95 %: −0,020 a +0,033); desde 1 M, +0,013 (−0,026 a +0,053). 400 remuestreos por jugador.
-- Los pesos se eligieron con J5-J9 mirando 8 partidos adelante, así que se solapan en parte con los de la prueba, y el exponente y el olvido
-  finales se fijaron habiendo visto los dos tramos. La prueba limpia será la segunda vuelta. Se
-  prefirió un olvido algo más lento que el óptimo para no hundir a un titular por una lesión corta.
-- Con olvido y sin precio de partida, desde 1 M: 0,396. Arrancar de cero es peor.
-- Exponente: 1,5 y 2 ajustan igual (error 2,831 y 2,828); con 2 el más caro pasaba de 55 M, más que el saldo inicial.
-
-Qué hace Mister (34.099 cambios diarios de jugadores de más de 1 M): nunca pasa del ±5,04 % al día, la subida de un día se parece a la del
-anterior (autocorrelación 0,95) y la suma de precios se queda entre 1.784 y 1.861 M en los 462 jugadores con serie completa (muestra quincenal). No jugar cuesta un
-14 % de media en 7 días; 13 puntos o más dan un 11 %.
-
-**MPR como entrada:** en J16 y J17 (611 actuaciones) sus puntos y los de Mister tienen correlación 0,84 (porteros 0,84, defensas 0,81, medios
-0,79, delanteros 0,94). El sistema admite cualquier fuente si se reajustan `suelo` y `escala` a sus puntos.
-
-## 4. Límites conocidos
-- **Medido con puntos de Mister**, no con MPR: solo hay MPR de J16 y J17.
-- Una sola temporada y sin llegar a la mitad. Sin historial de lesiones para medir el efecto de separar las bajas.
-- Un suplente que juega siempre poco y puntúa 2-3 vale aquí 2-3 M y en Mister 0,2 M.
-- Raphinha llegaría a unos 40 M (Mister: 24 M). Falta decidir si se quiere un techo.
-- En los parones sin partidos el precio se queda quieto en unos días: solo se movería por la demanda.
-- El precio es previsible tras un partido, igual que en Mister. Es parte del juego, pero `rapidez` decide cuánto.
-
-## 5. Comparación pedida por ChatGPT
-Mismas fechas (J10-J14) y mismos jugadores con 4 partidos posteriores completos. Rangos: correlación con los puntos de esos 4 partidos. Son
-fechas ya vistas al diseñar: la validación limpia queda para la segunda vuelta. No hay historial de bajas, así que aquí toda ausencia cuenta.
-
-| Precio | Rangos | Error (puntos) | Cambian del top 20 por semana | Días al tope |
-|---|---|---|---|---|
-| Mister | 0,613 | 1,44 | 0,9 | 12 % |
-| Versión 1 | 0,621 | 1,38 | 1,9 | 3 % |
-| **Versión 2: el arranque se olvida** | 0,620 | 1,33 | 1,9 | 6 % |
-| Variante completa de ChatGPT (arranque por puesto) | 0,601 | 1,38 | 2,3 | 8 % |
-
-Todas las diferencias caben en el margen de error (completa − versión 1: −0,021, de −0,044 a +0,006). Se elige la versión 2 porque depende
-cada vez menos de Mister sin perder acierto. El arranque por puesto queda para fichajes nuevos: con él, el 68 % de los jugadores de más de
-1 M tendría su objetivo a más de un 20 % del precio de hoy.
-
-**Las bajas son imprescindibles.** Sin separarlas, una estrella con tres ausencias cae de unos 25 M a 12 M.
-
-## 6. Economía simulada
-Ligas inventadas de 8 mánagers, sin deuda ni salarios, 12 jornadas, 16 repeticiones. Los compradores son un supuesto, no datos reales.
+## 3. Economía simulada
+Ligas inventadas de 8 mánagers, sin deuda ni salarios, 12 jornadas, 16 repeticiones, con la curva de la versión 1. Los compradores son un supuesto.
 Saldo inicial por mánager tras el reparto: 13 M. Entre paréntesis, el premio medio por jornada y mánager.
 
 | Premios | Muy ahorradores: saldo en J12 | Nadie compra: saldo en J12 |
 |---|---|---|
 | Fijos, como hoy | 24 M (5,6 M) | 78 M (5,4 M) |
-| Regla de ChatGPT | 12 M (2,4 M) | 18 M (0,5 M) |
+| Regla de ChatGPT sin fondo | 12 M (2,4 M) | 18 M (0,5 M) |
 | Con mínimo de la mitad | 15 M (3,1 M) | 48 M (3,0 M) |
 | **Con fondo (elegida)** | 13 M (2,8 M) | 18 M (0,5 M) |
 
-- El mínimo fijo de la mitad queda descartado: si nadie compra, sigue metiendo dinero. Lo señaló ChatGPT, que propuso el fondo.
-- Los premios se recuperan en una o dos jornadas cuando se vuelve a comprar (probado con 4 jornadas más).
-- Sin ninguna compra, los premios llegan a 0. Es un caso extremo, pero hay que saberlo.
-- Si los mánagers gastan, los premios se pagan enteros o casi.
-- El freno mira el saldo, no el valor de las plantillas, que en la simulación también crece.
+## 4. Datos sin Mister
+
+| Dato | Fuente comprobada | Resultado |
+|---|---|---|
+| Partidos, onces, minutos, goles y tarjetas | ESPN | 170 de 170 partidos |
+| Plantillas y dorsales | ESPN | 20 equipos, 666 jugadores; cubre 242 de los 245 de más de 1 M |
+| Puesto fantasy | FutbolFantasy | 244 de los 245 de más de 1 M |
+| Lesiones, con fecha de inicio | FutbolFantasy | 85 lesionados; ESPN no da ninguno |
+| Sanciones, calendario y fotos | FutbolFantasy | Páginas públicas; falta escribir la lectura |
+| Notas de Marca, AS, MD y SofaScore | FutbolFantasy | Ya se leen de ahí |
+
+- Las condiciones de ESPN prohíben la extracción automática. Es el riesgo principal y no hay una fuente gratis equivalente comprobada.
+- Hay que pasar los identificadores de Mister a propios, con una tabla de equivalencias mientras los dos funcionen.
+
+## 5. Calendario propuesto
+1. **Segunda vuelta 26/27:** ensayo en paralelo, sin que cuente. Leer todo de las dos fuentes y comparar.
+2. **Junio de 2027** (la J38 es el 30 de mayo): parar Mister, cerrar los datos propios y migrar identificadores.
+3. **27/28:** precio de salida con el MPR de toda la 26/27, mezclado al 50 % con la media del puesto. Los recién ascendidos y los fichajes de otras
+   ligas necesitan MPR de su liga anterior o, si no hay, la media del puesto.
+
+## 6. Límites conocidos
+- El MPR del portero solo cubre el 35 % de su nota: los porteros valen menos que en Mister (3,3 M de media frente a 4,2 M).
+- La mezcla «pocos puntos pero siempre titular» vale más aquí que en Mister.
+- Sin historial de bajas pasadas, su efecto solo está comprobado con los lesionados de hoy.
+- Los goles y tarjetas de los puntos MPR salen hoy de los eventos de Mister; hay que tomarlos de ESPN.
 
 ## 7. Reparto de archivos
-- Claude: `PROPUESTA.md`, `modelo.mjs`, `modelo.test.mjs` y la prueba con datos reales (los datos no se suben).
-- ChatGPT: `ECONOMIA.md`, en su rama `chatgpt/valor-001`.
+- Claude: `PROPUESTA.md`, `modelo.mjs`, `modelo.test.mjs` y las pruebas con datos reales (los datos no se suben).
+- ChatGPT: `ECONOMIA.md` y `SIN-MISTER.md`.

@@ -3,23 +3,29 @@
 
 export const PARAMS = {
   minimo: 0.16,            // precio más bajo
-  suelo: 1.3,              // puntos por partido de un jugador de relleno: por debajo, precio mínimo
-  escala: 0.68,            // puntos por encima del suelo que valen 1 M
-  exponente: 1.5,          // cuánto más caro es un crack que un jugador normal
+  techo: 26,               // precio al que nadie llega
+  suelo: 1.56,             // puntos MPR por partido de un jugador de relleno: por debajo, precio mínimo
+  escala: 4.14,            // cuántos puntos por encima del suelo hacen falta para acercarse al techo
+  relleno: 1.12,           // puntos MPR esperados de quien está en el precio mínimo
   pesoCalidad: 10,         // el precio de partida cuenta como 10 partidos jugados
   pesoPresencia: 4,        // …y como 4 partidos para saber si juega
   olvidoCalidad: 30,       // partidos en los que un resultado pierde la mitad de su peso
   olvidoPresencia: 3,
-  topeDiario: 0.05,        // subida o bajada máxima de un día (escala logarítmica)
-  rapidez: 0.2             // parte de la distancia al objetivo que se recorre cada día
+  topeDiario: 0.05,        // subida o bajada máxima de un día
+  rapidez: 0.2,            // parte de la distancia al objetivo que se recorre cada día
+  inercia: 0.8,            // en un parón, cuánto acaba pesando la forma reciente
+  mitadInercia: 14,        // días de parón en los que esa forma alcanza la mitad de su peso
+  diasNormales: 4,         // hasta aquí es el descanso normal entre partidos
+  partidosForma: 5
 };
 
 const limitar = (x, a, b) => Math.min(b, Math.max(a, x));
 
-// De puntos esperados por partido a precio, y al revés.
-export const precioDe = (e, p = PARAMS) => p.minimo + (Math.max(0, e - p.suelo) / p.escala) ** p.exponente;
-export const esperadosDe = (precio, p = PARAMS) =>
-  precio <= p.minimo + 0.01 ? 0.9 : p.suelo + p.escala * (precio - p.minimo) ** (1 / p.exponente);
+// De puntos MPR esperados por partido a precio: crece cada vez más deprisa y luego se frena sin llegar nunca al techo.
+export const precioDe = (e, p = PARAMS, escala = p.escala) =>
+  Math.min(p.techo - 0.01, p.minimo + (p.techo - p.minimo) * (1 - Math.exp(-((Math.max(0, e - p.suelo) / escala) ** 2))));
+export const esperadosDe = (precio, p = PARAMS) => precio <= p.minimo + 0.01 ? p.relleno
+  : p.suelo + p.escala * Math.sqrt(-Math.log(1 - Math.min(0.9995, (precio - p.minimo) / (p.techo - p.minimo))));
 
 // Punto de partida: qué presencia y qué calidad explican el precio inicial de un jugador.
 export function semilla(precio, p = PARAMS) {
@@ -45,13 +51,30 @@ export function puntosEsperados(sem, partidos, p = PARAMS) {
   return (presencia[0] / presencia[1]) * (calidad[0] / calidad[1]);
 }
 
-// Precios objetivo de todos, con la suma total fija (`masa`): el mercado no se infla ni se desinfla solo.
-export function objetivos(esperados, masa, p = PARAMS) {
-  const extra = esperados.map(e => precioDe(e, p) - p.minimo);
-  const suma = extra.reduce((a, x) => a + x, 0);
-  const c = suma > 0 ? (masa - p.minimo * esperados.length) / suma : 0;
-  return extra.map(x => p.minimo + c * x);
+// En un parón el precio sigue vivo: cada día sin partido pesa más la media de los últimos (0 si no jugó, sin contar bajas).
+// `dias`: los que lleva su equipo sin jugar. Al volver el fútbol, el efecto desaparece solo.
+export function conInercia(esperados, partidos, dias, p = PARAMS) {
+  const ultimos = partidos.filter(x => x !== "baja").slice(-p.partidosForma);
+  const extra = Math.max(0, dias - p.diasNormales);
+  if (!ultimos.length || !extra) return esperados;
+  const forma = ultimos.reduce((a, x) => a + (x ?? 0), 0) / ultimos.length;
+  return esperados + p.inercia * (1 - 0.5 ** (extra / p.mitadInercia)) * (forma - esperados);
 }
+
+// Precios objetivo de todos, con la suma total fija (`masa`): se busca la escala que la cumple, así el techo se respeta siempre.
+export function objetivos(esperados, masa, p = PARAMS) {
+  const con = escala => esperados.map(e => precioDe(e, p, escala));
+  let a = 0.5, b = 40;
+  for (let i = 0; i < 50; i++) {
+    const m = (a + b) / 2;
+    if (con(m).reduce((x, y) => x + y, 0) > masa) a = m; else b = m;
+  }
+  return con((a + b) / 2);
+}
+
+// Precio objetivo en una liga: suma su ajuste de demanda, que se encoge cerca del techo para no pasarlo.
+export const objetivoLocal = (base, ajuste, p = PARAMS) =>
+  Math.max(p.minimo, base * (1 + (ajuste > 0 ? ajuste * (1 - base / p.techo) : ajuste)));
 
 // Precio de mañana: se acerca al objetivo sin pasar nunca del ±5 %, contado ya el redondeo a miles de euros.
 export function precioSiguiente(precio, objetivo, p = PARAMS) {

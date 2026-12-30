@@ -1,7 +1,7 @@
 // Pruebas del prototipo de valor propio, con números inventados: node --test docs/valor-propio/modelo.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ajusteLiga, esperadosDe, factorPremios, fondoSiguiente, objetivos, precioDe, precioSiguiente, puntosEsperados, semilla } from "./modelo.mjs";
+import { ajusteLiga, conInercia, esperadosDe, factorPremios, fondoSiguiente, objetivoLocal, objetivos, precioDe, precioSiguiente, puntosEsperados, semilla } from "./modelo.mjs";
 
 const cerca = (a, b, tol = 1e-6) => assert.ok(Math.abs(a - b) <= tol, `${a} no es ${b}`);
 
@@ -13,7 +13,7 @@ test("sin partidos nuevos el objetivo es el precio de partida: nadie salta el d�
   const precios = [0.5, 2, 8, 15, 25];
   const e = precios.map(v => puntosEsperados(semilla(v), []));
   const masa = precios.reduce((a, x) => a + x, 0);
-  objetivos(e, masa).forEach((o, i) => cerca(o, precios[i]));
+  objetivos(e, masa).forEach((o, i) => cerca(o, precios[i], 1e-3));
 });
 
 test("más puntos nunca bajan el precio, y no jugar lo baja", () => {
@@ -25,7 +25,7 @@ test("más puntos nunca bajan el precio, y no jugar lo baja", () => {
 });
 
 test("la suma de objetivos es siempre la masa fijada", () => {
-  cerca(objetivos([1, 2, 3, 4, 9], 60).reduce((a, x) => a + x, 0), 60);
+  cerca(objetivos([1, 2, 3, 4, 9], 60).reduce((a, x) => a + x, 0), 60, 1e-4);
 });
 
 test("ningún día pasa del tope, y se acaba llegando al objetivo", () => {
@@ -66,4 +66,17 @@ test("el fondo sube los premios hasta la mitad y nunca más allá", () => {
 test("el fondo no reparte dos veces el mismo dinero", () => {
   assert.equal(fondoSiguiente(10, 30, 25), 15);
   assert.equal(fondoSiguiente(5, 0, 20), 0);
+});
+
+test("nadie llega a 26 M, ni con la demanda de su liga al máximo", () => {
+  for (const e of [6, 9, 12]) assert.ok(precioDe(e) < 26);
+  assert.ok(Math.max(...objetivos([1, 2, 9, 11], 45)) < 26);
+  for (const b of [1, 13, 20, 25, 25.9]) assert.ok(objetivoLocal(b, 0.2) < 26 && objetivoLocal(b, 0.2) > b);
+});
+
+test("en un parón el precio sigue moviéndose hacia la forma reciente", () => {
+  const racha = [4, 4, 10, 11, 12, 10, 9], mala = [6, 6, 1, 0, 2, null, 1];
+  assert.equal(conInercia(5, racha, 4), 5);
+  assert.ok(conInercia(5, racha, 8) > 5 && conInercia(5, racha, 14) > conInercia(5, racha, 8));
+  assert.ok(conInercia(5, mala, 14) < 5);
 });
