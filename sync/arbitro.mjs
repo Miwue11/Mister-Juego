@@ -13,6 +13,8 @@ import { iniciar } from "./arbitro/inicio.mjs";
 import { comprobarContrato, jornadasEnCurso, load, log, now, tick, vistaLiga } from "./arbitro/base.mjs";
 import { mercado, plantillas, publicarValores } from "./arbitro/mercado.mjs";
 import { bajas } from "./arbitro/bajas.mjs";
+import { altas } from "./arbitro/altas.mjs";
+import { salidas } from "./arbitro/salidas.mjs";
 import { horasDePartidos, tocaPasada } from "./arbitro/ritmo.mjs";
 import { cierreOnce } from "./arbitro/jornada/cierreOnce.mjs";
 import { resumenErrores } from "./arbitro/errores.mjs";
@@ -46,7 +48,7 @@ async function arbitrarLiga(db0, ligaDoc, estado) {
     const pt = s.pool.filter(p => +p.pos === 1 && !ocup.has(String(p.id)));
     log(`Porteros libres: titulares (1–10 M) ${pt.filter(p => p.v > 1e6 && p.v < 1e7).length}, suplentes (≤200.000) ${pt.filter(p => p.v <= 2e5).length}`);
   }
-  const pasos = [["valores", publicarValores], ["plantillas", plantillas], ["mercado", mercado], ["valores", publicarValores], ["cesiones", cesiones], ["saldo", cadaJornada(chequeoSaldo)], ["recordatorios", cadaJornada(recordatorios)], ["alineaciones", cadaJornada(fijarAlineaciones)], ["puntos", puntuarJornadas], ["temporada", publicarTemporada], ["votaciones", votaciones], ["ofertas", ofertas], ["avisos", d => avisarEventos(d, liga, codigo)]];
+  const pasos = [["altas", altas], ["salidas", salidas], ["valores", publicarValores], ["plantillas", plantillas], ["mercado", mercado], ["valores", publicarValores], ["cesiones", cesiones], ["saldo", cadaJornada(chequeoSaldo)], ["recordatorios", cadaJornada(recordatorios)], ["alineaciones", cadaJornada(fijarAlineaciones)], ["puntos", puntuarJornadas], ["temporada", publicarTemporada], ["votaciones", votaciones], ["ofertas", ofertas], ["avisos", d => avisarEventos(d, liga, codigo)]];
   let ok = true;
   for (const [nombre, fn] of pasos) {
     try { await fn(db, s); } catch (e) { ok = false; console.error(`[${aliasLiga(codigo)}] ERROR en ${nombre}:`, e.message); }

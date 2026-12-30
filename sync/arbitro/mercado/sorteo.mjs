@@ -30,7 +30,8 @@ export function sortear(lista, n, porPuesto, tope) {
 }
 
 export function tanda(s, ocupados, cuantos) {
-  const libres = s.pool.filter(p => !ocupados.has(p.id) && (p.pts > 0 || p.v >= 1e6));
+  // Los que no han puntuado y valen poco no salen, salvo los fichajes recientes (s.nuevos).
+  const libres = s.pool.filter(p => !ocupados.has(p.id) && (p.pts > 0 || p.v >= 1e6 || s.nuevos?.has(String(p.id))));
   const porPuesto = {};
   // Tope por puesto proporcional al tamaño de la tanda (8 → 2 PT, 3 DF, 3 MC, 2 DL).
   const tope = { 1: Math.ceil(cuantos * 0.15) + 1, 2: Math.ceil(cuantos * 0.3) + 1, 3: Math.ceil(cuantos * 0.35) + 1, 4: Math.ceil(cuantos * 0.25) + 1 };
