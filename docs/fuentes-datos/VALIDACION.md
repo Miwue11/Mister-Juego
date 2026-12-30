@@ -14,7 +14,7 @@ Estudio del 30-12-2026, sin registros, pagos, claves ni cambios en la app. Cada 
 |---|---|---|
 | Statpad como fuente principal | Alternativa a la actual | Mismo origen probable que ESPN (§2) |
 | Pases clave en Statpad | No | Sí, se cuentan: el remate lleva asistente aunque no acabe en gol [D, muestra] |
-| Respuestas 304 | No gastan cupo | Cierto en fichas y listados, pero el diario de cambios no las admite y siempre gasta. Son 24 de sus 32 lecturas por partido [D] |
+| Respuestas 304 | No gastan cupo | Aclaración, no error: el diario de cambios no las admite, y su cuenta de 32 lecturas por partido ya incluye esas 24 [D] |
 | Tiros de BALLDONTLIE | «Solo total y a puerta» | Da cada tiro con jugador, posición y xG [D] |
 | Histórico de BALLDONTLIE | Desde 2010, profundidad por verificar | Los datos avanzados empiezan en 2025/26; antes vienen vacíos [D] |
 | openplay para entrenar | Licencia CC BY 4.0, procedencia por verificar | Su diccionario guarda la dirección y la hora de extracción (`scraped_at`) de páginas de un tercero sin nombrar. La licencia del autor no aclara ese permiso [D] |
