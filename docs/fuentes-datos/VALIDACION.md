@@ -67,7 +67,8 @@ Estudio del 30-12-2026, sin registros, pagos, claves ni cambios en la app. Cada 
 - La lleva una sola persona, no nombra empresa ni origen de los datos y puede cambiar el plan gratis. El 28-12 pasó el directo a pago [D].
 - `redcard` no distingue doble amarilla de roja directa [D]. En el juego son −3 y −6, así que no puede puntuar expulsiones ella sola.
 - No publica lesiones ni cuánto tarda en cargar un partido terminado [D].
-- Los nombres de sus campos se parecen a los de FotMob [H]. Su permiso no garantiza los derechos del proveedor original, y puede compartir raíz con ESPN más arriba [H].
+- Los nombres de sus campos se parecen a los de FotMob [H]. Puede compartir raíz con ESPN más arriba [H].
+- No concede derechos sobre los datos originales, y quien la usa responde si alguien reclama (§4 y §8) [D]. Un sí por escrito aclara el uso, no esto.
 
 ## 4. Cobertura real frente a lo que usa la app
 
@@ -116,7 +117,7 @@ Todo lo que usa el MPR actual ya está cubierto por ESPN. Lo que falta es lo ind
 
 **El problema de hoy.** En un central, el 69 % de la nota sale de lo que concede el equipo. Dos centrales con los mismos minutos reciben casi lo mismo, juegue bien uno y mal el otro.
 
-**Cuatro cambios** (los tres primeros, en el prototipo `mpr2.mjs`, con 6 pruebas en verde):
+**Cuatro cambios** (los tres primeros, en el prototipo `mpr2.mjs`, con 7 pruebas en verde):
 1. **Defensa:** mitad equipo, mitad acciones propias comparadas con su puesto.
 2. **Lo que falta:** se estima a medio camino entre lo visto en su partido y lo normal de su puesto. Nunca es cero.
 3. **Portero:** goles evitados según la dificultad de cada tiro, si se conoce.
@@ -137,7 +138,16 @@ Simulación con el código actual y el prototipo. Las puntuaciones individuales 
 
 En el Celta-Espanyol real (J16), sin datos individuales, los 6 centrales pasan de 5,8 a 6,0 de media y los 2 delanteros de 6,0 a 6,1 [C]. Es un solo partido.
 
-Los pesos del 50 % son un punto de partida [H]. Se calibran con la 25/26 y la 26/27, y solo se adopta si predice mejor los partidos siguientes que el MPR actual.
+Los pesos del 50 % son un punto de partida [H]. La nota indica qué parte sale de datos y cuál se ha estimado.
+
+**Calibración** (método propuesto por ChatGPT):
+1. En partidos completos de la 25/26, ocultar datos imitando las ausencias reales y comparar con la nota completa, por puesto.
+2. Probar 0, 0,25, 0,5, 0,75 y 1 por separado para la defensa y para las dimensiones que faltan, ajustando solo con jornadas anteriores.
+3. Fijar los valores y probar una sola vez en jornadas de la 26/27 no usadas. Se adopta solo si predice mejor que el MPR actual.
+
+- **Datos ausentes. Antes:** lo que faltaba se suponía igual que el resto del partido. **Propuesta:** se acerca a lo normal del puesto y se avisa de que es una estimación.
+- **Porteros. Antes:** un gol imparable restaba igual que uno fácil. **Propuesta:** restará según lo difícil que fuera el tiro.
+- **Equilibrio por puesto. Antes:** unos puestos podían partir con ventaja. **Propuesta:** un partido igual de bueno dará una nota parecida en cualquier puesto.
 
 **Valor de mercado.** No cambio la fórmula, que lleva otro hilo. Con datos individuales subiría el precio de buenos defensas en equipos que encajan mucho y bajaría el de los flojos en equipos fuertes [H]. Con dificultad de tiros, quizá sobre el 25 % extra puesto a mano a los porteros; hay que medirlo. Una liga no debe mezclar dos versiones del MPR en la misma temporada.
 - **Antes:** un central valía casi lo que su equipo dejaba de encajar.

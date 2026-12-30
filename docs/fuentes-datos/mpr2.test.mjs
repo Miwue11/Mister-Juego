@@ -9,7 +9,7 @@ const envolver = d => Object.fromEntries(Object.entries(d).map(([k, S]) => [k, S
 
 test("con rho 1 sale exactamente el MPR actual", () => {
   const d = { C: 46, P: null, D: 30, E: null, A: 50 };
-  assert.ok(Math.abs(combinar2(d, central, { ...CFG, rho: 1 }).bruta - combinar(envolver(d), central).bruta) < 1e-9);
+  assert.ok(Math.abs(combinar2(d, central, { ...CFG, rhoDimension: 1 }).bruta - combinar(envolver(d), central).bruta) < 1e-9);
 });
 test("lo que falta no es un cero", () => {
   const falta = combinar2({ C: 50, P: null, D: 50, E: null, A: 50 }, central).bruta;
@@ -23,8 +23,14 @@ test("lo que falta acerca a lo normal, hacia arriba y hacia abajo", () => {
   assert.ok(combinar2(bien, central).bruta < combinar(envolver(bien), central).bruta);
 });
 test("dos centrales del mismo equipo se distinguen por sus acciones", () => {
-  assert.ok(defensaMixta({ equipo: 35, individual: 75 }) > defensaMixta({ equipo: 35, individual: 30 }));
-  assert.equal(defensaMixta({ equipo: 35, individual: null }), 38.75);
+  assert.ok(defensaMixta({ equipo: 35, individual: 75 }).S > defensaMixta({ equipo: 35, individual: 30 }).S);
+});
+test("falte la mitad que falte, se estima igual y no cuenta como vista", () => {
+  assert.deepEqual(defensaMixta({ equipo: 80 }), { S: 72.5, visto: 0.5 });
+  assert.deepEqual(defensaMixta({ individual: 80 }), { S: 72.5, visto: 0.5 });
+  assert.equal(defensaMixta({}), null);
+  assert.equal(combinar2({ D: defensaMixta({ equipo: 80 }) }, { D: 45 }).cobertura, 0.5);
+  assert.equal(combinar2({ D: defensaMixta({ equipo: 80, individual: 70 }) }, { D: 45 }).cobertura, 1);
 });
 test("sin nada visto no hay nota", () => {
   assert.equal(combinar2({ C: null, D: null }, central), null);
