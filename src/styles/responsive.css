@@ -19,6 +19,44 @@
   .seg button{font-size:13px;padding-inline:6px}
 }
 
+/* ---------- Móvil estrecho: que títulos, nombres y precios se lean enteros ---------- */
+@media (max-width:400px){
+  html:root .con-nav>.app-header{gap:6px}
+  html:root .con-nav>.app-header h1{font-size:22px}
+  html:root .con-nav>.app-header.plegada h1{font-size:19px}
+  html:root .con-nav>.app-header small{font-size:12px;line-height:1.2;white-space:normal}
+  .app-header .saldo{padding-inline:8px;font-size:14px}
+  .fm-fila .tm{gap:8px;padding-inline:8px 4px}
+  .tm-foto{width:48px;height:48px}
+  .tm-izq{width:28px}
+  .fm-precio{width:90px;padding-inline:6px}
+  .fm-precio b{font-size:14px}
+  /* La racha baja debajo del nombre para dejarle sitio */
+  .jrow:not(.jrow-columnas,.jrow-puntos){display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-rows:auto auto;align-content:center;column-gap:8px;row-gap:2px}
+  .jrow:not(.jrow-columnas,.jrow-puntos)>*{grid-row:1/3}
+  .jrow:not(.jrow-columnas,.jrow-puntos)>.jrow-main{grid-column:2;grid-row:1}
+  .jrow:not(.jrow-columnas,.jrow-puntos)>.racha{grid-column:2;grid-row:2;justify-self:start}
+  .jrow:not(.jrow-columnas,.jrow-puntos)>.jpts{grid-column:3}
+  .jrow:not(.jrow-columnas,.jrow-puntos)>.jrow-r{grid-column:4}
+  .tm-nom,.jrow-main .pn{white-space:normal;line-height:1.15;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+}
+@media (max-width:340px){
+  .app-header .saldo i{display:none}
+  .fm-fila .tm{gap:6px;padding-left:6px}
+  .tm-foto{width:40px;height:40px}
+  .tm-izq{width:26px}
+  .fm-precio{width:82px;padding-inline:4px}
+  .fm-precio b{font-size:13px}
+  .tm-nom{font-size:14px}
+  .fc-n{font-size:10px;padding-inline:1px}
+  .jrow-columnas{grid-template-columns:38px minmax(0,1fr) 22px 68px;gap:4px;padding-left:4px}
+  .jrow-main .pn{font-size:14px}
+  .jrow:not(.jrow-columnas,.jrow-puntos){column-gap:6px}
+  .jrow .jpts{min-width:24px}
+  .jrow .jrow-r{min-width:0}
+  .jrow .jrow-r .sub{font-size:12px}
+}
+
 /* ---------- Móvil grande ---------- */
 @media (min-width:431px){
   :root{--pad:16px}
