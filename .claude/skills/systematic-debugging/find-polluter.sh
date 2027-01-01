@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Adaptado a este repo: usa «node --test» (no hay «npm test») y no da «limpio» si no ha probado nada.
 # Bisection script to find which test creates unwanted files/state
 # Usage: ./find-polluter.sh <file_or_dir_to_check> <test_pattern>
 # Example: ./find-polluter.sh '.git' 'src/**/*.test.ts'
@@ -34,7 +35,14 @@ fi
 echo "Found $TOTAL test files"
 echo ""
 
+if [ "$TOTAL" -eq 0 ]; then
+  echo "No test file matches the pattern: nothing was run."
+  exit 2
+fi
+
 COUNT=0
+RAN=0
+FAILED=0
 for TEST_FILE in $TEST_FILES; do
   COUNT=$((COUNT + 1))
 
@@ -47,8 +55,15 @@ for TEST_FILE in $TEST_FILES; do
 
   echo "[$COUNT/$TOTAL] Testing: $TEST_FILE"
 
-  # Run the test
-  npm test "$TEST_FILE" > /dev/null 2>&1 || true
+  # Run the test. Exit 1 = failing tests (keep searching); anything above = the runner broke.
+  STATUS=0
+  node --test "$TEST_FILE" > /dev/null 2>&1 || STATUS=$?
+  if [ "$STATUS" -gt 1 ]; then
+    echo "Runner error (exit $STATUS) on $TEST_FILE. Run: node --test $TEST_FILE"
+    exit 2
+  fi
+  RAN=$((RAN + 1))
+  if [ "$STATUS" -eq 1 ]; then FAILED=$((FAILED + 1)); fi
 
   # Check if pollution appeared
   if [ -e "$POLLUTION_CHECK" ]; then
@@ -61,12 +76,16 @@ for TEST_FILE in $TEST_FILES; do
     ls -la "$POLLUTION_CHECK"
     echo ""
     echo "To investigate:"
-    echo "  npm test $TEST_FILE    # Run just this test"
+    echo "  node --test $TEST_FILE    # Run just this test"
     echo "  cat $TEST_FILE         # Review test code"
     exit 1
   fi
 done
 
 echo ""
-echo "✅ No polluter found - all tests clean!"
+if [ "$RAN" -eq 0 ]; then
+  echo "No test was run (pollution already present)."
+  exit 2
+fi
+echo "✅ No polluter found in $RAN test files ($FAILED with failing tests)."
 exit 0
