@@ -2,7 +2,7 @@
 // banquillo, capitán y formación, con las acciones para mover jugadores. Cada cambio se manda a `alCambiar`.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MAX_BANQUILLO, parseFormacion, sinJugador } from "../../../shared/reglas.js";
-import { cambiarFormacion, intercambiar, SIN_APARTADOS } from "../../lib/alinear.js";
+import { cambiarFormacion, intercambiar, olvidarApartados, SIN_APARTADOS } from "../../lib/alinear.js";
 
 const VACIA = { formacion: "4-4-2", titulares: [], banquillo: [], capitan: null };
 
@@ -32,20 +32,26 @@ export function useAlineacion(j, alCambiar) {
     if (!(await alCambiar(nueva, plantilla))) setAl(ultimaGuardada.current);
   };
 
+  const movido = (...ids) => { apartados.current = olvidarApartados(apartados.current, ids); };
   const acciones = {
     // Al once, si queda hueco en su línea.
     titular: id => {
       const p = porId[id];
       const enLinea = titulares.filter(x => porId[x]?.pos === p.pos).length;
       if (enLinea >= need[p.pos]) return;
+      movido(id);
       set({ titulares: [...titulares, id], banquillo: banquillo.filter(x => x !== id) });
     },
     // Al banquillo (deja de ser capitán si lo era).
-    suplente: id => banquillo.length < MAX_BANQUILLO && set({ banquillo: [...banquillo.filter(x => x !== id), id], titulares: titulares.filter(x => x !== id), capitan: al.capitan === id ? null : al.capitan }),
+    suplente: id => {
+      if (banquillo.length >= MAX_BANQUILLO) return;
+      movido(id);
+      set({ banquillo: [...banquillo.filter(x => x !== id), id], titulares: titulares.filter(x => x !== id), capitan: al.capitan === id ? null : al.capitan });
+    },
     // Fuera de la convocatoria.
-    fuera: id => set(sinJugador({ ...al, titulares, banquillo }, id)),
+    fuera: id => { movido(id); set(sinJugador({ ...al, titulares, banquillo }, id)); },
     capitan: id => set({ capitan: id }),
-    intercambiar: (a, b) => set(intercambiar({ titulares, banquillo, capitan: al.capitan }, a, b)),
+    intercambiar: (a, b) => { movido(a, b); set(intercambiar({ titulares, banquillo, capitan: al.capitan }, a, b)); },
     // Cambiar de formación: quien no cabe sale del once y vuelve al elegir una donde quepa.
     formacion: f => {
       const r = cambiarFormacion({ titulares, capitan: al.capitan }, apartados.current, f, id => porId[id]?.pos, id => porId[id] && !banquillo.includes(id));

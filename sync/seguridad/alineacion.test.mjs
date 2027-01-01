@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { puntuar, alineacionValida, sanearAlineacion } from "../../shared/reglas/alineacion.js";
 import { siguienteJornada } from "../../src/lib/partidos/siguienteJornada.js";
 import { equiposVisibles } from "../../src/lib/onceVisible.js";
-import { cambiarFormacion, SIN_APARTADOS } from "../../src/lib/alinear.js";
+import { cambiarFormacion, olvidarApartados, SIN_APARTADOS } from "../../src/lib/alinear.js";
 
 // Once 4-4-2 completo: 1 PT (id 1), 4 DF (2-5), 4 MC (6-9), 2 DL (10-11); banquillo 12 (DF), 13 (MC), 14 (DL).
 const POS = { 1: 1, 2: 2, 3: 2, 4: 2, 5: 2, 6: 3, 7: 3, 8: 3, 9: 3, 10: 4, 11: 4, 12: 2, 13: 3, 14: 4, 15: 1 };
@@ -340,4 +340,11 @@ test("el apartado no vuelve si su hueco ya está ocupado, ni si ya no puede", ()
   assert.equal(ocupado.capitan, 10);
   const vendido = cambiarFormacion(ida, ida.apartados, "4-4-2", posDe, id => id !== 9);
   assert.equal(vendido.titulares.includes(9), false);
+});
+
+test("al apartado que mueves a mano no se le vuelve a meter en el once", () => {
+  const ida = cambiarFormacion({ titulares: TIT, capitan: 9 }, SIN_APARTADOS, "4-3-3", posDe, () => true);
+  const vuelta = cambiarFormacion(ida, olvidarApartados(ida.apartados, [9]), "4-4-2", posDe, () => true);
+  assert.equal(vuelta.titulares.includes(9), false);
+  assert.equal(vuelta.capitan, null);
 });

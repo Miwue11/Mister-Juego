@@ -20,6 +20,12 @@ export function recortarOnce(titulares, formacion, posDe) {
 // Nadie apartado por un cambio de formación.
 export const SIN_APARTADOS = { ids: [], capitan: null };
 
+// A quien mueves a mano ya no se le devuelve solo al once: su sitio lo has decidido tú.
+export const olvidarApartados = (apartados, movidos) => ({
+  ids: apartados.ids.filter(id => !movidos.includes(id)),
+  capitan: movidos.includes(apartados.capitan) ? null : apartados.capitan
+});
+
 // Cambia de formación sin perder a nadie por el camino: quien no cabe queda «apartado» y vuelve a su hueco
 // (con la capitanía, si la tenía) al elegir una formación donde quepa. `puedeVolver(id)` descarta a los que ya
 // no son tuyos o has puesto en el banquillo.
