@@ -78,9 +78,12 @@ try {
   await ana.reload(); await espera(2500);
   await ana.getByRole("button", { name: /^Jugar$/ }).click(); await espera(500);
   await ana.getByRole("button", { name: /Empezamos/ }).click(); await espera(2000);
+  // Las apps se cierran mientras el árbitro crea el mercado: con ellas escuchando, el emulador a veces se salta
+  // ese aviso y la copia del móvil se queda con «no hay mercado» aunque se recargue.
+  for (const p of [ana, beto]) await p.goto("about:blank");
   arbitro();
   for (const p of [ana, beto]) {
-    await p.reload(); await espera(3000);
+    await p.goto(URL); await espera(3000);
     await p.getByRole("radio").first().click(); await espera(300);
     await p.locator(".btn.confirma.cta").first().click(); await espera(2500);
   }
@@ -97,6 +100,7 @@ try {
     const titulo = await ana.locator(".app-header h1").innerText().catch(() => "");
     titulo ? bien(`${s}: «${titulo.trim()}»`) : fallo(`${s}: sin cabecera`);
     await sinDesborde(ana, s);
+    if (s === "mercado" && !(await hasta(async () => (await ana.locator("button.fm-precio").count()) > 0))) fallo("mercado: no salen los jugadores a la venta");
     await ana.screenshot({ path: `${SALIDA}/${s}.png` });
   }
 
@@ -132,8 +136,10 @@ try {
 
   console.log("Pujar desde la ficha del jugador");
   await ana.goto(`${URL}?tab=mercado`); await espera(3000);
-  await ana.getByRole("button", { name: /Pujar/i }).first().click().catch(() => {});
-  await ana.locator(".hoja .btn.confirma.cta").first().click({ timeout: 20000 }).catch(() => {});
+  // Se apunta por qué no deja, en vez de callarlo.
+  const porque = paso => e => console.log(`    ${paso}: ${e.message.split("\n")[0]}`);
+  await ana.getByRole("button", { name: /Pujar/i }).first().click().catch(porque("abrir la puja"));
+  await ana.locator(".hoja .btn.confirma.cta").first().click({ timeout: 20000 }).catch(porque("confirmar la puja"));
   (await hasta(async () => (await db.collection(`ligas/${codigo}/juegoPujas`).get()).size > 0)) ? bien("la puja se guarda") : fallo("no deja pujar (la hoja no responde)");
 
   console.log("Cambiar el código de la liga");

@@ -285,3 +285,10 @@ test("entrar con el nombre en otras mayúsculas o sin tilde no crea otro jugador
   assert.equal(R.nombreEnLiga(m, ""), null);
   assert.equal(R.nombreEnLiga({ "Ana": {}, "ana": {} }, "ana"), "ana", "si ya hay dos, manda el exacto");
 });
+
+test("el plazo de una cesión dura justo sus días aunque el reloj avance al calcularlo", t => {
+  let reloj = 1000;
+  t.mock.method(Date, "now", () => reloj++);
+  const p = R.plazoCesion(7);
+  assert.equal(p.hasta - p.desde, 7 * 864e5);
+});
