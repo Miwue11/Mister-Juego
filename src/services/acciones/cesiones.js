@@ -2,7 +2,7 @@
 import { runTransaction, updateDoc } from "firebase/firestore";
 import { db } from "../../config/firebase.js";
 import { UserError } from "../../lib/errors.js";
-import { puedePagar, ventaYaAceptada } from "../../../shared/reglas.js";
+import { plazoCesion, puedePagar, ventaYaAceptada } from "../../../shared/reglas.js";
 
 // Acciones de cesiones, con los ayudantes de la liga (c).
 export function accionesCesiones(c) {
@@ -30,7 +30,7 @@ export function accionesCesiones(c) {
       if (f.data()?.dueno !== ces.de || f.data().cesion) throw new UserError("El jugador ya no está disponible");
       if (v.exists()) throw new UserError("El jugador está en venta");
       if (!puedePagar(saldoDe(yo), ces.precio, yo.data()?.limite)) throw new UserError("Te pasarías de tu deuda máxima");
-      t.update(fRef(ces.playerId), { cesion: { a: me, desde: Date.now(), hasta: Date.now() + ces.dias * 864e5 } });
+      t.update(fRef(ces.playerId), { cesion: { a: me, ...plazoCesion(ces.dias) } });
       cobra(t, me, -ces.precio, ces.playerId);
       cobra(t, ces.de, ces.precio, ces.playerId);
       t.update(eqRef(ces.de), { alineacion: sinJugador(el.data()?.alineacion, ces.playerId), op: String(ces.playerId) });
