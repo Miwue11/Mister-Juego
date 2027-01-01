@@ -3,7 +3,12 @@ name: Árbitro del juego
 on:
   schedule:
     - cron: "*/10 * * * *"   # cada 10 minutos (GitHub puede retrasarlo unos minutos)
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      guardia:
+        description: "Minutos vigilando al acabar (el reloj externo manda 8; a mano, 0)"
+        required: false
+        default: "0"
 
 concurrency:
   group: arbitro
@@ -28,5 +33,5 @@ jobs:
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           # Se queda vigilando plantillas aleatorias hasta la siguiente pasada (ver guardia en arbitro.mjs).
-          GUARDIA_MIN: ${{ github.event_name == 'schedule' && '11' || '0' }}
+          GUARDIA_MIN: ${{ github.event_name == 'schedule' && '11' || inputs.guardia || '0' }}
         run: node arbitro.mjs
