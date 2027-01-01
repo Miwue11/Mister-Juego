@@ -39,6 +39,16 @@
   .jrow:not(.jrow-columnas,.jrow-puntos)>.jpts{grid-column:3}
   .jrow:not(.jrow-columnas,.jrow-puntos)>.jrow-r{grid-column:4}
   .tm-nom,.jrow-main .pn{white-space:normal;line-height:1.15;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+  /* Jornada: dos equipos en columnas, así que se aprietan puesto y puntos y el nombre puede ocupar dos líneas */
+  .todos{column-gap:8px}
+  .mini-j.col{gap:4px}
+  .mini-j.col .tag.pos{font-size:10px;padding-inline:3px}
+  .mini-j.col .ptsc{min-width:22px;padding-inline:3px}
+  .mini-j.col .pn .nom{white-space:normal;line-height:1.15;overflow-wrap:anywhere}
+  .cajas-liga{grid-template-columns:minmax(0,1fr)}
+  .mini-j .pn,.mini-j .pn-t{white-space:normal;line-height:1.15;overflow-wrap:anywhere}
+  .mini-j .pn{flex-wrap:wrap}
+  .fc-n{font-size:10px;padding-inline:1px;letter-spacing:-.02em}
 }
 @media (max-width:340px){
   .app-header .saldo i{display:none}
@@ -48,7 +58,12 @@
   .fm-precio{width:82px;padding-inline:4px}
   .fm-precio b{font-size:13px}
   .tm-nom{font-size:14px}
-  .fc-n{font-size:10px;padding-inline:1px}
+  .mini-j.col .pn{font-size:13px}
+  button.fila-partido{gap:6px;font-size:14px}
+  button.fila-partido .res{min-width:48px}
+  .onces .campo{padding-inline:0}
+  .onces .campo-fila{gap:2px}
+  .onces .fc-n{font-size:9px;padding-inline:0}
   .jrow-columnas{grid-template-columns:38px minmax(0,1fr) 22px 68px;gap:4px;padding-left:4px}
   .jrow-main .pn{font-size:14px}
   .jrow:not(.jrow-columnas,.jrow-puntos){column-gap:6px}
