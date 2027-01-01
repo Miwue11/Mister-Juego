@@ -23,7 +23,7 @@ const log = (...a) => console.log("[mpr]", ...a);
 function registroDeJugador(entrada, ficha, cfg) {
   const perfil = entrada.perfil ?? cfg.completo.perfilPorPosicionMister[ficha?.pos] ?? null;
   const nota = notasCompletas([{ ...entrada, perfil }], cfg)[0];
-  const pts = puntosFantasyMpr({ nota: nota.nota, minutos: nota.minutos, eventos: ficha?.eventos, pos: ficha?.pos, asistencias: entrada.estadisticas.asistencias, penaltisFallados: entrada.creacion?.penaltisFallados, propias: entrada.estadisticas.propias }, cfg.puntos);
+  const pts = puntosFantasyMpr({ nota: nota.nota, minutos: nota.minutos, eventos: ficha?.eventos, pos: ficha?.pos, asistencias: entrada.estadisticas.asistencias, penaltisFallados: entrada.estadisticas.penaltisFallados, propias: entrada.estadisticas.propias }, cfg.puntos);
   return { ...registroCompleto({ ...nota, perfilAproximado: !entrada.perfil }), pts };
 }
 

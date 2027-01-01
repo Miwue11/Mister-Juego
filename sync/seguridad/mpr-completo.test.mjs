@@ -8,6 +8,7 @@ import { decisivasA } from "../mpr/completo/decisivas.mjs";
 import { notaCompleta } from "../mpr/completo/index.mjs";
 import { cargarConfig } from "../mpr/config/cargar.mjs";
 import { creacionDePartido, creacionDe } from "../mpr/proveedores/espn/creacion.mjs";
+import { penaltisLanzadosDe } from "../mpr/proveedores/espn/penaltis.mjs";
 import { rematesDePartido } from "../mpr/proveedores/espn/remates.mjs";
 
 const cfg = cargarConfig();
@@ -17,8 +18,8 @@ const jugada = (tipo, texto, nombres, x, y, equipo = "A", min = "10'") => ({
 });
 const entrada = (o = {}) => ({
   jugador: "X", equipo: "A", rol: "campo", perfil: "delantero", partidoTerminado: true, minutos: 90, enCampo: { xgEncajado: 1.3, golesEncajados: 1 },
-  creacion: { xg: 0, xa: 0, pc: 0, oc: 0, grandesFalladas: 0, penaltisMarcados: 0, penaltisFallados: 0 },
-  estadisticas: { faltas: 1, amarillas: 0, rojas: 0, goles: 0, asistencias: 0, propias: 0 }, ...o
+  creacion: { xg: 0, xa: 0, pc: 0, oc: 0, grandesFalladas: 0 },
+  estadisticas: { faltas: 1, amarillas: 0, rojas: 0, goles: 0, asistencias: 0, propias: 0, penaltisMarcados: 0, penaltisFallados: 0 }, ...o
 });
 
 test("zDeP: simétrica y 0 en la mediana", () => {
@@ -46,11 +47,13 @@ test("creación: tirador y asistente salen de participants, sin contar penaltis"
   assert.equal(remates.length, 5, "el gol de cabeza y los penaltis cuentan como remates");
   const por = creacionDePartido(remates, jugadas, cfg.xg, cfg.completo.umbrales);
   const ana = creacionDe(por, "Ana"), beto = creacionDe(por, "Beto"), cris = creacionDe(por, "Cris");
-  assert.equal(ana.penaltisMarcados, 1);
+  const penaltis = penaltisLanzadosDe(jugadas);
+  assert.equal(penaltis.get("ana").marcados, 1);
   assert.ok(ana.xg > 0.3 && Math.abs(ana.xg - beto.xa) < 1e-9);
   assert.equal(beto.pc, 2);
   assert.equal(beto.oc, 2);
-  assert.equal(cris.penaltisFallados, 1);
+  assert.equal(penaltis.get("cris").fallados, 1);
+  assert.ok(cris.xg > 0);
   assert.equal(creacionDe(por, "Nadie").xg, 0);
   assert.equal(creacionDe(creacionDePartido([], [], cfg.xg, cfg.completo.umbrales), "Ana"), null, "sin remates no se sabe: null");
 });
@@ -61,7 +64,7 @@ test("decisivas: gol suma, propia y penalti fallado restan, neutro es 50", () =>
   assert.ok(decisivasA(e({ goles: 1 }, {}), cfg.completo).S > 75);
   assert.ok(decisivasA(e({ goles: 2 }, {}), cfg.completo).S > decisivasA(e({ goles: 1 }, {}), cfg.completo).S);
   assert.ok(decisivasA(e({ propias: 1 }, {}), cfg.completo).S < 30);
-  assert.ok(decisivasA(e({}, { penaltisFallados: 1 }), cfg.completo).S < 40);
+  assert.ok(decisivasA(e({ penaltisFallados: 1 }, {}), cfg.completo).S < 40);
   assert.equal(decisivasA(e({ goles: null }, {}), cfg.completo), null);
 });
 
@@ -165,10 +168,10 @@ test("gol en propia: cuenta como gol encajado de su equipo y castiga al culpable
   ];
   const propias = propiasPuerta(jugadas, cfg.xg);
   assert.equal(propias.length, 1);
-  const val = enCampoDe(propias, "Valencia", { desde: 0, hasta: 90 }, 90, cfg.xg);
+  const val = enCampoDe(propias, "Valencia", { desdeOrden: 0, hastaOrden: Infinity }, cfg.xg);
   assert.equal(val.golesEncajados, 1);
   assert.equal(val.xgEncajado, cfg.xg.xgPropiaPuerta);
-  assert.equal(enCampoDe(propias, "Atletico Madrid", { desde: 0, hasta: 90 }, 90, cfg.xg).golesEncajados, 0, "el que se beneficia no encaja");
+  assert.equal(enCampoDe(propias, "Atletico Madrid", { desdeOrden: 0, hastaOrden: Infinity }, cfg.xg).golesEncajados, 0, "el que se beneficia no encaja");
   assert.equal(penaltisCometidosDe(jugadas).get("marc santos"), 1);
   const limpio = notaCompleta(entrada({ perfil: "central", enCampo: { xgEncajado: 0.6, golesEncajados: 1 } }), cfg);
   const propia = notaCompleta(entrada({ perfil: "central", enCampo: { xgEncajado: 1.1, golesEncajados: 2 }, estadisticas: { ...entrada().estadisticas, propias: 1 } }), cfg);
@@ -180,7 +183,7 @@ test("gol en propia: cuenta como gol encajado de su equipo y castiga al culpable
 test("la roja y el penalti fallado también pesan en delanteros (dimensión A)", () => {
   const base = entrada({ minutos: 30 });
   const roja = notaCompleta({ ...base, estadisticas: { ...base.estadisticas, rojas: 1 } }, cfg);
-  const falla = notaCompleta({ ...base, creacion: { ...base.creacion, penaltisFallados: 1 } }, cfg);
+  const falla = notaCompleta({ ...base, estadisticas: { ...base.estadisticas, penaltisFallados: 1 } }, cfg);
   const normal = notaCompleta(base, cfg);
   assert.ok(roja.nota < normal.nota - 0.8 && falla.nota < normal.nota - 0.8, `${roja.nota} ${falla.nota} ${normal.nota}`);
 });
@@ -194,4 +197,13 @@ test("pocos minutos: el centro de los puntos baja (10 min con penalti fallado �
   assert.equal(pts(6, 10).nota, 2);
   assert.equal(pts(5.2, 10, { penaltisFallados: 1 }).total, -2);
   assert.equal(pts(6, null).nota, 4, "sin minutos no se recorta");
+});
+
+test("penaltis: constan aunque ESPN no mande coordenadas, y sin jugadas no se sabe", () => {
+  const sinCoordenadas = jugada("penalty---saved", "Penalty saved. Ana (A)", ["Ana"]);
+  assert.equal(rematesDePartido([sinCoordenadas]).length, 0);
+  assert.equal(penaltisLanzadosDe([sinCoordenadas]).get("ana").fallados, 1);
+  assert.equal(penaltisLanzadosDe([]), null);
+  const a = decisivasA(entrada({ creacion: null, estadisticas: { ...entrada().estadisticas, penaltisFallados: 1 } }), cfg.completo);
+  assert.ok(a.S < 40);
 });

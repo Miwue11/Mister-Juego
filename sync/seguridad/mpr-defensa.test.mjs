@@ -12,7 +12,9 @@ import { tasaParadas } from "../mpr/defensa/portero.mjs";
 import { xgDeRemate } from "../mpr/modelos/xg.mjs";
 import { entradasDePartido } from "../mpr/proveedores/espn/entradas.mjs";
 import { perfilDe } from "../mpr/proveedores/espn/perfil.mjs";
-import { minutoDe, normalizar } from "../mpr/proveedores/espn/texto.mjs";
+import { minutoDe, normalizar, ordenDe } from "../mpr/proveedores/espn/texto.mjs";
+import { movimientos, intervaloDe } from "../mpr/proveedores/espn/minutos.mjs";
+import { enCampoDe } from "../mpr/proveedores/espn/enCampo.mjs";
 
 const leer = ruta => JSON.parse(readFileSync(new URL(ruta, import.meta.url), "utf8"));
 const CFG = leer("../mpr/config/defensa-v1.json");
@@ -244,4 +246,15 @@ test("aislamiento: el MPR no importa el motor fantasy, las notas de cronistas ni
   }
   const salida = JSON.stringify(notas);
   assert.doesNotMatch(salida, /"(marca|as|md|sofascore)"/);
+});
+
+test("ESPN: un gol en el descuento de la primera parte es del que estaba, no del que entra en el descanso", () => {
+  const momento = (minuto, parte) => ({ time: { displayValue: minuto }, play: { period: { number: parte } } });
+  const gol = ordenDe(momento("45'+3'", 1)), descanso = ordenDe(momento("45'", 2));
+  assert.ok(gol < descanso);
+  const remates = [{ equipo: "B", minuto: 48, orden: gol, gol: true, xgFijo: 0.3 }];
+  const mov = movimientos([{ ...momento("45'", 2), play: { period: { number: 2 }, type: { type: "substitution" }, participants: [{ athlete: { displayName: "Entra" } }, { athlete: { displayName: "Sale" } }] } }], ["Entra", "Sale"]);
+  const de = jugador => enCampoDe(remates, "A", intervaloDe(jugador, mov, {}, 95), XG).golesEncajados;
+  assert.equal(de({ nombre: "Entra", titular: false, entra: true }), 0);
+  assert.equal(de({ nombre: "Sale", titular: true, sale: true }), 1);
 });
