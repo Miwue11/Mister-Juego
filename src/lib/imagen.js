@@ -22,7 +22,10 @@ export async function fotoDePerfil(file) {
   const lado = Math.min(img.naturalWidth, img.naturalHeight);
   const lienzo = document.createElement("canvas");
   lienzo.width = lienzo.height = LADO_FOTO;
-  lienzo.getContext("2d").drawImage(img, (img.naturalWidth - lado) / 2, (img.naturalHeight - lado) / 2, lado, lado, 0, 0, LADO_FOTO, LADO_FOTO);
+  const pincel = lienzo.getContext("2d");
+  pincel.fillStyle = "#fff";   // el JPEG no guarda transparencia: sin fondo, un escudo en PNG salía sobre negro
+  pincel.fillRect(0, 0, LADO_FOTO, LADO_FOTO);
+  pincel.drawImage(img, (img.naturalWidth - lado) / 2, (img.naturalHeight - lado) / 2, lado, lado, 0, 0, LADO_FOTO, LADO_FOTO);
   for (const calidad of [0.85, 0.7, 0.5]) {
     const datos = lienzo.toDataURL("image/jpeg", calidad);
     if (datos.length < MAX_FOTO) return datos;

@@ -5,7 +5,7 @@ import { db } from "../config/firebase.js";
 import { useAccion } from "../hooks/useAccion.js";
 import { displayName, formatMillions } from "../lib/format.js";
 
-const ESTADO = { activa: ["En juego", "v"], arrancar: ["Arrancando", "a"], espera: ["En espera", ""] };
+const ESTADO = { activa: ["En juego", "v"], arrancar: ["Arrancando", "a"], espera: ["En espera", ""], borrar: ["Borrándose", "b"] };
 
 // Lo que se enseña de cada liga: tu nombre, en qué estado está, tu saldo y tu puesto.
 async function resumen(codigo, uid) {
@@ -58,7 +58,7 @@ export function ListaLigas({ j, alElegir }) {
     );
     const [txt, cls] = f.cerrada ? ["Cerrada", "b"] : ESTADO[f.estado] || ["", ""];
     return (
-      <button key={f.codigo} className={`liga-fila ${actual ? "actual" : ""}`} disabled={actual} onClick={() => alElegir(f.codigo)} aria-current={actual ? "true" : undefined}>
+      <button key={f.codigo} className={`liga-fila ${actual ? "actual" : ""}`} disabled={actual || f.estado === "borrar"} onClick={() => alElegir(f.codigo)} aria-current={actual ? "true" : undefined}>
         <span>
           <b>{f.nombre || f.codigo}</b>
           <small>
