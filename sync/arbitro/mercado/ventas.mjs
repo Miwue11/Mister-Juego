@@ -1,6 +1,6 @@
 // Ventas de jugadores: pasa al mercado lo que cada miembro pone en venta (juegoVentas/{id}).
 import { puedePagar } from "../../../shared/reglas.js";
-import { now } from "../base.mjs";
+import { idDeFicha, now } from "../base.mjs";
 
 // Una venta aceptada cuenta ya para la deuda máxima del vendedor (puede gastar ese dinero). Solo se puede deshacer
 // hasta el cierre si, sin ese dinero, no se pasa de su deuda máxima: si ya lo gastó, la venta se mantiene.
@@ -25,7 +25,7 @@ export async function ventasAlMercado(db, s) {
       continue;
     }
     const prev = previas[id];
-    const item = prev ? { ...prev } : { id: f.id ?? (isNaN(+id) ? id : +id), desde: Math.min(+v.desde || now, now), hasta: null, vendedor: v.vendedor };
+    const item = prev ? { ...prev } : { id: f.id == null && !isNaN(+id) ? +id : idDeFicha(f, id), desde: Math.min(+v.desde || now, now), hasta: null, vendedor: v.vendedor };
     const r = v.respuesta;
     // La última respuesta manda hasta el cierre: se puede pasar de aceptada a rechazada y al revés. Pero no se deshace
     // una venta aceptada (aceptada → rechazada) si el vendedor ya gastó ese dinero y sin él se pasa de su deuda máxima.

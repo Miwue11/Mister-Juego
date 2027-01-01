@@ -117,6 +117,9 @@ export const valorDe = (s, id) => (!s.poolById[id] && s.valores?.valor?.[id]) ||
 export const plantillaDe = (s, m) => Object.entries(s.fichajes).filter(([, f]) => f.dueno === m).map(([id]) => id);
 export const valorPlantilla = (s, m) => plantillaDe(s, m).reduce((a, id) => a + valorDe(s, id), 0);
 
+// El id de una ficha es el de su documento (con el tipo guardado, texto o número): si el campo dice otro jugador, no se le cree.
+export const idDeFicha = (f, id) => (f?.id != null && String(f.id) === String(id) ? f.id : id);
+
 // Quita a un jugador del once, el banquillo y el capitán de un miembro. Se escribe solo eso (arrayRemove sobre
 // cada lista) y no la alineación entera leída al empezar la pasada, así un cambio que el miembro haga mientras
 // el árbitro trabaja no se pisa con una copia vieja.

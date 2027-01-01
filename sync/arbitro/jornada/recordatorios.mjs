@@ -1,12 +1,12 @@
 // Recordatorios de la jornada (para el que entra poco): 24 h y 2 h antes del primer partido, con lo que
 // le falta a tu once, y aviso de titulares lesionados (una vez por jugador y jornada).
-import { cfg, parseFormacion } from "../../../shared/reglas.js";
+import { cfg, lista, parseFormacion } from "../../../shared/reglas.js";
 import { Caja, disponibles, firstMatch, log, now } from "../base.mjs";
 
 export function problemasOnce(s, m, c) {
   const e = s.equipos[m], al = e?.borrador || e?.alineacion || {};
   const mios = new Set(disponibles(s, m));
-  const tit = (al.titulares || []).filter(id => mios.has(id));
+  const tit = lista(al.titulares).filter(id => mios.has(id));
   const need = parseFormacion(al.formacion);
   const huecos = Math.max(0, Object.values(need).reduce((a, b) => a + b, 0) - tit.length);
   const lesionados = tit.filter(id => s.poolById[id]?.les);

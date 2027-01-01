@@ -272,6 +272,7 @@ test("sinJugador: sale del once, del banquillo y de la capitanía", async () => 
   assert.deepEqual(sinJugador(al, 2), { formacion: "4-4-2", titulares: [1], banquillo: [3], capitan: null });
   assert.deepEqual(sinJugador(al, 3).banquillo, []);
   assert.equal(sinJugador(undefined, 1), undefined);
+  assert.deepEqual(sinJugador({ titulares: "x", banquillo: 3, capitan: null }, 1), { titulares: [], banquillo: [], capitan: null });
 });
 
 test("intercambiar: el capitán que sale del once pasa la capitanía al que entra", async () => {

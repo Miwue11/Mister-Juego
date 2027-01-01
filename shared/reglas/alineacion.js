@@ -28,7 +28,9 @@ export function completarOnce(al, plantilla, info, { capitanAuto = false, conCap
 
 // La alineación sin un jugador: fuera del once y del banquillo, y sin capitán si lo era. Lo usan el móvil
 // (al vender, ceder o clausular) y el árbitro (al cerrar mercado y cesiones) para que quitar a alguien sea igual en los dos.
-export const sinJugador = (al, id) => al ? { ...al, titulares: (al.titulares || []).filter(x => x !== id), banquillo: (al.banquillo || []).filter(x => x !== id), capitan: al.capitan === id ? null : al.capitan } : al;
+// Si alguna lista viene rota (no es una lista), cuenta como vacía: un once mal guardado no puede parar el cierre del mercado.
+export const lista = x => (Array.isArray(x) ? x : []);
+export const sinJugador = (al, id) => al ? { ...al, titulares: lista(al.titulares).filter(x => x !== id), banquillo: lista(al.banquillo).filter(x => x !== id), capitan: al.capitan === id ? null : al.capitan } : al;
 
 export const parseFormacion = f => {
   const [df, mc, dl] = String(f || "4-4-2").split("-").map(Number);

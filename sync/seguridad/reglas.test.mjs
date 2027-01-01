@@ -802,4 +802,47 @@ await prueba("un rival no cambia tu once preparado", "fallar", async () => { awa
 await prueba("con la jornada ya empezada no se toca el preparado", "fallar", async () => { await conBorrador(); await cierre(-1000); return setDoc(doc(A(), P("juegoBorradores/Ana")), borrador()); });
 await prueba("el preparado no admite otros campos", "fallar", async () => { await sembrar(); return setDoc(doc(A(), P("juegoBorradores/Ana")), { ...borrador(), total: 99 }); });
 
+console.log("\nFicha y once bien formados al traspasar");
+// Once completo de Ana, como lo guarda la app: el 7 es titular y capitán.
+const ONCE = { formacion: "4-3-3", titulares: ["5", "7", "8"], banquillo: ["3", "4"], capitan: "7" };
+const conOnce = (al = ONCE) => env.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), P("juegoEquipos/Ana")), { inicio: "vacio", cambiosUsados: 0, alineacion: al }));
+// Clausulazo de Beto por el 7 de Ana, con la ficha y el once que se pidan.
+const clausulazoCon = (ficha, al) => lote(B(), (b, d) => {
+  b.set(d("juegoFichajes/7"), { id: "7", dueno: "Beto", compra: 1500000, fecha: 2, clausulaBase: 2250000, subidas: 0, invertido: 0, blindadoHasta: Date.now() + 864e5, cesion: null, origen: "clausulazo", anterior: "Ana", ...ficha });
+  b.set(d("juegoSaldos/Beto"), { saldo: 48500000, op: "7" }, { merge: true });
+  b.set(d("juegoSaldos/Ana"), { saldo: 51500000, op: "7" }, { merge: true });
+  b.update(d("juegoEquipos/Ana"), { alineacion: al, op: "7" });
+  b.set(...parte(d, 7, { tipo: "clausulazo", autor: "Beto", otro: "Ana", precio: 1500000, delta: { Beto: -1500000, Ana: 1500000 } }));
+});
+const SIN7 = { ...ONCE, titulares: ["5", "8"], capitan: null };
+const caso = (nombre, debe, ficha, al) => prueba(nombre, debe, async () => { await conOnce(); return clausulazoCon(ficha, al); });
+await caso("clausulazo al capitán: sale él y el resto sigue igual", "pasar", {}, SIN7);
+await caso("clausulazo con los onces sin fijar (alInicio)", "pasar", { alInicio: { de: "Ana", puesto: "titulares", capitan: true } }, SIN7);
+await caso("clausulazo con la ficha de otro jugador", "fallar", { id: "9" }, SIN7);
+await caso("clausulazo con campos de más en la ficha", "fallar", { regalo: 1 }, SIN7);
+await caso("clausulazo cambiando la formación del rival", "fallar", {}, { ...SIN7, formacion: "5-4-1" });
+await caso("clausulazo poniéndole otro capitán al rival", "fallar", {}, { ...SIN7, capitan: "8" });
+await caso("clausulazo cambiando el orden del banquillo del rival", "fallar", {}, { ...SIN7, banquillo: ["4", "3"] });
+await caso("clausulazo repitiendo un titular del rival", "fallar", {}, { ...SIN7, titulares: ["5", "8", "8"] });
+await prueba("quitarle el capitán a otro al clausular a un suplente", "fallar", async () => {
+  await conOnce({ ...ONCE, titulares: ["5", "8"], banquillo: ["7"], capitan: "8" });
+  return clausulazoCon({}, { ...ONCE, titulares: ["5", "8"], banquillo: [], capitan: null });
+});
+const aceptarOfertaCon = al => lote(A(), (b, d) => {
+  b.update(d("juegoOfertas/o1"), { estado: "acordada", acordada: 2, reservada: true });
+  b.set(d("juegoSaldos/Beto"), { saldo: 47000000, op: "7" }, { merge: true });
+  b.update(d("juegoEquipos/Beto"), { alineacion: al, op: "7" });
+  b.set(...parte(d, 7, { tipo: "reserva", autor: "Ana", otro: "Beto", precio: 3000000, ref: "o1", delta: { Beto: -3000000 } }));
+});
+await prueba("aceptar una oferta cambiando la formación del que ofreció", "fallar", () => aceptarOfertaCon({ titulares: [9], banquillo: [], formacion: "5-4-1" }));
+const guardarOnce = al => updateDoc(doc(A(), P("juegoEquipos/Ana")), { alineacion: al });
+await prueba("guardar tu once completo", "pasar", () => guardarOnce({ formacion: "4-4-2", titulares: Array.from({ length: 11 }, (_, i) => String(i)), banquillo: ["20", "21", "22", "23", "24"], capitan: "3" }));
+for (const [nombre, al] of [["titulares que no son una lista", { ...ONCE, titulares: "x" }], ["banquillo que no es una lista", { ...ONCE, banquillo: {} }], ["un once que no es un once", 5],
+  ["12 titulares", { ...ONCE, titulares: Array(12).fill("7") }], ["una formación que no es texto", { ...ONCE, formacion: {} }]])
+  await prueba(`guardar ${nombre}`, "fallar", () => guardarOnce(al));
+await prueba("crear tu equipo con un once roto", "fallar", () => lote(C(), (b, d) => {
+  b.set(d("juegoEquipos/Ceci"), { inicio: "vacio", pideAleatorio: false, creado: 1, total: 0, jornadas: 0, cambiosUsados: 0, alineacion: { titulares: "", banquillo: [] } });
+  b.set(d("juegoSaldos/Ceci"), { saldo: 50000000 });
+}));
+
 await fin();
