@@ -40,7 +40,7 @@ export const sembrar = async () => {
     await setDoc(doc(db, P("juegoPujas/Ana__5")), { member: "Ana", playerId: 5, cantidad: 1000000 });
     await setDoc(doc(db, P("juegoOfertas/o1")), { de: "Beto", a: "Ana", playerId: 7, cantidad: 3000000, estado: "pendiente", ts: 1 });
     await setDoc(doc(db, P("juegoCesiones/c1")), { de: "Ana", a: "Beto", playerId: 7, dias: 7, precio: 500000, estado: "pendiente", ts: 1 });
-    await setDoc(doc(db, P("juegoPropuestas/p1")), { autor: "Ana", estado: "abierta", votos: { Ana: true } });
+    await setDoc(doc(db, P("juegoPropuestas/p1")), { autor: "Ana", estado: "abierta", plazo: Date.now() + 864e5, votos: { Ana: true } });
     await setDoc(doc(db, P("juegoJornadas/5")), { alineaciones: { Ana: { titulares: [7] }, Beto: { titulares: [9] } }, fijas: { Ana: { titulares: [7] }, Beto: { titulares: [9] } }, cerrada: false });
     await setDoc(doc(db, P("juegoVentas/9")), { vendedor: "Beto", desde: 1 });
     await setDoc(doc(db, "pool/actual"), { jugadores: [] });
