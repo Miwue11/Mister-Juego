@@ -2,7 +2,7 @@
 // ESPN da las coordenadas de cada equipo en su propio sentido de ataque (100 = portería rival). Un remate sin
 // coordenadas o sin equipo se descarta (no se inventa su posición). Incluye los goles de cabeza y de falta («goal---header»).
 // ESPN pone en `participants` al tirador y, si el texto dice «Assisted by», al asistente.
-import { minutoDe } from "./texto.mjs";
+import { minutoDe, ordenDe } from "./texto.mjs";
 
 const ES_REMATE = /^(shot-|goal|penalty---)/;
 
@@ -10,7 +10,7 @@ export function rematesDePartido(jugadas) {
   return jugadas
     .filter(j => ES_REMATE.test(j.play?.type?.type || "") && j.play.fieldPositionX != null && j.play.fieldPositionY != null && j.play.team?.displayName)
     .map(j => ({
-      minuto: minutoDe(j.time?.displayValue), equipo: j.play.team.displayName,
+      minuto: minutoDe(j.time?.displayValue), orden: ordenDe(j), equipo: j.play.team.displayName,
       x: j.play.fieldPositionX, y: j.play.fieldPositionY, tipo: j.play.type.type,
       cabeza: /header/i.test(j.text || ""), penalti: /^penalty/.test(j.play.type.type) || /penalty/i.test(j.text || ""),
       gol: /^goal|scored$/.test(j.play.type.type) || !!j.play.scoringPlay,
@@ -25,5 +25,5 @@ export function rematesDePartido(jugadas) {
 export function propiasPuerta(jugadas, xgCfg) {
   return jugadas
     .filter(j => j.play?.type?.type === "own-goal" && j.play.team?.displayName && minutoDe(j.time?.displayValue) != null)
-    .map(j => ({ minuto: minutoDe(j.time.displayValue), equipo: j.play.team.displayName, tipo: "own-goal", gol: true, propia: true, cabeza: false, penalti: false, tirador: null, asistente: null, xgFijo: xgCfg.xgPropiaPuerta }));
+    .map(j => ({ minuto: minutoDe(j.time.displayValue), orden: ordenDe(j), equipo: j.play.team.displayName, tipo: "own-goal", gol: true, propia: true, cabeza: false, penalti: false, tirador: null, asistente: null, xgFijo: xgCfg.xgPropiaPuerta }));
 }

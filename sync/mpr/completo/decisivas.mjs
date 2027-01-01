@@ -5,9 +5,9 @@
 export function decisivasA(entrada, cfg) {
   const e = entrada.estadisticas, c = entrada.creacion, d = cfg.decisivas;
   if (e.goles == null || e.asistencias == null || e.propias == null) return null;
-  const penMarcados = c?.penaltisMarcados ?? 0, penFallados = c?.penaltisFallados ?? 0, falladas = c?.grandesFalladas ?? 0;
+  const penMarcados = e.penaltisMarcados ?? 0, penFallados = e.penaltisFallados ?? null, falladas = c?.grandesFalladas ?? 0;
   const golesJuego = Math.max(0, e.goles - penMarcados);
   const s = d.gol * golesJuego + d.penaltiMarcado * penMarcados + d.asistencia * e.asistencias
-    - d.propia * e.propias - d.roja * (e.rojas || 0) - d.penaltiFallado * penFallados - d.granOcasionFallada * falladas;
+    - d.propia * e.propias - d.roja * (e.rojas || 0) - d.penaltiFallado * (penFallados ?? 0) - d.granOcasionFallada * falladas;
   return { S: 50 + 50 * Math.tanh(s / d.escala), componentes: { goles: e.goles, penaltisMarcados: penMarcados, asistencias: e.asistencias, propias: e.propias, rojas: e.rojas || 0, penaltisFallados: penFallados, grandesFalladas: falladas } };
 }
