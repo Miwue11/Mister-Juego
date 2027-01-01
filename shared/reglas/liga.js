@@ -10,6 +10,15 @@ export const nuevoCodigo = () => {
   return Array.from(a, n => ALFABETO[n % ALFABETO.length]).join("");
 };
 export const limpiarNombre = n => String(n || "").replace(/[\/.#$\[\]]/g, "").replace(/\s+/g, " ").trim().slice(0, 18);
+// Dos nombres son el mismo si solo cambian las mayúsculas o las tildes (la ñ sí distingue).
+const claveNombre = n => limpiarNombre(n).normalize("NFD").replace(/[\u0300\u0301\u0308]/g, "").normalize("NFC").toLocaleLowerCase("es");
+// El nombre tal y como está en la liga, o null si no hay nadie así. Si ya hay dos parecidos, manda el exacto.
+export function nombreEnLiga(miembros, nombre) {
+  const n = limpiarNombre(nombre);
+  const nombres = Object.keys(miembros || {});
+  if (nombres.includes(n)) return n;
+  return (n && nombres.find(m => claveNombre(m) === claveNombre(n))) || null;
+}
 export const POS = { 1: "PT", 2: "DF", 3: "MC", 4: "DL" };
 // Nombre del puesto en singular y plural, para títulos y frases.
 export const PUESTO = { 1: ["portero", "porteros"], 2: ["defensa", "defensas"], 3: ["centrocampista", "centrocampistas"], 4: ["delantero", "delanteros"] };

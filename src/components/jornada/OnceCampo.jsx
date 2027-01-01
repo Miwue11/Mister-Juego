@@ -25,7 +25,7 @@ export function OnceCampo({ j, r }) {
     <>
       <Campo formacion={r.al?.formacion || "4-4-2"} titulares={ids} porId={porId} capitan={capitan} conCapitan={j.config.capitan}
         onHueco={() => {}} onJugador={abrir} soloVer dato={p => <><Pts v={puntosVisibles(j.puntosEnVivo[p.id], pts[p.id])} pendiente={pendienteDe(j, p.id)} /><Eventos ev={eventosDe(j, p.id)} soloTarjetas /></>} />
-      {banquillo.length > 0 && <h3><span>Banquillo</span><span>{banquillo.length}</span></h3>}
+      {banquillo.length > 0 && <h3 className="titulo-cuenta"><span>Banquillo</span><span>{banquillo.length}</span></h3>}
       {banquillo.map(id => <Jugador key={id} p={{ ...j.porId[id], id }} onClick={() => abrir(id)}
         right={<><Eventos ev={eventosDe(j, id)} soloTarjetas /><Pts v={puntosVisibles(j.puntosEnVivo[id], j.puntosEnVivo[id]?.pts)} pendiente={pendienteDe(j, id)} /></>} />)}
     </>

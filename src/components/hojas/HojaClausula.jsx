@@ -5,6 +5,7 @@ import { Confirmar, Ficha, Hoja, M } from "../ui.jsx";
 import { useAccion } from "../../hooks/useAccion.js";
 import { displayName, formatMillions, formatMoney, parseAmount, formatWhen } from "../../lib/format.js";
 import { clausulasCerradas, puedePagar } from "../../../shared/reglas.js";
+import { BotonUnaVez } from "../BotonUnaVez.jsx";
 
 // Línea de aviso para la confirmación si el pago te deja en negativo (se puede, hasta la deuda máxima).
 const avisoNegativo = tras => (tras < 0 ? [["En negativo", "ponte en positivo 1 h antes del primer partido o puntuarás 0", "warn"]] : []);
@@ -48,7 +49,7 @@ export function HojaClausula({ j, p, onClose, sinFicha }) {
               {mia ? (
                 <div className="row oferta-mia"><span>Ofreces <M v={mia.cantidad} /></span>{mia.estado === "acordada"
                   ? <span className="tag v">Aceptada, se completa al cierre</span>
-                  : <button className="btn rechaza sm" onClick={() => run(() => j.acc.cancelarOferta(mia.id), "Oferta retirada")}>Retirar</button>}</div>
+                  : <BotonUnaVez className="btn rechaza sm" onClick={() => run(() => j.acc.cancelarOferta(mia.id), "Oferta retirada")}>Retirar</BotonUnaVez>}</div>
               ) : (
                 <div className="oferta-fila">
                   <MoneyInput id="oferta" label={`Oferta a ${displayName(p.dueno)}`} value={oferta} onChange={setOferta} />

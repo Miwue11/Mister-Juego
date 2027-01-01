@@ -7,6 +7,7 @@ import { useAccion } from "../../hooks/useAccion.js";
 import { hace } from "./orden.js";
 import { RespuestaOferta } from "../../components/RespuestaOferta.jsx";
 import { ventaYaAceptada } from "../../../shared/reglas.js";
+import { BotonUnaVez } from "../../components/BotonUnaVez.jsx";
 
 // La oferta de un rival: aceptar o rechazar. Aceptada sigue a la vista hasta el cierre; y con otra ya aceptada
 // por el mismo jugador, solo se puede rechazar.
@@ -19,9 +20,9 @@ function OfertaDeMiembro({ j, o, run }) {
         {aceptada && <small>Aceptada, se completa al cierre</small>}
         {otra && <small>Ya has aceptado otra por él</small>}</div>
       <div className="oferta-acc">
-        {aceptada ? <button className="btn rechaza sm" onClick={() => run(() => j.acc.desacordarOferta(j.me, o, j), "Ya no la aceptas: vuelve a estar pendiente")}>Echarme atrás</button> : <>
-          <button className="btn rechaza" aria-label="Rechazar" onClick={() => run(() => j.acc.responderOferta(j.me, o, false, j), "Oferta rechazada")}><Icono n="cruz" /></button>
-          <button className="btn confirma" aria-label="Aceptar" disabled={otra} onClick={() => run(() => j.acc.responderOferta(j.me, o, true, j), "Aceptada: se completa en el cierre del mercado")}><Icono n="check" /></button>
+        {aceptada ? <BotonUnaVez className="btn rechaza sm" onClick={() => run(() => j.acc.desacordarOferta(j.me, o, j), "Ya no la aceptas: vuelve a estar pendiente")}>Echarme atrás</BotonUnaVez> : <>
+          <BotonUnaVez className="btn rechaza" aria-label="Rechazar" onClick={() => run(() => j.acc.responderOferta(j.me, o, false, j), "Oferta rechazada")}><Icono n="cruz" /></BotonUnaVez>
+          <BotonUnaVez className="btn confirma" aria-label="Aceptar" disabled={otra} onClick={() => run(() => j.acc.responderOferta(j.me, o, true, j), "Aceptada: se completa en el cierre del mercado")}><Icono n="check" /></BotonUnaVez>
         </>}
       </div>
     </div>

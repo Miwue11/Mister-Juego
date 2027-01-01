@@ -6,7 +6,7 @@ import { arrayRemove, arrayUnion, deleteField, doc, getDoc, runTransaction, serv
 import { db } from "../config/firebase.js";
 import { UserError } from "../lib/errors.js";
 import { empezarEspera, finEspera } from "./esperaPin.js";
-import { COLORES, MAX_MIEMBROS, limpiarNombre, nuevoCodigo } from "../../shared/reglas.js";
+import { COLORES, MAX_MIEMBROS, limpiarNombre, nombreEnLiga, nuevoCodigo } from "../../shared/reglas.js";
 
 const usuario = uid => doc(db, "usuarios", uid);
 // Código de liga en mayúsculas y sin espacios ni símbolos (6 caracteres).
@@ -60,14 +60,15 @@ export async function crearLiga(uid, nombreLiga, nombre, pin) {
 // Nombre que ya existe: es entrar desde otro móvil y hace falta su PIN.
 export async function unirseLiga(uid, codigoRaw, nombre, pin) {
   const codigo = normalizarCodigo(codigoRaw);
-  const n = limpiarNombre(nombre);
+  const escrito = limpiarNombre(nombre);
   if (codigo.length !== 6) throw new UserError("El código tiene 6 caracteres");
-  if (!n) throw new UserError("Pon tu nombre");
+  if (!escrito) throw new UserError("Pon tu nombre");
   exigirPinEntrada(pin);
   const ref = doc(db, "ligas", codigo);
   const s = await getDoc(ref);
   if (!s.exists()) throw new UserError("No hay ninguna liga con ese código");
   const miembros = s.data().miembros || {};
+  const n = nombreEnLiga(miembros, escrito) || escrito;
   const yaSoy = Object.entries(miembros).find(([, m]) => (m.uids || []).includes(uid));
   if (yaSoy && yaSoy[0] !== n) throw new UserError(`Ya estás en esta liga como ${yaSoy[0]}`);
   const m = miembros[n];
@@ -92,7 +93,7 @@ async function entrarNuevo(ref, uid, codigo, n, pin, sal) {
   const h = await huella(sal, n, pin);
   await runTransaction(db, async t => {
     const actual = (await t.get(ref)).data()?.miembros || {};
-    if (actual[n]) throw new UserError("Alguien acaba de coger ese nombre. Prueba otra vez");
+    if (nombreEnLiga(actual, n)) throw new UserError("Alguien acaba de coger ese nombre. Prueba otra vez");
     if (Object.keys(actual).length >= MAX_MIEMBROS) throw new UserError(`La liga está llena (${MAX_MIEMBROS})`);
     t.update(ref, { [`miembros.${n}`]: { uids: [uid], color: colorLibre(actual), admin: false, unido: Date.now(), pin: true }, uids: arrayUnion(uid), acceso: n });
     t.set(claveRef(codigo, n), { h, creada: serverTimestamp() });
