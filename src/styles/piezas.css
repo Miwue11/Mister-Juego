@@ -50,7 +50,6 @@ html:root .tabla-fila.me .tabla-nm b{color:var(--ink)}
 
 /* Podio: oro, plata y bronce, con cifras del marcador */
 .podio .podio-base{font-family:var(--num);color:var(--carbon)}
-@media (max-width:360px){.fm-precio{width:92px}.fm-precio b{font-size:14px}}
 
 /* Jugadores: la cabecera de la ficha es un cromo, de cuero y con costura discontinua */
 html:root .ficha-band{background:#55361c;color:var(--tiza);border-bottom:3px solid #da8f85;outline:2px dashed color-mix(in srgb,var(--tiza) 40%,transparent);outline-offset:-6px;padding:16px}
