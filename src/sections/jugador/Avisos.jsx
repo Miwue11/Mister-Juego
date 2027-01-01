@@ -27,7 +27,7 @@ export function Avisos({ j, p, ficha, ciclo }) {
       {p.blindadoHasta > ahora && <Aviso icono={<Icono n="escudo" />}>Blindado hasta el {fechaCorta(p.blindadoHasta)}: no se puede clausular.</Aviso>}
       {p.cedidoA && <Aviso icono={<Icono n="cesion" />}>Cedido a <VerEquipo m={p.cedidoA}><b>{displayName(p.cedidoA)}</b></VerEquipo>.</Aviso>}
       {p.cedidoPor && <Aviso icono={<Icono n="cesion" />}>Cedido por <VerEquipo m={p.cedidoPor}><b>{displayName(p.cedidoPor)}</b></VerEquipo>.</Aviso>}
-      {p.item && <Aviso icono={<Icono n="etiqueta" />}>{p.item.vendedor ? <>Lo vende <VerEquipo m={p.item.vendedor}><b>{p.item.vendedor === j.me ? "ti" : displayName(p.item.vendedor)}</b></VerEquipo></> : "En el mercado"}{p.item.hasta ? ` hasta el ${fechaCorta(p.item.hasta)}` : ""}.</Aviso>}
+      {p.item && <Aviso icono={<Icono n="etiqueta" />}>{p.item.vendedor ? <>Lo {p.item.vendedor === j.me ? "vendes" : "vende"} <VerEquipo m={p.item.vendedor}><b>{p.item.vendedor === j.me ? "tú" : displayName(p.item.vendedor)}</b></VerEquipo></> : "En el mercado"}{p.item.hasta ? ` hasta el ${fechaCorta(p.item.hasta)}` : ""}.</Aviso>}
       {puja && <Aviso icono={<Icono n="check" />} tono="bien">Tu puja: <b>{formatMillions(puja.cantidad)}</b></Aviso>}
     </div>
   );

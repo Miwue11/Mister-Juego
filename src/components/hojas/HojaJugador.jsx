@@ -3,6 +3,7 @@
 import { RespuestaOferta } from "../RespuestaOferta.jsx";
 import { useState } from "react";
 import { Confirmar, Hoja } from "../ui.jsx";
+import { BotonUnaVez } from "../BotonUnaVez.jsx";
 import { useAccion } from "../../hooks/useAccion.js";
 import { horaTanda } from "../../lib/tanda.js";
 import { displayName, formatMillions, formatWhen } from "../../lib/format.js";
@@ -45,8 +46,8 @@ export function HojaJugador({ j, p, pestana = "vender", enVenta, onClose }) {
                 );
               })()}
               <div className="btns">
-                {enVenta ? <button className="btn rechaza" onClick={() => run(() => j.acc.quitarDeVenta(j.me, p.id), "Quitado del mercado", null, () => j.acc.ponerEnVenta(j.me, p.id, j))}>Quitar del mercado</button>
-                  : <button className="btn confirma" onClick={() => run(() => j.acc.ponerEnVenta(j.me, p.id, j), "Puesto en el mercado", onClose, () => j.acc.quitarDeVenta(j.me, p.id))}>Poner en el mercado</button>}
+                {enVenta ? <BotonUnaVez key="quitar" className="btn rechaza" onClick={() => run(() => j.acc.quitarDeVenta(j.me, p.id), "Quitado del mercado", null, () => j.acc.ponerEnVenta(j.me, p.id, j))}>Quitar del mercado</BotonUnaVez>
+                  : <BotonUnaVez key="poner" className="btn confirma" onClick={() => run(() => j.acc.ponerEnVenta(j.me, p.id, j), "Puesto en el mercado", onClose, () => j.acc.quitarDeVenta(j.me, p.id))}>Poner en el mercado</BotonUnaVez>}
                 {j.config.ventaInmediata && <button className="btn confirma" onClick={() => setConfirma(true)}>Vender ya por {formatMillions(venta)}</button>}
               </div>
             </>

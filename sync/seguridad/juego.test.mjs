@@ -275,3 +275,13 @@ test("puja: lo escrito no se recorta y, si no vale, se dice por qué", () => {
   assert.equal(avisoPuja(10e6, 10e6, 10e6), null);
   assert.equal(avisoPuja(41.5e6, 10e6, 42e6), null);
 });
+
+test("entrar con el nombre en otras mayúsculas o sin tilde no crea otro jugador", () => {
+  const m = { "Agustín": {}, "Ana": {}, "Peña": {} };
+  assert.equal(R.nombreEnLiga(m, "ana"), "Ana");
+  assert.equal(R.nombreEnLiga(m, "  AGUSTIN "), "Agustín");
+  assert.equal(R.nombreEnLiga(m, "Pena"), null, "la ñ es otra letra");
+  assert.equal(R.nombreEnLiga(m, "Beto"), null);
+  assert.equal(R.nombreEnLiga(m, ""), null);
+  assert.equal(R.nombreEnLiga({ "Ana": {}, "ana": {} }, "ana"), "ana", "si ya hay dos, manda el exacto");
+});
