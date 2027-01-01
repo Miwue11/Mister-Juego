@@ -2,7 +2,7 @@
 // banquillo, capitán y formación, con las acciones para mover jugadores. Cada cambio se manda a `alCambiar`.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MAX_BANQUILLO, parseFormacion, sinJugador } from "../../../shared/reglas.js";
-import { intercambiar, recortarOnce } from "../../lib/alinear.js";
+import { cambiarFormacion, intercambiar, SIN_APARTADOS } from "../../lib/alinear.js";
 
 const VACIA = { formacion: "4-4-2", titulares: [], banquillo: [], capitan: null };
 
@@ -16,6 +16,8 @@ export function useAlineacion(j, alCambiar) {
   useEffect(() => setAl(guardada), [JSON.stringify(guardada)]);
   const ultimaGuardada = useRef(guardada);
   ultimaGuardada.current = guardada;
+  // Titulares que no cabían en la última formación elegida: vuelven si eliges otra donde quepan.
+  const apartados = useRef(SIN_APARTADOS);
 
   const porId = Object.fromEntries(plantilla.map(p => [p.id, p]));
   // Solo cuentan los jugadores que siguen siendo tuyos.
@@ -44,10 +46,11 @@ export function useAlineacion(j, alCambiar) {
     fuera: id => set(sinJugador({ ...al, titulares, banquillo }, id)),
     capitan: id => set({ capitan: id }),
     intercambiar: (a, b) => set(intercambiar({ titulares, banquillo, capitan: al.capitan }, a, b)),
-    // Cambiar de formación: se quedan los titulares que caben en la nueva.
+    // Cambiar de formación: quien no cabe sale del once y vuelve al elegir una donde quepa.
     formacion: f => {
-      const quedan = recortarOnce(titulares, f, id => porId[id]?.pos);
-      set({ formacion: f, titulares: quedan });
+      const r = cambiarFormacion({ titulares, capitan: al.capitan }, apartados.current, f, id => porId[id]?.pos, id => porId[id] && !banquillo.includes(id));
+      apartados.current = r.apartados;
+      set({ formacion: f, titulares: r.titulares, capitan: r.capitan });
     }
   };
 

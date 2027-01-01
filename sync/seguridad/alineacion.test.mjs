@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { puntuar, alineacionValida, sanearAlineacion } from "../../shared/reglas/alineacion.js";
 import { siguienteJornada } from "../../src/lib/partidos/siguienteJornada.js";
 import { equiposVisibles } from "../../src/lib/onceVisible.js";
+import { cambiarFormacion, SIN_APARTADOS } from "../../src/lib/alinear.js";
 
 // Once 4-4-2 completo: 1 PT (id 1), 4 DF (2-5), 4 MC (6-9), 2 DL (10-11); banquillo 12 (DF), 13 (MC), 14 (DL).
 const POS = { 1: 1, 2: 2, 3: 2, 4: 2, 5: 2, 6: 3, 7: 3, 8: 3, 9: 3, 10: 4, 11: 4, 12: 2, 13: 3, 14: 4, 15: 1 };
@@ -318,4 +319,25 @@ test("once visible: en juego, del rival se ve el fijado y del tuyo el guardado",
 test("once visible: sin jornada en juego se ve el guardado", () => {
   assert.equal(equiposVisibles(equipos, null, "Yo"), equipos);
   assert.equal(equiposVisibles(equipos, { ...enJuego, cerrada: true }, "Yo"), equipos);
+});
+
+// ---------- cambiarFormacion ----------
+test("cambiar de formación y volver devuelve a los que salieron, con su capitanía", () => {
+  const ida = cambiarFormacion({ titulares: TIT, capitan: 9 }, SIN_APARTADOS, "4-3-3", posDe, () => true);
+  assert.equal(ida.titulares.includes(9), false);
+  assert.equal(ida.capitan, null);
+  const vuelta = cambiarFormacion(ida, ida.apartados, "4-4-2", posDe, () => true);
+  assert.deepEqual([...vuelta.titulares].sort((a, b) => a - b), TIT);
+  assert.equal(vuelta.capitan, 9);
+  assert.deepEqual(vuelta.apartados, SIN_APARTADOS);
+});
+
+test("el apartado no vuelve si su hueco ya está ocupado, ni si ya no puede", () => {
+  const ida = cambiarFormacion({ titulares: TIT, capitan: 10 }, SIN_APARTADOS, "4-3-3", posDe, () => true);
+  const ocupado = cambiarFormacion({ titulares: [...ida.titulares.filter(id => id !== 8), 13], capitan: 10 }, ida.apartados, "4-4-2", posDe, () => true);
+  assert.equal(ocupado.titulares.includes(13), true);
+  assert.equal(ocupado.titulares.filter(id => posDe(id) === 3).length, 4);
+  assert.equal(ocupado.capitan, 10);
+  const vendido = cambiarFormacion(ida, ida.apartados, "4-4-2", posDe, id => id !== 9);
+  assert.equal(vendido.titulares.includes(9), false);
 });
