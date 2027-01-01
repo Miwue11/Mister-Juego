@@ -2,7 +2,7 @@
 // Intentan ataques típicos (leer o cambiar ligas ajenas, darse dinero, suplantar a otro…)
 // y comprueban que el juego normal sigue funcionando.
 import {
-  arrayRemove, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, getDocs, increment, query, serverTimestamp, setDoc, updateDoc, where, writeBatch
+  FieldPath, arrayRemove, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, getDocs, increment, query, serverTimestamp, setDoc, updateDoc, where, writeBatch
 } from "firebase/firestore";
 import { A, B, C, F7, L, P, X, como, env, fin, huella, lote, parte, prueba, pruebaPin, sembrar } from "./entorno.mjs";
 
@@ -391,7 +391,7 @@ await prueba("clausulazo apuntando el movimiento de los dos", "pasar", () => lot
   b.set(d("juegoMovs/m5"), { member: "Ana", cantidad: 1500000, concepto: "Te clausulan", tipo: "clausulazo", ts: 2 });
 }));
 await prueba("apuntar un evento", "pasar", async () => {
-  await setDoc(doc(B(), P("juegoEventos/e2")), { tipo: "x", autor: "Beto", texto: "Beto ficha a X", titulo: "Fichaje", para: ["Ana"], tab: "equipo", ts: 2, publico: true, avisado: false });
+  await setDoc(doc(B(), P("juegoEventos/e2")), { tipo: "oferta", publico: false, jugador: "7", autor: "Beto", titulo: "Oferta por tu jugador", texto: "Beto ofrece 3 M por X", para: ["Ana"], tab: "equipo", ts: Date.now(), avisado: false });
 });
 await prueba("votar y proponer", "pasar", async () => {
   await updateDoc(doc(B(), P("juegoPropuestas/p1")), { "votos.Beto": false, ultimoVoto: "Beto" });
@@ -844,5 +844,49 @@ await prueba("crear tu equipo con un once roto", "fallar", () => lote(C(), (b, d
   b.set(d("juegoEquipos/Ceci"), { inicio: "vacio", pideAleatorio: false, creado: 1, total: 0, jornadas: 0, cambiosUsados: 0, alineacion: { titulares: "", banquillo: [] } });
   b.set(d("juegoSaldos/Ceci"), { saldo: 50000000 });
 }));
+
+console.log("\nAvisos, votos y tamaños");
+const anuncio = extra => ({ tipo: "clausulazo", jugador: "7", autor: "Beto", otro: "Ana", cantidad: 1500000, publico: true, avisado: false, ts: Date.now(), texto: "Beto clausula a X", titulo: "¡Clausulazo!", para: ["Ana"], tab: "equipo", ...extra });
+const avisar = (db, datos) => setDoc(doc(db, P("juegoEventos/n1")), datos);
+// El clausulazo con su anuncio en la misma escritura, como la app.
+const clausulazoAnunciado = extra => lote(B(), (b, d) => {
+  b.set(d("juegoFichajes/7"), { id: "7", dueno: "Beto", compra: 1500000, fecha: 2, clausulaBase: 2250000, subidas: 0, invertido: 0, blindadoHasta: Date.now() + 864e5, cesion: null, origen: "clausulazo", anterior: "Ana" });
+  b.set(d("juegoSaldos/Beto"), { saldo: 48500000, op: "7" }, { merge: true });
+  b.set(d("juegoSaldos/Ana"), { saldo: 51500000, op: "7" }, { merge: true });
+  b.set(...parte(d, 7, { tipo: "clausulazo", autor: "Beto", otro: "Ana", precio: 1500000, delta: { Beto: -1500000, Ana: 1500000 } }));
+  for (const m of ["Beto", "Ana"]) b.set(d("juegoMovs/m" + m), { member: m, cantidad: m === "Ana" ? 1500000 : -1500000, concepto: "Clausulazo", tipo: "clausulazo", ts: 1 });
+  b.set(d("juegoEventos/n1"), anuncio(extra));
+});
+await prueba("clausulazo con su anuncio y sus movimientos", "pasar", () => clausulazoAnunciado({}));
+await prueba("clausulazo anunciado con otro importe", "fallar", () => clausulazoAnunciado({ cantidad: 90000000 }));
+await prueba("anunciar un clausulazo que no existe", "fallar", () => avisar(B(), anuncio({})));
+await prueba("anunciar un cierre de jornada inventado", "fallar", () => avisar(B(), anuncio({ tipo: "jornada" })));
+await prueba("un aviso con un título inventado", "fallar", () => avisar(B(), anuncio({ tipo: "oferta", titulo: "Mercado cerrado" })));
+await prueba("un aviso con fecha futura", "fallar", () => avisar(B(), anuncio({ tipo: "oferta", titulo: "Oferta por tu jugador", ts: Date.now() + 864e5 })));
+for (const [tipo, titulo] of [["propuesta", "Nueva votación"], ["cesion-oferta", "Te ofrecen una cesión"], ["oferta-si", "Oferta aceptada"], ["oferta-no", "Oferta rechazada"], ["oferta-no", "Oferta en el aire"]])
+  await prueba(`aviso de la app: ${titulo}`, "pasar", () => avisar(B(), { tipo, autor: "Beto", titulo, texto: "x", publico: false, avisado: false, ts: Date.now(), tab: "equipo" }));
+await prueba("blindaje más largo que el de la liga", "fallar", () => clausulazoCon({ blindadoHasta: Date.now() + 6 * 864e5 }, { titulares: [], banquillo: [] }));
+await prueba("blindaje de 72 h en una liga de 72 h", "pasar", async () => {
+  await env.withSecurityRulesDisabled(ctx => updateDoc(doc(ctx.firestore(), P("juego/config")), { blindajeHoras: 72 }));
+  return clausulazoCon({ blindadoHasta: Date.now() + 72 * 36e5 }, { titulares: [], banquillo: [] });
+});
+await prueba("votar con el plazo vencido", "fallar", async () => {
+  await env.withSecurityRulesDisabled(ctx => updateDoc(doc(ctx.firestore(), P("juegoPropuestas/p1")), { plazo: Date.now() - 1000 }));
+  return updateDoc(doc(B(), P("juegoPropuestas/p1")), { "votos.Beto": true, ultimoVoto: "Beto" });
+});
+const proponer = extra => setDoc(doc(C(), P("juegoPropuestas/p5")), { autor: "Ceci", titulo: "x", texto: "", cambio: null, estado: "abierta", votos: { Ceci: true }, creada: Date.now(), plazo: Date.now() + 864e5, ...extra });
+await prueba("proponer un cambio de regla como la app", "pasar", () => proponer({ cambio: { clave: "blindajeHoras", valor: 48 } }));
+await prueba("proponer con un texto enorme", "fallar", () => proponer({ texto: "x".repeat(5000) }));
+await prueba("proponer con un cambio enorme", "fallar", () => proponer({ cambio: { clave: "x".repeat(5000), valor: 1 } }));
+await prueba("guardar una invitación enorme", "fallar", () => updateDoc(doc(B(), "ligas", L), { invitacion: "x".repeat(5000) }));
+const entrarComo = n => lote(X(), (b, d) => {
+  b.update(doc(X(), "ligas", L), new FieldPath("miembros", n), { uids: ["extrano"], color: "#112233", admin: false, unido: Date.now(), pin: true }, "uids", arrayUnion("extrano"), "acceso", n);
+  b.set(d("claves/" + n), { h: "a".repeat(64), creada: serverTimestamp() });
+});
+await prueba("entrar con un nombre normal con espacios y tildes", "pasar", () => entrarComo("José Ángel Ñ 2"));
+await prueba("entrar con un nombre enorme", "fallar", () => entrarComo("N".repeat(200)));
+await prueba("entrar con un punto en el nombre", "fallar", () => entrarComo("Ana.uids"));
+await prueba("ofrecer una cesión como la app", "pasar", () => setDoc(doc(A(), P("juegoCesiones/c9")), { de: "Ana", a: "Beto", playerId: "7", dias: 7, precio: 0, estado: "pendiente", ts: Date.now() }));
+await prueba("ofrecer una cesión con campos de más", "fallar", () => setDoc(doc(A(), P("juegoCesiones/c9")), { de: "Ana", a: "Beto", playerId: "7", dias: 7, precio: 0, estado: "pendiente", ts: 1, extra: 1 }));
 
 await fin();
