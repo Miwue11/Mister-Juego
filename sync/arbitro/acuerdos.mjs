@@ -2,7 +2,7 @@
 import {
   cfg, clausulaBaseDe, opcionValida, puedePagar, resultadoVoto
 } from "../../shared/reglas.js";
-import { Caja, fmtM, log, now, plantillaDe, quitarDeAlineacion, valorDe } from "./base.mjs";
+import { Caja, fmtM, idDeFicha, log, now, plantillaDe, quitarDeAlineacion, valorDe } from "./base.mjs";
 
 // ---------- Cesiones ----------
 export async function cesiones(db, s) {
@@ -62,7 +62,7 @@ export async function ofertasAcordadas(db, s, caja) {
       continue;
     }
     await quitarDeAlineacion(caja, s, o.a, id);
-    const nuevo = { id: f.id ?? id, dueno: o.de, compra: o.cantidad, fecha: now, clausulaBase: clausulaBaseDe(o.cantidad, valorDe(s, id), c),
+    const nuevo = { id: idDeFicha(f, id), dueno: o.de, compra: o.cantidad, fecha: now, clausulaBase: clausulaBaseDe(o.cantidad, valorDe(s, id), c),
       subidas: 0, invertido: 0, blindadoHasta: now + c.blindajeHoras * 36e5, cesion: null, origen: "oferta", anterior: o.a };
     s.fichajes[id] = nuevo;
     s.equipos[o.a].saldo = (+s.equipos[o.a]?.saldo || 0) + o.cantidad;

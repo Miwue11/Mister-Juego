@@ -273,3 +273,22 @@ test("las cesiones sin contestar caducan a las 72 h o si el jugador ya no está"
   await cesiones(db, { config: CONFIG_INICIAL, fichajes: { 7: { id: "7", dueno: "Ana", cesion: null } }, equipos: {} });
   assert.deepEqual(cambiados, [["vieja", "caducada"], ["sinJugador", "caducada"]]);
 });
+
+test("una ficha que dice ser otro jugador no saca al mercado a ese otro", async () => {
+  const s = liga({ fichajes: { 1: { id: 1, dueno: "Ana", compra: 5e6 }, 3: { id: 1, dueno: "Beto", compra: 3e6 } }, items: [] });
+  s.ventas = { 3: { vendedor: "Beto", desde: 1 } };
+  const r = await cierra(s, [puja("Cris", 1, 6e6, 1, 5e6)]);
+  assert.deepEqual(r.fichados, {});
+  assert.equal(s.fichajes[1].dueno, "Ana");
+  assert.deepEqual(r.cobros, []);
+});
+
+test("un once roto del vendedor no para el cierre", async () => {
+  for (const alineacion of [{ titulares: "x", banquillo: 3 }, 5]) {
+    const s = liga({ fichajes: { 3: { id: 3, dueno: "Beto", compra: 3e6 } }, items: [] });
+    s.ventas = { 3: { vendedor: "Beto", desde: 1 } };
+    s.equipos.Beto.alineacion = alineacion;
+    const r = await cierra(s, [puja("Cris", 3, 4e6, 1, 3e6)]);
+    assert.deepEqual(r.fichados, { 3: ["Cris", 4e6] });
+  }
+});

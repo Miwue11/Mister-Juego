@@ -150,9 +150,10 @@ service cloud.firestore {
       return existsAfter(ruta(c, 'juegoOps/' + id)) && getAfter(ruta(c, 'juegoOps/' + id)).data.cuando == request.time;
     }
     function enParte(c, id, n) { return n in getAfter(ruta(c, 'juegoOps/' + id)).data.delta; }
-    // Fichaje nuevo tras una compra (clausulazo u oferta aceptada).
-    function fichajeNuevo(c, fa, dueno, precio, v) {
-      return fa.dueno == dueno && fa.compra == precio && fa.get('subidas', 0) == 0 && fa.get('invertido', 0) == 0
+    // Fichaje nuevo tras una compra (clausulazo u oferta aceptada): solo los campos de la app y el id del propio documento.
+    function fichajeNuevo(c, fa, id, dueno, precio, v) {
+      return fa.keys().hasOnly(['id', 'dueno', 'compra', 'fecha', 'clausulaBase', 'subidas', 'invertido', 'blindadoHasta', 'cesion', 'origen', 'anterior', 'alInicio'])
+        && string(fa.id) == id && fa.dueno == dueno && fa.compra == precio && fa.get('subidas', 0) == 0 && fa.get('invertido', 0) == 0
         && fa.get('cesion', null) == null && fa.clausulaBase == math.round(mayor(precio, v) * pctClausula(c) / 100.0)
         && fa.get('blindadoHasta', 0) <= request.time.toMillis() + 7 * 86400000;
     }
@@ -196,7 +197,7 @@ service cloud.firestore {
           && o.delta[o.autor] == -o.precio && o.delta[o.otro] == o.precio
           && pagaConDeuda(c, o.autor, -o.precio, id) && paga(c, o.otro, o.precio, id)
           && cabe(c, o.autor)
-          && fichajeNuevo(c, getAfter(fRef).data, o.autor, o.precio, valor(c, id)))
+          && fichajeNuevo(c, getAfter(fRef).data, id, o.autor, o.precio, valor(c, id)))
         // Oferta de otro aceptada por el dueño: el que ofreció paga lo que ofreció.
         || (o.tipo == 'oferta' && solo2(o) && f.dueno == o.autor && o.ref is string
           && oferta(c, o).estado == 'pendiente' && oferta(c, o).a == o.autor && oferta(c, o).de == o.otro
@@ -205,7 +206,7 @@ service cloud.firestore {
           && o.delta[o.autor] == o.precio && o.delta[o.otro] == -o.precio
           && paga(c, o.autor, o.precio, id) && pagaConDeuda(c, o.otro, -o.precio, id)
           && cabe(c, o.otro)
-          && fichajeNuevo(c, getAfter(fRef).data, o.otro, o.precio, valor(c, id)))
+          && fichajeNuevo(c, getAfter(fRef).data, id, o.otro, o.precio, valor(c, id)))
         // Oferta aceptada por el dueño: al que ofreció se le retira (reserva) el dinero hasta el cierre del mercado.
         || (o.tipo == 'reserva' && soloOtro(o) && f.dueno == o.autor && o.ref is string
           && oferta(c, o).estado == 'pendiente' && oferta(c, o).a == o.autor && oferta(c, o).de == o.otro
@@ -427,6 +428,23 @@ service cloud.firestore {
           && ((request.resource.data.inicio == 'aleatorio' && request.resource.data.pideAleatorio == true)
             || (request.resource.data.inicio == 'vacio' && request.resource.data.get('pideAleatorio', false) == false));
       }
+      // Un once con la forma de la app: listas de como mucho 11 titulares y 5 suplentes, formación y capitán sueltos.
+      function onceBien(al) {
+        return al is map && al.get('titulares', []) is list && al.get('titulares', []).size() <= 11
+          && al.get('banquillo', []) is list && al.get('banquillo', []).size() <= 5
+          && al.get('formacion', '') is string
+          && (al.get('capitan', null) == null || al.capitan is string || al.capitan is int);
+      }
+      // La lista se queda igual o pierde solo al jugador traspasado (los id de la app son texto; se admite también el número).
+      function sinTraspasado(antes, ahora, op) { return ahora == antes || ahora == antes.removeAll([op, int(op)]); }
+      // El once de un traspaso: sale el jugador del parte y nada más (ni otro titular, ni el orden, ni la formación, ni el capitán).
+      function onceTrasTraspaso(antes, ahora, op) {
+        return ahora.diff(antes).affectedKeys().hasOnly(['titulares', 'banquillo', 'capitan'])
+          && sinTraspasado(antes.get('titulares', []), ahora.get('titulares', []), op)
+          && sinTraspasado(antes.get('banquillo', []), ahora.get('banquillo', []), op)
+          && (ahora.get('capitan', null) == antes.get('capitan', null)
+            || (ahora.get('capitan', null) == null && string(antes.capitan) == op));
+      }
       match /juegoEquipos/{n} {
         allow read: if lee(c);
         allow create: if soy(c, n)
@@ -435,21 +453,17 @@ service cloud.firestore {
           && request.resource.data.total == 0 && request.resource.data.jornadas == 0 && request.resource.data.cambiosUsados == 0
           && request.resource.data.inicio in ['vacio', 'aleatorio']
           && request.resource.data.pideAleatorio == (request.resource.data.inicio == 'aleatorio')
-          && request.resource.data.alineacion.titulares.size() == 0;
+          && onceBien(request.resource.data.alineacion) && request.resource.data.alineacion.titulares.size() == 0;
         allow update: if miembro(c)
           && ((soy(c, n) && reeleccion(n))
             || (soy(c, n) && cambia(['alineacion', 'op', 'cambiosUsados', 'cambio'])
+                && onceBien(request.resource.data.alineacion)
                 && ((request.resource.data.get('cambiosUsados', 0) == resource.data.get('cambiosUsados', 0) && onceAbierto(c))
                   || (request.resource.data.cambiosUsados == resource.data.get('cambiosUsados', 0) + 1
                     && request.resource.data.cambiosUsados <= conf(c).get('comodines', 1))))
             || (cambia(['alineacion', 'op']) && request.resource.data.op is string
               && parteAhora(c, request.resource.data.op) && enParte(c, request.resource.data.op, n)
-              && resource.data.alineacion.get('titulares', []).hasAll(request.resource.data.alineacion.get('titulares', []))
-              && resource.data.alineacion.get('banquillo', []).hasAll(request.resource.data.alineacion.get('banquillo', []))
-              // Y solo puede salir el jugador traspasado (el del parte): no se vacía la alineación del rival.
-              // Los id de la app son texto (pool/actual); se admite también el número.
-              && request.resource.data.alineacion.get('titulares', []).concat([request.resource.data.op, int(request.resource.data.op)]).hasAll(resource.data.alineacion.get('titulares', []))
-              && request.resource.data.alineacion.get('banquillo', []).concat([request.resource.data.op, int(request.resource.data.op)]).hasAll(resource.data.alineacion.get('banquillo', []))));
+              && onceTrasTraspaso(resource.data.alineacion, request.resource.data.alineacion, request.resource.data.op)));
       }
       // Once preparado para la jornada siguiente mientras se juega la actual: solo lo ve y lo cambia su dueño
       // (y el árbitro, que al empezar esa jornada lo pasa a juegoEquipos y lo borra).
