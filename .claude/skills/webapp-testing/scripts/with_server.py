@@ -14,7 +14,11 @@ Usage:
       -- python test.py
 """
 
+# Adaptado a este repo: cierra también los procesos hijos y guarda la salida en un archivo.
+import os
+import signal
 import subprocess
+import tempfile
 import socket
 import time
 import sys
@@ -30,6 +34,17 @@ def is_server_ready(port, timeout=30):
         except (socket.error, ConnectionRefusedError):
             time.sleep(0.5)
     return False
+
+
+def stop_server(process, sig):
+    """Signal the server's whole process group, not only its shell."""
+    if not hasattr(os, 'killpg'):
+        process.send_signal(sig)
+        return
+    try:
+        os.killpg(process.pid, sig)
+    except ProcessLookupError:
+        pass
 
 
 def main():
@@ -66,11 +81,15 @@ def main():
             print(f"Starting server {i+1}/{len(servers)}: {server['cmd']}")
 
             # Use shell=True to support commands with cd and &&
+            # A file, not a pipe: an unread pipe fills up and blocks the server
+            log = tempfile.NamedTemporaryFile(prefix='server-', suffix='.log', delete=False)
+            print(f"Server output: {log.name}")
             process = subprocess.Popen(
                 server['cmd'],
                 shell=True,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE
+                stdout=log,
+                stderr=subprocess.STDOUT,
+                start_new_session=True
             )
             server_processes.append(process)
 
@@ -92,12 +111,14 @@ def main():
         # Clean up all servers
         print(f"\nStopping {len(server_processes)} server(s)...")
         for i, process in enumerate(server_processes):
+            stop_server(process, signal.SIGTERM)
             try:
-                process.terminate()
                 process.wait(timeout=5)
             except subprocess.TimeoutExpired:
-                process.kill()
-                process.wait()
+                pass
+            # Children may outlive the shell: make sure the whole group is gone
+            stop_server(process, getattr(signal, 'SIGKILL', signal.SIGTERM))
+            process.wait()
             print(f"Server {i+1} stopped")
         print("All servers stopped")
 

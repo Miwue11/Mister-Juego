@@ -12,5 +12,5 @@ Si chocan con CLAUDE.md o DESIGN.md, mandan CLAUDE.md y DESIGN.md.
 
 En la nube, find-skills busca con: `NODE_USE_ENV_PROXY=1 npx -y skills find <texto>`.
 
-- Único cambio propio: `systematic-debugging/find-polluter.sh` usa `node --test`.
+- Cambios propios: `systematic-debugging/find-polluter.sh` usa `node --test`; `webapp-testing/scripts/with_server.py` cierra los servidores enteros y guarda su salida en un archivo.
 - webapp-testing trae ejemplos en Python, que en la nube no tiene Playwright: usa el de Node (`require('playwright')`). Probar siempre con el emulador y datos inventados.
