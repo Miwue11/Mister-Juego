@@ -24,6 +24,7 @@ export function useDatosLiga(uid, codigo, liga) {
   // Quién soy en esta liga (para leer solo mi saldo y mis pujas, que nadie más puede ver).
   const yo = Object.entries(liga?.miembros || {}).find(([, m]) => (m.uids || []).includes(uid))?.[0] || null;
   const miSaldo = useWatchDoc(yo ? L("juegoSaldos/" + yo) : null);
+  const miBaja = useWatchDoc(yo ? L("juegoBajas/" + yo) : null);   // has pedido abandonar y el árbitro aún no ha pasado
   const misFavoritos = useWatchDoc(yo ? L("juegoFavoritos/" + yo) : null);
   const miBorrador = useWatchDoc(yo ? L("juegoBorradores/" + yo) : null);
   const pujasRows = useWatchCol(yo ? L("juegoPujas") : null, yo ? ["member", yo] : null);
@@ -39,5 +40,5 @@ export function useDatosLiga(uid, codigo, liga) {
   const abiertasRows = useWatchCol(L("juegoJornadas"), ["cerrada", false]);
   const notas = useWatchDoc(uid && n && usaNotas(pesosDe(config)) ? "notas/j" + n : null);
   return { usuario, config, mercado, valores, pool, estadoMister, fotos, actual, laliga, calendario, arbitro, temporada, equiposRows, fichajesRows,
-    miSaldo, misFavoritos, miBorrador, pujasRows, ofertasRows, cesionesRows, ventasRows, perfilesRows, jornadaJuego, abiertasRows, notas };
+    miSaldo, miBaja, misFavoritos, miBorrador, pujasRows, ofertasRows, cesionesRows, ventasRows, perfilesRows, jornadaJuego, abiertasRows, notas };
 }

@@ -47,7 +47,7 @@ export function App() {
   const irA = (t, p) => { if (jugador) soltar(); goTo(t, p); };
   const [tuto, setTuto] = useState(() => !tutorialVisto());
   const Section = SECTIONS[tab];
-  const activa = j.configRaw?.estado === "activa" && !!j.me;
+  const activa = j.configRaw?.estado === "activa" && !!j.me && !j.saliendo;
   const pendientes = { equipo: (j.ofertasRecibidas || 0) > 0 };
   const listo = activa && j.ready;
   return (

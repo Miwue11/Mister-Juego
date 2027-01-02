@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { abandonarLiga } from "../services/ligas.js";
 import { useAccion } from "../hooks/useAccion.js";
+import { BotonUnaVez } from "./BotonUnaVez.jsx";
 
 // Tarjeta con el botón de abandonar y su confirmación.
 export function AbandonarLiga({ j }) {
@@ -17,7 +18,7 @@ export function AbandonarLiga({ j }) {
       <div className="btns">
         {paso === 0 && <button className="btn bad" onClick={() => setPaso(1)}>Abandonar la liga</button>}
         {paso === 1 && <>
-          <button className="btn bad" onClick={abandonar}>Sí, abandonarla</button>
+          <BotonUnaVez className="btn bad" onClick={abandonar}>Sí, abandonarla</BotonUnaVez>
           <button className="btn ghost" onClick={() => setPaso(0)}>Cancelar</button>
         </>}
       </div>

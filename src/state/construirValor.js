@@ -96,6 +96,7 @@ export function construirValor(ses, d) {
     favoritos: new Set((misFavoritos?.ids || []).map(String)),
     fotosMiembros: Object.fromEntries((perfilesRows || []).map(r => [r.id, r.foto])),
     ready: estaListo(uid, d, codigo, liga, me), uid, authError, me, miembros, codigo, liga, cambiarLiga, irAPortada, portada, acc,
+    saliendo: !!d.miBaja,
     misLigas: usuario?.ligas || [], ligasSinAvisos: usuario?.ligasSinAvisos || [],
     esAdmin, config: c, configRaw: config,
     // Fuente de los datos de Mister: respaldo de FutbolFantasy si la sesión ha caído, y cuándo caduca.
