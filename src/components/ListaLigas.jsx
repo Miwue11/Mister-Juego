@@ -5,7 +5,7 @@ import { db } from "../config/firebase.js";
 import { useAccion } from "../hooks/useAccion.js";
 import { displayName, formatMillions } from "../lib/format.js";
 
-const ESTADO = { activa: ["En juego", "v"], arrancar: ["Arrancando", "a"], espera: ["En espera", ""], borrar: ["Borrándose", "b"] };
+const ESTADO = { activa: ["En juego", "v"], arrancar: ["Arrancando", "a"], espera: ["En espera", ""], borrar: ["Borrándose", "b"], baja: ["Saliendo", "b"] };
 
 // Lo que se enseña de cada liga: tu nombre, en qué estado está, tu saldo y tu puesto.
 async function resumen(codigo, uid) {
@@ -19,6 +19,7 @@ async function resumen(codigo, uid) {
     const c = await getDoc(doc(db, "ligas", codigo, "juego", "config"));
     r.estado = c.data()?.estado || "espera";
     r.cerrada = !!c.data()?.cerrada && r.estado === "espera";
+    if (r.estado === "activa" && (await getDoc(doc(db, "ligas", codigo, "juegoBajas", yo))).exists()) r.estado = "baja";
     if (r.estado === "activa") {
       const eq = (await getDocs(collection(db, "ligas", codigo, "juegoEquipos"))).docs.map(d => ({ n: d.id, ...d.data() }));
       const mio = eq.find(e => e.n === yo);
@@ -58,7 +59,7 @@ export function ListaLigas({ j, alElegir }) {
     );
     const [txt, cls] = f.cerrada ? ["Cerrada", "b"] : ESTADO[f.estado] || ["", ""];
     return (
-      <button key={f.codigo} className={`liga-fila ${actual ? "actual" : ""}`} disabled={actual || f.estado === "borrar"} onClick={() => alElegir(f.codigo)} aria-current={actual ? "true" : undefined}>
+      <button key={f.codigo} className={`liga-fila ${actual ? "actual" : ""}`} disabled={actual || f.estado === "borrar" || f.estado === "baja"} onClick={() => alElegir(f.codigo)} aria-current={actual ? "true" : undefined}>
         <span>
           <b>{f.nombre || f.codigo}</b>
           <small>

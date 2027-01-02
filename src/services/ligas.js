@@ -108,7 +108,11 @@ async function volverTrasReinicio(ref, uid, codigo, n, pin, sal) {
   b.update(ref, { [`miembros.${n}.uids`]: [uid], [`miembros.${n}.pin`]: true, [`miembros.${n}.reinicio`]: deleteField(), uids: arrayUnion(uid), acceso: n });
   b.set(claveRef(codigo, n), { h: await huella(sal, n, pin), creada: serverTimestamp() });
   b.set(usuario(uid), { ligas: arrayUnion(codigo) }, { merge: true });
-  await b.commit();
+  try { await b.commit(); }
+  catch (e) {
+    if (!denegado(e)) throw e;
+    throw new UserError("PIN incorrecto");
+  }
 }
 
 // Entrar desde otro móvil: primero se deja la prueba del PIN y luego se entra (las reglas la comprueban).

@@ -1,6 +1,6 @@
 // Abandonar la liga: el miembro lo pide desde la app (juegoBajas/{nombre}) y aquí se hace todo de una vez.
 // Sus jugadores vuelven al mercado como libres, desaparecen su equipo, saldo, pujas, ofertas, ventas y
-// cesiones, y deja de ser miembro. Si era el admin, pasa a serlo el miembro más antiguo; si era el
+// cesiones, sale de las jornadas sin cerrar y deja de ser miembro. Si era el admin, pasa a serlo el miembro más antiguo; si era el
 // último, la liga se borra entera.
 import { FieldValue, FieldPath } from "firebase-admin/firestore";
 import { borrarLiga } from "./borrar.mjs";
@@ -65,6 +65,14 @@ async function borrarRastro(db, raiz, n) {
   ], raiz);
 }
 
+// Fuera de las jornadas sin cerrar: si no, al cerrarlas puntuaría, cobraría premio y ocuparía un puesto sin estar
+// ya en la liga (y quien entrara después con su nombre heredaría su once). Las cerradas se quedan como historia.
+async function quitarDeJornadas(db, n) {
+  const abiertas = (await db.collection("juegoJornadas").where("cerrada", "==", false).get()).docs;
+  const campos = ["alineaciones", "fijas", "puntos", "detalle"].flatMap(c => [new FieldPath(c, n), FieldValue.delete()]);
+  for (const d of abiertas) await d.ref.update(...campos);
+}
+
 // 3. Deja de ser miembro (y de ver la liga en sus móviles). Si era el único admin, pasa a serlo el más antiguo.
 async function quitarMiembro(raiz, codigo, liga, n, quedan) {
   const admins = (liga.admins || []).filter(a => a !== n);
@@ -96,6 +104,7 @@ async function procesarBaja(db, s, raiz, codigo, p) {
   const { suyos, items } = await liberarJugadores(db, s, n);
   await devolverReservas(db, n, quedan);
   await borrarRastro(db, raiz, n);
+  await quitarDeJornadas(db, n);
   await quitarMiembro(raiz, codigo, liga, n, quedan);
   await avisarBaja(db, n, quedan, suyos.length);
   await p.ref.delete();
